@@ -42,6 +42,13 @@ jobs:
       - name: Matching evaluation (seed set; see docs/AI_EVALUATION.md)
         run: node eval/run-matching.js && node eval/run-matching.js --no-category
         working-directory: api
+      - name: Team formation evaluation (exact vs greedy, cross-checked with OR-Tools CP-SAT)
+        run: |
+          python3 -m venv /tmp/ortools && /tmp/ortools/bin/pip install --quiet ortools==9.15.6755
+          node eval/run-teams.js --export /tmp/teams.json
+          /tmp/ortools/bin/python eval/cpsat_teams.py /tmp/teams.json /tmp/cpsat.json
+          node eval/run-teams.js --check /tmp/cpsat.json
+        working-directory: api
       - name: Dependency audit (fails on high or critical)
         run: npm audit --omit=dev --audit-level=high
         working-directory: api

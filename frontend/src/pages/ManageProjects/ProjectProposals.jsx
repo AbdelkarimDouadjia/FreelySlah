@@ -120,6 +120,131 @@ const Matches = ({ project }) => {
   );
 };
 
+const OPTION_LABELS = {
+  best: ["Best team", "The highest overall quality that fits the money left."],
+  cheapest: ["Lowest cost", "Every role covered for the least money."],
+  reserve: ["Best with a 10 % reserve", "Keeps a tenth of the money aside for surprises."],
+  partial: ["Start with part of the team", "No complete team fits yet: the best team for the roles that can be covered."],
+};
+const PART_LABELS = { fit: "fit to the role", rating: "reputation", experience: "experience", recommended: "supervisor recommendation" };
+
+/** Budget-constrained team formation: complete teams from the pending proposals, or why none fits. */
+const TeamBuilder = ({ project, isOwner, onApplied }) => {
+  const [busy, setBusy] = useState("");
+  const q = useQuery({
+    queryKey: ["team-options", project._id],
+    queryFn: async () => (await newRequest.get(`/projects/${project._id}/team-options`)).data,
+  });
+  if (q.isLoading) return <Spinner />;
+  if (q.error) return <ErrorState error={q.error} onRetry={q.refetch} />;
+  const { roles, options, infeasible, candidates, budget } = q.data;
+  if (!roles.length) return <EmptyState title="Every role is filled or being hired" />;
+  const cand = new Map(candidates.map((c) => [c.id, c]));
+  const roleTitle = (id) => roles.find((r) => r.id === id)?.title;
+
+  const apply = async (option) => {
+    setBusy(option.kind);
+    try {
+      const res = await newRequest.post(`/projects/${project._id}/team-options/apply`, { picks: option.picks.map((x) => ({ proposalId: x.candidateId })) });
+      const moved = res.data.changes.map((c) => `${c.title}: ${formatDZD(c.from)} → ${formatDZD(c.to)}`).join(", ");
+      toast.success(`Role budgets updated${moved ? ` (${moved})` : ""}. Now hire each freelancer.`);
+      onApplied();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  return (
+    <div data-testid="team-builder">
+      <p className="text-sm text-gray-600 mb-4">
+        {roles.length} open role{roles.length > 1 ? "s" : ""} ({roles.map((r) => r.title).join(", ")}) · {candidates.length} pending proposal
+        {candidates.length === 1 ? "" : "s"} · <b>{formatDZD(budget)}</b> free for these roles. Quality combines fit to the role (50 %), reputation (30 %), experience
+        (10 %) and the supervisor&apos;s recommendation (10 %). A freelancer holds one role at most.
+      </p>
+      {infeasible && (
+        <Card className="mb-4 !border-orange-300" data-testid="team-infeasible">
+          <p className="font-semibold text-orange-900">No complete team fits yet</p>
+          <ul className="list-disc ms-5 mt-2 text-sm space-y-1">
+            {infeasible.missing.length > 0 && <li>No proposal yet for: {infeasible.missing.map((m) => m.title).join(", ")}.</li>}
+            {infeasible.shortfall > 0 && (
+              <li>
+                The cheapest complete team costs {formatDZD(infeasible.cheapestComplete)}, {formatDZD(infeasible.shortfall)} more than what is free.
+              </li>
+            )}
+            {infeasible.remedies.map((r, i) => (
+              <li key={i}>
+                {r.kind === "raise_budget" && `Raise the budget by ${formatDZD(r.amount)}.`}
+                {r.kind === "drop_role" && `Or drop “${r.title}”: the other roles fit for ${formatDZD(r.total)}.`}
+                {r.kind === "more_proposals" && (r.cheapest ? `Or find a cheaper “${r.title}” (the lowest offer is ${formatDZD(r.cheapest)}).` : `Invite freelancers for “${r.title}”.`)}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      <div className="grid lg:grid-cols-2 gap-4">
+        {options.map((o) => (
+          <Card key={o.kind} data-testid={`team-option-${o.kind}`}>
+            <div className="flex justify-between gap-3">
+              <div>
+                <p className="font-semibold">{OPTION_LABELS[o.kind][0]}</p>
+                <p className="text-xs text-gray-500">{OPTION_LABELS[o.kind][1]}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xl font-semibold">{formatDZD(o.total)}</p>
+                <p className="text-xs text-gray-500">{formatDZD(o.leftover)} left · quality {Math.round(o.quality / Math.max(1, o.picks.length))}/100</p>
+              </div>
+            </div>
+            <div className="mt-4 space-y-3">
+              {o.picks.map((x) => {
+                const c = cand.get(x.candidateId);
+                return (
+                  <div key={x.candidateId} className="border-t pt-3 text-sm">
+                    <div className="flex justify-between gap-2">
+                      <span>
+                        <span className="text-xs uppercase tracking-wide text-gray-500">{roleTitle(x.roleId)}</span>{" "}
+                        <Link to={`/profile/${x.freelancerId}`} className="font-medium hover:underline">{userName(c?.freelancer)}</Link>
+                      </span>
+                      <span className="font-medium">{formatDZD(x.price)}</span>
+                    </div>
+                    {c && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        {c.quality}/100 ·{" "}
+                        {Object.entries(c.parts)
+                          .filter(([k, v]) => k !== "recommended" || v)
+                          .map(([k, v]) => `${PART_LABELS[k]} ${Math.round(v * 100)} %`)
+                          .join(" · ")}
+                        {c.matchedSkills.length > 0 && ` · skills: ${c.matchedSkills.join(", ")}`}
+                        {c.completed > 0 && ` · ${c.completed} job${c.completed > 1 ? "s" : ""} done`}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+              {o.kind === "partial" && (
+                <p className="text-xs text-gray-500 border-t pt-3">Not covered: {roles.filter((r) => !o.picks.some((x) => x.roleId === r.id)).map((r) => r.title).join(", ")}</p>
+              )}
+            </div>
+            {o.rebalance.length > 0 && (
+              <p className="text-xs text-orange-800 bg-orange-50 rounded-lg px-3 py-2 mt-4">
+                Moves budget between roles: {o.rebalance.map((r) => `${r.title} ${formatDZD(r.from)} → ${formatDZD(r.to)}`).join(", ")}. The total stays within your budget.
+              </p>
+            )}
+            {!o.proven && <p className="text-xs text-gray-500 mt-2">Search stopped early: this option is good but may not be the very best.</p>}
+            {isOwner && (
+              <button className="btn-primary w-full mt-4" disabled={!!busy} onClick={() => apply(o)}>
+                {busy === o.kind ? "Updating…" : "Use this team"}
+              </button>
+            )}
+          </Card>
+        ))}
+      </div>
+      {!options.length && !infeasible && <EmptyState title="No proposals for the open roles yet" />}
+    </div>
+  );
+};
+
 /** Client (and supervisor) view of a project: proposals per seat, recommendations, budget and matches. */
 const ProjectProposals = () => {
   const { id } = useParams();
@@ -160,6 +285,7 @@ const ProjectProposals = () => {
     .sort((a, b) => Boolean(b.recommendation?.by) - Boolean(a.recommendation?.by));
   const accepting = ["open", "in_progress"].includes(p.status);
   const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["team-options", id] });
     qc.invalidateQueries({ queryKey: ["proposals", id] });
     qc.invalidateQueries({ queryKey: ["project", id] });
   };
@@ -267,10 +393,21 @@ const ProjectProposals = () => {
           { value: "accepted", label: "Hired", count: inSeat.filter((x) => x.status === "accepted").length },
           { value: "rejected", label: "Declined", count: inSeat.filter((x) => x.status === "rejected").length },
           { value: "all", label: "All", count: inSeat.length },
+          ...(accepting && p.isTeam && p.budget ? [{ value: "teams", label: "Team builder" }] : []),
           ...(accepting ? [{ value: "matches", label: "Recommended freelancers" }] : []),
         ]}
       />
-      {tab === "matches" ? (
+      {tab === "teams" ? (
+        <TeamBuilder
+          project={p}
+          isOwner={isOwner}
+          onApplied={() => {
+            refresh();
+            qc.invalidateQueries({ queryKey: ["team-options", id] });
+            setTab("pending");
+          }}
+        />
+      ) : tab === "matches" ? (
         <Matches project={p} />
       ) : list.length === 0 ? (
         <EmptyState

@@ -15,6 +15,6 @@ Each blocker below is something the code alone can't solve. For each one: who ca
 
 ## Engineering work still open (not blocked)
 
-See the backlog in [audit/CURRENT_STATE.md](audit/CURRENT_STATE.md#remediation-backlog-prioritised). Next: AI requirements analysis, matching baselines and evaluation, budget-constrained team formation, French and Arabic (RTL).
+See the backlog in [audit/CURRENT_STATE.md](audit/CURRENT_STATE.md#remediation-backlog-prioritised). Next: French and Arabic (RTL), geo search between wilayas, local professions, a full end-to-end acceptance scenario.
 
 Done since: email verification, dependency upgrades, CI, admin moderation and audit screens, milestones, the collaborative workspace (with supervisor permissions for review and advice), the supervisor (intermediary) marketplace: profiles, directory, invites, conflict of interest, advice, reports, reputation ([SUPERVISION.md](SUPERVISION.md)).

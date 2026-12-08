@@ -1,6 +1,6 @@
 # AI evaluation
 
-**Status: a first matching evaluation has been run on a small, author-labelled seed set.** Its numbers show which direction is better and catch regressions. They are **not** evidence of real-world quality; the reasons are under "How far to trust this". Requirements analysis and team formation have no measured quality yet.
+**Status: a first matching evaluation has been run on a small, author-labelled seed set.** Its numbers show which direction is better and catch regressions. They are **not** evidence of real-world quality; the reasons are under "How far to trust this". Team formation's optimisation is checked against OR-Tools CP-SAT on 300 synthetic instances (below). Requirements analysis has no measured quality yet, and neither does the team quality score.
 
 ## What exists
 
@@ -90,6 +90,26 @@ P@5 is low for every system because most briefs have only two to four relevant f
 - **Synthetic.** The profiles are short and clean; real profiles are noisier, often empty, and mix languages.
 - **No embeddings.** A multilingual embedding model (for example multilingual-e5 or BGE-M3) might close the gap without a hand-written lexicon. That remains untested.
 
+## Team formation evaluation
+
+Details are in [TEAM_FORMATION.md](TEAM_FORMATION.md). To reproduce:
+
+```bash
+cd api
+node eval/run-teams.js --export /tmp/teams.json
+python3 eval/cpsat_teams.py /tmp/teams.json /tmp/cpsat.json
+node eval/run-teams.js --check /tmp/cpsat.json
+```
+
+The second command needs `pip install ortools`.
+
+Results on 300 seeded instances:
+- The exact branch and bound agrees with CP-SAT on all 300: both the optimal quality and the minimal cost of a complete team.
+- Greedy misses 3 of the 219 feasible instances. It is optimal on 63.4 % of the instances where it finds a team, and loses on average 2.0 % of quality, at worst 34.1 %.
+- The exact solver takes about 0.06 ms per instance on average.
+
+This checks the optimisation only, not whether the quality score picks good teams.
+
 ## Still to do
 
 1. **Real data:**
@@ -102,7 +122,9 @@ P@5 is low for every system because most briefs have only two to four relevant f
    - precision and recall of the needs found and of the questions asked, for the rules and for Claude;
    - cost and latency per call.
 4. **The other direction** (projects for a freelancer): labels and the same metrics.
-5. **Team formation:** compare greedy selection with CP-SAT, report infeasible cases, and never invent a team.
+5. **Team formation:**
+   - done: greedy vs exact vs CP-SAT, infeasibility reports;
+   - left: validate the quality weights against real hiring outcomes.
 
 ## Safety rules (in place)
 

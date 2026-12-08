@@ -10,6 +10,7 @@ import { budgetSummary, committedFor } from "../services/projectBudget.js";
 import { withTransaction } from "../services/db.js";
 import { maybeCompleteProject } from "../services/orders.js";
 import { notify } from "../services/notify.js";
+import { applyTeam, teamOptions } from "../services/teamOptions.js";
 
 const FIELDS = [
   "title",
@@ -246,6 +247,21 @@ export const inviteFreelancer = asyncHandler(async (req, res) => {
     link: `/project/${project._id}${role ? `?role=${role._id}` : ""}`,
   });
   res.json({ invited: project.invited });
+});
+
+// GET /projects/:id/team-options – best teams from the pending proposals within the money left
+export const getTeamOptions = asyncHandler(async (req, res) => {
+  const { project } = await loadForTeam(req);
+  res.json(await teamOptions(project));
+});
+
+// POST /projects/:id/team-options/apply { picks: [{ proposalId }] } – re-split role budgets for a team
+export const applyTeamOption = asyncHandler(async (req, res) => {
+  const project = await loadOwn(req);
+  const picks = (Array.isArray(req.body.picks) ? req.body.picks : []).slice(0, 50).map((p) => ({ proposalId: String(p?.proposalId || "") }));
+  for (const p of picks) assertId(p.proposalId, "Proposal");
+  const { project: saved, changes } = await applyTeam(project, picks);
+  res.json({ project: saved, changes });
 });
 
 // GET /projects/recommended – "Best matches" for the logged-in freelancer
