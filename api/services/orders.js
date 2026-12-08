@@ -595,9 +595,12 @@ const resolveDispute = (order, resolution, by) => {
  * a conditional update, so concurrent requests credit the seller exactly once.
  */
 export const completeOrder = async (order, { by = "buyer" } = {}) => {
+  // Only an admin ruling releases a disputed order. The buyer's "accept" must not win a race
+  // against a dispute opened a moment earlier and pay out an order that is under dispute.
+  const from = by.startsWith("admin") ? OPEN : ["active", "delivered"];
   const done = await withTransaction(async (session) => {
     const claimed = await Order.findOneAndUpdate(
-      { _id: order._id, status: { $in: OPEN } },
+      { _id: order._id, status: { $in: from } },
       { $set: { status: "completed", isCompleted: true, completedAt: new Date(), progress: 100 } },
       { new: true, session }
     );
