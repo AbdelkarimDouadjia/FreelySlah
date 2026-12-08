@@ -110,6 +110,23 @@ const PublicProfile = () => {
               </ul>
             </Section>
           )}
+          {u.credentials?.length > 0 && (
+            <Section title={t("Verified credentials")}>
+              <ul className="space-y-2 text-sm" data-testid="profile-credentials">
+                {u.credentials.map((c) => (
+                  <li key={c._id}>
+                    <span className="text-[#0E6F4E]">✔</span> <b>{c.title}</b>
+                    <span className="block text-xs text-gray-500">
+                      {c.issuer}
+                      {c.year ? ` · ${c.year}` : ""}
+                      {c.trades?.length ? ` · ${c.trades.map((x) => t(x)).join(", ")}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-gray-400 mt-3">{t("Checked by a FreelySlah admin against the document provided.")}</p>
+            </Section>
+          )}
           {skills.length > 0 && (
             <Section title={t("Skills")}>
               <div className="flex flex-wrap gap-2">

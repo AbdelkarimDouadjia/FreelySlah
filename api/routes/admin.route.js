@@ -2,6 +2,7 @@ import express from "express";
 import { verifyToken, requireAdmin } from "../middleware/jwt.js";
 import * as admin from "../controllers/admin.controller.js";
 import { auditAdmin } from "../middleware/audit.js";
+import { listCredentials, reviewCredential } from "../controllers/credential.controller.js";
 
 const router = express.Router();
 router.use(verifyToken, requireAdmin);
@@ -27,5 +28,7 @@ router.put("/projects/:id", auditAdmin, admin.setProjectStatus);
 router.get("/audit", admin.listAudit);
 router.get("/reports", admin.listReports);
 router.put("/reports/:id", auditAdmin, admin.handleReport);
+router.get("/credentials", listCredentials);
+router.put("/credentials/:userId/:cid", auditAdmin, reviewCredential);
 
 export default router;

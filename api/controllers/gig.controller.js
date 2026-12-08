@@ -5,6 +5,7 @@ import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
 import { attachUsers } from "../services/users.js";
+import { ON_SITE_CATEGORIES } from "../config/catalog.js";
 
 const GIG_FIELDS = [
   "title",
@@ -18,11 +19,22 @@ const GIG_FIELDS = [
   "category",
   "subCategory",
   "isActive",
+  "serviceMode",
+  "serviceRadiusKm",
+  "priceOnQuote",
 ];
+
+// Local trades default to on-site when the seller doesn't say (on creation)
+const withMode = (data, { creating = false } = {}) => {
+  if (creating && !data.serviceMode && ON_SITE_CATEGORIES.includes(data.category)) data.serviceMode = "onsite";
+  if (data.serviceRadiusKm !== undefined) data.serviceRadiusKm = Math.max(0, Math.min(1000, Math.round(Number(data.serviceRadiusKm) || 0)));
+  if (data.priceOnQuote !== undefined) data.priceOnQuote = data.priceOnQuote === true || data.priceOnQuote === "true";
+  return data;
+};
 
 export const createGig = asyncHandler(async (req, res) => {
   const seller = await User.findById(req.userId).select("state city");
-  const gig = new Gig({ ...pick(req.body, GIG_FIELDS), userId: req.userId, location: seller?.state || seller?.city || "" });
+  const gig = new Gig({ ...withMode(pick(req.body, GIG_FIELDS), { creating: true }), userId: req.userId, location: seller?.state || seller?.city || "" });
   await gig.save();
   res.status(201).json(gig);
 });
@@ -45,7 +57,7 @@ export const deleteGig = asyncHandler(async (req, res) => {
 
 export const updateGig = asyncHandler(async (req, res) => {
   const gig = await loadOwnGig(req);
-  gig.set(pick(req.body, GIG_FIELDS));
+  gig.set(withMode(pick(req.body, GIG_FIELDS)));
   await gig.save(); // runs pre-save hook (startingPrice, deliveryDays)
   res.status(200).json(gig);
 });
@@ -89,6 +101,25 @@ export const getGigs = asyncHandler(async (req, res) => {
   }
   if (q.exclude) filter._id = { $ne: q.exclude };
   if (q.location && q.location !== "All") filter.location = new RegExp(`^${escapeRegex(q.location)}$`, "i");
+  if (q.mode === "onsite") filter.serviceMode = { $in: ["onsite", "both"] };
+  if (q.mode === "remote") filter.serviceMode = { $in: ["remote", "both"] };
+
+  // ?covers=<wilaya>: on-site services whose travel radius reaches that wilaya, nearest first
+  if (q.covers) {
+    filter.serviceMode = { $in: ["onsite", "both"] };
+    const reach = await findNear(Gig, filter, { ...q, near: q.covers, radius: undefined }, {
+      fields: "location",
+      sort: SORTS[q.sort] || SORTS.newest,
+      skip,
+      limit,
+      // distanceKm is null for an unknown location, and null <= n is true in MongoDB: exclude it first
+      after: [{ $match: { distanceKm: { $ne: null }, $expr: { $lte: ["$distanceKm", { $ifNull: ["$serviceRadiusKm", 50] }] } } }],
+    });
+    if (reach) {
+      res.set("X-Total-Count", String(reach.total));
+      return res.status(200).json(await attachUsers(reach.docs));
+    }
+  }
 
   const near = await findNear(Gig, filter, q, { fields: "location", sort: SORTS[q.sort] || SORTS.newest, skip, limit });
   if (near) {

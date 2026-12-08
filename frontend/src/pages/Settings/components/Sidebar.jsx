@@ -101,6 +101,18 @@ const Sidebar = () => {
                 {t("Supervisor profile")}
               </NavLink>
             </li>
+            <li className="py-[7px]">
+              <NavLink
+                to="/settings/credentials"
+                className={({ isActive }) =>
+                  isActive
+                    ? "text-green-600 font-medium relative before:absolute	 text-base before:-start-4 before:top-0 before:bottom-0 before:w-[1.65px] before:bg-green-600 before:h-full py-[7px]"
+                    : "text-gray-500 hover:text-green-600 font-medium text-base relative before:absolute before:start-0 before:top-0 before:bottom-0 before:w-[1.65px] before:h-full py-[7px] before:bg-transparent"
+                }
+              >
+                {t("Credentials")}
+              </NavLink>
+            </li>
             {/*<li className="py-[7px]">
               <NavLink
                 to="/settings/tax-information"

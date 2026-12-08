@@ -72,6 +72,34 @@ const userSchema = new Schema(
     isIdVerified: { type: Boolean, default: false },
     userOccupation: opt(),
 
+    // Professional credentials (licence, approval, certificate, diploma, trade registration) that a
+    // professional declares and an admin checks. Number and document stay private to the owner and
+    // admins (select: false); others only see verified ones, through publicCredentials().
+    credentials: {
+      type: [
+        new Schema(
+          {
+            kind: { type: String, enum: ["licence", "approval", "certificate", "diploma", "registration"], required: true },
+            title: { type: String, required: true, trim: true, maxlength: 120 },
+            issuer: { type: String, required: true, trim: true, maxlength: 120 },
+            number: { type: String, trim: true, maxlength: 60, default: "" },
+            year: { type: Number, min: 1950, max: 2100 },
+            documentUrl: { type: String, trim: true, maxlength: 500, default: "" },
+            trades: { type: [String], default: [] }, // subcategories it covers (e.g. "Electrical")
+            status: { type: String, enum: ["pending", "verified", "rejected"], default: "pending" },
+            note: { type: String, trim: true, maxlength: 500, default: "" },
+            reviewedBy: String,
+            reviewedAt: Date,
+          },
+          { timestamps: true }
+        ),
+      ],
+      select: false,
+      default: undefined,
+    },
+    // Denormalised: subcategories covered by at least one verified credential (shown on cards)
+    verifiedTrades: { type: [String], default: [] },
+
     // Freelancer settings
     isSeller: { type: Boolean, default: false },
     freelancerType: { type: String, default: "" }, // "service" | "product"
@@ -200,11 +228,11 @@ userSchema.virtual("rating").get(function rating() {
 
 /** Fields safe to show to other users. */
 export const PUBLIC_USER_FIELDS =
-  "username displayName fname lname img country city state desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified createdAt role supervisorProfile";
+  "username displayName fname lname img country city state desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified verifiedTrades createdAt role supervisorProfile";
 
 /** Minimal card used when embedding a user in lists (gigs, products, projects…). */
 export const USER_CARD_FIELDS =
-  "username displayName fname lname img country city isSeller freelancerType userOccupation isOnline ratingSum ratingCount userStore.storeName";
+  "username displayName fname lname img country city isSeller freelancerType userOccupation isOnline ratingSum ratingCount userStore.storeName verifiedTrades";
 
 // Keep the location copied on the seller's gigs in sync with their profile
 const syncGigLocation = async (id) => {

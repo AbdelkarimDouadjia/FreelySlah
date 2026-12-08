@@ -1,4 +1,5 @@
 import { findNear } from "../services/geoSearch.js";
+import { publicCredentials } from "./credential.controller.js";
 import User, { PUBLIC_USER_FIELDS } from "../models/user.model.js";
 import Gig from "../models/gig.model.js";
 import Product from "../models/product.model.js";
@@ -117,10 +118,18 @@ export const getUser = asyncHandler(async (req, res) => {
   assertId(req.params.id, "User");
   // Deleted accounts are gone for everyone but admins
   const query = User.findOne({ _id: req.params.id, ...(!req.isAdmin && { deletedAt: null }) });
-  if (!isSelfOrAdmin(req, req.params.id)) query.select(PUBLIC_USER_FIELDS);
+  // isSuspended is selected so that the check below works for visitors too (it is not returned)
+  if (!isSelfOrAdmin(req, req.params.id)) query.select(`${PUBLIC_USER_FIELDS} isSuspended +credentials`);
+  else query.select("+credentials");
   const user = await query;
   if (!user || ((user.isSuspended || user.deletedAt) && !req.isAdmin)) throw createError(404, "User not found");
-  res.json(user);
+  const out = user.toJSON();
+  // Others see verified credentials only, without number or document
+  if (!isSelfOrAdmin(req, req.params.id)) {
+    out.credentials = publicCredentials(user.credentials);
+    delete out.isSuspended;
+  }
+  res.json(out);
 });
 
 export const getMe = asyncHandler(async (req, res) => {

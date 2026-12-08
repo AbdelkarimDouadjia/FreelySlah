@@ -5,6 +5,7 @@ import styles from "../CreateService.module.css";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { useNavigate } from "react-router-dom";
 import { t } from "../../../i18n";
+import ServiceWhere, { defaultWhere } from "../../../components/ServiceWhere.jsx";
 
 const Publish = () => {
   const myContext = useContext(ServiceContext);
@@ -16,6 +17,10 @@ const Publish = () => {
   );
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [where, setWhere] = useState(() => updateContext.serviceWhere || defaultWhere(updateContext.serviceCategory));
+  useEffect(() => {
+    if (updateContext.serviceWhere) setWhere(updateContext.serviceWhere);
+  }, [updateContext.serviceWhere]);
 
   useEffect(() => {
     if (updateContext.maxProjects) {
@@ -46,6 +51,7 @@ const Publish = () => {
           pricingTiers: updateContext.pricingTiers,
           serviceRequirement: updateContext.serviceRequirements, // Send the whole requirements array
           serviceImages: updateContext.serviceImages,
+          ...where,
         });
         toast.success(t("Service updated successfully"));
         setTimeout(() => {
@@ -65,6 +71,8 @@ const Publish = () => {
       }}
     >
       <h2 className="text-5xl font-medium mb-11">{t("Finalize")}</h2>
+
+      <ServiceWhere value={where} onChange={setWhere} category={updateContext.serviceCategory} subCategory={updateContext.serviceSubCategory} />
 
       <div className="mb-4">
         <label

@@ -136,33 +136,49 @@ export const CONCEPTS = [
   C("carpentry", { en: "Carpenter", fr: "Menuisier", ar: "نجّار" }, ["Carpentry", "Furniture Making"], "Construction & Crafts", "Carpentry", [
     "menuis*", "carpent*", "meuble*", "placard*", "cuisine equipee", "نجار", "نجاره", "منجره", "خزانه", "ماوبل", "nejjar",
   ], { onSite: true }),
-  C("painting", { en: "House painter", fr: "Peintre en bâtiment", ar: "دهّان" }, ["House Painting", "Plastering"], "Construction & Crafts", "Building", [
+  C("painting", { en: "House painter", fr: "Peintre en bâtiment", ar: "دهّان" }, ["House Painting", "Plastering"], "Construction & Crafts", "Painting", [
     "peinture", "peintre", "paint", "painting", "repaint*", "house paint*", "enduit", "دهان", "صباغه", "طلاء", "sbagha", "dahan",
   ], { onSite: true, sized: true }),
-  C("tiling", { en: "Tiler", fr: "Carreleur", ar: "مبلّط" }, ["Tiling"], "Construction & Crafts", "Building", [
+  C("tiling", { en: "Tiler", fr: "Carreleur", ar: "مبلّط" }, ["Tiling"], "Construction & Crafts", "Tiling", [
     "carrel*", "faience", "dalle de sol", "tiling", "tiles", "تبليط", "زليج", "بلاط", "كارو", "zlij",
   ], { onSite: true, sized: true }),
-  C("aluminium", { en: "Aluminium and PVC fabricator", fr: "Menuisier aluminium", ar: "حرفي ألمنيوم" }, ["Aluminium Joinery", "PVC Windows"], "Construction & Crafts", "Carpentry", [
+  C("aluminium", { en: "Aluminium and PVC fabricator", fr: "Menuisier aluminium", ar: "حرفي ألمنيوم" }, ["Aluminium Joinery", "PVC Windows"], "Construction & Crafts", "Aluminium & Glazing", [
     "aluminium", "alu", "pvc", "fenetre*", "baie vitree", "المنيوم", "الومنيوم", "شبابيك", "نوافذ",
   ], { onSite: true }),
-  C("hvac", { en: "AC and refrigeration technician", fr: "Frigoriste", ar: "تقني تبريد وتكييف" }, ["Air Conditioning", "Refrigeration"], "Construction & Crafts", "Electrical", [
+  C("hvac", { en: "AC and refrigeration technician", fr: "Frigoriste", ar: "تقني تبريد وتكييف" }, ["Air Conditioning", "Refrigeration"], "Construction & Crafts", "Air Conditioning", [
     "climatis*", "clim", "air condition*", "frigori*", "chambre froide", "تكييف", "مكيف", "كليماتيزور", "تبريد", "klima",
   ], { onSite: true }),
-  C("welding", { en: "Welder and metalworker", fr: "Soudeur, ferronnier", ar: "لحّام وحدّاد" }, ["Welding", "Metalwork"], "Construction & Crafts", "Building", [
+  C("welding", { en: "Welder and metalworker", fr: "Soudeur, ferronnier", ar: "لحّام وحدّاد" }, ["Welding", "Metalwork"], "Construction & Crafts", "Welding & Ironwork", [
     "soud*", "ferronn*", "welding", "welder", "portail", "rampe", "لحام", "تلحيم", "حداد", "حداده", "بورطاي",
   ], { onSite: true }),
   C("tailoring", { en: "Tailor", fr: "Couturier", ar: "خيّاط" }, ["Tailoring", "Sewing"], "Construction & Crafts", "Tailoring", [
     "couture", "couturier*", "tailor*", "sewing", "caftan", "karakou", "robe kabyle", "blouza", "gandoura",
     "خياط", "خياطه", "قفطان", "كاراكو", "قندوره", "جبه قبائليه", "بلوزه", "khiyata", "khyata",
   ]),
-  C("mechanic", { en: "Car mechanic", fr: "Mécanicien", ar: "ميكانيكي" }, ["Car Repair", "Vehicle Diagnostics"], "Construction & Crafts", "Building", [
+  C("mechanic", { en: "Car mechanic", fr: "Mécanicien", ar: "ميكانيكي" }, ["Car Repair", "Vehicle Diagnostics"], "Home & Local Services", "Car Mechanics", [
     "mecani*", "mechanic", "garage", "voiture", "vidange", "ميكانيك", "ميكانيكي", "طونوبيل", "سياره", "mikanik",
   ], { onSite: true }),
-  C("cleaning", { en: "Cleaner", fr: "Agent de nettoyage", ar: "عامل تنظيف" }, ["Cleaning"], "Lifestyle", "Cooking", [
+  C("cleaning", { en: "Cleaner", fr: "Agent de nettoyage", ar: "عامل تنظيف" }, ["Cleaning"], "Home & Local Services", "Cleaning", [
     "nettoyage", "menage", "cleaning", "تنظيف", "تنقيه",
   ], { onSite: true }),
-  C("events", { en: "Event organiser", fr: "Organisateur d'événements", ar: "منظم حفلات" }, ["Event Planning", "Catering"], "Lifestyle", "Cooking", [
+  C("events", { en: "Event organiser", fr: "Organisateur d'événements", ar: "منظم حفلات" }, ["Event Planning", "Catering"], "Home & Local Services", "Events & Catering", [
     "mariage", "wedding", "fete", "evenement*", "traiteur", "catering", "عرس", "حفل", "حفلات", "طباخ", "3ers",
+  ], { onSite: true }),
+  C("gas", { en: "Gas and heating installer", fr: "Installateur gaz et chauffage", ar: "مركّب غاز وتدفئة" }, ["Gas Installation", "Central Heating"], "Construction & Crafts", "Gas & Heating", [
+    "gaz", "gas", "chauffage", "chaudiere", "radiateur*", "heating", "boiler", "غاز", "تدفئه", "شوفاج", "شوديار", "chauffage central",
+  ], { onSite: true }),
+  C("moving", { en: "Mover", fr: "Déménageur", ar: "ناقل أثاث" }, ["Moving", "Furniture Transport"], "Home & Local Services", "Moving", [
+    "demenag*", "moving", "movers", "transport de meubles", "رحيل", "ترحيل", "نقل الاثاث", "دمناجمو", "dmenagement",
+  ], { onSite: true }),
+  C("appliance", { en: "Appliance repairer", fr: "Réparateur électroménager", ar: "مصلح أجهزة كهرومنزلية" }, ["Appliance Repair"], "Home & Local Services", "Appliance Repair", [
+    "electromenager", "machine a laver", "frigo", "refrigerateur", "four", "appliance*", "washing machine", "fridge",
+    "ثلاجه", "غساله", "الات كهرومنزليه", "فريجيدار", "frigidaire",
+  ], { onSite: true }),
+  C("hair", { en: "Hairdresser and beautician", fr: "Coiffeur, esthéticienne", ar: "حلاق ومزينة" }, ["Hairdressing", "Makeup"], "Home & Local Services", "Hairdressing & Beauty", [
+    "coiff*", "hairdress*", "maquill*", "makeup", "make-up", "esthetic*", "حلاق", "حلاقه", "تجميل", "ماكياج", "مزينه", "coiffeuse",
+  ], { onSite: true }),
+  C("garden", { en: "Gardener", fr: "Jardinier", ar: "بستاني" }, ["Gardening", "Landscaping"], "Home & Local Services", "Gardening", [
+    "jardin*", "garden*", "pelouse", "elagage", "paysag*", "حديقه", "بستاني", "تقليم", "جنان",
   ], { onSite: true }),
 ].map((c) => ({ ...c, matchers: c.aliases.map(matcher) }));
 

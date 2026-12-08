@@ -26,6 +26,7 @@ const UpdateService = () => {
   const [serviceRequirements, setServiceRequirements] = useState([]);
   const [serviceDescription, setServiceDescription] = useState("");
   const [maxProjects, setMaxProjects] = useState(0);
+  const [serviceWhere, setServiceWhere] = useState(null);
 
   useEffect(() => {
     const fetchServiceDetails = async () => {
@@ -43,6 +44,7 @@ const UpdateService = () => {
         setServiceRequirements(service.serviceRequirement);
         setServiceDescription(service.serviceDescription);
         setMaxProjects(service.maxProjects);
+        setServiceWhere({ serviceMode: service.serviceMode || "remote", serviceRadiusKm: service.serviceRadiusKm ?? 50, priceOnQuote: !!service.priceOnQuote });
       } catch (err) {
         toast.error(getErrorMessage(err));
       }
@@ -101,6 +103,7 @@ const UpdateService = () => {
     serviceDescription: serviceDescription,
     maxProjects: maxProjects,
     gigId: gigId,
+    serviceWhere,
 
     setServiceTitle,
     setServiceCategory,
