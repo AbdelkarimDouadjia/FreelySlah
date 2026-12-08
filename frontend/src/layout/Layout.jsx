@@ -1,6 +1,7 @@
 import { Suspense, useContext, useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
+import { safeNextPath } from "../utils/format";
 import NavbarF from "../components/NavbarF/NavbarF";
 import Footer from "../components/section/Footer.jsx";
 import { Spinner } from "../components/ui";
@@ -59,8 +60,8 @@ export function GuestOnly() {
   const { currentUser } = useContext(AuthContext);
   const location = useLocation();
   if (currentUser) {
-    const next = new URLSearchParams(location.search).get("next");
-    if (next && next.startsWith("/")) return <Navigate to={next} replace />;
+    const next = safeNextPath(new URLSearchParams(location.search).get("next"));
+    if (next) return <Navigate to={next} replace />;
     if (!currentUser.profileCompleted && currentUser.role !== "admin") return <Navigate to="/welcome" replace />;
     return <Navigate to={currentUser.role === "admin" ? "/admin" : currentUser.isSeller ? "/homefreelancer" : "/homeclient"} replace />;
   }

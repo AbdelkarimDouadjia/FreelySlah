@@ -25,6 +25,20 @@ Stack: MongoDB · Express · React (Vite, Tailwind, React Query) · Node.js · S
 | Admin | Dashboard, users (suspend, verify, roles), orders and disputes (refund or release), withdrawals, content moderation, news, contact messages |
 | Platform | Rate limiting, Helmet, input validation (zod), HTML sanitising, code-split frontend, health check, Docker deployment |
 
+## Documentation
+
+| Document | What's in it |
+| --- | --- |
+| [docs/audit/CURRENT_STATE.md](docs/audit/CURRENT_STATE.md) | Independent audit: findings, evidence, what's fixed, prioritised backlog |
+| [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) | Readiness for demo, private beta, public beta and live payments |
+| [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) | Original thesis and pitch requirements mapped to code and tests |
+| [docs/PAYMENTS.md](docs/PAYMENTS.md) | Payment methods, the "escrow" caveat, refunds, webhooks |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Structure and design decisions |
+| [docs/SECURITY.md](docs/SECURITY.md) | Controls in place and known gaps |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) / [docs/OPERATIONS.md](docs/OPERATIONS.md) | Server setup, upgrades, backups, reconciliation, daily admin work |
+| [docs/AI_EVALUATION.md](docs/AI_EVALUATION.md) | What the AI and matching do today, and the evaluation plan |
+| [docs/REMAINING_BLOCKERS.md](docs/REMAINING_BLOCKERS.md) | What only you (or a provider or lawyer) can unblock |
+
 ## Project layout
 
 ```
@@ -37,7 +51,17 @@ docker-compose.yml
 
 ## Local development
 
-Requirements: Node 20+ and MongoDB (local install or `docker run -d -p 27017:27017 --name mongo mongo:7`).
+Requirements: Node 20+ and MongoDB running as a **replica set**, because money operations use transactions. A single node is enough:
+
+```bash
+docker run -d -p 27017:27017 --name mongo mongo:7 --replSet rs0 --bind_ip_all
+```
+
+```bash
+docker exec mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+```
+
+A plain standalone MongoDB still works for development, but without transactions. The API prints a warning, and the concurrency tests can fail.
 
 ```bash
 npm run install:all
@@ -126,10 +150,14 @@ Update the deployment:
 git pull && docker compose --profile tls up -d --build
 ```
 
-Back up the database:
+Back up (and restore) the database, and check wallets against the ledger. See [docs/OPERATIONS.md](docs/OPERATIONS.md):
 
 ```bash
-docker compose exec mongo mongodump --archive --gzip > backup-$(date +%F).gz
+deploy/backup.sh backup
+```
+
+```bash
+docker compose exec api node scripts/reconcile.js
 ```
 
 ### Payment webhooks
@@ -150,7 +178,10 @@ All API settings, with comments, are in [`api/.env.example`](api/.env.example), 
 | Setting | Required | Purpose |
 | --- | --- | --- |
 | `JWT_KEY` | yes | Signs session tokens (32+ characters) |
-| `MONGO` | yes | MongoDB connection string (defaults to the bundled container) |
+| `MONGO_ROOT_USER`, `MONGO_ROOT_PASSWORD` | yes (bundled DB) | Login for the bundled MongoDB, which runs as a replica set with authentication |
+| `MONGO` | optional | Use another MongoDB instead (e.g. Atlas). It must support transactions (replica set) |
+| `ENABLE_MOCK_PAYMENTS` | dev only | Test-payment button. Production refuses to start when it's on |
+| `RESERVATION_MINUTES` | optional | How long an unpaid order holds its budget or stock (default 60) |
 | `FRONTEND_URL`, `API_PUBLIC_URL` | yes | Public URLs used in emails, payment redirects and CORS |
 | `CHARGILY_SECRET_KEY` | for CIB/EDAHABIA | Chargily Pay V2 secret key; `CHARGILY_MODE=test` or `live` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | for cards | Stripe; amounts are converted with `STRIPE_DZD_RATE` |

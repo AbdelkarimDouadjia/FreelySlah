@@ -1,0 +1,25 @@
+# Remaining blockers
+
+Each blocker below is something the code alone can't solve. For each one: who can unblock it, and what stays disabled until then.
+
+| Blocker | Why it matters | Who / what unblocks it | Until then |
+|---|---|---|---|
+| **Legality of holding client funds ("escrow") and paying out freelancers and supervisors** | Payments go into the platform's merchant account and are paid out later. That may need a licence or a specific agreement. | Chargily (describe the marketplace model), an Algerian lawyer or accountant | Chargily only in **test** mode; no live payments |
+| Chargily **test** keys and a public HTTPS URL | Needed to run the real checkout and webhooks end to end (only simulated so far) | You: create a Chargily Pay account, copy the test secret key into `.env` as `CHARGILY_SECRET_KEY` with `CHARGILY_MODE=test`, and deploy to a domain | Test payments (`mock`) in development only |
+| Stripe eligibility | Algeria isn't a supported Stripe merchant country | A company in a supported country, then Stripe Connect | Leave `STRIPE_SECRET_KEY` empty: the option is hidden |
+| Email provider (SMTP or Resend) | Password reset, and the email verification to come | You: SMTP credentials in `.env` (`SMTP_*`, `MAIL_FROM`) | Reset emails are logged, not sent |
+| `ANTHROPIC_API_KEY` | Claude-based planning (and the evaluation) | You: Claude Console → API key, into `.env` on the server, never in chat or git | The keyword planner, clearly labelled |
+| Domain and VPS | Needed for any beta | You | Local or demo only |
+| Cloudinary, Firebase (optional) | File hosting and Google sign-in | You | Files stored on disk; email login only |
+| Evaluation labels for AI and matching | Labels must be written by people who know the market | You, or recruited annotators (see [AI_EVALUATION.md](AI_EVALUATION.md)) | Matching stays a heuristic, no quality claims |
+| Requirement clarification: what does "intermediary" mean? | Either a supervisor seat (implemented) or the platform itself | You (from the thesis) | Both exist: the supervisor seat plus the platform fee |
+
+## Engineering work still open (not blocked)
+
+See the backlog in [audit/CURRENT_STATE.md](audit/CURRENT_STATE.md#remediation-backlog-prioritised). The P1 items are:
+- email verification;
+- frontend dependency upgrades;
+- milestones;
+- the supervisor workflow;
+- CI;
+- admin review screens.

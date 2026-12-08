@@ -64,3 +64,10 @@ export const PAYMENT_LABELS = {
 };
 
 export const homePath = (u) => (!u ? "/" : u.role === "admin" ? "/admin" : u.isSeller ? "/homefreelancer" : "/homeclient");
+
+/**
+ * Only same-site paths are allowed as a redirect target after login: "/orders" is fine,
+ * "//evil.com", "/\\evil.com" or paths with control characters are refused.
+ */
+// eslint-disable-next-line no-control-regex
+export const safeNextPath = (next) => (typeof next === "string" && /^\/(?![/\\])[^\x00-\x1f\x7f\\]*$/.test(next) ? next : null);
