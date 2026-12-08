@@ -14,6 +14,7 @@ import { withTransaction } from "./db.js";
 import { postEntry } from "./ledger.js";
 import { syncTeamChat } from "./teamChat.js";
 import Contract from "../models/contract.model.js";
+import { onMemberLeft } from "./workspace.js";
 import { contractUse, hasOpenContracts, onMilestoneOrderCancelled, onMilestoneOrderRefunded, settleContract } from "./contractHooks.js";
 import { chargily, stripe, assertProvider, resultUrls } from "./payments/index.js";
 
@@ -690,6 +691,7 @@ export const refundOrder = async (order, { by = "admin", reason = "" } = {}) => 
   if (decided.type === "project" && decided.projectId) {
     const project = await Project.findById(decided.projectId);
     if (project) await syncTeamChat(project).catch(() => {});
+    if (project && !decided.contractId) await onMemberLeft(project, decided.sellerId).catch(() => {});
   }
 
   const result = decided.status === "refund_pending" ? await executeRefund(decided) : decided;
