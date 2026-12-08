@@ -11,6 +11,7 @@ import { roundMoney, validate } from "../utils/helpers.js";
 import { withTransaction } from "./db.js";
 import { notify } from "./notify.js";
 import { syncTeamChat } from "./teamChat.js";
+import { onMemberLeft } from "./workspace.js";
 import { budgetUse } from "./projectBudget.js";
 import { recomputeAmount, releaseContractSeat } from "./contractHooks.js";
 import { calcFees, closePayment, refundOrder, reservationEnd, startPayment } from "./orders.js";
@@ -483,6 +484,7 @@ export const endContract = async ({ contract, userId, reason }) => {
 
   const project = await Project.findById(contract.projectId);
   if (project) await syncTeamChat(project).catch(() => {});
+  if (project) await onMemberLeft(project, contract.freelancerId).catch(() => {});
   notify(other(contract, userId), {
     type: "order",
     title: "Contract ended",

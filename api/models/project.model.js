@@ -66,6 +66,13 @@ const ProjectSchema = new mongoose.Schema(
       index: true,
     },
     hiredFreelancerId: { type: String, default: null },
+    // The client's final sign-off in the workspace (all tasks done); payments stay per order
+    acceptance: {
+      at: { type: Date, default: null },
+      by: { type: String, default: null },
+      note: { type: String, default: "" },
+      tasks: { type: Number, default: 0 },
+    },
     proposalsCount: { type: Number, default: 0 },
     views: { type: Number, default: 0 },
   },
