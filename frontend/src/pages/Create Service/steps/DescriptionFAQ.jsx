@@ -1,12 +1,12 @@
 import React, { useState, useContext, useEffect } from "react";
-import ReactQuill from "react-quill";
+import ReactQuill from "react-quill-new";
 
 import { toast } from "react-toastify";
 import ServiceContext from "../ServiceContext";
 
 const DescriptionFAQ = () => {
   useEffect(() => {
-    import("react-quill/dist/quill.snow.css");
+    import("react-quill-new/dist/quill.snow.css");
   }, []);
   const myContext = useContext(ServiceContext);
   const updateContext = myContext.serviceDetails;

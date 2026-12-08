@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { toast } from "react-toastify";
 
@@ -14,11 +14,16 @@ const read = () => {
 };
 
 export const CartProvider = ({ children }) => {
-  const [items, setItems] = useState(read);
-
-  useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(items));
-  }, [items]);
+  const [items, setState] = useState(read);
+  const latest = useRef(items);
+  // Save synchronously with every change (not in an effect), so a reload or a full-page
+  // navigation right after "Add to cart" can't lose the item.
+  const setItems = (update) => {
+    const next = typeof update === "function" ? update(latest.current) : update;
+    latest.current = next;
+    localStorage.setItem("cart", JSON.stringify(next));
+    setState(next);
+  };
 
   const addToCart = (product, qty = 1) => {
     if (!product?._id) return;

@@ -1,0 +1,128 @@
+# Continuous integration: runs on every push and pull request. It never deploys and uses no
+# secrets: every database is a throwaway MongoDB container inside the job.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "20"
+
+jobs:
+  api:
+    name: API tests (MongoDB replica set)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Start MongoDB (single-node replica set, needed for transactions)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do docker exec mongo mongosh --quiet --eval 'db.adminCommand("ping").ok' && break; sleep 2; done
+          docker exec mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for i in $(seq 1 30); do [ "$(docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary')" = "true" ] && break; sleep 2; done
+      - run: npm ci
+        working-directory: api
+      - name: Tests (auth, marketplace, collaboration, financial integrity, crash recovery)
+        run: npm test
+        working-directory: api
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: api
+
+  web:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx eslint src --ext .js,.jsx
+        working-directory: frontend
+      - run: npx vite build
+        working-directory: frontend
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: frontend
+
+  e2e:
+    name: Browser tests (smoke + team collaboration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            frontend/package-lock.json
+      - name: Start MongoDB (replica set)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do docker exec mongo mongosh --quiet --eval 'db.adminCommand("ping").ok' && break; sleep 2; done
+          docker exec mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for i in $(seq 1 30); do [ "$(docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary')" = "true" ] && break; sleep 2; done
+      - run: npm ci
+        working-directory: api
+      - run: npm ci
+        working-directory: frontend
+      - name: Install Playwright and Chromium
+        run: npm install --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
+      - name: Seed demo data and a throwaway admin
+        working-directory: api
+        run: |
+          ADMIN_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$ADMIN_PASSWORD"
+          echo "ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          echo "ADMIN_EMAIL=admin@ci.test" >> "$GITHUB_ENV"
+          node scripts/seed.js --reset
+          ADMIN_EMAIL=admin@ci.test ADMIN_PASSWORD="$ADMIN_PASSWORD" node scripts/createAdmin.js
+      - name: Start API and web dev server
+        run: |
+          (cd api && nohup node server.js > ../api.log 2>&1 &)
+          (cd frontend && nohup npx vite --port 5173 > ../web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:8800/api/health > /dev/null && curl -sf http://localhost:5173 > /dev/null && break; sleep 2; done
+      - name: Smoke test
+        run: node e2e/smoke.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Collaboration test
+        run: node e2e/collaboration.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Reconciliation after the browser tests
+        run: node api/scripts/reconcile.js
+      - name: Keep logs and screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-debug
+          path: |
+            e2e-shots/
+            api.log
+            web.log
+          retention-days: 7

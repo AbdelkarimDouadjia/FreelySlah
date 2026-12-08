@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useCart } from "../../../context/CartContext.jsx";
@@ -15,6 +15,9 @@ const ShopCheckOut = () => {
   const navigate = useNavigate();
   const [provider, setProvider] = useState("");
   const [busy, setBusy] = useState(false);
+  // Set once the order exists, so emptying the cart does not trigger the
+  // empty-cart redirect while the router is still leaving this page.
+  const placed = useRef(false);
   const [addr, setAddr] = useState({
     fullName: userName(currentUser),
     phone: currentUser?.phone || "",
@@ -26,7 +29,7 @@ const ShopCheckOut = () => {
     notes: "",
   });
 
-  if (!cart.items.length) return <Navigate to="/shopcart" replace />;
+  if (!cart.items.length && !placed.current) return <Navigate to="/shopcart" replace />;
 
   const set = (k) => (e) => setAddr({ ...addr, [k]: e.target.value });
 
@@ -41,6 +44,7 @@ const ShopCheckOut = () => {
         shippingAddress: { ...addr, country: "Algeria" },
         provider,
       });
+      placed.current = true;
       if (provider === "cod") cart.clearCart();
       goToPayment(res.data.redirectUrl, navigate);
     } catch (err) {
