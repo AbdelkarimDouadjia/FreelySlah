@@ -131,6 +131,11 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
+      - name: Supervisor test (directory, invite, declaration, recommendation, advice, report, review)
+        run: node e2e/supervision.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
       - name: Reconciliation after the browser tests
         run: node api/scripts/reconcile.js
       - name: Keep logs and screenshots on failure

@@ -123,6 +123,8 @@ test("the supervisor advises on deliveries and disputes but can't move money", a
   assert.equal(seen.status, 200);
   assert.equal(seen.body.myRole, "supervisor");
   assert.equal(seen.body.payment, null);
+  assert.equal(seen.body.sellerEarning, undefined);
+  assert.equal(seen.body.platformFee, undefined);
   // advice needs a delivery first
   assert.equal((await sup.agent.post(`/api/orders/${devOrder}/advice`).send({ recommendation: "accept", note: "Looks good" })).status, 400);
   await dev.agent.post(`/api/orders/${devOrder}/deliver`).send({ message: "Version 1" });

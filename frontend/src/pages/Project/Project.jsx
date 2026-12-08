@@ -30,6 +30,8 @@ const ProposalForm = ({ project, seat, onSent }) => {
   useEffect(() => setPrice(defaultPrice), [defaultPrice]);
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [declaration, setDeclaration] = useState("");
+  const [needsProfile, setNeedsProfile] = useState(false);
   const total = supervisor ? project.supervisorFee : Number(price || 0) * (fixed ? 1 : Number(hours || 0));
 
   const submit = async (e) => {
@@ -43,11 +45,13 @@ const ProposalForm = ({ project, seat, onSent }) => {
         ...(seat.role && { roleId: seat.role._id }),
         coverLetter,
         ...(!supervisor && { hourlyPrice: Number(price), estimatedHours: fixed ? 1 : Number(hours) }),
+        ...(supervisor && { conflictDeclaration: declaration }),
         attachments,
       });
       toast.success("Proposal sent! The client will be notified.");
       onSent();
     } catch (err) {
+      if (err?.details?.code === "SUPERVISOR_PROFILE_REQUIRED") setNeedsProfile(true);
       toast.error(getErrorMessage(err));
     } finally {
       setBusy(false);
@@ -56,6 +60,12 @@ const ProposalForm = ({ project, seat, onSent }) => {
 
   return (
     <form onSubmit={submit}>
+      {supervisor && needsProfile && (
+        <p className="text-sm bg-yellow-50 rounded-lg p-3 mb-4">
+          Clients choose supervisors on their experience. <Link to="/settings/supervisor" className="underline">Publish your supervisor profile</Link>, then
+          apply.
+        </p>
+      )}
       <Field
         label="Cover letter"
         hint={supervisor ? "Describe your experience managing similar projects and how you will coordinate the work." : "Explain why you are the right person (min. 20 characters)."}
@@ -77,6 +87,14 @@ const ProposalForm = ({ project, seat, onSent }) => {
           </Field>
         )}
       </div>}
+      {supervisor && (
+        <Field
+          label="Conflict-of-interest declaration"
+          hint="Have you worked with this client or with freelancers who applied before? Say so here; the client also sees any earlier orders between you."
+        >
+          <textarea className="form-input" rows={2} value={declaration} onChange={(e) => setDeclaration(e.target.value)} placeholder="None" name="declaration" />
+        </Field>
+      )}
       <Field label="Attachments (optional)">
         <input type="file" multiple className="text-sm" onChange={(e) => setFiles(Array.from(e.target.files))} />
       </Field>

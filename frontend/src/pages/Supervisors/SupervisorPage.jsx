@@ -1,0 +1,160 @@
+// A supervisor's public page: offer, track record, clients' reviews, and an invite for clients.
+import { useContext, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { AuthContext } from "../../context/AuthContext.jsx";
+import { BackLink, Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { avatar, formatDate, userName } from "../../utils/format";
+import { TrackRecord } from "./FindSupervisor.jsx";
+
+const Invite = ({ supervisorId }) => {
+  const { currentUser } = useContext(AuthContext);
+  const [projectId, setProjectId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const mine = useQuery({
+    queryKey: ["my-projects-for-supervisor"],
+    queryFn: async () => (await newRequest.get("/projects", { params: { userId: currentUser._id, limit: 100 } })).data,
+    enabled: !!currentUser,
+  });
+  if (!currentUser || currentUser._id === supervisorId) return null;
+  const list = (mine.data?.projects || mine.data || []).filter(
+    (p) => p.supervisor?.enabled && !p.supervisor.userId && ["open", "in_progress"].includes(p.status)
+  );
+  const invite = async () => {
+    setBusy(true);
+    try {
+      await newRequest.post(`/supervisors/${supervisorId}/invite`, { projectId });
+      toast.success("Invitation sent. They can now apply as your project's supervisor.");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card>
+      <p className="font-medium mb-2">Invite to supervise your project</p>
+      {list.length ? (
+        <div className="flex gap-2">
+          <select className="input flex-1" value={projectId} onChange={(e) => setProjectId(e.target.value)} name="invite-project">
+            <option value="">Choose a project</option>
+            {list.map((p) => (
+              <option key={p._id} value={p._id}>
+                {p.title} ({p.supervisor.feePercent}%)
+              </option>
+            ))}
+          </select>
+          <button className="btn-primary" disabled={busy || !projectId} onClick={invite}>
+            Invite
+          </button>
+        </div>
+      ) : (
+        <p className="text-sm text-gray-600">
+          None of your open projects has a free supervisor seat. Turn on “Hire a supervisor” when you <Link to="/createproject" className="underline">post</Link> or edit a
+          project.
+        </p>
+      )}
+    </Card>
+  );
+};
+Invite.propTypes = { supervisorId: (p, n) => (typeof p[n] === "string" ? null : new Error("supervisorId")) };
+
+const SupervisorPage = () => {
+  const { id } = useParams();
+  const { data: s, isLoading, error } = useQuery({
+    queryKey: ["supervisor", id],
+    queryFn: async () => (await newRequest.get(`/supervisors/${id}`)).data,
+  });
+  if (isLoading) return <Spinner full />;
+  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+  const p = s.supervisorProfile;
+  return (
+    <Container className="py-10">
+      <BackLink to="/supervisors">Supervisors</BackLink>
+      <div className="grid lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <div className="flex gap-4">
+              <img src={avatar(s)} alt="" className="w-20 h-20 rounded-full object-cover" />
+              <div>
+                <h1 className="text-2xl font-semibold">{userName(s)}</h1>
+                <p className="text-[#222]">{p.headline}</p>
+                <p className="text-sm text-gray-500 mt-1">
+                  {p.yearsExperience} years managing projects · fee {p.minFeePercent}–{p.maxFeePercent}% of the budget ·{" "}
+                  {[s.city, s.state].filter(Boolean).join(", ") || s.country}
+                </p>
+                <div className="mt-2">
+                  <TrackRecord stats={s.stats} />
+                </div>
+              </div>
+            </div>
+            {p.bio && <p className="mt-4 whitespace-pre-line text-sm">{p.bio}</p>}
+            <dl className="grid sm:grid-cols-2 gap-3 mt-4 text-sm">
+              <div>
+                <dt className="text-gray-500">Categories</dt>
+                <dd>{p.categories.join(", ")}</dd>
+              </div>
+              {p.skills.length > 0 && (
+                <div>
+                  <dt className="text-gray-500">Skills</dt>
+                  <dd>{p.skills.join(", ")}</dd>
+                </div>
+              )}
+              {p.languages.length > 0 && (
+                <div>
+                  <dt className="text-gray-500">Languages</dt>
+                  <dd>{p.languages.join(", ")}</dd>
+                </div>
+              )}
+              {p.certifications.length > 0 && (
+                <div>
+                  <dt className="text-gray-500">Certifications</dt>
+                  <dd>{p.certifications.join(", ")}</dd>
+                </div>
+              )}
+            </dl>
+          </Card>
+          <Card>
+            <h2 className="font-semibold mb-3">What clients say about their supervision</h2>
+            {s.reviews.length ? (
+              <ul className="space-y-4">
+                {s.reviews.map((r) => (
+                  <li key={r._id} className="border-b pb-3 last:border-0">
+                    <div className="flex items-center gap-2">
+                      <Stars value={r.star} />
+                      <span className="text-xs text-gray-500">
+                        {userName(r.client)} · {formatDate(r.createdAt)}
+                      </span>
+                    </div>
+                    <p className="text-sm mt-1">{r.desc}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-gray-500">No reviews yet.</p>
+            )}
+          </Card>
+        </div>
+        <aside className="space-y-4">
+          <Invite supervisorId={s._id} />
+          <Card>
+            <p className="font-medium mb-2">How supervision works</p>
+            <ul className="text-sm text-gray-600 list-disc ml-4 space-y-1">
+              <li>You set the fee as a percentage of your budget; it is paid into escrow like any hire.</li>
+              <li>The supervisor plans tasks, reviews deliveries and sends status reports.</li>
+              <li>They advise; you decide. Only you accept work and release payments.</li>
+              <li>Any earlier ties with your freelancers are shown to you, and must be declared.</li>
+            </ul>
+          </Card>
+          <Link to={`/profile/${s._id}`} className="btn-outline w-full text-center block">
+            Freelancer profile
+          </Link>
+        </aside>
+      </div>
+    </Container>
+  );
+};
+
+export default SupervisorPage;

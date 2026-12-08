@@ -12,11 +12,9 @@ Each blocker below is something the code alone can't solve. For each one: who ca
 | Domain and VPS | Needed for any beta | You | Local or demo only |
 | Cloudinary, Firebase (optional) | File hosting and Google sign-in | You | Files stored on disk; email login only |
 | Evaluation labels for AI and matching | Labels must be written by people who know the market | You, or recruited annotators (see [AI_EVALUATION.md](AI_EVALUATION.md)) | Matching stays a heuristic, no quality claims |
-| Requirement clarification: what does "intermediary" mean? | Either a supervisor seat (implemented) or the platform itself | You (from the thesis) | Both exist: the supervisor seat plus the platform fee |
 
 ## Engineering work still open (not blocked)
 
-See the backlog in [audit/CURRENT_STATE.md](audit/CURRENT_STATE.md#remediation-backlog-prioritised). The P1 items are:
-- the supervisor (intermediary) marketplace: profiles, conflict of interest, reports, reputation.
+See the backlog in [audit/CURRENT_STATE.md](audit/CURRENT_STATE.md#remediation-backlog-prioritised). Next: AI requirements analysis, matching baselines and evaluation, budget-constrained team formation, French and Arabic (RTL).
 
-Done since: email verification, dependency upgrades, CI, admin moderation and audit screens, milestones, the collaborative workspace (with supervisor permissions for review and advice).
+Done since: email verification, dependency upgrades, CI, admin moderation and audit screens, milestones, the collaborative workspace (with supervisor permissions for review and advice), the supervisor (intermediary) marketplace: profiles, directory, invites, conflict of interest, advice, reports, reputation ([SUPERVISION.md](SUPERVISION.md)).

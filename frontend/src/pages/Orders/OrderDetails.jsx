@@ -19,6 +19,13 @@ const PAYMENT_STATUS = {
   cod_collected: "Cash collected",
 };
 
+const ADVICE_LABELS = {
+  accept: "Advise accepting the delivery",
+  changes: "Advise asking for changes",
+  release: "Advise releasing the payment",
+  refund: "Advise a refund",
+};
+
 const STEPS = ["Paid", "In progress", "Delivered", "Completed"];
 const stepIndex = (s) => ({ pending_payment: -1, active: 1, delivered: 2, completed: 3 })[s] ?? 1;
 
@@ -54,7 +61,9 @@ const OrderDetails = () => {
   if (isLoading) return <Spinner full />;
   if (error) return <Container className="py-10"><ErrorState error={error} onRetry={refetch} /></Container>;
 
-  const role = order.sellerId === currentUser._id ? "seller" : order.buyerId === currentUser._id ? "buyer" : "admin";
+  const role =
+    order.myRole ||
+    (order.sellerId === currentUser._id ? "seller" : order.buyerId === currentUser._id ? "buyer" : "admin");
   const other = role === "seller" ? order.buyer : order.seller;
   const step = stepIndex(order.status);
 
@@ -98,7 +107,15 @@ const OrderDetails = () => {
   };
 
   const reviewItem =
-    order.type === "gig" ? { id: order.gigId, type: "gig" } : order.type === "product" ? { id: order.items?.[0]?.productId, type: "product" } : null;
+    order.type === "gig"
+      ? { id: order.gigId, type: "gig" }
+      : order.type === "product"
+        ? { id: order.items?.[0]?.productId, type: "product" }
+        : { id: order._id, type: "hire" };
+
+  const advise = (recommendation) =>
+    act(() => newRequest.post(`/orders/${id}/advice`, { recommendation, note: text }), "Advice sent to the client");
+  const adviceOptions = { delivered: ["accept", "changes"], disputed: ["release", "refund"] }[order.status] || [];
 
   const canCancel =
     order.status === "pending_payment" ||
@@ -272,6 +289,45 @@ const OrderDetails = () => {
             )}
           </Card>
 
+          {(order.supervisorAdvice?.length > 0 || (role === "supervisor" && adviceOptions.length > 0)) && (
+            <Card data-testid="supervisor-advice">
+              <h2 className="font-semibold mb-1">Supervisor advice</h2>
+              <p className="text-xs text-gray-500 mb-4">
+                The supervisor advises only. The client decides; in a dispute, FreelySlah staff decide. No money moves on advice.
+              </p>
+              {order.supervisorAdvice?.length > 0 && (
+                <ol className="space-y-3 mb-4">
+                  {order.supervisorAdvice.map((a, i) => (
+                    <li key={i} className="border-l-2 border-indigo-400 pl-4 text-sm">
+                      <p className="text-xs text-gray-500">{formatDateTime(a.at)}</p>
+                      <p className="font-medium">{ADVICE_LABELS[a.recommendation]}</p>
+                      <p className="whitespace-pre-line">{a.note}</p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {role === "supervisor" && adviceOptions.length > 0 && (
+                <div>
+                  <textarea
+                    className="form-input"
+                    rows={3}
+                    name="advice"
+                    placeholder="What did you check, and why do you advise this?"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                  />
+                  <div className="flex gap-2 mt-2">
+                    {adviceOptions.map((r) => (
+                      <button key={r} className="btn-outline !py-1.5" disabled={busy || text.trim().length < 3} onClick={() => advise(r)}>
+                        {ADVICE_LABELS[r]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Card>
+          )}
+
           {role === "buyer" && order.status === "completed" && !order.reviewed && reviewItem?.id && (
             <Card>
               <h2 className="font-semibold mb-3">Rate your experience</h2>
@@ -307,7 +363,7 @@ const OrderDetails = () => {
                 <dt className="text-gray-500">Total</dt>
                 <dd className="font-semibold">{formatDZD(order.price)}</dd>
               </div>
-              {role !== "buyer" && (
+              {(role === "seller" || role === "admin") && (
                 <>
                   <div className="flex justify-between">
                     <dt className="text-gray-500">Platform fee</dt>

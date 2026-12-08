@@ -102,8 +102,10 @@ export const Pagination = ({ page, pages, onChange }) => {
 };
 Pagination.propTypes = { page: PropTypes.number, pages: PropTypes.number, onChange: PropTypes.func };
 
-export const Card = ({ children, className = "" }) => (
-  <div className={`bg-white border border-[#E9E9E9] rounded-2xl p-6 ${className}`}>{children}</div>
+export const Card = ({ children, className = "", ...rest }) => (
+  <div className={`bg-white border border-[#E9E9E9] rounded-2xl p-6 ${className}`} {...rest}>
+    {children}
+  </div>
 );
 Card.propTypes = { children: PropTypes.node, className: PropTypes.string };
 
