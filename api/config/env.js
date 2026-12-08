@@ -54,6 +54,12 @@ const env = {
   RESERVATION_MINUTES: num(process.env.RESERVATION_MINUTES, 60),
   // Simulated payments for local development & demos. Never enable in real production.
   ENABLE_MOCK_PAYMENTS: bool(process.env.ENABLE_MOCK_PAYMENTS, !isProd),
+  // Commercial release gate. Live provider keys alone never enable real payments or payouts:
+  // the operator must also confirm the launch (legal/provider approval) and list the providers.
+  LIVE_PAYMENTS_APPROVED: bool(process.env.LIVE_PAYMENTS_APPROVED, false),
+  LIVE_PAYMENT_PROVIDERS: list(process.env.LIVE_PAYMENT_PROVIDERS),
+  // A public demo server: demo data and test payments allowed, real money impossible.
+  DEMO_MODE: bool(process.env.DEMO_MODE, false),
 
   // Uploads
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || "",
@@ -84,8 +90,11 @@ export const assertProductionConfig = () => {
   const missing = [];
   if (!env.JWT_KEY || env.JWT_KEY.length < 32) missing.push("JWT_KEY (32+ chars)");
   if (!process.env.MONGO && !process.env.MONGO_URI) missing.push("MONGO");
-  if (env.ENABLE_MOCK_PAYMENTS) {
-    missing.push("ENABLE_MOCK_PAYMENTS must be off in production (test payments would mark orders paid without money)");
+  if (env.DEMO_MODE && env.LIVE_PAYMENTS_APPROVED) {
+    missing.push("DEMO_MODE and LIVE_PAYMENTS_APPROVED can't both be on (demo data must never meet real money)");
+  }
+  if (env.ENABLE_MOCK_PAYMENTS && !env.DEMO_MODE) {
+    missing.push("ENABLE_MOCK_PAYMENTS must be off in production unless DEMO_MODE=true (test payments would mark orders paid without money)");
   }
   if (missing.length) {
     throw new Error(`Missing/invalid production configuration: ${missing.join(", ")}`);

@@ -13,6 +13,7 @@ router.delete("/users/:id", admin.deleteUser);
 router.get("/orders", admin.listOrders);
 router.post("/orders/:id/resolve", admin.resolveOrder);
 router.post("/orders/:id/refund", admin.settleOrderRefund);
+router.get("/reconciliation", admin.getReconciliation);
 router.get("/payments", admin.listPayments);
 router.get("/withdrawals", admin.listWithdrawals);
 router.put("/withdrawals/:id", admin.processWithdrawal);

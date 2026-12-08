@@ -21,6 +21,9 @@ const PaymentSchema = new mongoose.Schema(
       index: true,
     },
     paidAt: Date,
+    // Set in the same transaction that activates the orders. A paid payment without it was
+    // interrupted and is resumed by recoverPayments().
+    fulfilledAt: Date,
     reviewReason: String,
     // Paid after its orders were cancelled or expired: the money must go back to the buyer
     needsRefund: { type: Boolean, default: false, index: true },

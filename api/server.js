@@ -7,7 +7,7 @@ import { ensureAdmin } from "./scripts/ensureAdmin.js";
 import User from "./models/user.model.js";
 import Gig from "./models/gig.model.js";
 import { supportsTransactions } from "./services/db.js";
-import { expireStalePayments } from "./services/orders.js";
+import { paymentMaintenance } from "./services/orders.js";
 
 // One-off for gigs created before locations were copied from the seller's profile
 const backfillGigLocations = async () => {
@@ -35,8 +35,8 @@ const start = async () => {
   await ensureAdmin();
   await backfillGigLocations().catch((e) => console.warn("[db] gig location backfill:", e.message));
 
-  // Unpaid orders give back their budget/stock when the reservation expires
-  const sweep = () => expireStalePayments().catch((e) => console.warn("[payments] expiry sweep:", e.message));
+  // Every 5 minutes: finish interrupted activations, catch missed webhooks, expire reservations
+  const sweep = () => paymentMaintenance().catch((e) => console.warn("[payments] maintenance:", e.message));
   setInterval(sweep, 5 * 60000).unref();
   sweep();
 

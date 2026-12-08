@@ -13,6 +13,7 @@ import { asyncHandler, assertId, escapeRegex, paginate, roundMoney, validate } f
 import { completeOrder, refundOrder, settleRefund } from "../services/orders.js";
 import { withTransaction } from "../services/db.js";
 import { postEntry } from "../services/ledger.js";
+import { reconcilePayments } from "../services/reconciliation.js";
 import { notify } from "../services/notify.js";
 
 export const getStats = asyncHandler(async (req, res) => {
@@ -209,6 +210,11 @@ export const settleOrderRefund = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id);
   if (!order) throw createError(404, "Order not found");
   res.json(await settleRefund(order, { action, reference, note, by: `admin:${req.userId}` }));
+});
+
+// GET /admin/reconciliation – payments, orders, fees, ledger, refunds and withdrawals cross-checked
+export const getReconciliation = asyncHandler(async (req, res) => {
+  res.json(await reconcilePayments());
 });
 
 export const listPayments = asyncHandler(async (req, res) => {

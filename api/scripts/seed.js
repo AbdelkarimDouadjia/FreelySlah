@@ -12,6 +12,7 @@ import Gig from "../models/gig.model.js";
 import Product from "../models/product.model.js";
 import Project from "../models/project.model.js";
 import Order from "../models/order.model.js";
+import Payment from "../models/payment.model.js";
 import Review from "../models/review.model.js";
 import News from "../models/news.model.js";
 import { calcFees, newInvoiceNumber } from "../services/orders.js";
@@ -21,8 +22,10 @@ import { ensureAdmin } from "./ensureAdmin.js";
 const reset = process.argv.includes("--reset");
 
 // Demo accounts and fake orders must never reach a real marketplace
-if (env.isProd && process.env.ALLOW_DEMO_SEED !== "true") {
-  console.error("Refusing to seed demo data with NODE_ENV=production. Set ALLOW_DEMO_SEED=true only for a demo server.");
+// A production server only accepts demo data when it is declared a demo server (DEMO_MODE=true),
+// and a demo server can never take real payments (see assertProductionConfig).
+if (env.isProd && (!env.DEMO_MODE || env.LIVE_PAYMENTS_APPROVED)) {
+  console.error("Refusing to seed demo data in production. Only a server with DEMO_MODE=true (and no live payments) can hold demo data.");
   process.exit(1);
 }
 const PASSWORD = bcrypt.hashSync("password123", 10);
@@ -257,6 +260,12 @@ const run = async () => {
       invoiceNumber: newInvoiceNumber(),
       reviewed: true,
     });
+    // a matching (test) payment, so demo data reconciles like real data
+    const payment = await Payment.create({
+      buyerId: String(client._id), orderIds: [String(order._id)], provider: "mock", amount: price,
+      status: "paid", paidAt: new Date(), fulfilledAt: new Date(),
+    });
+    await Order.updateOne({ _id: order._id }, { paymentId: String(payment._id) });
     const star = 5 - (i % 2);
     await Review.create({ gigId: String(gig._id), itemType: "gig", sellerId: gig.userId, orderId: String(order._id), userId: String(client._id), star, desc: reviewTexts[i] });
     await Gig.updateOne({ _id: gig._id }, { $inc: { totalStars: star, starNumber: 1, sales: 1 } });

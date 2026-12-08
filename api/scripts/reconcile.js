@@ -2,15 +2,17 @@
 //   npm run reconcile
 import mongoose from "mongoose";
 import env from "../config/env.js";
-import { reconcileWallets } from "../services/ledger.js";
+import { reconcilePayments } from "../services/reconciliation.js";
 
+// Payments ↔ orders ↔ fees ↔ ledger ↔ refunds ↔ withdrawals ↔ wallet balances.
 await mongoose.connect(env.MONGO);
-const drift = await reconcileWallets();
-if (drift.length) {
-  console.error(`Wallet drift found for ${drift.length} user(s):`);
-  console.table(drift);
+const report = await reconcilePayments();
+console.log("Totals (DZD):", report.totals);
+if (report.exceptions.length) {
+  console.error(`${report.exceptions.length} exception(s) need attention:`);
+  console.table(report.exceptions);
 } else {
-  console.log("All wallet balances match the ledger.");
+  console.log("Everything reconciles: payments, orders, fees, ledger, refunds, withdrawals and balances agree.");
 }
 await mongoose.disconnect();
-process.exit(drift.length ? 1 : 0);
+process.exit(report.exceptions.some((e) => ["critical", "high"].includes(e.severity)) ? 1 : 0);

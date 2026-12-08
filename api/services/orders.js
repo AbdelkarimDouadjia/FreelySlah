@@ -47,7 +47,7 @@ export const startPayment = async ({ buyerId, orders, provider, description, for
   const { successUrl, failureUrl } = resultUrls(payment);
 
   if (provider === "cod") {
-    await activateOrders(payment, { cod: true });
+    await activateCod(payment);
     return { payment, redirectUrl: successUrl };
   }
 
@@ -99,23 +99,29 @@ export const reserveStock = async (items, session = null) => {
   }
 };
 
-const releaseStock = (order, session = null) =>
-  Promise.all(
-    (order.items || []).map((i) => Product.updateOne({ _id: i.productId }, { $inc: { stock: i.qty } }, { session }))
-  );
+const releaseStock = async (order, session = null) => {
+  for (const i of order.items || []) await Product.updateOne({ _id: i.productId }, { $inc: { stock: i.qty } }, { session });
+};
 
-/** Cancel unpaid orders (each one once) and give back the stock they reserved. */
+/**
+ * Cancel unpaid orders and give back the stock they reserved. Each order's cancellation and its
+ * stock return are one transaction, so a crash can't leave a cancelled order with stock still held.
+ * Pass a session to join an outer transaction instead.
+ */
 export const cancelPendingOrders = async (orderIds, session = null) => {
-  const cancelled = [];
-  for (const id of orderIds) {
+  const cancelOne = async (id, s) => {
     const order = await Order.findOneAndUpdate(
       { _id: id, status: "pending_payment" },
       { status: "cancelled", cancelledAt: new Date() },
-      { new: true, session }
+      { new: true, session: s }
     );
-    if (!order) continue;
-    if (order.type === "product") await releaseStock(order, session);
-    cancelled.push(order);
+    if (order?.type === "product") await releaseStock(order, s);
+    return order;
+  };
+  const cancelled = [];
+  for (const id of orderIds) {
+    const order = session ? await cancelOne(id, session) : await withTransaction((s) => cancelOne(id, s));
+    if (order) cancelled.push(order);
   }
   return cancelled;
 };
@@ -137,10 +143,10 @@ export const maybeCompleteProject = async (projectId) => {
   }
 };
 
-/** A refunded hire frees its seat again so the client can hire someone else. */
-const releaseSeat = async (order) => {
-  const project = await Project.findById(order.projectId);
-  if (!project) return;
+/** A refunded hire frees its seat again so the client can hire someone else. DB only. */
+const releaseSeat = async (order, session = null) => {
+  const project = await Project.findById(order.projectId).session(session);
+  if (!project) return null;
   const id = String(order._id);
   if (project.supervisor?.orderId === id) {
     project.supervisor.userId = null;
@@ -153,165 +159,218 @@ const releaseSeat = async (order) => {
     }
   }
   if (!project.isTeam && project.hiredFreelancerId === order.sellerId) project.hiredFreelancerId = null;
-  const stillActive = await Order.exists({ type: "project", projectId: String(project._id), status: { $in: ["active", "delivered", "disputed", "completed"] } });
+  const stillActive = await Order.exists({
+    type: "project",
+    projectId: String(project._id),
+    status: { $in: ["active", "delivered", "disputed", "completed"] },
+  }).session(session);
   project.status = stillActive ? "in_progress" : "open";
-  await project.save();
-  await syncTeamChat(project);
+  await project.save({ session });
+  return project;
 };
 
-/** Side effects that happen once an order is paid (or accepted as cash on delivery). */
-const applyOrderStart = async (order) => {
-  if (order.type === "product") {
-    // stock was reserved at checkout; only count the sale
-    for (const item of order.items) await Product.updateOne({ _id: item.productId }, { $inc: { sales: item.qty } });
-  }
-  if (order.type === "project" && order.proposalId) {
-    const proposal = await Proposal.findByIdAndUpdate(
-      order.proposalId,
-      { status: "accepted", orderId: String(order._id) },
-      { new: true }
-    );
-    const project = await Project.findById(order.projectId);
-    if (!project || !proposal) return;
+const COMMITTED = ["active", "delivered", "completed", "disputed"];
 
-    // Fill the seat this proposal was for: supervisor, a team role, or the single freelancer
-    let competitors = { kind: proposal.kind };
-    if (proposal.kind === "supervisor") {
-      project.supervisor.userId = order.sellerId;
-      project.supervisor.orderId = String(order._id);
-    } else if (project.isTeam && proposal.roleId) {
-      const role = project.roles.id(proposal.roleId);
-      if (role) {
-        role.freelancerId = order.sellerId;
-        role.orderId = String(order._id);
-      }
-      competitors = { kind: "work", roleId: proposal.roleId };
-    } else {
-      project.hiredFreelancerId = order.sellerId;
-    }
-    project.status = "in_progress";
-    await project.save();
-
-    // Other pending proposals for the same seat are declined
-    const others = await Proposal.find({
-      projectId: order.projectId,
-      _id: { $ne: order.proposalId },
-      status: "pending",
-      ...competitors,
-    });
-    for (const p of others) {
-      p.status = "rejected";
-      await p.save();
-      notify(p.sellerId, {
-        type: "proposal",
-        title: "Proposal not selected",
-        message: `The client hired someone else for "${order.title}".`,
-        link: `/project/${order.projectId}`,
-      });
-    }
-    // A freelancer hired for one role can't be hired for another
-    if (project.isTeam && proposal.kind === "work") {
-      await Proposal.updateMany(
-        { projectId: order.projectId, sellerId: order.sellerId, kind: "work", status: "pending" },
-        { status: "withdrawn" }
-      );
-    }
-    await syncTeamChat(project);
-    notify(proposal.sellerId, {
-      type: "proposal",
-      title: "You're hired! 🎉",
-      message: `Your proposal for "${order.title}" was accepted and funded.`,
-      link: orderLink(order),
-    });
-  }
-};
+/** Which seat a project order fills (older orders have no `seat`: derive it from the proposal). */
+const seatOf = (order, proposal) =>
+  order.seat?.kind ? order.seat : { kind: proposal?.kind || "work", roleId: proposal?.roleId || null };
 
 /**
- * Mark the orders of a payment as active. Each order is claimed with a conditional update, so a
- * repeated webhook can't start an order twice. Orders that were cancelled before the money arrived
- * are not revived: the payment is flagged for refund instead.
+ * Start a paid project hire inside the activation transaction: fill the seat and accept the
+ * proposal, but only if the seat is still free and the hire still fits the budget and the role's
+ * budget. The project document is locked (hireSeq) for the rest of the transaction, so two payments
+ * racing for one project are applied one after the other. Returns a reason when the hire can't start.
  */
-const activateOrders = async (payment, { cod = false } = {}) => {
-  const activated = [];
-  const late = [];
-  for (const id of payment.orderIds) {
-    const current = await Order.findById(id);
-    if (!current) continue;
-    const days = current.tier?.deliveryDays || (current.type === "product" ? 5 : 7);
-    const order = await Order.findOneAndUpdate(
-      { _id: id, status: "pending_payment" },
-      {
-        $set: {
-          status: "active",
-          paymentStatus: cod ? "cod_pending" : "held",
-          ...(cod ? {} : { paidAt: new Date() }),
-          dueDate: new Date(Date.now() + days * 86400000),
-          invoiceNumber: current.invoiceNumber || newInvoiceNumber(),
-        },
-        $unset: { reservedUntil: 1 },
-      },
-      { new: true }
-    );
-    if (order) {
-      activated.push(order);
-      continue;
+const startProjectHire = async (order, session, effects) => {
+  const project = await Project.findOneAndUpdate({ _id: order.projectId }, { $inc: { hireSeq: 1 } }, { new: true, session });
+  if (!project) return "the project no longer exists";
+  const proposal = order.proposalId ? await Proposal.findById(order.proposalId).session(session) : null;
+  const seat = seatOf(order, proposal);
+  const role = seat.kind === "work" && project.isTeam ? project.roles.id(seat.roleId) : null;
+
+  if (seat.kind === "supervisor") {
+    if (!project.supervisor?.enabled) return "the project no longer has a supervisor seat";
+    if (project.supervisor.userId) return "the supervisor seat was already filled";
+  } else if (project.isTeam) {
+    if (!role) return "the role no longer exists";
+    if (role.freelancerId) return `the ${role.title} role was already filled`;
+    if (role.budget && order.price > role.budget) return `the ${role.title} role budget is ${role.budget} DZD`;
+  } else if (project.hiredFreelancerId) {
+    return "a freelancer was already hired";
+  }
+  if (project.budget) {
+    const others = await Order.find({ type: "project", projectId: String(project._id), status: { $in: COMMITTED }, _id: { $ne: order._id } })
+      .select("price")
+      .session(session)
+      .lean();
+    const committed = others.reduce((sum, o) => sum + o.price, 0);
+    const supervisorHeld = project.supervisor?.enabled && !project.supervisor.userId && seat.kind !== "supervisor" ? project.supervisorFee || 0 : 0;
+    if (committed + supervisorHeld + order.price > project.budget) {
+      return `the project budget (${project.budget} DZD) is already committed`;
     }
-    if (!cod && current.status === "cancelled" && current.paymentStatus === "unpaid") late.push(current);
   }
 
-  for (const order of activated) {
-    await applyOrderStart(order);
-    notify(order.sellerId, {
-      type: "order",
-      title: cod ? "New cash-on-delivery order" : "New paid order",
-      message: `${order.title} — ${order.price} DZD`,
-      link: orderLink(order),
-    });
-    notify(order.buyerId, {
-      type: "payment",
-      title: cod ? "Order placed" : "Payment received",
-      message: cod
-        ? `Your order "${order.title}" was placed. Pay on delivery.`
-        : `Your payment for "${order.title}" is held safely until you confirm delivery.`,
-      link: orderLink(order),
-    });
+  if (seat.kind === "supervisor") {
+    project.supervisor.userId = order.sellerId;
+    project.supervisor.orderId = String(order._id);
+  } else if (role) {
+    role.freelancerId = order.sellerId;
+    role.orderId = String(order._id);
+  } else {
+    project.hiredFreelancerId = order.sellerId;
   }
+  project.status = "in_progress";
+  await project.save({ session });
 
-  if (late.length) await flagLatePayment(payment, late);
-  return activated;
+  if (proposal) {
+    proposal.status = "accepted";
+    proposal.orderId = String(order._id);
+    await proposal.save({ session });
+    // other pending proposals for the same seat are declined
+    const competitors = await Proposal.find({
+      projectId: order.projectId,
+      _id: { $ne: proposal._id },
+      status: "pending",
+      kind: seat.kind,
+      ...(role ? { roleId: String(role._id) } : {}),
+    }).session(session);
+    for (const p of competitors) {
+      p.status = "rejected";
+      await p.save({ session });
+      effects.push(() =>
+        notify(p.sellerId, {
+          type: "proposal",
+          title: "Proposal not selected",
+          message: `The client hired someone else for "${order.title}".`,
+          link: `/project/${order.projectId}`,
+        })
+      );
+    }
+    // a freelancer hired for one role can't be hired for another
+    if (project.isTeam && seat.kind === "work") {
+      await Proposal.updateMany(
+        { projectId: order.projectId, sellerId: order.sellerId, kind: "work", status: "pending" },
+        { status: "withdrawn" },
+        { session }
+      );
+    }
+    effects.push(() =>
+      notify(proposal.sellerId, {
+        type: "proposal",
+        title: "You're hired! 🎉",
+        message: `Your proposal for "${order.title}" was accepted and funded.`,
+        link: orderLink(order),
+      })
+    );
+  }
+  effects.push(() => syncTeamChat(project));
+  return null;
 };
 
-/** Money arrived for orders that no longer exist: record it and queue a refund for an admin. */
-const flagLatePayment = async (payment, orders) => {
-  await Payment.updateOne({ _id: payment._id }, { needsRefund: true });
-  for (const o of orders) {
-    await Order.updateOne(
-      { _id: o._id, paymentStatus: "unpaid" },
-      {
-        paymentStatus: "refund_pending",
-        paidAt: new Date(),
-        refund: {
-          status: "requested",
-          amount: o.price,
-          provider: payment.provider,
-          reason: "Payment arrived after the order was cancelled",
-          requestedBy: "system",
-          requestedAt: new Date(),
-        },
+/** Paid money that can't start any work: keep the record and queue a refund. DB only. */
+const queueRefund = (orderId, { provider, price, reason }, session) =>
+  Order.updateOne(
+    { _id: orderId, paymentStatus: "unpaid" },
+    {
+      status: "cancelled",
+      cancelledAt: new Date(),
+      paymentStatus: "refund_pending",
+      paidAt: new Date(),
+      refund: { status: "requested", amount: price, provider, reason, requestedBy: "system", requestedAt: new Date() },
+    },
+    { session }
+  );
+
+/**
+ * Apply a payment to its orders, in the caller's transaction. Each order is claimed with a
+ * conditional update, so running this twice (retry, recovery) never starts an order twice.
+ * Orders that can't start (cancelled before the money came, seat taken, budget used up) are queued
+ * for refund. Returns the notification side effects to run after the commit.
+ */
+const applyPayment = async (payment, session, { cod = false } = {}) => {
+  const effects = [];
+  let refunds = 0;
+  for (const id of payment.orderIds) {
+    const order = await Order.findOne({ _id: id }).session(session);
+    if (!order) continue;
+    if (order.status !== "pending_payment") {
+      if (!cod && order.status === "cancelled" && order.paymentStatus === "unpaid") {
+        await queueRefund(order._id, { provider: payment.provider, price: order.price, reason: "Payment arrived after the order was cancelled" }, session);
+        refunds += 1;
       }
-    );
+      continue;
+    }
+    if (order.type === "project") {
+      const blocked = await startProjectHire(order, session, effects);
+      if (blocked) {
+        await queueRefund(order._id, { provider: payment.provider, price: order.price, reason: `Paid, but ${blocked}` }, session);
+        await Order.updateOne({ _id: order._id }, { status: "cancelled" }, { session }); // was pending_payment
+        refunds += 1;
+        continue;
+      }
+    }
+    if (order.type === "product") {
+      for (const item of order.items) await Product.updateOne({ _id: item.productId }, { $inc: { sales: item.qty } }, { session });
+    }
+    const days = order.tier?.deliveryDays || (order.type === "product" ? 5 : 7);
+    order.status = "active";
+    order.paymentStatus = cod ? "cod_pending" : "held";
+    if (!cod) order.paidAt = new Date();
+    order.dueDate = new Date(Date.now() + days * 86400000);
+    order.invoiceNumber = order.invoiceNumber || newInvoiceNumber();
+    order.reservedUntil = undefined;
+    await order.save({ session });
+    effects.push(() => {
+      notify(order.sellerId, {
+        type: "order",
+        title: cod ? "New cash-on-delivery order" : "New paid order",
+        message: `${order.title} — ${order.price} DZD`,
+        link: orderLink(order),
+      });
+      notify(order.buyerId, {
+        type: "payment",
+        title: cod ? "Order placed" : "Payment received",
+        message: cod
+          ? `Your order "${order.title}" was placed. Pay on delivery.`
+          : `Your payment for "${order.title}" is held safely until you confirm delivery.`,
+        link: orderLink(order),
+      });
+    });
   }
-  await notifyAdmins({
-    title: "Late payment needs a refund",
-    message: `${payment.amount} DZD was paid (${payment.provider}) for cancelled orders. Refund the buyer.`,
-    link: "/admin?tab=orders&status=refund_pending",
-  });
-  notify(payment.buyerId, {
-    type: "payment",
-    title: "Your payment will be refunded",
-    message: "Your payment arrived after the order was cancelled. We will refund it.",
-    link: "/orders",
-  });
+  if (refunds) {
+    await Payment.updateOne({ _id: payment._id }, { needsRefund: true }, { session });
+    effects.push(async () => {
+      await notifyAdmins({
+        title: "Paid order needs a refund",
+        message: `A ${payment.provider} payment of ${payment.amount} DZD couldn't start ${refunds} order(s). Refund the buyer.`,
+        link: "/admin?tab=orders&status=refund_pending",
+      });
+      notify(payment.buyerId, {
+        type: "payment",
+        title: "Your payment will be refunded",
+        message: "Part of your payment couldn't be used (the order was cancelled or the seat was already filled). We will refund it.",
+        link: "/orders",
+      });
+    });
+  }
+  await Payment.updateOne({ _id: payment._id }, { fulfilledAt: new Date() }, { session });
+  return effects;
+};
+
+const runEffects = async (effects) => {
+  for (const fx of effects) {
+    try {
+      await fx();
+    } catch (err) {
+      console.warn("[orders] side effect failed:", err.message);
+    }
+  }
+};
+
+/** Cash on delivery: the orders start right away, nothing is paid online. */
+const activateCod = async (payment) => {
+  const effects = await withTransaction((session) => applyPayment(payment, session, { cod: true }));
+  await runEffects(effects);
 };
 
 const notifyAdmins = async (n) => {
@@ -319,13 +378,19 @@ const notifyAdmins = async (n) => {
   admins.forEach((a) => notify(a._id, { type: "system", ...n }));
 };
 
-/** Check what the provider reports against what we asked for. Returns a reason when they differ. */
+/**
+ * Check what the provider reports against what we asked for. Provider-funded payments must report
+ * the amount, the currency and the checkout reference; anything missing or different is a reason
+ * to hold the payment for review.
+ */
 export const paymentMismatch = (payment, { amount, currency, providerRef } = {}) => {
-  if (providerRef && payment.providerRef && providerRef !== payment.providerRef) return `reference ${providerRef} ≠ ${payment.providerRef}`;
-  if (amount !== undefined && amount !== null && payment.chargedAmount !== undefined && Number(amount) !== Number(payment.chargedAmount)) {
-    return `amount ${amount} ≠ ${payment.chargedAmount}`;
-  }
-  if (currency && payment.chargedCurrency && String(currency).toUpperCase() !== String(payment.chargedCurrency).toUpperCase()) {
+  if (amount === undefined || amount === null || amount === "") return "the provider didn't report an amount";
+  if (!currency) return "the provider didn't report a currency";
+  if (!providerRef) return "the provider didn't report a checkout reference";
+  if (payment.providerRef && providerRef !== payment.providerRef) return `reference ${providerRef} ≠ ${payment.providerRef}`;
+  if (payment.chargedAmount === undefined || payment.chargedAmount === null) return "no expected amount recorded for this payment";
+  if (Number(amount) !== Number(payment.chargedAmount)) return `amount ${amount} ≠ ${payment.chargedAmount}`;
+  if (payment.chargedCurrency && String(currency).toUpperCase() !== String(payment.chargedCurrency).toUpperCase()) {
     return `currency ${currency} ≠ ${payment.chargedCurrency}`;
   }
   return null;
@@ -339,39 +404,56 @@ export const markPaymentReview = async (paymentId, reason) => {
     { new: true }
   );
   if (payment) {
-    await notifyAdmins({ title: "Payment needs review", message: `Payment ${paymentId}: ${reason}`, link: "/admin?tab=payments&status=review" });
+    await notifyAdmins({ title: "Payment needs review", message: `Payment ${paymentId}: ${reason}`, link: "/admin?tab=reconciliation" });
   }
   return payment || Payment.findById(paymentId);
 };
 
 /**
- * Mark a payment as paid (webhook, status check or test payment). Idempotent and race-safe.
+ * Mark a payment as paid and start its orders — one transaction, so a crash leaves either nothing
+ * or everything done. Safe to call again: an already-paid payment whose activation never finished
+ * (fulfilledAt unset, e.g. from before this change) is resumed; a finished one is left alone.
  * A payment we had already closed (expired/canceled/failed) that the provider still reports as
- * paid is recorded as paid and flagged for refund.
+ * paid is recorded as paid; its cancelled orders are queued for refund.
  */
 export const markPaymentPaid = async (paymentId, extra = {}, { fromProvider = false } = {}) => {
-  let payment = await Payment.findOneAndUpdate(
-    { _id: paymentId, status: "pending" },
-    { status: "paid", paidAt: new Date(), ...extra },
-    { new: true }
-  );
-  if (!payment && fromProvider) {
-    payment = await Payment.findOneAndUpdate(
-      { _id: paymentId, status: { $in: ["expired", "canceled", "failed"] } },
-      { status: "paid", paidAt: new Date(), ...extra },
-      { new: true }
+  const effects = await withTransaction(async (session) => {
+    const claimable = [{ status: "pending" }, { status: "paid", fulfilledAt: null }];
+    if (fromProvider) claimable.push({ status: { $in: ["expired", "canceled", "failed"] } });
+    const payment = await Payment.findOneAndUpdate(
+      { _id: paymentId, $or: claimable },
+      { $set: { status: "paid", ...extra } },
+      { new: true, session }
     );
-  }
-  if (!payment) return Payment.findById(paymentId); // already processed
-  await activateOrders(payment);
+    if (!payment) return [];
+    if (!payment.paidAt) await Payment.updateOne({ _id: payment._id }, { paidAt: new Date() }, { session });
+    return applyPayment(payment, session);
+  });
+  await runEffects(effects);
   return Payment.findById(paymentId);
 };
 
+/** Finish payments that were marked paid but whose activation was interrupted. */
+export const recoverPayments = async ({ limit = 100 } = {}) => {
+  const stuck = await Payment.find({ status: "paid", fulfilledAt: null }).select("_id").limit(limit).lean();
+  for (const p of stuck) {
+    try {
+      await markPaymentPaid(p._id);
+    } catch (err) {
+      console.warn("[payments] recovery failed for", String(p._id), err.message);
+    }
+  }
+  return stuck.length;
+};
+
+/** Payment failed / expired / was cancelled: close it and release its orders, in one transaction. */
 export const markPaymentFailed = async (paymentId, status = "failed") => {
-  const payment = await Payment.findOneAndUpdate({ _id: paymentId, status: "pending" }, { status }, { new: true });
-  if (!payment) return Payment.findById(paymentId);
-  await cancelPendingOrders(payment.orderIds);
-  return payment;
+  const payment = await withTransaction(async (session) => {
+    const p = await Payment.findOneAndUpdate({ _id: paymentId, status: "pending" }, { status }, { new: true, session });
+    if (p) await cancelPendingOrders(p.orderIds, session);
+    return p;
+  });
+  return payment || Payment.findById(paymentId);
 };
 
 const providerImpl = (payment) => (payment.provider === "chargily" ? chargily : payment.provider === "stripe" ? stripe : null);
@@ -396,7 +478,11 @@ export const closePayment = async (payment, status = "canceled") => {
   return markPaymentFailed(payment._id, status);
 };
 
-/** Close unpaid orders whose reservation ran out, so their budget and stock are free again. */
+/**
+ * Close unpaid orders whose reservation ran out. Their budget and stock are only released once the
+ * checkout is closed at the provider (or the provider says it failed): an unpaid order that is
+ * still pending_payment keeps counting against the budget and keeps its stock.
+ */
 export const expireStalePayments = async () => {
   const stale = await Order.find({ status: "pending_payment", reservedUntil: { $lte: new Date() } }).select("paymentId").lean();
   const paymentIds = [...new Set(stale.map((o) => o.paymentId).filter(Boolean))];
@@ -424,12 +510,29 @@ export const syncPayment = async (payment) => {
   if (!impl) return payment;
   const { status, providerPaymentId, amount, currency } = await impl.fetchStatus(payment.providerRef);
   if (status === "paid") {
-    const mismatch = paymentMismatch(payment, { amount, currency });
+    // we asked the provider about this exact checkout, so the reference is the one we stored
+    const mismatch = paymentMismatch(payment, { amount, currency, providerRef: payment.providerRef });
     if (mismatch) return markPaymentReview(payment._id, mismatch);
     return markPaymentPaid(payment._id, providerPaymentId ? { providerPaymentId } : {}, { fromProvider: true });
   }
   if (["failed", "canceled", "expired"].includes(status)) return markPaymentFailed(payment._id, status);
   return payment;
+};
+
+/** Ask the provider about payments that have been pending for a while (missed webhooks). */
+export const syncStalePayments = async ({ olderThanMinutes = 10, limit = 50 } = {}) => {
+  const before = new Date(Date.now() - olderThanMinutes * 60000);
+  const pending = await Payment.find({ status: "pending", providerRef: { $exists: true, $ne: null }, createdAt: { $lte: before } })
+    .limit(limit);
+  for (const p of pending) await syncPayment(p).catch((err) => console.warn("[payments] status check failed", String(p._id), err.message));
+  return pending.length;
+};
+
+/** The background job: recover interrupted activations, catch missed webhooks, expire reservations. */
+export const paymentMaintenance = async () => {
+  await recoverPayments();
+  await syncStalePayments();
+  await expireStalePayments();
 };
 
 export const creditWallet = (userId, amount, { type, key, orderId, withdrawalId, description }, session = null) =>
@@ -534,13 +637,17 @@ export const refundOrder = async (order, { by = "admin", reason = "" } = {}) => 
         await Product.updateOne({ _id: item.productId }, { $inc: { stock: item.qty, sales: -item.qty } }, { session });
       }
     }
+    if (claimed.type === "project" && claimed.projectId) await releaseSeat(claimed, session);
     return claimed;
   });
   if (!decided) {
     const now = await Order.findById(order._id).select("status");
     throw createError(400, `An order that is ${now?.status || order.status} cannot be refunded.`);
   }
-  if (decided.type === "project" && decided.projectId) await releaseSeat(decided);
+  if (decided.type === "project" && decided.projectId) {
+    const project = await Project.findById(decided.projectId);
+    if (project) await syncTeamChat(project).catch(() => {});
+  }
 
   const result = decided.status === "refund_pending" ? await executeRefund(decided) : decided;
   const refunded = result.status === "refunded";

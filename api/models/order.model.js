@@ -29,6 +29,8 @@ const OrderSchema = new Schema(
     // project orders
     projectId: { type: String, index: true },
     proposalId: String,
+    // which project seat this hire fills: the supervisor, a team role, or the single freelancer
+    seat: { kind: { type: String, enum: ["work", "supervisor"] }, roleId: String },
     // product orders
     items: [
       {

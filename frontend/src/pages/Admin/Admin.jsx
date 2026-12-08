@@ -279,6 +279,66 @@ const Orders = () => {
   );
 };
 
+const SEVERITY = { critical: "bg-red-100 text-red-800", high: "bg-orange-100 text-orange-800", medium: "bg-yellow-100 text-yellow-800" };
+const TOTAL_LABELS = {
+  paidIn: "Paid in by clients",
+  heldInEscrow: "Held (work in progress)",
+  releasedToSellers: "Released to sellers",
+  platformFees: "Platform fees earned",
+  refunded: "Refunded",
+  refundsPending: "Refunds pending",
+  withdrawalsPaid: "Withdrawals paid",
+  withdrawalsPending: "Withdrawals pending",
+};
+
+// Cross-check of payments, orders, fees, ledger, refunds, withdrawals and balances
+const Reconciliation = () => {
+  const { data, isLoading, refetch, isFetching } = useQuery({
+    queryKey: ["admin", "reconciliation"],
+    queryFn: async () => (await newRequest.get("/admin/reconciliation")).data,
+  });
+  if (isLoading) return <Spinner />;
+  return (
+    <>
+      <div className="flex items-center justify-between mb-4">
+        <p className="text-sm text-gray-500">Checked {formatDateTime(data.checkedAt)}</p>
+        <button className="btn-outline" onClick={() => refetch()} disabled={isFetching}>{isFetching ? "Checking…" : "Run again"}</button>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        {Object.entries(data.totals).map(([k, v]) => (
+          <Card key={k}>
+            <p className="text-xs text-gray-500">{TOTAL_LABELS[k] || k}</p>
+            <p className="font-semibold">{formatDZD(v)}</p>
+          </Card>
+        ))}
+      </div>
+      {data.exceptions.length === 0 ? (
+        <EmptyState title="Everything reconciles" text="Payments, orders, fees, ledger, refunds, withdrawals and balances agree." />
+      ) : (
+        <Card className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-500">
+                <th className="py-2 pr-3">Severity</th><th className="pr-3">Problem</th><th className="pr-3">Record</th><th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.exceptions.map((e, i) => (
+                <tr key={i} className="border-t">
+                  <td className="py-2 pr-3"><span className={`px-2 py-0.5 rounded text-xs ${SEVERITY[e.severity] || ""}`}>{e.severity}</span></td>
+                  <td className="pr-3">{e.kind.replaceAll("_", " ")}</td>
+                  <td className="pr-3 font-mono text-xs">{e.ref}</td>
+                  <td>{e.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+    </>
+  );
+};
+
 const Withdrawals = () => {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
@@ -470,6 +530,7 @@ const SECTIONS = [
   { value: "users", label: "Users", el: <Users /> },
   { value: "orders", label: "Orders & disputes", el: <Orders /> },
   { value: "withdrawals", label: "Withdrawals", el: <Withdrawals /> },
+  { value: "reconciliation", label: "Reconciliation", el: <Reconciliation /> },
   { value: "gigs", label: "Services", el: <Listings kind="gigs" /> },
   { value: "products", label: "Products", el: <Listings kind="products" /> },
   { value: "projects", label: "Projects", el: <Listings kind="projects" /> },
