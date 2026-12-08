@@ -7,7 +7,9 @@ import { Spinner } from "../components/ui";
 
 const ScrollTop = () => {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return null;
 };
 
@@ -42,7 +44,7 @@ export function BareLayout() {
 export function RequireAuth({ role, seller }) {
   const { currentUser, checking } = useContext(AuthContext);
   const location = useLocation();
-  if (checking && currentUser) return <Spinner full />;
+  if (checking) return <Spinner full />;
   if (!currentUser) {
     return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   }

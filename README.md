@@ -1,121 +1,159 @@
-# FreelySlah - Freelancing Platform
+# FreelySlah
 
-FreelySlah is a full-stack MERN (MongoDB, Express.js, React, Node.js) application designed to connect freelancers with clients in a seamless and efficient platform. Inspired by popular platforms like Upwork and Fiverr, FreelySlah offers a modern, minimalistic interface that makes freelancing more accessible.
+A marketplace for Algerian freelancers and sellers. Clients hire freelancers for **services** (gigs), post **projects** that freelancers bid on, and buy physical or digital **products** from seller stores. Money is held in **escrow** until the buyer accepts the delivery. Prices are in **DZD**.
 
-## Table of Contents
-- [Features](#features)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Project Structure](#project-structure)
-- [Technologies Used](#technologies-used)
-- [Contributing](#contributing)
-- [License](#license)
+Stack: MongoDB · Express · React (Vite, Tailwind, React Query) · Node.js · Socket.IO · Docker
 
 ## Features
-- **User Authentication**: Secure login and registration for freelancers and clients.
-- **Profile Management**: Users can create and edit their profiles, showcasing their skills and experience.
-- **Project Listings**: Clients can post projects with detailed descriptions, budgets, and deadlines.
-- **Proposal System**: Freelancers can submit proposals for projects, including pricing and time estimates.
-- **Messaging**: Integrated chat system for real-time communication between freelancers and clients.
-- **Project Management**: Clients can track the progress of their projects and freelancers can upload deliverables.
-- **Rating and Reviews**: Both clients and freelancers can leave ratings and reviews after project completion.
 
-## Installation
+| Area | What works |
+| --- | --- |
+| Accounts | Email/password signup and login (httpOnly JWT cookie), Google sign-in (Firebase), forgot/reset password by email, onboarding wizard, buyer ↔ seller mode switch |
+| Services | Create, edit and pause gigs with 3 pricing tiers and a gallery, search and filters, checkout |
+| Projects | Clients post projects with attachments; freelancers send proposals; the client hires a freelancer and pays into escrow |
+| Products | Seller stores, product catalog, cart, checkout with delivery address (58 wilayas), invoices |
+| Orders | Escrow flow: paid → in progress → delivered → completed, with revision requests, cancellation and disputes; reviews and ratings after completion |
+| Payments | **Chargily Pay** (CIB / EDAHABIA), **Stripe** (international cards, converted from DZD), **cash on delivery**, plus a test-payment mode for demos |
+| Wallet | Seller earnings (after the platform fee), pending vs. available balance, payout methods (CCP, BaridiMob, bank), withdrawal requests |
+| Messaging | Real-time chat, typing indicator, online presence, unread counters |
+| Notifications | Real-time in-app notifications for orders, proposals, messages and payouts |
+| Admin | Dashboard, users (suspend, verify, roles), orders and disputes (refund or release), withdrawals, content moderation, news, contact messages |
+| Platform | Rate limiting, Helmet, input validation (zod), HTML sanitising, code-split frontend, health check, Docker deployment |
 
-### Prerequisites
-- Node.js (v14.x or higher)
-- MongoDB (local or cloud instance)
-- npm or yarn
+## Project layout
 
-### Clone the Repository
+```
+api/        Express REST API + Socket.IO (Node 20, ESM)
+frontend/   React app (Vite), served by nginx in production
+e2e/        Browser smoke test (Playwright)
+deploy/     Caddyfile for automatic HTTPS
+docker-compose.yml
+```
+
+## Local development
+
+Requirements: Node 20+ and MongoDB (local install or `docker run -d -p 27017:27017 --name mongo mongo:7`).
+
 ```bash
-git clone https://github.com/yourusername/freelyslah.git
-cd freelyslah
+npm run install:all
 ```
 
-### Backend (API)
-1. Navigate to the `api` directory:
-   ```bash
-   cd api
-   ```
-2. Install the dependencies:
-   ```bash
-   npm install
-   ```
-<!--3. Configure environment variables by creating a `.env` file in the `api` directory. Example:
-   ```env
-   MONGO_URI=your_mongodb_uri
-   JWT_SECRET=your_jwt_secret
-   PORT=5000
-   ```-->
-
-### Frontend
-1. Navigate to the `frontend` directory:
-   ```bash
-   cd ../frontend
-   ```
-2. Install the dependencies:
-   ```bash
-   npm install
-   ```
-<!--3. Configure environment variables by creating a `.env` file in the `frontend` directory. Example:
-   ```env
-   REACT_APP_API_URL=http://localhost:5000
-   ```-->
-
-## Usage
-
-### Running the Application
-1. Start the frontend:
-   ```bash
-   cd frontend
-   npm run dev
-   ```
-2. Start the backend API:
-   ```bash
-   cd ../api
-   npm start
-   ```
-
-<!--The application should now be running with the frontend accessible at `http://localhost:3000` and the backend API at `http://localhost:5000`.-->
-
-## Project Structure
-```
-freelyslah/
-│
-├── api/                  # Backend (Express.js) API
-│   ├── models/           # Mongoose models
-│   ├── routes/           # API routes
-│   ├── controllers/      # Route handlers
-│   └── server.js         # Entry point for the backend
-│
-├── frontend/             # Frontend (React) application
-│   ├── src/
-│   │   ├── components/   # Reusable UI components
-│   │   ├── pages/        # Pages and views
-│   │   └── App.js        # Entry point for the frontend
-│
-└── README.md             # Project documentation
+```bash
+cp api/.env.example api/.env
 ```
 
-## Technologies Used
-- **Frontend**: React, Tailwind CSS
-- **Backend**: Node.js, Express.js, MongoDB, Mongoose
-- **Authentication**: JSON Web Tokens (JWT)
-- **Deployment**: TBD
+```bash
+npm run seed
+```
 
-## Other Tools Used
-* VS Code
-* Firebase
-* Nodemon
-* Postman
-* Github
+```bash
+npm run dev:api
+```
 
-## Contributing
-Contributions are welcome! Please fork the repository and create a pull request with your feature or bug fix.
+In a second terminal:
+
+```bash
+npm run dev:web
+```
+
+Open http://localhost:5173. The Vite dev server proxies `/api`, `/uploads` and `/socket.io` to the API on port 8800.
+
+Demo accounts created by the seed script (password `password123`):
+
+| Role | Email |
+| --- | --- |
+| Client | client@demo.freelyslah.com |
+| Freelancer | amina@demo.freelyslah.com |
+| Store owner | ahmed@demo.freelyslah.com |
+
+An admin is created on boot from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, or later with `npm --prefix api run create-admin`.
+
+In development, without payment keys, checkout offers **Test payment** (`ENABLE_MOCK_PAYMENTS=true`) and cash on delivery.
+
+### Checks
+
+```bash
+npm test
+```
+
+```bash
+npm run lint
+```
+
+```bash
+BASE_URL=http://localhost:5173 ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=secret npm run e2e
+```
+
+The e2e smoke test needs Playwright (`npm i -g playwright && npx playwright install chromium`), seeded demo data and test payments turned on. It browses the public pages, then buys a service with a test payment and a product with cash on delivery, and opens the admin panel.
+
+## Production deployment (one VPS with Docker)
+
+1. Install Docker on the server, point your domain's DNS A record to it, and clone the repository.
+2. Create the configuration:
+   ```bash
+   cp .env.example .env
+   ```
+   Fill in at least `DOMAIN`, `FRONTEND_URL`, `API_PUBLIC_URL`, `JWT_KEY` (`openssl rand -hex 48`), `ADMIN_EMAIL` and `ADMIN_PASSWORD`, plus the payment, SMTP and (optional) Cloudinary and Firebase keys.
+3. Start with automatic HTTPS (Caddy + Let's Encrypt). In `.env` set `WEB_PORT=8080` and `TRUST_PROXY=2`, then:
+   ```bash
+   docker compose --profile tls up -d --build
+   ```
+   If TLS is terminated elsewhere (Cloudflare, an existing reverse proxy), keep `WEB_PORT=80` and `TRUST_PROXY=1` and run:
+   ```bash
+   docker compose up -d --build
+   ```
+4. Check it is up:
+   ```bash
+   curl https://your-domain/api/health
+   ```
+
+The stack runs `mongo` (data in the `mongo-data` volume), `api` (uploads in the `uploads` volume when Cloudinary is not configured), `web` (nginx serving the React build and proxying the API and websockets), and, with the `tls` profile, `caddy`.
+
+Update the deployment:
+
+```bash
+git pull && docker compose --profile tls up -d --build
+```
+
+Back up the database:
+
+```bash
+docker compose exec mongo mongodump --archive --gzip > backup-$(date +%F).gz
+```
+
+### Payment webhooks
+
+Payments are confirmed by webhook, so register these URLs with each provider:
+
+| Provider | Webhook URL | Events |
+| --- | --- | --- |
+| Chargily Pay | `https://your-domain/api/payments/webhook/chargily` | `checkout.paid`, `checkout.failed` (signed with your secret key) |
+| Stripe | `https://your-domain/api/payments/webhook/stripe` | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` (put the signing secret in `STRIPE_WEBHOOK_SECRET`) |
+
+Keep `ENABLE_MOCK_PAYMENTS=false` in production.
+
+### Configuration reference
+
+All API settings, with comments, are in [`api/.env.example`](api/.env.example), and frontend build settings are in [`frontend/.env.example`](frontend/.env.example). In Docker, both come from the root [`.env.example`](.env.example).
+
+| Setting | Required | Purpose |
+| --- | --- | --- |
+| `JWT_KEY` | yes | Signs session tokens (32+ characters) |
+| `MONGO` | yes | MongoDB connection string (defaults to the bundled container) |
+| `FRONTEND_URL`, `API_PUBLIC_URL` | yes | Public URLs used in emails, payment redirects and CORS |
+| `CHARGILY_SECRET_KEY` | for CIB/EDAHABIA | Chargily Pay V2 secret key; `CHARGILY_MODE=test` or `live` |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | for cards | Stripe; amounts are converted with `STRIPE_DZD_RATE` |
+| `SMTP_*`, `MAIL_FROM`, `CONTACT_INBOX` | recommended | Password reset and contact form emails |
+| `CLOUDINARY_*` | optional | Image and file hosting; without it files are stored on disk |
+| `FIREBASE_PROJECT_ID`, `VITE_FIREBASE_*` | optional | "Continue with Google" |
+| `PLATFORM_FEE_PERCENT`, `MIN_WITHDRAWAL` | optional | Business rules (defaults: 10 %, 1000 DZD) |
+
+## API overview
+
+All endpoints are under `/api`. List endpoints accept `page` and `limit` and return the total in the `X-Total-Count` header.
+
+`auth` · `users` · `gigs` · `products` · `projects` · `proposals` · `orders` · `payments` · `wallet` · `reviews` · `conversations` · `messages` · `notifications` · `news` · `contact` · `uploads` · `meta` · `admin` · `health`
 
 ## License
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-```
 
-You can use this markdown code directly in your `README.md` file.
+ISC

@@ -16,7 +16,9 @@ const read = () => {
 export const CartProvider = ({ children }) => {
   const [items, setItems] = useState(read);
 
-  useEffect(() => localStorage.setItem("cart", JSON.stringify(items)), [items]);
+  useEffect(() => {
+    localStorage.setItem("cart", JSON.stringify(items));
+  }, [items]);
 
   const addToCart = (product, qty = 1) => {
     if (!product?._id) return;

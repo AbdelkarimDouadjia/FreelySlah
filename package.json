@@ -1,14 +1,15 @@
 {
-  "dependencies": {
-    "antd": "^5.18.0",
-    "cookie-parser": "^1.4.6",
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2",
-    "mongoose": "^8.4.0",
-    "react-quill": "^2.0.0",
-    "react-range-slider-input": "^3.0.7",
-    "socket.io": "^4.7.5",
-    "socket.io-client": "^4.7.5"
+  "name": "freelyslah",
+  "private": true,
+  "description": "FreelySlah: freelance services and products marketplace (API + web)",
+  "scripts": {
+    "install:all": "npm --prefix api install && npm --prefix frontend install",
+    "dev:api": "npm --prefix api run dev",
+    "dev:web": "npm --prefix frontend run dev",
+    "seed": "npm --prefix api run seed",
+    "test": "npm --prefix api test",
+    "lint": "npm --prefix frontend run lint",
+    "build": "npm --prefix frontend run build",
+    "e2e": "node e2e/smoke.mjs"
   }
 }
