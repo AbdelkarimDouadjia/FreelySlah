@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Stars } from "../ui";
 import { avatar, formatDZD, rating, userName } from "../../utils/format";
 import { t } from "../../i18n";
+import Distance from "../Distance.jsx";
 
 const TalentCard = ({ user }) => {
   const skills = (user.userProfile?.[0]?.userSkills || []).map((s) => s.skill).filter(Boolean);
@@ -31,6 +32,7 @@ const TalentCard = ({ user }) => {
       )}
       <div className="flex justify-between text-sm text-gray-500 border-t border-[#E9E9E9] mt-4 pt-3">
         <span className="truncate">{[user.city, user.country].filter(Boolean).join(", ") || t("Algeria")}</span>
+        {user.distanceKm > 0 && <Distance km={user.distanceKm} />}
         {user.hourlyRateFrom ? <b className="text-[#222]">{formatDZD(user.hourlyRateFrom)}{t("/hr")}</b> : null}
       </div>
     </Link>

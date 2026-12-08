@@ -1,3 +1,4 @@
+import { findNear } from "../services/geoSearch.js";
 import Product from "../models/product.model.js";
 import Order from "../models/order.model.js";
 import User, { PUBLIC_USER_FIELDS } from "../models/user.model.js";
@@ -91,6 +92,11 @@ export const getProducts = asyncHandler(async (req, res) => {
   if (["new", "used", "handmade"].includes(q.condition)) filter.condition = q.condition;
   if (q.exclude) filter._id = { $ne: q.exclude };
 
+  const near = await findNear(Product, filter, q, { fields: "location", sort: SORTS[q.sort] || SORTS.newest, skip, limit });
+  if (near) {
+    res.set("X-Total-Count", String(near.total));
+    return res.json(await attachUsers(near.docs));
+  }
   const [items, total] = await Promise.all([
     Product.find(filter).sort(SORTS[q.sort] || SORTS.newest).skip(skip).limit(limit),
     Product.countDocuments(filter),

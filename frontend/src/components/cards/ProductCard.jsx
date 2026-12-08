@@ -5,6 +5,7 @@ import { Stars } from "../ui";
 import { formatDZD, rating } from "../../utils/format";
 import { useCart } from "../../context/CartContext.jsx";
 import { t } from "../../i18n";
+import Distance from "../Distance.jsx";
 
 const ProductCard = ({ product, showCart = true }) => {
   const { addToCart } = useCart();
@@ -21,7 +22,16 @@ const ProductCard = ({ product, showCart = true }) => {
         )}
       </Link>
       <div className="p-4 flex flex-col flex-1">
-        <p className="text-xs text-gray-500 truncate">{product.category}</p>
+        <p className="text-xs text-gray-500 truncate">
+          {t(product.category)}
+          {product.location && <> · 📍 {t(product.location)}</>}
+          {product.distanceKm > 0 && (
+            <>
+              {" "}
+              · <Distance km={product.distanceKm} />
+            </>
+          )}
+        </p>
         <Link to={`/product/${product._id}`} className="text-[15px] font-medium text-[#222] line-clamp-2 hover:text-[#5BBB7B]">
           {product.title}
         </Link>

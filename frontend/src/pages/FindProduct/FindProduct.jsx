@@ -15,6 +15,8 @@ const FindProduct = () => {
     category: q.category,
     condition: q.condition,
     location: q.location,
+    near: q.near,
+    radius: q.radius,
     min: q.min,
     max: q.max,
     sort: q.sort,
@@ -42,6 +44,7 @@ const FindProduct = () => {
           <option value="rating">{t("Top rated")}</option>
           <option value="price_asc">{t("Price: low to high")}</option>
           <option value="price_desc">{t("Price: high to low")}</option>
+          {q.near && <option value="distance">{t("Nearest first")}</option>}
         </select>
       }
       filters={
@@ -61,7 +64,7 @@ const FindProduct = () => {
             />
           </FilterGroup>
           <FilterGroup label={t("Wilaya")}>
-            <LocationFilter value={q.location} onChange={(location) => setQ({ location })} />
+            <LocationFilter q={q} setQ={setQ} defaultSort="newest" />
           </FilterGroup>
           <FilterGroup label={t("Price")}>
             <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />

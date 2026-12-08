@@ -15,6 +15,6 @@ Each blocker below is something the code alone can't solve. For each one: who ca
 
 ## Engineering work still open (not blocked)
 
-See the backlog in [audit/CURRENT_STATE.md](audit/CURRENT_STATE.md#remediation-backlog-prioritised). Next: geo search between wilayas, local professions, a full end-to-end acceptance scenario. French and Arabic: core flows done ([I18N.md](I18N.md)); remaining pages and a native review are open.
+See the backlog in [audit/CURRENT_STATE.md](audit/CURRENT_STATE.md#remediation-backlog-prioritised). Next: local professions, a full end-to-end acceptance scenario. Geo search: distance between wilaya capitals done ([GEO_SEARCH.md](GEO_SEARCH.md)); no address or road distance. French and Arabic: core flows done ([I18N.md](I18N.md)); remaining pages and a native review are open.
 
 Done since: email verification, dependency upgrades, CI, admin moderation and audit screens, milestones, the collaborative workspace (with supervisor permissions for review and advice), the supervisor (intermediary) marketplace: profiles, directory, invites, conflict of interest, advice, reports, reputation ([SUPERVISION.md](SUPERVISION.md)).
