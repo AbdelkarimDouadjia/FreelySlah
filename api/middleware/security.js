@@ -91,6 +91,7 @@ export const strictLimiter = rateLimit({
 export const aiLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 20,
+  keyGenerator: userOrIp,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   skip,

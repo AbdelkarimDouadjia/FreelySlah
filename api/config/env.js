@@ -92,7 +92,10 @@ const env = {
   LOGIN_MAX_FAILURES: num(process.env.LOGIN_MAX_FAILURES, 8),
   LOGIN_LOCK_MINUTES: num(process.env.LOGIN_LOCK_MINUTES, 15),
 
-  // AI recommendations (Claude). Without a key a built-in keyword planner is used.
+  // AI provider for project analysis and planning: "auto" (Claude when a key is set, else rules),
+  // "anthropic", or "rules" (no external calls). Any failure falls back to the rules.
+  AI_PROVIDER: ["auto", "anthropic", "rules"].includes(process.env.AI_PROVIDER) ? process.env.AI_PROVIDER : "auto",
+  AI_TIMEOUT_MS: num(process.env.AI_TIMEOUT_MS, 45000),
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || "",
   ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL || "claude-opus-5-5",
 
