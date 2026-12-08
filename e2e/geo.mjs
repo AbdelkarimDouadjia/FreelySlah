@@ -87,8 +87,9 @@ await step("Near me (client in Aïn Defla): products from Aïn Defla first, badg
   await page.goto(`${BASE}/findproduct`);
   await page.getByTestId("near-me").click();
   await page.waitForURL((u) => u.searchParams.get("near") === "Aïn Defla" && u.searchParams.get("radius") === "100");
-  await page.waitForLoadState("networkidle");
-  const locs = await page.locator("main").getByText(/📍 /).allInnerTexts();
+  // Tizi Ouzou (≈190 km) products are listed before the filter applies; wait for the new list
+  await page.locator("main p", { hasText: "📍 Tizi Ouzou" }).first().waitFor({ state: "detached" });
+  const locs = await page.locator("main p", { hasText: "📍" }).allInnerTexts();
   expect(locs.length > 0, "some products nearby");
   expect(locs[0].includes("Aïn Defla"), `first is local: ${locs[0]}`);
   expect(locs.every((l) => /Aïn Defla|Algiers|Blida|Médéa|Chlef|Tipaza|Tissemsilt/.test(l)), `all within 100 km: ${locs.join(" | ")}`);
