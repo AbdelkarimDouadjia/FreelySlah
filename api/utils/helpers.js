@@ -33,7 +33,9 @@ export const toNumber = (v) => {
   return Number.isFinite(n) ? n : undefined;
 };
 
-export const roundMoney = (n) => Math.round(Number(n || 0) * 100) / 100;
+// Money is kept in whole Algerian dinars (integers). DZD centimes are not used in practice and
+// Chargily only accepts integer DZD amounts, so integers avoid floating-point drift entirely.
+export const roundMoney = (n) => Math.round(Number(n || 0));
 
 /** Validate a request part against a zod schema, throwing a 400 with readable details. */
 export const validate = (schema, data) => {

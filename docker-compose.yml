@@ -6,15 +6,34 @@
 name: freelyslah
 
 services:
+  # MongoDB with a password and a single-node replica set (money operations use transactions,
+  # which need a replica set). It is only reachable from the api container: no port is published.
   mongo:
     image: mongo:7
     restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?set MONGO_ROOT_USER in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
+    # The replica-set members authenticate each other with a key file, generated once in the volume
+    entrypoint:
+      - bash
+      - -c
+      - |
+        if [ ! -f /data/db/rs.key ]; then head -c 756 /dev/urandom | base64 > /data/db/rs.key; fi
+        chmod 400 /data/db/rs.key && chown 999:999 /data/db/rs.key
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/db/rs.key --bind_ip_all
     volumes:
       - mongo-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      # Initialises the replica set on first start, then reports whether it is ready
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval
+          "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"
       interval: 10s
-      timeout: 5s
+      timeout: 10s
+      start_period: 30s
       retries: 10
 
   api:
@@ -24,7 +43,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 8800
-      MONGO: ${MONGO:-mongodb://mongo:27017/freelyslah}
+      MONGO: ${MONGO:-mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/freelyslah?authSource=admin&replicaSet=rs0}
       UPLOAD_DIR: /app/uploads
     volumes:
       - uploads:/app/uploads

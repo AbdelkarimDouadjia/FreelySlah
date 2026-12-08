@@ -7,11 +7,12 @@ import Project from "../models/project.model.js";
 import Order from "../models/order.model.js";
 import Payment from "../models/payment.model.js";
 import Withdrawal from "../models/withdrawal.model.js";
-import Transaction from "../models/transaction.model.js";
 import Contact from "../models/contact.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, roundMoney, validate } from "../utils/helpers.js";
-import { completeOrder, refundOrder } from "../services/orders.js";
+import { completeOrder, refundOrder, settleRefund } from "../services/orders.js";
+import { withTransaction } from "../services/db.js";
+import { postEntry } from "../services/ledger.js";
 import { notify } from "../services/notify.js";
 
 export const getStats = asyncHandler(async (req, res) => {
@@ -155,7 +156,10 @@ export const deleteUser = asyncHandler(async (req, res) => {
 export const listOrders = asyncHandler(async (req, res) => {
   const { limit, skip } = paginate(req.query, { defLimit: 25 });
   const filter = {};
-  if (req.query.status) filter.status = { $in: String(req.query.status).split(",") };
+  if (req.query.status === "refund_pending") {
+    // includes cancelled orders that were paid late and wait for their refund
+    filter.paymentStatus = "refund_pending";
+  } else if (req.query.status) filter.status = { $in: String(req.query.status).split(",") };
   if (req.query.type) filter.type = req.query.type;
   const [items, total] = await Promise.all([
     Order.find(filter).sort({ updatedAt: -1 }).skip(skip).limit(limit),
@@ -190,6 +194,23 @@ export const resolveOrder = asyncHandler(async (req, res) => {
   res.json(result);
 });
 
+// POST /admin/orders/:id/refund { action: "confirm" | "retry" | "check", reference, note }
+// confirm = the admin refunded the buyer outside the platform (e.g. Chargily) and records it
+export const settleOrderRefund = asyncHandler(async (req, res) => {
+  assertId(req.params.id, "Order");
+  const { action, reference, note } = validate(
+    z.object({
+      action: z.enum(["confirm", "retry", "check"]).optional().default("confirm"),
+      reference: z.string().trim().max(200).optional().default(""),
+      note: z.string().trim().max(1000).optional().default(""),
+    }),
+    req.body
+  );
+  const order = await Order.findById(req.params.id);
+  if (!order) throw createError(404, "Order not found");
+  res.json(await settleRefund(order, { action, reference, note, by: `admin:${req.userId}` }));
+});
+
 export const listPayments = asyncHandler(async (req, res) => {
   const { limit, skip } = paginate(req.query, { defLimit: 25 });
   const filter = req.query.status ? { status: req.query.status } : {};
@@ -220,23 +241,28 @@ export const processWithdrawal = asyncHandler(async (req, res) => {
     z.object({ status: z.enum(["paid", "rejected"]), adminNote: z.string().max(500).optional().default("") }),
     req.body
   );
-  const w = await Withdrawal.findOneAndUpdate(
-    { _id: req.params.id, status: "pending" },
-    { status, adminNote, processedAt: new Date(), processedBy: req.userId },
-    { new: true }
-  );
-  if (!w) throw createError(400, "This withdrawal was already processed.");
-  if (status === "rejected") {
-    const user = await User.findByIdAndUpdate(w.userId, { $inc: { balance: w.amount } }, { new: true });
-    await Transaction.create({
-      userId: w.userId,
-      type: "withdrawal_reversal",
-      amount: w.amount,
-      withdrawalId: String(w._id),
-      description: `Withdrawal rejected${adminNote ? ": " + adminNote : ""}`,
-      balanceAfter: user?.balance,
-    });
-  }
+  const w = await withTransaction(async (session) => {
+    const claimed = await Withdrawal.findOneAndUpdate(
+      { _id: req.params.id, status: "pending" },
+      { status, adminNote, processedAt: new Date(), processedBy: req.userId },
+      { new: true, session }
+    );
+    if (!claimed) throw createError(400, "This withdrawal was already processed.");
+    if (status === "rejected") {
+      await postEntry(
+        {
+          userId: claimed.userId,
+          amount: claimed.amount,
+          type: "withdrawal_reversal",
+          key: `withdrawal_reversal:${claimed._id}`,
+          withdrawalId: String(claimed._id),
+          description: `Withdrawal rejected${adminNote ? ": " + adminNote : ""}`,
+        },
+        session
+      );
+    }
+    return claimed;
+  });
   notify(w.userId, {
     type: "payment",
     title: status === "paid" ? "Withdrawal sent" : "Withdrawal rejected",

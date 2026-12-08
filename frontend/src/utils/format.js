@@ -52,6 +52,7 @@ export const ORDER_STATUS = {
   completed: { label: "Completed", color: "bg-green-100 text-green-800" },
   disputed: { label: "Disputed", color: "bg-red-100 text-red-800" },
   cancelled: { label: "Cancelled", color: "bg-gray-200 text-gray-700" },
+  refund_pending: { label: "Refund pending", color: "bg-orange-100 text-orange-800" },
   refunded: { label: "Refunded", color: "bg-gray-200 text-gray-700" },
 };
 

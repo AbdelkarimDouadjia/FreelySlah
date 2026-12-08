@@ -43,6 +43,8 @@ const ProjectSchema = new mongoose.Schema(
     location: { type: String, default: "" },
     // Total budget the client is ready to spend (DZD). Hires can never exceed it.
     budget: { type: Number, default: null, min: 0 },
+    // Bumped by every hire inside a transaction, so concurrent hires on one project run one at a time
+    hireSeq: { type: Number, default: 0, select: false },
     // Team project: several freelancers, one per role, coordinated in a group chat
     isTeam: { type: Boolean, default: false },
     roles: { type: [roleSchema], default: [] },

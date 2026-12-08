@@ -100,12 +100,13 @@ await step("the team appears on the project and the team chat works", async () =
   await client.goto(projectUrl);
   await client.getByText(/^Amina/).first().waitFor();
   await client.getByRole("link", { name: "Open team chat" }).click();
-  await client.locator("textarea").fill("Welcome to the team!");
+  const hello = `Welcome to the team! (${Date.now()})`; // unique, so earlier runs don't match
+  await client.locator("textarea").fill(hello);
   await client.getByRole("button", { name: "Send" }).click();
-  await client.getByText("Welcome to the team!").waitFor();
+  await client.getByText(hello).first().waitFor();
   await dev.goto(`${BASE}/message`);
-  await dev.getByText(/^Team · /).first().click();
-  await dev.getByText("Welcome to the team!").waitFor();
+  await dev.getByText(/^Team · /).first().click(); // most recent conversation first
+  await dev.getByText(hello).first().waitFor();
 });
 
 await browser.close();

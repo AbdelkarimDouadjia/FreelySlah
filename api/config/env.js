@@ -50,6 +50,8 @@ const env = {
   // How many DZD one unit of STRIPE_CURRENCY is worth (e.g. 1 EUR = 145 DZD)
   STRIPE_DZD_RATE: num(process.env.STRIPE_DZD_RATE, 145),
   ENABLE_COD: bool(process.env.ENABLE_COD, true),
+  // How long an unpaid order holds its budget (projects) or stock (products)
+  RESERVATION_MINUTES: num(process.env.RESERVATION_MINUTES, 60),
   // Simulated payments for local development & demos. Never enable in real production.
   ENABLE_MOCK_PAYMENTS: bool(process.env.ENABLE_MOCK_PAYMENTS, !isProd),
 
@@ -82,11 +84,11 @@ export const assertProductionConfig = () => {
   const missing = [];
   if (!env.JWT_KEY || env.JWT_KEY.length < 32) missing.push("JWT_KEY (32+ chars)");
   if (!process.env.MONGO && !process.env.MONGO_URI) missing.push("MONGO");
+  if (env.ENABLE_MOCK_PAYMENTS) {
+    missing.push("ENABLE_MOCK_PAYMENTS must be off in production (test payments would mark orders paid without money)");
+  }
   if (missing.length) {
     throw new Error(`Missing/invalid production configuration: ${missing.join(", ")}`);
-  }
-  if (env.ENABLE_MOCK_PAYMENTS) {
-    console.warn("[config] WARNING: ENABLE_MOCK_PAYMENTS is on in production. Orders can be marked paid without real payment.");
   }
 };
 

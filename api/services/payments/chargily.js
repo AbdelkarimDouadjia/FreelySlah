@@ -44,11 +44,18 @@ export const createCheckout = async ({ payment, description, successUrl, failure
   return { providerRef: data.id, checkoutUrl: data.checkout_url, chargedAmount: amount, chargedCurrency: "DZD" };
 };
 
-/** Returns "paid" | "pending" | "failed" | "canceled" | "expired" */
+/** Returns { status: "paid" | "pending" | "processing" | "failed" | "canceled", amount, currency } */
 export const fetchStatus = async (providerRef) => {
   const data = await call("GET", `/checkouts/${encodeURIComponent(providerRef)}`);
-  return { status: data.status, raw: data };
+  return { status: data.status, amount: data.amount, currency: String(data.currency || "").toUpperCase(), raw: data };
 };
+
+/**
+ * Close a checkout so it can no longer be paid (POST /checkouts/{id}/expire, as in Chargily's
+ * official SDK). Chargily Pay has no refund API: refunds of Chargily payments are done by an
+ * admin outside the platform and recorded in FreelySlah (see docs/PAYMENTS.md).
+ */
+export const expireCheckout = async (providerRef) => call("POST", `/checkouts/${encodeURIComponent(providerRef)}/expire`);
 
 export const verifyWebhook = (rawBody, signature) => {
   if (!signature || !rawBody) return false;
@@ -63,8 +70,12 @@ export const parseWebhook = (body) => {
   const data = body?.data || {};
   const map = { "checkout.paid": "paid", "checkout.failed": "failed", "checkout.canceled": "canceled", "checkout.expired": "expired" };
   return {
+    eventId: body?.id,
+    type: body?.type,
     providerRef: data.id,
     status: map[body?.type] || data.status,
     paymentId: data.metadata?.paymentId,
+    amount: data.amount,
+    currency: String(data.currency || "").toUpperCase(),
   };
 };

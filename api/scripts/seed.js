@@ -15,9 +15,16 @@ import Order from "../models/order.model.js";
 import Review from "../models/review.model.js";
 import News from "../models/news.model.js";
 import { calcFees, newInvoiceNumber } from "../services/orders.js";
+import { postEntry } from "../services/ledger.js";
 import { ensureAdmin } from "./ensureAdmin.js";
 
 const reset = process.argv.includes("--reset");
+
+// Demo accounts and fake orders must never reach a real marketplace
+if (env.isProd && process.env.ALLOW_DEMO_SEED !== "true") {
+  console.error("Refusing to seed demo data with NODE_ENV=production. Set ALLOW_DEMO_SEED=true only for a demo server.");
+  process.exit(1);
+}
 const PASSWORD = bcrypt.hashSync("password123", 10);
 
 const people = [
@@ -253,7 +260,15 @@ const run = async () => {
     const star = 5 - (i % 2);
     await Review.create({ gigId: String(gig._id), itemType: "gig", sellerId: gig.userId, orderId: String(order._id), userId: String(client._id), star, desc: reviewTexts[i] });
     await Gig.updateOne({ _id: gig._id }, { $inc: { totalStars: star, starNumber: 1, sales: 1 } });
-    await User.updateOne({ _id: gig.userId }, { $inc: { ratingSum: star, ratingCount: 1, balance: order.sellerEarning, totalEarned: order.sellerEarning } });
+    await User.updateOne({ _id: gig.userId }, { $inc: { ratingSum: star, ratingCount: 1 } });
+    await postEntry({
+      userId: gig.userId,
+      amount: order.sellerEarning,
+      type: "earning",
+      key: `earning:${order._id}`,
+      orderId: String(order._id),
+      description: `Earning for "${order.title}"`,
+    });
   }
 
   await News.create([

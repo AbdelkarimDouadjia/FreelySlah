@@ -17,7 +17,7 @@ export const convert = (dzd) => {
   return Math.max(50, Math.round(major * factor)); // Stripe minimum charge ≈ 0.50
 };
 
-export const createCheckout = async ({ payment, description, successUrl, failureUrl }) => {
+export const createCheckout = async ({ payment, description, successUrl, failureUrl, expiresAt }) => {
   const unitAmount = convert(payment.amount);
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
@@ -33,6 +33,8 @@ export const createCheckout = async ({ payment, description, successUrl, failure
     ],
     success_url: successUrl,
     cancel_url: failureUrl,
+    // Stripe accepts 30 minutes to 24 hours
+    ...(expiresAt ? { expires_at: Math.floor(Math.max(expiresAt.getTime(), Date.now() + 31 * 60000) / 1000) } : {}),
     metadata: { paymentId: String(payment._id) },
     payment_intent_data: { metadata: { paymentId: String(payment._id) } },
   });
@@ -49,16 +51,27 @@ export const fetchStatus = async (providerRef) => {
   let status = "pending";
   if (s.payment_status === "paid") status = "paid";
   else if (s.status === "expired") status = "expired";
-  return { status, providerPaymentId: s.payment_intent, raw: { id: s.id, status: s.status, payment_status: s.payment_status } };
+  return {
+    status,
+    providerPaymentId: s.payment_intent,
+    amount: s.amount_total,
+    currency: String(s.currency || "").toUpperCase(),
+    raw: { id: s.id, status: s.status, payment_status: s.payment_status },
+  };
 };
 
 export const constructEvent = (rawBody, signature) =>
   stripe().webhooks.constructEvent(rawBody, signature, env.STRIPE_WEBHOOK_SECRET);
 
-export const refund = async (paymentIntentId, amountDzd) => {
-  if (!paymentIntentId) return null;
-  return stripe().refunds.create({
-    payment_intent: paymentIntentId,
-    ...(amountDzd ? { amount: convert(amountDzd) } : {}),
-  });
+export const expireCheckout = async (sessionId) => stripe().checkout.sessions.expire(sessionId);
+
+/** Refund (part of) a payment. The idempotency key makes a retried refund safe. */
+export const refund = async (paymentIntentId, amountDzd, idempotencyKey) => {
+  if (!paymentIntentId) throw new Error("No Stripe payment intent recorded for this payment.");
+  return stripe().refunds.create(
+    { payment_intent: paymentIntentId, ...(amountDzd ? { amount: convert(amountDzd) } : {}) },
+    idempotencyKey ? { idempotencyKey } : undefined
+  );
 };
+
+export const retrieveRefund = async (refundId) => stripe().refunds.retrieve(refundId);
