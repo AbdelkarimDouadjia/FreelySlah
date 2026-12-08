@@ -77,7 +77,7 @@ P@5 is low for every system because most briefs have only two to four relevant f
 
 ### Decision
 
-**Production now uses the hybrid** (commit after `ba75770`).
+**Production now uses the hybrid** (commit after `7bc270b`).
 
 - When the category is right, it matches the baseline within noise.
 - When the category is missing or wrong, the baseline collapses, to zero for Darija briefs, while the hybrid keeps nDCG@10 near 0.89.

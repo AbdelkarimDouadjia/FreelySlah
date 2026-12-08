@@ -23,7 +23,7 @@ Assessed on 2026-12-08 from the evidence in [audit/BASELINE.md](audit/BASELINE.m
 | Crash after a payment is marked paid; interrupted webhook; seat race; missing provider evidence; crash during cancel | each reproduced by a test, then fixed |
 | Provider-to-ledger reconciliation (admin tab and script) | no critical or high exceptions after the e2e runs |
 | Frontend dependency audit (high and above) | 0 after the React Router 7, Firebase 13 and Quill-fork upgrades |
-| CI on GitHub Actions (API on a replica set, lint, build, audits, browser e2e) | all jobs pass on `00896cb` |
+| CI on GitHub Actions (API on a replica set, lint, build, audits, browser e2e) | all jobs pass on `e1e8728` |
 
 ## Not proven
 

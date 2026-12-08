@@ -1,19 +1,19 @@
 # FreelySlah: baseline report (round 3)
 
-Date: 2026-12-08 · Branch `claude/amazing-pascal-8rvoex`.
+Date: 2026-12-08 · Branch `develop`.
 
-Commits since the previous report (`aaa7bd5`, `bfd27ec`):
-- `b25d555`: crash-safe payment activation, webhook leases, seat and budget races, provider reconciliation, release gate.
-- `00896cb`: CI, plus React Router 7, Firebase 13 and the Quill fork; Swiper removed.
+Commits since the previous report (`efc7de1`, `ab89713`):
+- `650b49f`: crash-safe payment activation, webhook leases, seat and budget races, provider reconciliation, release gate.
+- `e1e8728`: CI, plus React Router 7, Firebase 13 and the Quill fork; Swiper removed.
 
 This report is evidence, not a score. "Fixed" means a test reproduced the problem first and now passes. "Open" means not done. Nothing here says the application is production-ready.
 
-## 1. Test results at `00896cb`
+## 1. Test results at `e1e8728`
 
 | Check | Result | Command |
 |---|---|---|
 | API tests (Mongo 7 replica set) | **47 of 47 pass**, across 5 files | `cd api && npm test` |
-| Of which crash and recovery tests (new in this round) | 10 of 10 pass; 7 failed or could not run against `bfd27ec` | `api/tests/recovery.test.js` |
+| Of which crash and recovery tests (new in this round) | 10 of 10 pass; 7 failed or could not run against `ab89713` | `api/tests/recovery.test.js` |
 | Frontend lint | clean | `cd frontend && npx eslint .` |
 | Frontend production build | passes | `npx vite build` |
 | `npm audit --omit=dev --audit-level=high`, API | 0 vulnerabilities | |
@@ -21,7 +21,7 @@ This report is evidence, not a score. "Fixed" means a test reproduced the proble
 | Browser smoke (`e2e/smoke.mjs`) | 16 of 16 | needs seeded data and mock payments |
 | Browser collaboration (`e2e/collaboration.mjs`) | 5 of 5 | |
 | Reconciliation after the e2e runs (`node api/scripts/reconcile.js`) | no critical or high exceptions | |
-| GitHub Actions CI | run 48111527870 on `00896cb`: all three jobs (API, web, browser e2e) **passed** | `.github/workflows/ci.yml` |
+| GitHub Actions CI | run 48111527870 on `e1e8728`: all three jobs (API, web, browser e2e) **passed** | `.github/workflows/ci.yml` |
 
 ## 2. Second external review: findings and outcome
 
