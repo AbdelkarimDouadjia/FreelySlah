@@ -164,6 +164,11 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
+      - name: Acceptance scenario (FR local search → hire → escrow → delivery → review → payout → reconciliation)
+        run: node e2e/acceptance.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
       - name: Reconciliation after the browser tests
         run: node api/scripts/reconcile.js
       - name: Keep logs and screenshots on failure
