@@ -4,7 +4,8 @@ import createError from "../utils/createError.js";
 import { asyncHandler, assertId } from "../utils/helpers.js";
 import env from "../config/env.js";
 import { availableProviders, chargily, stripe } from "../services/payments/index.js";
-import { markPaymentFailed, markPaymentPaid, syncPayment } from "../services/orders.js";
+import WebhookEvent from "../models/webhookEvent.model.js";
+import { markPaymentFailed, markPaymentPaid, markPaymentReview, paymentMismatch, syncPayment } from "../services/orders.js";
 
 export const getProviders = (req, res) => {
   res.json({
@@ -44,6 +45,7 @@ export const mockPay = asyncHandler(async (req, res) => {
   if (!env.ENABLE_MOCK_PAYMENTS) throw createError(404, "Not found");
   const payment = await loadOwn(req);
   if (payment.provider !== "mock") throw createError(400, "Not a simulated payment.");
+  if (payment.status !== "pending") return res.json(payment); // closed or already paid
   const result =
     req.body?.outcome === "fail"
       ? await markPaymentFailed(payment._id, "failed")
@@ -52,19 +54,49 @@ export const mockPay = asyncHandler(async (req, res) => {
 });
 
 // ---------- Webhooks (raw body) ----------
+/**
+ * Record the event before acting on it. A provider retry or a replayed request with the same
+ * event id is acknowledged without being processed again. If processing fails the record is
+ * removed so the provider's retry can go through.
+ */
+const once = async (provider, eventId, type, handler) => {
+  if (!eventId) return { outcome: await handler() };
+  try {
+    await WebhookEvent.create({ provider, eventId: String(eventId), type });
+  } catch (err) {
+    if (err?.code === 11000) return { duplicate: true };
+    throw err;
+  }
+  try {
+    const outcome = await handler();
+    await WebhookEvent.updateOne({ provider, eventId: String(eventId) }, { outcome: String(outcome || "ok") });
+    return { outcome };
+  } catch (err) {
+    await WebhookEvent.deleteOne({ provider, eventId: String(eventId) });
+    throw err;
+  }
+};
+
 export const chargilyWebhook = asyncHandler(async (req, res) => {
   if (!chargily.enabled()) return res.sendStatus(404);
   const raw = req.body; // Buffer
   if (!chargily.verifyWebhook(raw, req.get("signature"))) return res.status(403).send("Invalid signature");
   const body = JSON.parse(raw.toString("utf8"));
-  const { providerRef, status, paymentId } = chargily.parseWebhook(body);
-  const payment = paymentId
-    ? await Payment.findById(paymentId)
-    : await Payment.findOne({ providerRef, provider: "chargily" });
-  if (!payment) return res.sendStatus(200);
-  if (status === "paid") await markPaymentPaid(payment._id);
-  else if (["failed", "canceled", "expired"].includes(status)) await markPaymentFailed(payment._id, status);
-  res.sendStatus(200);
+  const evt = chargily.parseWebhook(body);
+  const result = await once("chargily", evt.eventId, evt.type, async () => {
+    const payment = evt.paymentId
+      ? await Payment.findOne({ _id: evt.paymentId, provider: "chargily" }).catch(() => null)
+      : await Payment.findOne({ providerRef: evt.providerRef, provider: "chargily" });
+    if (!payment) return "unknown payment";
+    if (evt.status === "paid") {
+      const mismatch = paymentMismatch(payment, { amount: evt.amount, currency: evt.currency, providerRef: evt.providerRef });
+      if (mismatch) return (await markPaymentReview(payment._id, mismatch)).status;
+      return (await markPaymentPaid(payment._id, {}, { fromProvider: true })).status;
+    }
+    if (["failed", "canceled", "expired"].includes(evt.status)) return (await markPaymentFailed(payment._id, evt.status)).status;
+    return "ignored";
+  });
+  res.status(200).json({ received: true, ...result });
 });
 
 export const stripeWebhook = asyncHandler(async (req, res) => {
@@ -77,12 +109,19 @@ export const stripeWebhook = asyncHandler(async (req, res) => {
   }
   const session = event.data?.object || {};
   const paymentId = session.metadata?.paymentId;
-  if (paymentId) {
+  const result = await once("stripe", event.id, event.type, async () => {
+    if (!paymentId) return "no payment id";
+    const payment = await Payment.findOne({ _id: paymentId, provider: "stripe" }).catch(() => null);
+    if (!payment) return "unknown payment";
     if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type) && session.payment_status === "paid") {
-      await markPaymentPaid(paymentId, { providerPaymentId: session.payment_intent });
-    } else if (["checkout.session.expired", "checkout.session.async_payment_failed"].includes(event.type)) {
-      await markPaymentFailed(paymentId, event.type.endsWith("expired") ? "expired" : "failed");
+      const mismatch = paymentMismatch(payment, { amount: session.amount_total, currency: session.currency, providerRef: session.id });
+      if (mismatch) return (await markPaymentReview(payment._id, mismatch)).status;
+      return (await markPaymentPaid(payment._id, { providerPaymentId: session.payment_intent }, { fromProvider: true })).status;
     }
-  }
-  res.json({ received: true });
+    if (["checkout.session.expired", "checkout.session.async_payment_failed"].includes(event.type)) {
+      return (await markPaymentFailed(payment._id, event.type.endsWith("expired") ? "expired" : "failed")).status;
+    }
+    return "ignored";
+  });
+  res.json({ received: true, ...result });
 });

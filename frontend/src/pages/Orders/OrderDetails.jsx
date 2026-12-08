@@ -13,6 +13,7 @@ const PAYMENT_STATUS = {
   unpaid: "Not paid",
   held: "Paid – held in escrow",
   released: "Released to the seller",
+  refund_pending: "Refund in progress",
   refunded: "Refunded to the buyer",
   cod_pending: "Cash on delivery – to collect",
   cod_collected: "Cash collected",
@@ -116,7 +117,7 @@ const OrderDetails = () => {
         <StatusBadge status={order.status} />
       </div>
 
-      {!["cancelled", "refunded", "disputed", "pending_payment"].includes(order.status) && (
+      {!["cancelled", "refund_pending", "refunded", "disputed", "pending_payment"].includes(order.status) && (
         <div className="flex items-center mb-8">
           {STEPS.map((s, i) => (
             <div key={s} className="flex-1 flex items-center">
@@ -364,7 +365,7 @@ const OrderDetails = () => {
                   Cancel order
                 </button>
               )}
-              {["completed", "cancelled", "refunded"].includes(order.status) && (
+              {["completed", "cancelled", "refund_pending", "refunded"].includes(order.status) && (
                 <p className="text-sm text-gray-500">This order is closed.</p>
               )}
             </div>

@@ -8,8 +8,11 @@ export const ORDER_STATUSES = [
   "completed", // buyer confirmed, funds released
   "disputed", // buyer opened a dispute, admin must resolve
   "cancelled", // never paid or cancelled before work started
-  "refunded", // dispute resolved in buyer's favour
+  "refund_pending", // refund decided, waiting for the money to go back to the buyer
+  "refunded", // refund confirmed (provider refund succeeded or an admin recorded the manual refund)
 ];
+
+export const REFUND_STATUSES = ["requested", "pending", "succeeded", "failed", "manual_required"];
 
 const fileSchema = new Schema({ fileName: String, fileType: String, url: String, size: Number }, { _id: false });
 
@@ -60,10 +63,25 @@ const OrderSchema = new Schema(
     paymentMethod: { type: String, enum: ["chargily", "stripe", "cod", "mock"], required: true },
     paymentStatus: {
       type: String,
-      enum: ["unpaid", "held", "released", "refunded", "cod_pending", "cod_collected"],
+      enum: ["unpaid", "held", "released", "refund_pending", "refunded", "cod_pending", "cod_collected"],
       default: "unpaid",
     },
     paymentId: { type: String, index: true },
+    // While unpaid, the order holds its budget (projects) or stock (products) until this time
+    reservedUntil: { type: Date, index: true },
+    refund: {
+      status: { type: String, enum: REFUND_STATUSES },
+      amount: Number,
+      provider: String,
+      providerRefundId: String,
+      reference: String, // manual refund reference recorded by an admin
+      reason: String,
+      error: String,
+      requestedBy: String,
+      requestedAt: Date,
+      completedAt: Date,
+      completedBy: String,
+    },
     // legacy fields kept for backwards compatibility
     payment_intent: String,
     isCompleted: { type: Boolean, default: false },

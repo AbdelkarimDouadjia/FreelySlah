@@ -6,7 +6,9 @@ import createError from "../utils/createError.js";
 import { asyncHandler, assertId, roundMoney, validate } from "../utils/helpers.js";
 import { notify } from "../services/notify.js";
 import { attachUsers } from "../services/users.js";
-import { calcFees, startPayment } from "../services/orders.js";
+import Payment from "../models/payment.model.js";
+import { calcFees, closePayment, reservationEnd, startPayment } from "../services/orders.js";
+import { withTransaction } from "../services/db.js";
 import { budgetSummary } from "../services/projectBudget.js";
 
 /** Which seat a proposal targets on a project, and whether it is still free. */
@@ -142,58 +144,92 @@ export const acceptProposal = asyncHandler(async (req, res) => {
   const proposal = await load(req.params.id);
   if (proposal.buyerId !== req.userId) throw createError(403, "Only the project owner can hire.");
   if (proposal.status !== "pending") throw createError(400, `This proposal is already ${proposal.status}.`);
-  const project = await Project.findById(proposal.projectId);
-  if (!project || !acceptingProposals(project)) throw createError(400, "This project is not open anymore.");
-  const seat = seatFor(project, proposal);
-  if (seat.filled) throw createError(400, `${seat.label} is already hired for this project.`);
+  const sameSeat = await Proposal.find({ projectId: proposal.projectId, kind: proposal.kind, roleId: proposal.roleId }).select("_id").lean();
+  const seatProposalIds = sameSeat.map((p) => String(p._id));
 
-  const price =
-    proposal.kind === "supervisor"
-      ? project.supervisorFee
-      : proposal.totalPrice || totalFor(project, proposal.hourlyPrice, proposal.estimatedHours);
-
-  // Budget control: the client never commits more than the budget they set
-  const budget = await budgetSummary(project);
-  if (budget) {
-    const available = budget.remaining + (proposal.kind === "supervisor" ? budget.reserved : 0);
-    if (price > available) {
-      throw createError(
-        400,
-        `This hire (${price} DZD) exceeds the ${available} DZD left in your budget. Raise the budget or negotiate the price.`
-      );
+  // An earlier unpaid hire for the same seat: close its checkout at the provider first, so it
+  // can't be paid after we hire someone else.
+  const earlier = await Order.find({ projectId: proposal.projectId, proposalId: { $in: seatProposalIds }, status: "pending_payment" });
+  for (const o of earlier) {
+    const payment = o.paymentId && (await Payment.findById(o.paymentId));
+    if (payment) {
+      const closed = await closePayment(payment, "canceled");
+      if (closed.status === "paid") throw createError(409, "An earlier payment for this seat just went through. Reload the page.");
     }
   }
 
-  // Cancel previous unpaid attempts for the same seat
-  const sameSeat = await Proposal.find({ projectId: String(project._id), kind: proposal.kind, roleId: proposal.roleId }).select("_id").lean();
-  await Order.updateMany(
-    { projectId: String(project._id), proposalId: { $in: sameSeat.map((p) => String(p._id)) }, status: "pending_payment" },
-    { status: "cancelled", cancelledAt: new Date() }
-  );
+  // Budget check and order creation in one transaction. Bumping project.hireSeq makes two
+  // simultaneous hires on the same project conflict, so the second one is retried and sees the
+  // first one's reservation.
+  const order = await withTransaction(async (session) => {
+    const project = await Project.findOneAndUpdate({ _id: proposal.projectId }, { $inc: { hireSeq: 1 } }, { new: true, session });
+    if (!project || !acceptingProposals(project)) throw createError(400, "This project is not open anymore.");
+    const seat = seatFor(project, proposal);
+    if (seat.filled) throw createError(400, `${seat.label} is already hired for this project.`);
+    const inFlight = await Order.exists({
+      projectId: String(project._id),
+      proposalId: { $in: seatProposalIds },
+      status: "pending_payment",
+      reservedUntil: { $gt: new Date() },
+    }).session(session);
+    if (inFlight) throw createError(409, `A payment for the ${seat.label} seat is already in progress. Finish or cancel it first.`);
 
-  const tierTitle =
-    proposal.kind === "supervisor"
-      ? `Project supervision (${project.supervisor.feePercent}% of ${project.budget} DZD)`
-      : project.budgetType === "hourly"
-        ? `${proposal.estimatedHours} h × ${proposal.hourlyPrice} DZD`
-        : "Fixed price";
-  const order = await Order.create({
-    type: "project",
-    buyerId: req.userId,
-    sellerId: proposal.sellerId,
-    projectId: String(project._id),
-    proposalId: String(proposal._id),
-    title: project.isTeam || proposal.kind === "supervisor" ? `${project.title} – ${seat.label}` : project.title,
-    price,
-    ...calcFees(price),
-    paymentMethod: req.body.provider || "chargily",
-    tier: { title: tierTitle, price },
+    const price = roundMoney(
+      proposal.kind === "supervisor"
+        ? project.supervisorFee
+        : proposal.totalPrice || totalFor(project, proposal.hourlyPrice, proposal.estimatedHours)
+    );
+
+    // Role budgets are hard limits: the client changes the split explicitly by editing the project.
+    if (seat.role?.budget && price > seat.role.budget) {
+      throw createError(
+        400,
+        `The "${seat.role.title}" role has a budget of ${seat.role.budget} DZD and this proposal asks ${price} DZD. Edit the role budget or negotiate the price.`
+      );
+    }
+    const budget = await budgetSummary(project, session);
+    if (budget) {
+      const available = budget.remaining + (proposal.kind === "supervisor" ? budget.reserved : 0);
+      if (price > available) {
+        throw createError(
+          400,
+          `This hire (${price} DZD) exceeds the ${available} DZD left in your budget. Raise the budget or negotiate the price.`
+        );
+      }
+    }
+
+    const tierTitle =
+      proposal.kind === "supervisor"
+        ? `Project supervision (${project.supervisor.feePercent}% of ${project.budget} DZD)`
+        : project.budgetType === "hourly"
+          ? `${proposal.estimatedHours} h × ${proposal.hourlyPrice} DZD`
+          : "Fixed price";
+    const [created] = await Order.create(
+      [
+        {
+          type: "project",
+          buyerId: req.userId,
+          sellerId: proposal.sellerId,
+          projectId: String(project._id),
+          proposalId: String(proposal._id),
+          title: project.isTeam || proposal.kind === "supervisor" ? `${project.title} – ${seat.label}` : project.title,
+          price,
+          ...calcFees(price),
+          paymentMethod: req.body.provider || "chargily",
+          tier: { title: tierTitle, price },
+          reservedUntil: reservationEnd(),
+        },
+      ],
+      { session }
+    );
+    return created;
   });
+
   const { payment, redirectUrl } = await startPayment({
     buyerId: req.userId,
     orders: [order],
     provider: order.paymentMethod,
-    description: `FreelySlah – ${project.title}`,
+    description: `FreelySlah – ${order.title}`,
   });
   res.status(201).json({ orderId: order._id, paymentId: payment._id, redirectUrl });
 });

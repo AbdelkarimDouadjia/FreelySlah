@@ -123,7 +123,8 @@ test("team project: budget split, matching, supervisor, group chat, completion",
   assert.equal(big.status, 201);
   const refused = await client.agent.post(`/api/proposals/${big.body._id}/accept`).send({ provider: "mock" });
   assert.equal(refused.status, 400);
-  assert.match(refused.body.message, /exceeds the 90000 DZD left/);
+  // role budgets are hard limits, checked before the overall budget
+  assert.match(refused.body.message, /"Designer" role has a budget of 25000 DZD/);
 
   const devOrder = await hire(client, pDev.body._id);
   const designOrder = await hire(client, pDesign.body._id);

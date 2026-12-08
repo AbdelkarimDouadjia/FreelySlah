@@ -6,7 +6,9 @@ import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from ".
 import { storeFile } from "../services/storage.js";
 import { attachUsers } from "../services/users.js";
 import { findMatches, notifyMatches, recommendProjects } from "../services/matching.js";
-import { budgetSummary } from "../services/projectBudget.js";
+import { budgetSummary, committedFor } from "../services/projectBudget.js";
+import { withTransaction } from "../services/db.js";
+import { maybeCompleteProject } from "../services/orders.js";
 import { notify } from "../services/notify.js";
 
 const FIELDS = [
@@ -171,8 +173,19 @@ export const updateProject = asyncHandler(async (req, res) => {
     const added = await Promise.all(req.files.map((f) => storeFile(f, "projects")));
     project.attachments.push(...added);
   }
-  await project.save();
-  res.status(200).json(project);
+  // Save under the same per-project lock as hiring, so the budget can't drop below what is
+  // already committed or reserved by a hire happening at the same moment.
+  await withTransaction(async (session) => {
+    await Project.updateOne({ _id: project._id }, { $inc: { hireSeq: 1 } }, { session });
+    const used = await committedFor(project._id, session);
+    if (project.budget && project.budget < used) {
+      throw createError(400, `${used} DZD is already committed to hires, so the budget can't be lower than that.`);
+    }
+    await project.save({ session });
+  });
+  // Turning off an unfilled supervisor seat may be the last thing the project was waiting for
+  if (project.status === "in_progress") await maybeCompleteProject(project._id);
+  res.status(200).json(await Project.findById(project._id));
 });
 
 export const getProject = asyncHandler(async (req, res) => {

@@ -6,6 +6,8 @@ import Order from "../models/order.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, paginate, roundMoney, validate } from "../utils/helpers.js";
 import env from "../config/env.js";
+import { withTransaction } from "../services/db.js";
+import { postEntry } from "../services/ledger.js";
 
 export const getWallet = asyncHandler(async (req, res) => {
   const user = await User.findById(req.userId).select("balance totalEarned payoutMethod");
@@ -58,28 +60,38 @@ export const requestWithdrawal = asyncHandler(async (req, res) => {
   const current = await User.findById(req.userId).select("payoutMethod");
   if (!current?.payoutMethod?.method) throw createError(400, "Add a payout method first.");
 
-  // Atomic debit: only succeeds when the balance is sufficient
-  const user = await User.findOneAndUpdate(
-    { _id: req.userId, balance: { $gte: amount } },
-    { $inc: { balance: -amount } },
-    { new: true }
-  );
-  if (!user) throw createError(400, "Insufficient balance.");
-
-  const w = await Withdrawal.create({
-    userId: req.userId,
-    amount: roundMoney(amount),
-    method: user.payoutMethod.method,
-    accountName: user.payoutMethod.accountName,
-    accountNumber: user.payoutMethod.accountNumber,
-  });
-  await Transaction.create({
-    userId: req.userId,
-    type: "withdrawal",
-    amount: -roundMoney(amount),
-    withdrawalId: String(w._id),
-    description: `Withdrawal request (${w.method.toUpperCase()})`,
-    balanceAfter: user.balance,
+  // The withdrawal and its ledger debit are written together; the debit only succeeds when the
+  // balance covers it, so concurrent requests can't overdraw.
+  const w = await withTransaction(async (session) => {
+    const [created] = await Withdrawal.create(
+      [
+        {
+          userId: req.userId,
+          amount: roundMoney(amount),
+          method: current.payoutMethod.method,
+          accountName: current.payoutMethod.accountName,
+          accountNumber: current.payoutMethod.accountNumber,
+        },
+      ],
+      { session }
+    );
+    try {
+      await postEntry(
+        {
+          userId: req.userId,
+          amount: -roundMoney(amount),
+          type: "withdrawal",
+          key: `withdrawal:${created._id}`,
+          withdrawalId: String(created._id),
+          description: `Withdrawal request (${created.method.toUpperCase()})`,
+        },
+        session
+      );
+    } catch (err) {
+      if (!session) await Withdrawal.deleteOne({ _id: created._id });
+      throw err;
+    }
+    return created;
   });
   res.status(201).json(w);
 });

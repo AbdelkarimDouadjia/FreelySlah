@@ -6,6 +6,8 @@ import { initSocket } from "./services/socket.js";
 import { ensureAdmin } from "./scripts/ensureAdmin.js";
 import User from "./models/user.model.js";
 import Gig from "./models/gig.model.js";
+import { supportsTransactions } from "./services/db.js";
+import { expireStalePayments } from "./services/orders.js";
 
 // One-off for gigs created before locations were copied from the seller's profile
 const backfillGigLocations = async () => {
@@ -23,10 +25,20 @@ const start = async () => {
 
   await mongoose.connect(env.MONGO, { serverSelectionTimeoutMS: 15000 });
   console.log("Connected to MongoDB");
+  if (!(await supportsTransactions())) {
+    const msg = "MongoDB is not a replica set, so money operations can't run in transactions.";
+    if (env.isProd) throw new Error(`${msg} Use the bundled docker-compose MongoDB or a replica set / Atlas.`);
+    console.warn(`[db] ${msg} Fine for local development only.`);
+  }
   await mongoose.syncIndexes().catch((e) => console.warn("[db] index sync warning:", e.message));
   await User.updateMany({ isOnline: true }, { isOnline: false }); // reset stale presence
   await ensureAdmin();
   await backfillGigLocations().catch((e) => console.warn("[db] gig location backfill:", e.message));
+
+  // Unpaid orders give back their budget/stock when the reservation expires
+  const sweep = () => expireStalePayments().catch((e) => console.warn("[payments] expiry sweep:", e.message));
+  setInterval(sweep, 5 * 60000).unref();
+  sweep();
 
   const app = createApp();
   const server = http.createServer(app);

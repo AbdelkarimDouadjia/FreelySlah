@@ -7,7 +7,8 @@ import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, paginate, roundMoney, validate } from "../utils/helpers.js";
 import { notify } from "../services/notify.js";
-import { calcFees, completeOrder, refundOrder, startPayment } from "../services/orders.js";
+import { calcFees, closePayment, completeOrder, refundOrder, reservationEnd, reserveStock, startPayment } from "../services/orders.js";
+import { withTransaction } from "../services/db.js";
 
 const fileSchema = z.object({
   fileName: z.string(),
@@ -70,6 +71,7 @@ export const checkout = asyncHandler(async (req, res) => {
       price,
       ...calcFees(price),
       paymentMethod: data.provider,
+      reservedUntil: reservationEnd(),
     });
     const { payment, redirectUrl } = await startPayment({
       buyerId: req.userId,
@@ -90,40 +92,50 @@ export const checkout = asyncHandler(async (req, res) => {
     const p = byId.get(item.productId);
     if (!p) throw createError(404, "A product in your cart is no longer available.");
     if (p.userId === req.userId) throw createError(400, `You can't buy your own product "${p.title}".`);
-    if (p.stock < item.qty) throw createError(400, `Only ${p.stock} left in stock for "${p.title}".`);
     if (!bySeller.has(p.userId)) bySeller.set(p.userId, []);
     bySeller.get(p.userId).push({ product: p, qty: item.qty });
   }
 
-  const orders = [];
-  for (const [sellerId, lines] of bySeller) {
-    const items = lines.map(({ product, qty }) => ({
-      productId: String(product._id),
-      title: product.title,
-      image: product.images?.[0],
-      price: product.price,
-      qty,
-    }));
-    const shippingFee = Math.max(...lines.map((l) => l.product.shippingFee || 0));
-    const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-    const price = roundMoney(subtotal + shippingFee);
-    orders.push(
-      await Order.create({
-        type: "product",
-        buyerId: req.userId,
-        sellerId,
-        items,
-        shippingFee,
-        shippingAddress: data.shippingAddress,
-        title: items.length === 1 ? items[0].title : `${items[0].title} + ${items.length - 1} more`,
-        img: items[0].image,
-        price,
-        ...calcFees(price),
-        paymentMethod: data.provider,
-        tier: { deliveryDays: Math.max(...lines.map((l) => l.product.deliveryDays || 3)) },
-      })
-    );
-  }
+  // Stock is reserved together with the orders, in one transaction: two buyers can't both get
+  // the last item. Unpaid orders give their stock back when the payment fails or expires.
+  const orders = await withTransaction(async (session) => {
+    const created = [];
+    for (const [sellerId, lines] of bySeller) {
+      const items = lines.map(({ product, qty }) => ({
+        productId: String(product._id),
+        title: product.title,
+        image: product.images?.[0],
+        price: roundMoney(product.price),
+        qty,
+      }));
+      await reserveStock(items, session);
+      const shippingFee = roundMoney(Math.max(...lines.map((l) => l.product.shippingFee || 0)));
+      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+      const price = roundMoney(subtotal + shippingFee);
+      const [order] = await Order.create(
+        [
+          {
+            type: "product",
+            buyerId: req.userId,
+            sellerId,
+            items,
+            shippingFee,
+            shippingAddress: data.shippingAddress,
+            title: items.length === 1 ? items[0].title : `${items[0].title} + ${items.length - 1} more`,
+            img: items[0].image,
+            price,
+            ...calcFees(price),
+            paymentMethod: data.provider,
+            tier: { deliveryDays: Math.max(...lines.map((l) => l.product.deliveryDays || 3)) },
+            reservedUntil: reservationEnd(),
+          },
+        ],
+        { session }
+      );
+      created.push(order);
+    }
+    return created;
+  });
   const { payment, redirectUrl } = await startPayment({
     buyerId: req.userId,
     orders,
@@ -294,10 +306,11 @@ export const cancelOrder = asyncHandler(async (req, res) => {
   const { order, role } = await loadOrder(req, { allow: ["buyer", "seller", "admin"] });
   const reason = String(req.body?.reason || "").slice(0, 500);
   if (order.status === "pending_payment") {
-    order.status = "cancelled";
-    order.cancelledAt = new Date();
-    await order.save();
-    return res.json(order);
+    // Close the checkout at the provider too, so it can't be paid later
+    const payment = order.paymentId && (await Payment.findById(order.paymentId));
+    if (payment) await closePayment(payment, "canceled");
+    else await Order.updateOne({ _id: order._id, status: "pending_payment" }, { status: "cancelled", cancelledAt: new Date() });
+    return res.json(await Order.findById(order._id));
   }
   // Buyers can cancel cash-on-delivery orders before shipping; sellers can cancel (refund) active orders
   const buyerCodCancel = role === "buyer" && order.status === "active" && order.paymentStatus === "cod_pending";

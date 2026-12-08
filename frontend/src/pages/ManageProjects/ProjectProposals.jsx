@@ -20,14 +20,16 @@ const BudgetBar = ({ summary }) => {
         <span className="font-medium">Budget {formatDZD(summary.budget)}</span>
         <span className="text-gray-600">
           Committed {formatDZD(summary.committed)}
+          {summary.pending > 0 && ` · Awaiting payment ${formatDZD(summary.pending)}`}
           {summary.reserved > 0 && ` · Reserved for supervisor ${formatDZD(summary.reserved)}`} · <b>Left {formatDZD(summary.remaining)}</b>
         </span>
       </div>
       <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden flex">
         <div className="bg-[#1F4B3F]" style={{ width: pct(summary.committed) }} />
+        <div className="bg-yellow-400" style={{ width: pct(summary.pending || 0) }} />
         <div className="bg-[#5BBB7B]/50" style={{ width: pct(summary.reserved) }} />
       </div>
-      <p className="text-xs text-gray-500 mt-2">You can never hire beyond your budget. Raise it from “Edit” if you need to.</p>
+      <p className="text-xs text-gray-500 mt-2">You can never hire beyond your budget or a role&apos;s budget. An unpaid hire holds its amount for up to an hour. Raise budgets from “Edit” if you need to.</p>
     </Card>
   );
 };

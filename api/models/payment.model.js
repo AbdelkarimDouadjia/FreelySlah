@@ -14,11 +14,16 @@ const PaymentSchema = new mongoose.Schema(
     checkoutUrl: String,
     status: {
       type: String,
-      enum: ["pending", "paid", "failed", "canceled", "expired", "refunded"],
+      // review = the provider reported something we didn't expect (wrong amount, currency or
+      // reference); an admin must check it before anything is activated
+      enum: ["pending", "paid", "failed", "canceled", "expired", "refunded", "review"],
       default: "pending",
       index: true,
     },
     paidAt: Date,
+    reviewReason: String,
+    // Paid after its orders were cancelled or expired: the money must go back to the buyer
+    needsRefund: { type: Boolean, default: false, index: true },
     raw: { type: mongoose.Schema.Types.Mixed, select: false },
   },
   { timestamps: true }

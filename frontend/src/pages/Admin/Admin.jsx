@@ -173,7 +173,19 @@ const Orders = () => {
   const [status, setStatus] = useState(params.status || "disputed");
   const [resolving, setResolving] = useState(null);
   const [note, setNote] = useState("");
+  const [refunding, setRefunding] = useState(null);
+  const [reference, setReference] = useState("");
   const q = useAdminList("orders", "/admin/orders", { page, status });
+  const settle = (action) =>
+    run(
+      () => newRequest.post(`/admin/orders/${refunding._id}/refund`, { action, reference, note }),
+      action === "confirm" ? "Refund recorded" : action === "check" ? "Refund status checked" : "Refund retried",
+      qc
+    ).then(() => {
+      setRefunding(null);
+      setReference("");
+      setNote("");
+    });
   const resolve = (action) =>
     run(() => newRequest.post(`/admin/orders/${resolving._id}/resolve`, { action, note }), action === "release" ? "Payment released to the seller" : "Buyer refunded", qc).then(() => {
       setResolving(null);
@@ -187,6 +199,7 @@ const Orders = () => {
         <option value="active,delivered">In progress</option>
         <option value="completed">Completed</option>
         <option value="pending_payment">Awaiting payment</option>
+        <option value="refund_pending">Refunds to settle</option>
         <option value="cancelled,refunded">Cancelled / refunded</option>
       </select>
       <Table
@@ -202,12 +215,16 @@ const Orders = () => {
           )],
           ["Buyer → Seller", (o) => `${userName(o.buyer)} → ${userName(o.seller)}`],
           ["Amount", (o) => formatDZD(o.price)],
-          ["Payment", (o) => `${o.paymentMethod} · ${o.paymentStatus}`],
+          ["Payment", (o) => `${o.paymentMethod} · ${o.paymentStatus}${o.refund?.status ? ` · refund ${o.refund.status}` : ""}`],
           ["Status", (o) => <StatusBadge status={o.status} />],
           ["", (o) =>
             ["disputed", "active", "delivered"].includes(o.status) ? (
               <button className="text-[#0E9F6E] hover:underline whitespace-nowrap" onClick={() => setResolving(o)}>
                 Resolve
+              </button>
+            ) : o.paymentStatus === "refund_pending" ? (
+              <button className="text-orange-700 hover:underline whitespace-nowrap" onClick={() => setRefunding(o)}>
+                Settle refund
               </button>
             ) : null],
         ]}
@@ -228,6 +245,33 @@ const Orders = () => {
               <button className="btn-primary" onClick={() => resolve("release")}>Release to seller</button>
               <button className="btn-danger" onClick={() => resolve("refund")}>Refund buyer</button>
             </div>
+          </>
+        )}
+      </Modal>
+      <Modal open={!!refunding} onClose={() => setRefunding(null)} title="Settle refund">
+        {refunding && (
+          <>
+            <p className="font-medium">{refunding.title}</p>
+            <p className="text-sm text-gray-500 mb-3">
+              {formatDZD(refunding.refund?.amount ?? refunding.price)} · {refunding.paymentMethod} · refund {refunding.refund?.status || "requested"}
+            </p>
+            {refunding.refund?.reason && <p className="text-sm mb-2">Reason: {refunding.refund.reason}</p>}
+            {refunding.refund?.error && <p className="text-sm text-red-700 mb-2">Last error: {refunding.refund.error}</p>}
+            {refunding.paymentMethod === "stripe" ? (
+              <div className="grid grid-cols-2 gap-3 mb-4">
+                <button className="btn-outline" onClick={() => settle("retry")}>Retry Stripe refund</button>
+                <button className="btn-outline" onClick={() => settle("check")} disabled={!refunding.refund?.providerRefundId}>Check status</button>
+              </div>
+            ) : (
+              <p className="text-sm bg-orange-50 border border-orange-200 rounded-lg p-3 mb-4">
+                Chargily has no refund API. Send the money back to the buyer (Chargily dashboard or bank / CCP transfer), then record the reference here.
+              </p>
+            )}
+            <input className="form-input mb-2" placeholder="Refund reference (transfer or provider id)" value={reference} onChange={(e) => setReference(e.target.value)} />
+            <textarea className="form-input" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <button className="btn-primary w-full mt-4" disabled={!reference.trim()} onClick={() => settle("confirm")}>
+              I refunded the buyer – record it
+            </button>
           </>
         )}
       </Modal>
