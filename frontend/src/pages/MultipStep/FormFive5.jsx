@@ -8,16 +8,17 @@ import { PiPlusBold } from "react-icons/pi";
 import { MdOutlineEdit } from "react-icons/md";
 import { GoTrash } from "react-icons/go";
 import { Tooltip } from "react-tooltip";
+import { t } from "../../i18n";
 
 // Simulate fetching language options from an API
 const fetchLanguageOptions = async () => {
   return [
-    { value: "English", label: "English" },
-    { value: "Spanish", label: "Spanish" },
-    { value: "French", label: "French" },
-    { value: "German", label: "German" },
-    { value: "Chinese", label: "Chinese" },
-    { value: "Japanese", label: "Japanese" },
+    { value: "English", label: t("English") },
+    { value: "Spanish", label: t("Spanish") },
+    { value: "French", label: t("French") },
+    { value: "German", label: t("German") },
+    { value: "Chinese", label: t("Chinese") },
+    { value: "Japanese", label: t("Japanese") },
     // Add more languages as needed
   ];
 };
@@ -91,7 +92,7 @@ const FormFive5 = () => {
 
   const handleAddLanguage = () => {
     if (!selectedLanguage || !selectedProficiency) {
-      toast.error("Please select both language and proficiency level.");
+      toast.error(t("Please select both language and proficiency level."));
       return;
     }
 
@@ -109,7 +110,7 @@ const FormFive5 = () => {
 
   const handleEditLanguage = () => {
     if (!selectedProficiency) {
-      toast.error("Please select a proficiency level.");
+      toast.error(t("Please select a proficiency level."));
       return;
     }
 
@@ -127,7 +128,7 @@ const FormFive5 = () => {
     const updatedLanguages = [...updateContext.userLanguages];
     updatedLanguages.splice(index, 1);
     updateContext.setLanguages(updatedLanguages);
-    toast.success("Language deleted successfully.");
+    toast.success(t("Language deleted successfully."));
   };
 
   const openEditLanguageModal = (index) => {
@@ -150,7 +151,7 @@ const FormFive5 = () => {
 
   const handleAddSkill = () => {
     if (!skills) {
-      toast.error("Please enter a skill.");
+      toast.error(t("Please enter a skill."));
       return;
     }
 
@@ -161,7 +162,7 @@ const FormFive5 = () => {
 
   const handleEditSkill = () => {
     if (!skills) {
-      toast.error("Please enter a skill.");
+      toast.error(t("Please enter a skill."));
       return;
     }
 
@@ -179,7 +180,7 @@ const FormFive5 = () => {
     const updatedSkills = [...updateContext.userSkills];
     updatedSkills.splice(index, 1);
     updateContext.setSkills(updatedSkills);
-    toast.success("Skill deleted successfully.");
+    toast.success(t("Skill deleted successfully."));
   };
 
   /*const openEditSkillModal = (index) => {
@@ -191,7 +192,7 @@ const FormFive5 = () => {
   // Education section
   const handleAddEducation = () => {
     if (!school || !dataSchoolFrom || !dataSchoolTo) {
-      toast.error("Please enter all required fields.");
+      toast.error(t("Please enter all required fields."));
       return;
     }
 
@@ -217,7 +218,7 @@ const FormFive5 = () => {
 
   const handleEditEducation = () => {
     if (!school || !dataSchoolFrom || !dataSchoolTo) {
-      toast.error("Please enter all required fields.");
+      toast.error(t("Please enter all required fields."));
       return;
     }
 
@@ -247,7 +248,7 @@ const FormFive5 = () => {
     const updatedEducation = [...updateContext.userEducation];
     updatedEducation.splice(index, 1);
     updateContext.setEducation(updatedEducation);
-    toast.success("Education deleted successfully.");
+    toast.success(t("Education deleted successfully."));
   };
 
   const openEditEducationModal = (index) => {
@@ -265,7 +266,7 @@ const FormFive5 = () => {
   // Work & Experience
   const handleAddWork = () => {
     if (!companyName || !dateWorkFrom || !dateWorkTo) {
-      toast.error("Please enter all required fields.");
+      toast.error(t("Please enter all required fields."));
       return;
     }
 
@@ -289,7 +290,7 @@ const FormFive5 = () => {
 
   const handleEditWork = () => {
     if (!companyName || !dateWorkFrom || !dateWorkTo) {
-      toast.error("Please enter all required fields.");
+      toast.error(t("Please enter all required fields."));
       return;
     }
 
@@ -317,7 +318,7 @@ const FormFive5 = () => {
     const updatedWork = [...updateContext.workExperience];
     updatedWork.splice(index, 1);
     updateContext.setWorkExperience(updatedWork);
-    toast.success("Work experience deleted successfully.");
+    toast.success(t("Work experience deleted successfully."));
   };
 
   const openEditWorkModal = (index) => {
@@ -380,12 +381,12 @@ const FormFive5 = () => {
       !updateContext.userLanguages ||
       updateContext.userLanguages.length === 0
     ) {
-      toast.error("Please add at least one language.");
+      toast.error(t("Please add at least one language."));
     } else if (
       !updateContext.userSkills ||
       updateContext.userSkills.length === 0
     ) {
-      toast.error("Please add at least one skill.");
+      toast.error(t("Please add at least one skill."));
     } else {
       updateContext.setStep(updateContext.currentPage + 1);
     }
@@ -394,11 +395,11 @@ const FormFive5 = () => {
   return (
     <div className="scroll flex flex-col items-center justify-center gap-3 bg-[#F9F9F9] min-h-[84vh]">
       <div className=" xs-b:w-full md-b:w-2/3 lg-b:w-3/5 bg-[#fff] px-10 py-8 mt-5 rounded-2xl mb-11">
-        <h2 className="text-lg md-b:text-4xl font-bold !text-[#333] text-left">
-          Profile Details
+        <h2 className="text-lg md-b:text-4xl font-bold !text-[#333] text-start">
+          {t("Profile Details")}
         </h2>
-        <h4 className="text-xs text-[#00000099] text-left">
-          You can always change them later.
+        <h4 className="text-xs text-[#00000099] text-start">
+          {t("You can always change them later.")}
         </h4>
         <div className="form flex flex-col flex-wrap items-center gap-5 mt-5 mx-auto w-full">
           <div className="w-full flex flex-wrap justify-between items-center">
@@ -406,7 +407,7 @@ const FormFive5 = () => {
             <div className="mt-6 w-full sm:w-[46%] bg-white px-5 py-4 rounded-lg">
               <div className="flex justify-between items-center w-full border-b border-[#e0e0e0] pb-3 mb-5">
                 <h2 className="text-lg md:text-xl font-bold text-[#333]">
-                  Languages
+                  {t("Languages")}
                 </h2>
                 <button
                   onClick={() => setShowAddLanguageModal(true)}
@@ -415,7 +416,7 @@ const FormFive5 = () => {
                   <PiPlusBold />
                 </button>
               </div>
-              <div className="pl-3 w-full max-w-[450px] mx-auto mt-1">
+              <div className="ps-3 w-full max-w-[450px] mx-auto mt-1">
                 {updateContext.userLanguages.length > 0 ? (
                   <div className="text-sm w-2/3 ">
                     {updateContext.userLanguages.map((lang, index) => (
@@ -434,7 +435,7 @@ const FormFive5 = () => {
                         <div className="flex items-center">
                           <button
                             onClick={() => openEditLanguageModal(index)}
-                            className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white mr-2"
+                            className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white me-2"
                           >
                             <MdOutlineEdit />
                           </button>
@@ -449,7 +450,7 @@ const FormFive5 = () => {
                     ))}
                   </div>
                 ) : (
-                  <p>No languages added</p>
+                  <p>{t("No languages added")}</p>
                 )}
               </div>
             </div>
@@ -458,7 +459,7 @@ const FormFive5 = () => {
             <div className="mt-6 w-full sm:w-[46%] bg-white px-5 py-4 rounded-lg">
               <div className="flex justify-between items-center w-full border-b border-[#e0e0e0] pb-3 mb-5">
                 <h2 className="text-lg md:text-xl font-bold text-[#333]">
-                  Skills
+                  {t("Skills")}
                 </h2>
                 <button
                   onClick={() => setShowAddSkillModal(true)}
@@ -467,25 +468,25 @@ const FormFive5 = () => {
                   <PiPlusBold />
                 </button>
               </div>
-              <div className="w-full max-w-[450px] mt-5 text-left">
+              <div className="w-full max-w-[450px] mt-5 text-start">
                 {updateContext.userSkills.length > 0 ? (
                   <div>
                     {updateContext.userSkills.map((skill, index) => (
-                      <div key={index} className="inline-block mr-1 mb-3">
+                      <div key={index} className="inline-block me-1 mb-3">
                         <span className="bg-[#0E9F6E] text-white px-3 py-1 rounded-2xl ">
                           {skill}
                           <button
                             onClick={() => handleDeleteSkill(index)}
                             className="text-white"
                           >
-                            <FaPlus className="rotate-45 text-xs ml-1" />
+                            <FaPlus className="rotate-45 text-xs ms-1" />
                           </button>
                         </span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p>No skills added</p>
+                  <p>{t("No skills added")}</p>
                 )}
               </div>
             </div>
@@ -496,7 +497,7 @@ const FormFive5 = () => {
             <div className="mt-6 w-full sm:w-[44%] bg-white px-5 py-4 rounded-lg">
               <div className="flex justify-between items-center w-full border-b border-[#e0e0e0] pb-3 mb-5">
                 <h2 className="text-lg md:text-xl font-bold text-[#333]">
-                  Education
+                  {t("Education")}
                 </h2>
                 <button
                   onClick={() => setShowAddEducationModal(true)}
@@ -515,15 +516,15 @@ const FormFive5 = () => {
                       >
                         {/* Education List */}
                         <div className="relative w-full">
-                          <div className="pl-[50px] relative">
-                            <div className="bg-[#f1fcfa] rounded-full text-[11px] font-bold h-[30px] leading-[30px] left-0 absolute text-center w-[30px] text-[#5bbb7b] before:absolute before:content-[''] before:border-l before:border-dashed before:border-[#5bbb7b] before:bottom-0 before:h-[140px] before:left-[15px] before:top-[40px] before:w-[1px]">
+                          <div className="ps-[50px] relative">
+                            <div className="bg-[#f1fcfa] rounded-full text-[11px] font-bold h-[30px] leading-[30px] start-0 absolute text-center w-[30px] text-[#5bbb7b] before:absolute before:content-[''] before:border-s before:border-dashed before:border-[#5bbb7b] before:bottom-0 before:h-[140px] before:start-[15px] before:top-[40px] before:w-[1px]">
                               M
                             </div>
                             <div className="relative mb-[40px]">
-                              <div className="xl-b:absolute xl-b:right-0 mb-[15px] relative">
+                              <div className="xl-b:absolute xl-b:end-0 mb-[15px] relative">
                                 <div className="flex flex-wrap">
                                   <button
-                                    className="bg-[#ffede8] rounded-[4px] text-[#1f4b3f] h-[40px] leading-[45px] text-center w-[40px] mr-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
+                                    className="bg-[#ffede8] rounded-[4px] text-[#1f4b3f] h-[40px] leading-[45px] text-center w-[40px] me-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
                                     id="edit"
                                     onClick={() =>
                                       openEditEducationModal(index)
@@ -533,7 +534,7 @@ const FormFive5 = () => {
                                       anchorSelect="#edit"
                                       className="ui-tooltip"
                                     >
-                                      Edit
+                                      {t("Edit")}
                                     </Tooltip>
                                     <MdOutlineEdit className="text-xl" />
                                   </button>
@@ -546,7 +547,7 @@ const FormFive5 = () => {
                                       anchorSelect="#delete"
                                       className="ui-tooltip"
                                     >
-                                      Delete
+                                      {t("Delete")}
                                     </Tooltip>
                                     <GoTrash className="text-xl" />
                                   </button>
@@ -561,7 +562,7 @@ const FormFive5 = () => {
                               <h6 className="text-thm text-[#5bbb7b] text-[15px] font-medium leading-[1.3125] mt-0 mb-2">
                                 {edu.school}
                               </h6>
-                              <p className="my-0 mr-[15px] text-[#6b7177] leading-[1.85] font-normal">
+                              <p className="my-0 me-[15px] text-[#6b7177] leading-[1.85] font-normal">
                                 {edu.descEducation}
                               </p>
                             </div>
@@ -571,7 +572,7 @@ const FormFive5 = () => {
                     ))}
                   </div>
                 ) : (
-                  <p>No education added</p>
+                  <p>{t("No education added")}</p>
                 )}
               </div>
             </div>
@@ -580,7 +581,7 @@ const FormFive5 = () => {
             <div className="mt-6 w-full sm:w-[44%] bg-white px-5 py-4 rounded-lg">
               <div className="flex justify-between items-center w-full border-b border-[#e0e0e0] pb-3 mb-5">
                 <h2 className="text-lg md:text-xl font-bold text-[#333]">
-                  Work & Experience
+                  {t("Work & Experience")}
                 </h2>
                 <button
                   onClick={() => setShowAddWorkModal(true)}
@@ -599,15 +600,15 @@ const FormFive5 = () => {
                       >
                         {/* Work List */}
                         <div className="relative w-full">
-                          <div className="pl-14 relative">
-                            <div className="bg-[#f1fcfa] rounded-full text-[11px] font-bold h-8 leading-8 left-0 absolute text-center w-8 text-[#5bbb7b] before:absolute before:content-[''] before:border-l before:border-dashed before:border-[#5bbb7b] before:bottom-0 before:h-36 before:left-4 before:top-10 before:w-px">
+                          <div className="ps-14 relative">
+                            <div className="bg-[#f1fcfa] rounded-full text-[11px] font-bold h-8 leading-8 start-0 absolute text-center w-8 text-[#5bbb7b] before:absolute before:content-[''] before:border-s before:border-dashed before:border-[#5bbb7b] before:bottom-0 before:h-36 before:start-4 before:top-10 before:w-px">
                               M
                             </div>
                             <div className="relative mb-10">
-                              <div className="xl-b:absolute xl-b:right-0 mb-4">
+                              <div className="xl-b:absolute xl-b:end-0 mb-4">
                                 <div className="flex flex-wrap">
                                   <button
-                                    className="bg-[#ffede8] rounded-[4px] text-[#1f4b3f] h-10 w-10 mr-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
+                                    className="bg-[#ffede8] rounded-[4px] text-[#1f4b3f] h-10 w-10 me-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
                                     id="edit"
                                     onClick={() => openEditWorkModal(index)}
                                   >
@@ -615,7 +616,7 @@ const FormFive5 = () => {
                                       anchorSelect="#edit"
                                       className="ui-tooltip"
                                     >
-                                      Edit
+                                      {t("Edit")}
                                     </Tooltip>
                                     <MdOutlineEdit className="text-xl" />
                                   </button>
@@ -628,7 +629,7 @@ const FormFive5 = () => {
                                       anchorSelect="#delete"
                                       className="ui-tooltip"
                                     >
-                                      Delete
+                                      {t("Delete")}
                                     </Tooltip>
                                     <GoTrash className="text-xl" />
                                   </button>
@@ -653,7 +654,7 @@ const FormFive5 = () => {
                     ))}
                   </div>
                 ) : (
-                  <p>No Work added</p>
+                  <p>{t("No Work added")}</p>
                 )}
               </div>
             </div>
@@ -667,14 +668,14 @@ const FormFive5 = () => {
                 updateContext.setStep(updateContext.currentPage - 1)
               }
             >
-              Previous
+              {t("Previous")}
             </button>
             <button
               className="border ud-btn btn-thm btn-white mt-3 w-fit font-semibold px-5 py-[5px] text-lg border-[#1DBF73] !bg-[#0E9F6E] hover:!bg-[#046c4e] text-white rounded-md"
               type="button"
               onClick={next}
             >
-              Next
+              {t("Next")}
             </button>
           </div>
         </div>
@@ -684,7 +685,7 @@ const FormFive5 = () => {
           <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center ">
             <div className="bg-white rounded-lg shadow-lg p-6 w-11/12 md:w-2/3 lg:w-1/2 max-w-[740px]">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-3xl font-semibold">Add Language</h3>
+                <h3 className="text-3xl font-semibold">{t("Add Language")}</h3>
                 <button
                   onClick={() => setShowAddLanguageModal(false)}
                   className="text-gray-600 hover:text-gray-900 !text-5xl"
@@ -693,7 +694,7 @@ const FormFive5 = () => {
                 </button>
               </div>
               <div className="mb-4">
-                <label>Language</label>
+                <label>{t("Language")}</label>
                 <Select
                   options={getAvailableLanguages()}
                   value={selectedLanguage}
@@ -703,7 +704,7 @@ const FormFive5 = () => {
                 />
               </div>
               <div className="mb-4">
-                <label>Proficiency</label>
+                <label>{t("Proficiency")}</label>
                 <Select
                   options={proficiencyOptions}
                   value={selectedProficiency}
@@ -714,15 +715,15 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowAddLanguageModal(false)}
-                  className="px-4 py-2  mr-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#0E9F6E] "
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={handleAddLanguage}
                   className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
                 >
-                  Save
+                  {t("Save")}
                 </button>
               </div>
             </div>
@@ -734,7 +735,7 @@ const FormFive5 = () => {
           <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center">
             <div className="bg-white rounded-lg shadow-lg p-6 w-11/12 md:w-2/3 lg:w-1/2">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-semibold">Edit Language</h3>
+                <h3 className="text-xl font-semibold">{t("Edit Language")}</h3>
                 <button
                   onClick={() => setShowEditLanguageModal(false)}
                   className="text-gray-600 hover:text-gray-900"
@@ -743,7 +744,7 @@ const FormFive5 = () => {
                 </button>
               </div>
               <div className="mb-4">
-                <label>Proficiency</label>
+                <label>{t("Proficiency")}</label>
                 <Select
                   options={proficiencyOptions}
                   value={selectedProficiency}
@@ -756,15 +757,15 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowEditLanguageModal(false)}
-                  className="px-4 py-2  mr-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#0E9F6E] "
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={handleEditLanguage}
                   className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
                 >
-                  Save
+                  {t("Save")}
                 </button>
               </div>
             </div>
@@ -776,7 +777,7 @@ const FormFive5 = () => {
           <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center ">
             <div className="bg-white rounded-lg shadow-lg p-6 w-11/12 md:w-2/3 lg:w-1/2 max-w-[740px]">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-3xl font-semibold">Add Skill</h3>
+                <h3 className="text-3xl font-semibold">{t("Add Skill")}</h3>
                 <button
                   onClick={() => setShowAddSkillModal(false)}
                   className="text-gray-600 hover:text-gray-900 !text-5xl"
@@ -785,29 +786,29 @@ const FormFive5 = () => {
                 </button>
               </div>
               <div className="mb-4">
-                <label>Skill</label>
+                <label>{t("Skill")}</label>
                 <input
                   type="text"
                   value={skills}
                   onChange={(e) => setSkills(e.target.value)}
                   className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                  placeholder="Ex: HTML5, CSS3, JavaScript, Design, ..etc"
+                  placeholder={t("Ex: HTML5, CSS3, JavaScript, Design, ..etc")}
                 />
               </div>
 
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowAddSkillModal(false)}
-                  className="px-4 py-2  mr-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#0E9F6E] "
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={handleAddSkill}
                   className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
                 >
-                  Save
+                  {t("Save")}
                 </button>
               </div>
             </div>
@@ -819,7 +820,7 @@ const FormFive5 = () => {
           <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center">
             <div className="bg-white rounded-lg shadow-lg p-6 w-11/12 md:w-2/3 lg:w-1/2">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-semibold">Edit Skill</h3>
+                <h3 className="text-xl font-semibold">{t("Edit Skill")}</h3>
                 <button
                   onClick={() => setShowEditSkillModal(false)}
                   className="text-gray-600 hover:text-gray-900"
@@ -828,7 +829,7 @@ const FormFive5 = () => {
                 </button>
               </div>
               <div className="mb-4">
-                <label>Skill</label>
+                <label>{t("Skill")}</label>
                 <input
                   type="text"
                   value={skills}
@@ -839,15 +840,15 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowEditSkillModal(false)}
-                  className="px-4 py-2 bg-gray-200 rounded-md mr-2"
+                  className="px-4 py-2 bg-gray-200 rounded-md me-2"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={handleEditSkill}
                   className="px-4 py-2 bg-blue-600 text-white rounded-md"
                 >
-                  Save
+                  {t("Save")}
                 </button>
               </div>
             </div>
@@ -859,7 +860,7 @@ const FormFive5 = () => {
           <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center ">
             <div className="bg-white rounded-lg shadow-lg p-6 w-11/12 md:w-2/3 lg:w-1/2 max-w-[740px]">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-3xl font-semibold">Add education</h3>
+                <h3 className="text-3xl font-semibold">{t("Add education")}</h3>
                 <button
                   onClick={() => setShowAddEducationModal(false)}
                   className="text-gray-600 hover:text-gray-900 !text-5xl"
@@ -869,21 +870,21 @@ const FormFive5 = () => {
               </div>
               <div className="px-3 overflow-x-auto min-h-[400px]">
                 <div className="mb-7">
-                  <label>School</label>
+                  <label>{t("School")}</label>
                   <input
                     type="text"
                     value={school}
                     onChange={(e) => setSchool(e.target.value)}
                     className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                    placeholder="Ex: Djillali Bounama University"
+                    placeholder={t("Ex: Djillali Bounama University")}
                   />
                 </div>
-                <div className="flex justify-between flex-wrap w-full text-left mb-7">
+                <div className="flex justify-between flex-wrap w-full text-start mb-7">
                   {/* Date Start Input */}
                   <div className="w-[44%] mt-1 leading-normal">
                     <label htmlFor="date_start">
-                      Dates Attended (Optional)
+                      {t("Dates Attended (Optional)")}
                     </label>
                     <select
                       id="date_start"
@@ -892,7 +893,7 @@ const FormFive5 = () => {
                       value={dataSchoolFrom}
                       onChange={(e) => setDataSchoolFrom(e.target.value)}
                     >
-                      <option value="">from</option>
+                      <option value="">{t("from")}</option>
                       {years.map((year, index) => (
                         <option key={index} value={year}>
                           {year}
@@ -913,7 +914,7 @@ const FormFive5 = () => {
                       onChange={(e) => setDataSchoolTo(e.target.value)}
                       value={dataSchoolTo}
                     >
-                      <option value="">To (or expected graduation year)</option>
+                      <option value="">{t("To (or expected graduation year)")}</option>
                       {years.map((year, index) => (
                         <option key={index} value={year}>
                           {year}
@@ -923,41 +924,41 @@ const FormFive5 = () => {
                   </div>
                 </div>
 
-                <div className="flex justify-between flex-wrap w-full text-left mb-7">
+                <div className="flex justify-between flex-wrap w-full text-start mb-7">
                   <div className="w-[44%] mt-1 leading-normal">
-                    <label className="mb-4">Degree (Optional)</label>
+                    <label className="mb-4">{t("Degree (Optional)")}</label>
                     <input
                       type="text"
                       value={degree}
                       onChange={(e) => setDegree(e.target.value)}
                       className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                      placeholder="Ex: Master of Philosofy (MPhil)"
+                      placeholder={t("Ex: Master of Philosofy (MPhil)")}
                     />
                   </div>
 
                   <div className="w-[44%] mt-1 leading-normal">
-                    <label>Area of Study (Optional)</label>
+                    <label>{t("Area of Study (Optional)")}</label>
                     <input
                       type="text"
                       value={areaOfStudy}
                       onChange={(e) => setAreaOfStudy(e.target.value)}
                       className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                      placeholder="Ex: Computer Science"
+                      placeholder={t("Ex: Computer Science")}
                     />
                   </div>
                 </div>
 
-                <div className="flex flex-col w-full text-left !h-24">
-                  <label htmlFor="descEducation">Description (Optional)</label>
+                <div className="flex flex-col w-full text-start !h-24">
+                  <label htmlFor="descEducation">{t("Description (Optional)")}</label>
                   <textarea
                     name="descEducation"
                     id="descEducation"
                     value={descEducation}
                     onChange={(e) => setDescEducation(e.target.value)}
                     className="block w-full !h-96 input focus:outline-none focus:border-[#2525258a] bg-white focus-within:outline-none placeholder:text-sm placeholder:text-[#BEB5C3] !p-2 !h-24`}"
-                    placeholder="Description"
+                    placeholder={t("Description")}
                   ></textarea>
                 </div>
               </div>
@@ -965,15 +966,15 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowAddEducationModal(false)}
-                  className="px-4 py-2  mr-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#0E9F6E] "
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={handleAddEducation}
                   className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
                 >
-                  Save
+                  {t("Save")}
                 </button>
               </div>
             </div>
@@ -985,7 +986,7 @@ const FormFive5 = () => {
           <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center ">
             <div className="bg-white rounded-lg shadow-lg p-6 w-11/12 md:w-2/3 lg:w-1/2 max-w-[740px]">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-3xl font-semibold">Edit education</h3>
+                <h3 className="text-3xl font-semibold">{t("Edit education")}</h3>
                 <button
                   onClick={() => setShowEditEducationModal(false)}
                   className="text-gray-600 hover:text-gray-900 !text-5xl"
@@ -995,22 +996,22 @@ const FormFive5 = () => {
               </div>
               <div className="px-3 overflow-x-auto min-h-[400px]">
                 <div className="mb-7">
-                  <label>School</label>
+                  <label>{t("School")}</label>
                   <input
                     type="text"
                     value={school}
                     onChange={(e) => setSchool(e.target.value)}
                     className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                    placeholder="Ex: Djillali Bounama University"
+                    placeholder={t("Ex: Djillali Bounama University")}
                     required
                   />
                 </div>
-                <div className="flex justify-between flex-wrap w-full text-left mb-7">
+                <div className="flex justify-between flex-wrap w-full text-start mb-7">
                   {/* Date Start Input */}
                   <div className="w-[44%] mt-1 leading-normal">
                     <label htmlFor="date_start">
-                      Dates Attended (Optional)
+                      {t("Dates Attended (Optional)")}
                     </label>
                     <select
                       id="date_start"
@@ -1019,7 +1020,7 @@ const FormFive5 = () => {
                       value={dataSchoolFrom}
                       onChange={(e) => setDataSchoolFrom(e.target.value)}
                     >
-                      <option value="">from</option>
+                      <option value="">{t("from")}</option>
                       {years.map((year, index) => (
                         <option key={index} value={year}>
                           {year}
@@ -1040,7 +1041,7 @@ const FormFive5 = () => {
                       onChange={(e) => setDataSchoolTo(e.target.value)}
                       value={dataSchoolTo}
                     >
-                      <option value="">To (or expected graduation year)</option>
+                      <option value="">{t("To (or expected graduation year)")}</option>
                       {years.map((year, index) => (
                         <option key={index} value={year}>
                           {year}
@@ -1050,41 +1051,41 @@ const FormFive5 = () => {
                   </div>
                 </div>
 
-                <div className="flex justify-between flex-wrap w-full text-left mb-7">
+                <div className="flex justify-between flex-wrap w-full text-start mb-7">
                   <div className="w-[44%] mt-1 leading-normal">
-                    <label className="mb-4">Degree (Optional)</label>
+                    <label className="mb-4">{t("Degree (Optional)")}</label>
                     <input
                       type="text"
                       value={degree}
                       onChange={(e) => setDegree(e.target.value)}
                       className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                      placeholder="Ex: Master of Philosofy (MPhil)"
+                      placeholder={t("Ex: Master of Philosofy (MPhil)")}
                     />
                   </div>
 
                   <div className="w-[44%] mt-1 leading-normal">
-                    <label>Area of Study (Optional)</label>
+                    <label>{t("Area of Study (Optional)")}</label>
                     <input
                       type="text"
                       value={areaOfStudy}
                       onChange={(e) => setAreaOfStudy(e.target.value)}
                       className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                      placeholder="Ex: Computer Science"
+                      placeholder={t("Ex: Computer Science")}
                     />
                   </div>
                 </div>
 
-                <div className="flex flex-col w-full text-left !h-24">
-                  <label htmlFor="descEducation">Description (Optional)</label>
+                <div className="flex flex-col w-full text-start !h-24">
+                  <label htmlFor="descEducation">{t("Description (Optional)")}</label>
                   <textarea
                     name="descEducation"
                     id="descEducation"
                     value={descEducation}
                     onChange={(e) => setDescEducation(e.target.value)}
                     className="block w-full !h-96 input focus:outline-none focus:border-[#2525258a] bg-white focus-within:outline-none placeholder:text-sm placeholder:text-[#BEB5C3] !p-2 !h-24`}"
-                    placeholder="Description"
+                    placeholder={t("Description")}
                   ></textarea>
                 </div>
               </div>
@@ -1092,15 +1093,15 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowEditEducationModal(false)}
-                  className="px-4 py-2  mr-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#0E9F6E] "
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={handleEditEducation}
                   className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
                 >
-                  Save
+                  {t("Save")}
                 </button>
               </div>
             </div>
@@ -1112,7 +1113,7 @@ const FormFive5 = () => {
           <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center ">
             <div className="bg-white rounded-lg shadow-lg p-6 w-11/12 md:w-2/3 lg:w-1/2 max-w-[740px]">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-3xl font-semibold">Add Work</h3>
+                <h3 className="text-3xl font-semibold">{t("Add Work")}</h3>
                 <button
                   onClick={() => setShowAddWorkModal(false)}
                   className="text-gray-600 hover:text-gray-900 !text-5xl"
@@ -1122,21 +1123,21 @@ const FormFive5 = () => {
               </div>
               <div className="px-3 overflow-x-auto min-h-[400px]">
                 <div className="mb-7">
-                  <label>Company name</label>
+                  <label>{t("Company name")}</label>
                   <input
                     type="text"
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                    placeholder="Ex: Google"
+                    placeholder={t("Ex: Google")}
                   />
                 </div>
-                <div className="flex justify-between flex-wrap w-full text-left mb-7">
+                <div className="flex justify-between flex-wrap w-full text-start mb-7">
                   {/* Date Start Input */}
                   <div className="w-[44%] mt-1 leading-normal">
                     <label htmlFor="date_start">
-                      Dates Attended (Optional)
+                      {t("Dates Attended (Optional)")}
                     </label>
                     <select
                       id="date_start"
@@ -1145,7 +1146,7 @@ const FormFive5 = () => {
                       value={dateWorkFrom}
                       onChange={(e) => setDateWorkFrom(e.target.value)}
                     >
-                      <option value="">from</option>
+                      <option value="">{t("from")}</option>
                       {years.map((year, index) => (
                         <option key={index} value={year}>
                           {year}
@@ -1166,7 +1167,7 @@ const FormFive5 = () => {
                       onChange={(e) => setDateWorkTo(e.target.value)}
                       value={dateWorkTo}
                     >
-                      <option value="">To (or expected year)</option>
+                      <option value="">{t("To (or expected year)")}</option>
                       {years.map((year, index) => (
                         <option key={index} value={year}>
                           {year}
@@ -1176,27 +1177,27 @@ const FormFive5 = () => {
                   </div>
                 </div>
 
-                <div className="flex justify-between flex-wrap w-full text-left mb-7">
-                  <label className="mb-4">Job name</label>
+                <div className="flex justify-between flex-wrap w-full text-start mb-7">
+                  <label className="mb-4">{t("Job name")}</label>
                   <input
                     type="text"
                     value={jobRole}
                     onChange={(e) => setJobRole(e.target.value)}
                     className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                    placeholder="Ex: Software Engineer"
+                    placeholder={t("Ex: Software Engineer")}
                   />
                 </div>
 
-                <div className="flex flex-col w-full text-left !h-24">
-                  <label htmlFor="descEducation">Description (Optional)</label>
+                <div className="flex flex-col w-full text-start !h-24">
+                  <label htmlFor="descEducation">{t("Description (Optional)")}</label>
                   <textarea
                     name="descWork"
                     id="descWork"
                     value={descWork}
                     onChange={(e) => setDescWork(e.target.value)}
                     className="block w-full !h-96 input focus:outline-none focus:border-[#2525258a] bg-white focus-within:outline-none placeholder:text-sm placeholder:text-[#BEB5C3] !p-2 !h-24`}"
-                    placeholder="Description"
+                    placeholder={t("Description")}
                   ></textarea>
                 </div>
               </div>
@@ -1204,15 +1205,15 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowAddWorkModal(false)}
-                  className="px-4 py-2  mr-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#0E9F6E] "
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={handleAddWork}
                   className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
                 >
-                  Save
+                  {t("Save")}
                 </button>
               </div>
             </div>
@@ -1224,7 +1225,7 @@ const FormFive5 = () => {
           <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center ">
             <div className="bg-white rounded-lg shadow-lg p-6 w-11/12 md:w-2/3 lg:w-1/2 max-w-[740px]">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-3xl font-semibold">Edit work</h3>
+                <h3 className="text-3xl font-semibold">{t("Edit work")}</h3>
                 <button
                   onClick={() => setShowEditWorkModal(false)}
                   className="text-gray-600 hover:text-gray-900 !text-5xl"
@@ -1234,22 +1235,22 @@ const FormFive5 = () => {
               </div>
               <div className="px-3 overflow-x-auto min-h-[400px]">
                 <div className="mb-7">
-                  <label>Company name</label>
+                  <label>{t("Company name")}</label>
                   <input
                     type="text"
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                    placeholder="Ex: Djillali Bounama University"
+                    placeholder={t("Ex: Djillali Bounama University")}
                     required
                   />
                 </div>
-                <div className="flex justify-between flex-wrap w-full text-left mb-7">
+                <div className="flex justify-between flex-wrap w-full text-start mb-7">
                   {/* Date Start Input */}
                   <div className="w-[44%] mt-1 leading-normal">
                     <label htmlFor="date_start">
-                      Dates Attended (Optional)
+                      {t("Dates Attended (Optional)")}
                     </label>
                     <select
                       id="date_start"
@@ -1258,7 +1259,7 @@ const FormFive5 = () => {
                       value={dateWorkFrom}
                       onChange={(e) => setDateWorkFrom(e.target.value)}
                     >
-                      <option value="">from</option>
+                      <option value="">{t("from")}</option>
                       {years.map((year, index) => (
                         <option key={index} value={year}>
                           {year}
@@ -1279,7 +1280,7 @@ const FormFive5 = () => {
                       onChange={(e) => setDateWorkTo(e.target.value)}
                       value={dateWorkTo}
                     >
-                      <option value="">To (or expected year)</option>
+                      <option value="">{t("To (or expected year)")}</option>
                       {years.map((year, index) => (
                         <option key={index} value={year}>
                           {year}
@@ -1289,27 +1290,27 @@ const FormFive5 = () => {
                   </div>
                 </div>
 
-                <div className="flex justify-between flex-wrap w-full text-left mb-7">
-                  <label className="mb-4"> Job name</label>
+                <div className="flex justify-between flex-wrap w-full text-start mb-7">
+                  <label className="mb-4"> {t("Job name")}</label>
                   <input
                     type="text"
                     value={jobRole}
                     onChange={(e) => setJobRole(e.target.value)}
                     className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                    focus-within:outline-none focus-within:border  placeholder:text-sm placeholder:text-[#BEB5C3]"
-                    placeholder="Ex: Master of Philosofy (MPhil)"
+                    placeholder={t("Ex: Master of Philosofy (MPhil)")}
                   />
                 </div>
 
-                <div className="flex flex-col w-full text-left !h-24">
-                  <label htmlFor="descWork">Description (Optional)</label>
+                <div className="flex flex-col w-full text-start !h-24">
+                  <label htmlFor="descWork">{t("Description (Optional)")}</label>
                   <textarea
                     name="descWork"
                     id="descWprl"
                     value={descEducation}
                     onChange={(e) => setDescWork(e.target.value)}
                     className="block w-full !h-96 input focus:outline-none focus:border-[#2525258a] bg-white focus-within:outline-none placeholder:text-sm placeholder:text-[#BEB5C3] !p-2 !h-24`}"
-                    placeholder="Description"
+                    placeholder={t("Description")}
                   ></textarea>
                 </div>
               </div>
@@ -1317,15 +1318,15 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowEditWorkModal(false)}
-                  className="px-4 py-2  mr-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#0E9F6E] "
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   onClick={handleEditWork}
                   className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
                 >
-                  Save
+                  {t("Save")}
                 </button>
               </div>
             </div>

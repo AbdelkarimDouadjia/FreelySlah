@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { Stars } from "../ui";
 import { avatar, formatDZD, rating, userName } from "../../utils/format";
+import { t } from "../../i18n";
 
 const TalentCard = ({ user }) => {
   const skills = (user.userProfile?.[0]?.userSkills || []).map((s) => s.skill).filter(Boolean);
@@ -12,10 +13,10 @@ const TalentCard = ({ user }) => {
     >
       <div className="relative w-20 h-20 mx-auto">
         <img src={avatar(user)} alt="" className="w-20 h-20 rounded-full object-cover" />
-        {user.isOnline && <span className="absolute bottom-1 right-1 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full" />}
+        {user.isOnline && <span className="absolute bottom-1 end-1 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full" />}
       </div>
       <h3 className="font-semibold text-[#222] mt-3 truncate">{userName(user)}</h3>
-      <p className="text-sm text-gray-500 truncate">{user.profileTitle || user.userOccupation || user.freelancerType || "Freelancer"}</p>
+      <p className="text-sm text-gray-500 truncate">{user.profileTitle || user.userOccupation || user.freelancerType || t("Freelancer")}</p>
       <div className="mt-2">
         <Stars value={rating(user.ratingSum, user.ratingCount)} count={user.ratingCount || 0} />
       </div>
@@ -29,8 +30,8 @@ const TalentCard = ({ user }) => {
         </div>
       )}
       <div className="flex justify-between text-sm text-gray-500 border-t border-[#E9E9E9] mt-4 pt-3">
-        <span className="truncate">{[user.city, user.country].filter(Boolean).join(", ") || "Algeria"}</span>
-        {user.hourlyRateFrom ? <b className="text-[#222]">{formatDZD(user.hourlyRateFrom)}/hr</b> : null}
+        <span className="truncate">{[user.city, user.country].filter(Boolean).join(", ") || t("Algeria")}</span>
+        {user.hourlyRateFrom ? <b className="text-[#222]">{formatDZD(user.hourlyRateFrom)}{t("/hr")}</b> : null}
       </div>
     </Link>
   );

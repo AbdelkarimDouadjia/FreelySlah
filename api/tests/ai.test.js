@@ -156,3 +156,12 @@ test("any provider failure falls back to the rules", async () => {
     assert.ok(r.skills.includes("Logo Design"));
   }
 });
+
+test("the interface language decides only when the brief gives no signal", async () => {
+  assert.equal(detectLanguage("Logo 2025", "fr").language, "fr");
+  assert.equal(detectLanguage("Logo 2025", "ar").language, "en"); // Latin text: stays Latin-script
+  assert.equal(detectLanguage("I need a logo for my shop", "fr").language, "en"); // the text wins
+  assert.equal(detectLanguage("Je veux un logo", "en").language, "fr");
+  const r = await analyzeRequirements({ title: "Logo", description: "Logo Bakery 2025", uiLanguage: "fr" });
+  assert.equal(r.language, "fr");
+});

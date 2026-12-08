@@ -5,6 +5,7 @@ import { Card, Container, Spinner, StatusBadge } from "../../components/ui";
 import { useCart } from "../../context/CartContext.jsx";
 import newRequest from "../../utils/newRequest";
 import { PAYMENT_LABELS, formatDZD } from "../../utils/format";
+import { t } from "../../i18n";
 
 /** Landing page after the payment provider redirects back. Polls the API until the payment settles. */
 const PaymentResult = () => {
@@ -34,9 +35,9 @@ const PaymentResult = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ok]);
 
-  if (!paymentId) return <Container className="py-16 text-center">Missing payment reference.</Container>;
-  if (isLoading) return <Spinner full label="Checking your payment…" />;
-  if (error) return <Container className="py-16 text-center text-red-600">We could not load this payment.</Container>;
+  if (!paymentId) return <Container className="py-16 text-center">{t("Missing payment reference.")}</Container>;
+  if (isLoading) return <Spinner full label={t("Checking your payment…")} />;
+  if (error) return <Container className="py-16 text-center text-red-600">{t("We could not load this payment.")}</Container>;
 
   const { payment, orders } = data;
   return (
@@ -46,22 +47,22 @@ const PaymentResult = () => {
         <h1 className="text-2xl font-semibold">
           {ok
             ? payment.provider === "cod"
-              ? "Order placed!"
-              : "Payment successful!"
+              ? t("Order placed!")
+              : t("Payment successful!")
             : status === "pending"
-              ? "Waiting for confirmation…"
-              : "Payment failed"}
+              ? t("Waiting for confirmation…")
+              : t("Payment failed")}
         </h1>
         <p className="text-gray-500 mt-2">
           {ok
             ? payment.provider === "cod"
-              ? "You will pay in cash when you receive your order."
-              : "Your money is held safely until you confirm the delivery."
+              ? t("You will pay in cash when you receive your order.")
+              : t("Your money is held safely until you confirm the delivery.")
             : status === "pending"
-              ? "This usually takes a few seconds. You can leave this page; we will notify you."
-              : "No money was taken. You can try again with another payment method."}
+              ? t("This usually takes a few seconds. You can leave this page; we will notify you.")
+              : t("No money was taken. You can try again with another payment method.")}
         </p>
-        <div className="text-left mt-8 border-t pt-6 space-y-3">
+        <div className="text-start mt-8 border-t pt-6 space-y-3">
           {orders.map((o) => (
             <Link key={o._id} to={`/orders/${o._id}`} className="flex items-center justify-between gap-3 hover:bg-gray-50 rounded-lg p-2">
               <span className="text-sm font-medium truncate">{o.title}</span>
@@ -72,16 +73,16 @@ const PaymentResult = () => {
             </Link>
           ))}
           <p className="text-xs text-gray-500 pt-2">
-            {PAYMENT_LABELS[payment.provider]} · total {formatDZD(payment.amount)}
+            {PAYMENT_LABELS[payment.provider]} {t("· total")} {formatDZD(payment.amount)}
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-3 mt-8">
           <Link to="/orders" className="btn-primary">
-            Go to my orders
+            {t("Go to my orders")}
           </Link>
           {!ok && status !== "pending" && (
             <Link to="/findservice" className="btn-outline">
-              Continue browsing
+              {t("Continue browsing")}
             </Link>
           )}
         </div>

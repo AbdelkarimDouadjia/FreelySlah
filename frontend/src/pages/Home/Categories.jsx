@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { t } from "../../i18n";
 const categoryItems = [
   {
     id: 1,
@@ -39,10 +40,10 @@ const Categories = () => {
     >
       <div className="text-center">
         <h2 className="md:text-5xl text-4xl text-black font-bold md:leading-snug leading-snug">
-          Popular Categories
+          {t("Popular Categories")}
         </h2>
         <p className="uppercase tracking-wide font-medium text-lg">
-          Customer Favorites
+          {t("Customer Favorites")}
         </p>
       </div>
 
@@ -57,12 +58,12 @@ const Categories = () => {
             <div className="w-full mx-auto flex items-center justify-center">
               <img
                 src={item.image}
-                alt={item.title}
+                alt={t(item.title)}
                 className="p-7 w-28 h-28"
               />
             </div>
             <div className="mt-2 space-y-1">
-              <h5 className="text-[#1E1E1E] font-medium">{item.title}</h5>
+              <h5 className="text-[#1E1E1E] font-medium">{t(item.title)}</h5>
             </div>
           </Link>
         ))}

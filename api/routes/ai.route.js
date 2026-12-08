@@ -39,7 +39,9 @@ router.post(
   verifyToken,
   aiLimiter,
   asyncHandler(async (req, res) => {
-    res.json(await analyzeRequirements(validate(analyzeSchema, req.body)));
+    // The interface language (sent by the web app) decides only when the brief itself gives no signal
+    const uiLanguage = String(req.headers["accept-language"] || "").slice(0, 2).toLowerCase();
+    res.json(await analyzeRequirements({ ...validate(analyzeSchema, req.body), uiLanguage }));
   })
 );
 

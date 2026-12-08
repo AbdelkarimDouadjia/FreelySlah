@@ -1,6 +1,7 @@
 import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Trans } from "react-i18next";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PaymentMethods, { goToPayment } from "../../components/PaymentMethods.jsx";
@@ -8,7 +9,8 @@ import Contracts, { MilestoneEditor, cleanPlan } from "../../components/Contract
 import { BackLink, Card, Container, EmptyState, ErrorState, Modal, Spinner, Stars, StatusBadge, Tabs } from "../../components/ui";
 import { PROPOSAL_STATUS } from "../Project/Project.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { avatar, budgetLabel, formatDZD, rating, timeAgo, userName } from "../../utils/format";
+import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, rating, timeAgo, userName } from "../../utils/format";
+import { t as tr, N_ } from "../../i18n";
 
 const seatOf = (proposal) => (proposal.kind === "supervisor" ? "supervisor" : proposal.roleId || "work");
 
@@ -18,11 +20,12 @@ const BudgetBar = ({ summary }) => {
   return (
     <Card className="mb-6">
       <div className="flex flex-wrap justify-between gap-2 text-sm mb-2">
-        <span className="font-medium">Budget {formatDZD(summary.budget)}</span>
+        <span className="font-medium">{tr("Budget {{amount}}", { amount: formatDZD(summary.budget) })}</span>
         <span className="text-gray-600">
-          Committed {formatDZD(summary.committed)}
-          {summary.pending > 0 && ` · Awaiting payment ${formatDZD(summary.pending)}`}
-          {summary.reserved > 0 && ` · Reserved for supervisor ${formatDZD(summary.reserved)}`} · <b>Left {formatDZD(summary.remaining)}</b>
+          {tr("Committed {{amount}}", { amount: formatDZD(summary.committed) })}
+          {summary.pending > 0 && ` · ${tr("Awaiting payment {{amount}}", { amount: formatDZD(summary.pending) })}`}
+          {summary.reserved > 0 && ` · ${tr("Reserved for supervisor {{amount}}", { amount: formatDZD(summary.reserved) })}`} ·{" "}
+          <b>{tr("Left {{amount}}", { amount: formatDZD(summary.remaining) })}</b>
         </span>
       </div>
       <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden flex">
@@ -30,7 +33,7 @@ const BudgetBar = ({ summary }) => {
         <div className="bg-yellow-400" style={{ width: pct(summary.pending || 0) }} />
         <div className="bg-[#5BBB7B]/50" style={{ width: pct(summary.reserved) }} />
       </div>
-      <p className="text-xs text-gray-500 mt-2">You can never hire beyond your budget or a role&apos;s budget. An unpaid hire holds its amount for up to an hour. Raise budgets from “Edit” if you need to.</p>
+      <p className="text-xs text-gray-500 mt-2">{tr("You can never hire beyond your budget or a role's budget. An unpaid hire holds its amount for up to an hour. Raise budgets from “Edit” if you need to.")}</p>
     </Card>
   );
 };
@@ -46,7 +49,7 @@ const Matches = ({ project }) => {
   const invite = async (m) => {
     try {
       await newRequest.post(`/projects/${project._id}/invite`, { userId: m.freelancer._id, ...(roleId && { roleId }) });
-      toast.success(`${userName(m.freelancer)} was invited to apply`);
+      toast.success(tr("{{name}} was invited to apply", { name: userName(m.freelancer) }));
       qc.invalidateQueries({ queryKey: ["matches", project._id] });
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -73,7 +76,7 @@ const Matches = ({ project }) => {
       ) : matches.error ? (
         <ErrorState error={matches.error} onRetry={matches.refetch} />
       ) : !matches.data.length ? (
-        <EmptyState title="No matching freelancers yet" text="Add more skills to the project so we can find the right people." />
+        <EmptyState title={tr("No matching freelancers yet")} text={tr("Add more skills to the project so we can find the right people.")} />
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {matches.data.map((m) => (
@@ -86,7 +89,7 @@ const Matches = ({ project }) => {
                     <p className="text-xs text-gray-500">{m.freelancer.userOccupation || m.freelancer.profileTitle}</p>
                   </div>
                 </Link>
-                <span className="text-xs bg-green-50 text-green-800 rounded-full px-2 py-0.5 whitespace-nowrap">Match {Math.round(m.score)}</span>
+                <span className="text-xs bg-green-50 text-green-800 rounded-full px-2 py-0.5 whitespace-nowrap">{tr("Match")} {Math.round(m.score)}</span>
               </div>
               <p className="text-xs text-gray-600 mt-3">{m.reasons.join(" · ")}</p>
               {m.matchedSkills.length > 0 && (
@@ -100,15 +103,15 @@ const Matches = ({ project }) => {
               )}
               <div className="flex gap-2 mt-4">
                 <Link to={`/message?to=${m.freelancer._id}`} className="btn-outline !py-1.5 !text-sm">
-                  Message
+                  {tr("Message")}
                 </Link>
                 {m.applied ? (
-                  <span className="text-sm text-gray-500 self-center">Already applied</span>
+                  <span className="text-sm text-gray-500 self-center">{tr("Already applied")}</span>
                 ) : m.invited ? (
-                  <span className="text-sm text-green-700 self-center">Invited ✓</span>
+                  <span className="text-sm text-green-700 self-center">{tr("Invited ✓")}</span>
                 ) : (
                   <button className="btn-primary !py-1.5 !text-sm" onClick={() => invite(m)}>
-                    Invite to apply
+                    {tr("Invite to apply")}
                   </button>
                 )}
               </div>
@@ -121,12 +124,12 @@ const Matches = ({ project }) => {
 };
 
 const OPTION_LABELS = {
-  best: ["Best team", "The highest overall quality that fits the money left."],
-  cheapest: ["Lowest cost", "Every role covered for the least money."],
-  reserve: ["Best with a 10 % reserve", "Keeps a tenth of the money aside for surprises."],
-  partial: ["Start with part of the team", "No complete team fits yet: the best team for the roles that can be covered."],
+  best: [N_("Best team"), N_("The highest overall quality that fits the money left.")],
+  cheapest: [N_("Lowest cost"), N_("Every role covered for the least money.")],
+  reserve: [N_("Best with a 10 % reserve"), N_("Keeps a tenth of the money aside for surprises.")],
+  partial: [N_("Start with part of the team"), N_("No complete team fits yet: the best team for the roles that can be covered.")],
 };
-const PART_LABELS = { fit: "fit to the role", rating: "reputation", experience: "experience", recommended: "supervisor recommendation" };
+const PART_LABELS = { fit: N_("fit to the role"), rating: N_("reputation"), experience: N_("experience"), recommended: N_("supervisor recommendation") };
 
 /** Budget-constrained team formation: complete teams from the pending proposals, or why none fits. */
 const TeamBuilder = ({ project, isOwner, onApplied }) => {
@@ -138,7 +141,7 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorState error={q.error} onRetry={q.refetch} />;
   const { roles, options, infeasible, candidates, budget } = q.data;
-  if (!roles.length) return <EmptyState title="Every role is filled or being hired" />;
+  if (!roles.length) return <EmptyState title={tr("Every role is filled or being hired")} />;
   const cand = new Map(candidates.map((c) => [c.id, c]));
   const roleTitle = (id) => roles.find((r) => r.id === id)?.title;
 
@@ -147,7 +150,7 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
     try {
       const res = await newRequest.post(`/projects/${project._id}/team-options/apply`, { picks: option.picks.map((x) => ({ proposalId: x.candidateId })) });
       const moved = res.data.changes.map((c) => `${c.title}: ${formatDZD(c.from)} → ${formatDZD(c.to)}`).join(", ");
-      toast.success(`Role budgets updated${moved ? ` (${moved})` : ""}. Now hire each freelancer.`);
+      toast.success(moved ? tr("Role budgets updated ({{changes}}). Now hire each freelancer.", { changes: moved }) : tr("Role budgets updated. Now hire each freelancer."));
       onApplied();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -159,25 +162,28 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
   return (
     <div data-testid="team-builder">
       <p className="text-sm text-gray-600 mb-4">
-        {roles.length} open role{roles.length > 1 ? "s" : ""} ({roles.map((r) => r.title).join(", ")}) · {candidates.length} pending proposal
-        {candidates.length === 1 ? "" : "s"} · <b>{formatDZD(budget)}</b> free for these roles. Quality combines fit to the role (50 %), reputation (30 %), experience
-        (10 %) and the supervisor&apos;s recommendation (10 %). A freelancer holds one role at most.
+        {tr("{{count}} open role", { count: roles.length })} ({roles.map((r) => r.title).join(", ")}) · {tr("{{count}} pending proposal", { count: candidates.length })} ·{" "}
+        <Trans i18nKey="<b>{{amount}}</b> free for these roles." values={{ amount: formatDZD(budget) }} components={{ b: <b /> }} />{" "}
+        {tr("Quality combines fit to the role (50 %), reputation (30 %), experience (10 %) and the supervisor's recommendation (10 %). A freelancer holds one role at most.")}
       </p>
       {infeasible && (
         <Card className="mb-4 !border-orange-300" data-testid="team-infeasible">
-          <p className="font-semibold text-orange-900">No complete team fits yet</p>
+          <p className="font-semibold text-orange-900">{tr("No complete team fits yet")}</p>
           <ul className="list-disc ms-5 mt-2 text-sm space-y-1">
-            {infeasible.missing.length > 0 && <li>No proposal yet for: {infeasible.missing.map((m) => m.title).join(", ")}.</li>}
+            {infeasible.missing.length > 0 && <li>{tr("No proposal yet for:")} {infeasible.missing.map((m) => m.title).join(", ")}.</li>}
             {infeasible.shortfall > 0 && (
               <li>
-                The cheapest complete team costs {formatDZD(infeasible.cheapestComplete)}, {formatDZD(infeasible.shortfall)} more than what is free.
+                {tr("The cheapest complete team costs {{cost}}, {{shortfall}} more than what is free.", { cost: formatDZD(infeasible.cheapestComplete), shortfall: formatDZD(infeasible.shortfall) })}
               </li>
             )}
             {infeasible.remedies.map((r, i) => (
               <li key={i}>
-                {r.kind === "raise_budget" && `Raise the budget by ${formatDZD(r.amount)}.`}
-                {r.kind === "drop_role" && `Or drop “${r.title}”: the other roles fit for ${formatDZD(r.total)}.`}
-                {r.kind === "more_proposals" && (r.cheapest ? `Or find a cheaper “${r.title}” (the lowest offer is ${formatDZD(r.cheapest)}).` : `Invite freelancers for “${r.title}”.`)}
+                {r.kind === "raise_budget" && tr("Raise the budget by {{amount}}.", { amount: formatDZD(r.amount) })}
+                {r.kind === "drop_role" && tr("Or drop “{{role}}”: the other roles fit for {{amount}}.", { role: r.title, amount: formatDZD(r.total) })}
+                {r.kind === "more_proposals" &&
+                  (r.cheapest
+                    ? tr("Or find a cheaper “{{role}}” (the lowest offer is {{amount}}).", { role: r.title, amount: formatDZD(r.cheapest) })
+                    : tr("Invite freelancers for “{{role}}”.", { role: r.title }))}
               </li>
             ))}
           </ul>
@@ -188,12 +194,12 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
           <Card key={o.kind} data-testid={`team-option-${o.kind}`}>
             <div className="flex justify-between gap-3">
               <div>
-                <p className="font-semibold">{OPTION_LABELS[o.kind][0]}</p>
-                <p className="text-xs text-gray-500">{OPTION_LABELS[o.kind][1]}</p>
+                <p className="font-semibold">{tr(OPTION_LABELS[o.kind][0])}</p>
+                <p className="text-xs text-gray-500">{tr(OPTION_LABELS[o.kind][1])}</p>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-xl font-semibold">{formatDZD(o.total)}</p>
-                <p className="text-xs text-gray-500">{formatDZD(o.leftover)} left · quality {Math.round(o.quality / Math.max(1, o.picks.length))}/100</p>
+                <p className="text-xs text-gray-500">{tr("{{amount}} left · quality {{score}}/100", { amount: formatDZD(o.leftover), score: Math.round(o.quality / Math.max(1, o.picks.length)) })}</p>
               </div>
             </div>
             <div className="mt-4 space-y-3">
@@ -213,34 +219,34 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
                         {c.quality}/100 ·{" "}
                         {Object.entries(c.parts)
                           .filter(([k, v]) => k !== "recommended" || v)
-                          .map(([k, v]) => `${PART_LABELS[k]} ${Math.round(v * 100)} %`)
+                          .map(([k, v]) => `${tr(PART_LABELS[k])} ${Math.round(v * 100)} %`)
                           .join(" · ")}
-                        {c.matchedSkills.length > 0 && ` · skills: ${c.matchedSkills.join(", ")}`}
-                        {c.completed > 0 && ` · ${c.completed} job${c.completed > 1 ? "s" : ""} done`}
+                        {c.matchedSkills.length > 0 && ` · ${tr("skills: {{list}}", { list: c.matchedSkills.join(", ") })}`}
+                        {c.completed > 0 && ` · ${tr("{{count}} job done", { count: c.completed })}`}
                       </p>
                     )}
                   </div>
                 );
               })}
               {o.kind === "partial" && (
-                <p className="text-xs text-gray-500 border-t pt-3">Not covered: {roles.filter((r) => !o.picks.some((x) => x.roleId === r.id)).map((r) => r.title).join(", ")}</p>
+                <p className="text-xs text-gray-500 border-t pt-3">{tr("Not covered:")} {roles.filter((r) => !o.picks.some((x) => x.roleId === r.id)).map((r) => r.title).join(", ")}</p>
               )}
             </div>
             {o.rebalance.length > 0 && (
               <p className="text-xs text-orange-800 bg-orange-50 rounded-lg px-3 py-2 mt-4">
-                Moves budget between roles: {o.rebalance.map((r) => `${r.title} ${formatDZD(r.from)} → ${formatDZD(r.to)}`).join(", ")}. The total stays within your budget.
+                {tr("Moves budget between roles: {{changes}}. The total stays within your budget.", { changes: o.rebalance.map((r) => `${r.title} ${formatDZD(r.from)} → ${formatDZD(r.to)}`).join(", ") })}
               </p>
             )}
-            {!o.proven && <p className="text-xs text-gray-500 mt-2">Search stopped early: this option is good but may not be the very best.</p>}
+            {!o.proven && <p className="text-xs text-gray-500 mt-2">{tr("Search stopped early: this option is good but may not be the very best.")}</p>}
             {isOwner && (
               <button className="btn-primary w-full mt-4" disabled={!!busy} onClick={() => apply(o)}>
-                {busy === o.kind ? "Updating…" : "Use this team"}
+                {busy === o.kind ? tr("Updating…") : tr("Use this team")}
               </button>
             )}
           </Card>
         ))}
       </div>
-      {!options.length && !infeasible && <EmptyState title="No proposals for the open roles yet" />}
+      {!options.length && !infeasible && <EmptyState title={tr("No proposals for the open roles yet")} />}
     </div>
   );
 };
@@ -270,11 +276,11 @@ const ProjectProposals = () => {
   const p = project.data;
   const isOwner = String(p.userId) === currentUser._id;
   const isSupervisor = p.supervisor?.userId === currentUser._id;
-  if (!isOwner && !isSupervisor) return <Container className="py-10"><ErrorState error="Only the client and the project supervisor can see its proposals." /></Container>;
+  if (!isOwner && !isSupervisor) return <Container className="py-10"><ErrorState error={tr("Only the client and the project supervisor can see its proposals.")} /></Container>;
 
   const seats = [
-    ...(p.isTeam ? p.roles.map((r) => ({ key: r._id, label: r.title, filled: Boolean(r.freelancerId) })) : [{ key: "work", label: "Freelancer", filled: Boolean(p.hiredFreelancerId) }]),
-    ...(p.supervisor?.enabled ? [{ key: "supervisor", label: "Supervisor", filled: Boolean(p.supervisor.userId) }] : []),
+    ...(p.isTeam ? p.roles.map((r) => ({ key: r._id, label: r.title, filled: Boolean(r.freelancerId) })) : [{ key: "work", label: tr("Freelancer"), filled: Boolean(p.hiredFreelancerId) }]),
+    ...(p.supervisor?.enabled ? [{ key: "supervisor", label: tr("Supervisor"), filled: Boolean(p.supervisor.userId) }] : []),
   ];
   const seatLabel = (x) => seats.find((s) => s.key === seatOf(x))?.label;
   const seatFilled = (x) => seats.find((s) => s.key === seatOf(x))?.filled;
@@ -306,8 +312,8 @@ const ProjectProposals = () => {
     setSplit(false);
     const half = Math.round(proposal.totalPrice / 2);
     setPlan([
-      { title: "First milestone", amount: half, dueDate: "" },
-      { title: "Final delivery", amount: proposal.totalPrice - half, dueDate: "" },
+      { title: tr("First milestone"), amount: half, dueDate: "" },
+      { title: tr("Final delivery"), amount: proposal.totalPrice - half, dueDate: "" },
     ]);
   };
   const planSum = plan.reduce((s, m) => s + (Number(m.amount) || 0), 0);
@@ -315,10 +321,10 @@ const ProjectProposals = () => {
   const payNow = split ? Number(plan[0]?.amount) || 0 : hiring?.totalPrice;
 
   const decline = async (proposal) => {
-    if (!window.confirm(`Decline the proposal from ${userName(proposal.freelancer)}?`)) return;
+    if (!window.confirm(tr("Decline the proposal from {{name}}?", { name: userName(proposal.freelancer) }))) return;
     try {
       await newRequest.post(`/proposals/${proposal._id}/reject`);
-      toast.info("Proposal declined");
+      toast.info(tr("Proposal declined"));
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -326,17 +332,17 @@ const ProjectProposals = () => {
   };
 
   const recommend = async (proposal, on, declaration = "") => {
-    const note = on && !declaration ? window.prompt("Why do you recommend this freelancer? (optional)", "") : proposal._note || "";
+    const note = on && !declaration ? window.prompt(tr("Why do you recommend this freelancer? (optional)"), "") : proposal._note || "";
     if (note === null) return;
     try {
       await newRequest.post(`/proposals/${proposal._id}/recommend`, { recommended: on, note, declaration });
-      toast.success(on ? "Recommendation sent to the client" : "Recommendation removed");
+      toast.success(on ? tr("Recommendation sent to the client") : tr("Recommendation removed"));
       refresh();
     } catch (err) {
       const d = err?.details;
       if (d?.code === "CONFLICT_DECLARATION_REQUIRED") {
         const text = window.prompt(
-          `You have a prior relationship with this freelancer: ${d.relationships.join("; ")}.\n\nDescribe it for the client (it is shown next to your recommendation):`,
+          tr("You have a prior relationship with this freelancer: {{ties}}.\n\nDescribe it for the client (it is shown next to your recommendation):", { ties: d.relationships.join("; ") }),
           ""
         );
         if (text) return recommend({ ...proposal, _note: note }, on, text);
@@ -348,20 +354,20 @@ const ProjectProposals = () => {
 
   return (
     <Container className="py-10">
-      <BackLink to={isOwner ? "/manageprojects" : `/project/${id}`}>{isOwner ? "My projects" : "Project"}</BackLink>
+      <BackLink to={isOwner ? "/manageprojects" : `/project/${id}`}>{isOwner ? tr("My projects") : tr("Project")}</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold">{p.title}</h1>
           <p className="text-gray-500 mt-1">
-            {p.isTeam ? `Team of ${p.roles.length}` : budgetLabel(p)} · {p.status.replace("_", " ")} · {all.length} proposal{all.length === 1 ? "" : "s"}
-            {isSupervisor && " · you supervise this project"}
+            {p.isTeam ? tr("Team of {{count}}", { count: p.roles.length }) : budgetLabel(p)} · {tr(PROJECT_STATUS[p.status] || p.status)} · {tr("{{count}} proposal", { count: all.length })}
+            {isSupervisor && tr(" · you supervise this project")}
           </p>
         </div>
         <div className="flex gap-2">
-          <Link to={`/project/${id}`} className="btn-outline">View project</Link>
-          {(p.isTeam || p.supervisor?.userId) && <Link to={`/message?c=project_${id}`} className="btn-outline">Team chat</Link>}
-          {p.status !== "open" && <Link to={`/project/${id}/workspace`} className="btn-outline">Workspace</Link>}
-          {isOwner && accepting && <Link to={`/updateproject/${id}`} className="btn-outline">Edit</Link>}
+          <Link to={`/project/${id}`} className="btn-outline">{tr("View project")}</Link>
+          {(p.isTeam || p.supervisor?.userId) && <Link to={`/message?c=project_${id}`} className="btn-outline">{tr("Team chat")}</Link>}
+          {p.status !== "open" && <Link to={`/project/${id}/workspace`} className="btn-outline">{tr("Workspace")}</Link>}
+          {isOwner && accepting && <Link to={`/updateproject/${id}`} className="btn-outline">{tr("Edit")}</Link>}
         </div>
       </div>
 
@@ -372,7 +378,7 @@ const ProjectProposals = () => {
 
       {seats.length > 1 && (
         <div className="flex flex-wrap gap-2 mb-4">
-          {[{ key: "all", label: "All seats" }, ...seats].map((s) => (
+          {[{ key: "all", label: tr("All seats") }, ...seats].map((s) => (
             <button
               key={s.key}
               onClick={() => setSeat(s.key)}
@@ -389,12 +395,12 @@ const ProjectProposals = () => {
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: "pending", label: "Pending", count: inSeat.filter((x) => x.status === "pending").length },
-          { value: "accepted", label: "Hired", count: inSeat.filter((x) => x.status === "accepted").length },
-          { value: "rejected", label: "Declined", count: inSeat.filter((x) => x.status === "rejected").length },
-          { value: "all", label: "All", count: inSeat.length },
-          ...(accepting && p.isTeam && p.budget ? [{ value: "teams", label: "Team builder" }] : []),
-          ...(accepting ? [{ value: "matches", label: "Recommended freelancers" }] : []),
+          { value: "pending", label: tr("Pending"), count: inSeat.filter((x) => x.status === "pending").length },
+          { value: "accepted", label: tr("Hired"), count: inSeat.filter((x) => x.status === "accepted").length },
+          { value: "rejected", label: tr("Declined"), count: inSeat.filter((x) => x.status === "rejected").length },
+          { value: "all", label: tr("All"), count: inSeat.length },
+          ...(accepting && p.isTeam && p.budget ? [{ value: "teams", label: tr("Team builder") }] : []),
+          ...(accepting ? [{ value: "matches", label: tr("Recommended freelancers") }] : []),
         ]}
       />
       {tab === "teams" ? (
@@ -411,9 +417,9 @@ const ProjectProposals = () => {
         <Matches project={p} />
       ) : list.length === 0 ? (
         <EmptyState
-          title="No proposals here"
-          text={accepting ? "Matching freelancers were notified. Invite more from “Recommended freelancers”." : undefined}
-          action={accepting ? <button className="btn-outline" onClick={() => setTab("matches")}>See recommended freelancers</button> : undefined}
+          title={tr("No proposals here")}
+          text={accepting ? tr("Matching freelancers were notified. Invite more from “Recommended freelancers”.") : undefined}
+          action={accepting ? <button className="btn-outline" onClick={() => setTab("matches")}>{tr("See recommended freelancers")}</button> : undefined}
         />
       ) : (
         <div className="space-y-4">
@@ -421,22 +427,22 @@ const ProjectProposals = () => {
             <Card key={x._id} className={x.recommendation?.by ? "!border-[#5BBB7B]" : ""}>
               {x.recommendation?.by && (
                 <div className="text-sm text-green-800 bg-green-50 rounded-lg px-3 py-2 mb-4">
-                  ★ Recommended by the supervisor{x.recommendation.note ? `: “${x.recommendation.note}”` : ""}
+                  {x.recommendation.note ? tr("★ Recommended by the supervisor: “{{note}}”", { note: x.recommendation.note }) : tr("★ Recommended by the supervisor")}
                   {x.recommendation.declaration && (
-                    <p className="text-orange-800 mt-1">Declared tie: “{x.recommendation.declaration}”</p>
+                    <p className="text-orange-800 mt-1">{tr("Declared tie: “{{text}}”", { text: x.recommendation.declaration })}</p>
                   )}
                 </div>
               )}
               {x.relationships?.length > 0 && (
                 <p className="text-sm text-orange-800 bg-orange-50 rounded-lg px-3 py-2 mb-4" data-testid="relationships">
-                  ⚠ Prior relationship {x.relationships.join("; ")}
+                  {tr("⚠ Prior relationship")} {x.relationships.join("; ")}
                 </p>
               )}
               {x.kind === "supervisor" && (
                 <p className="text-sm bg-gray-50 rounded-lg px-3 py-2 mb-4">
-                  Conflict-of-interest declaration: {x.conflictDeclaration ? `“${x.conflictDeclaration}”` : "none given"} ·{" "}
+                  {tr("Conflict-of-interest declaration:")} {x.conflictDeclaration ? `“${x.conflictDeclaration}”` : tr("none given")} ·{" "}
                   <Link to={`/supervisors/${x.sellerId}`} className="underline">
-                    supervisor profile and track record
+                    {tr("supervisor profile and track record")}
                   </Link>
                 </p>
               )}
@@ -449,12 +455,12 @@ const ProjectProposals = () => {
                     <Stars value={rating(x.freelancer?.ratingSum, x.freelancer?.ratingCount)} count={x.freelancer?.ratingCount || 0} />
                   </div>
                 </Link>
-                <div className="text-right">
+                <div className="text-end">
                   {seats.length > 1 && <p className="text-xs uppercase tracking-wide text-gray-500 mb-1">{seatLabel(x)}</p>}
                   <p className="text-xl font-semibold">{formatDZD(x.totalPrice)}</p>
                   {p.budgetType === "hourly" && x.kind !== "supervisor" && !p.isTeam && (
                     <p className="text-xs text-gray-500">
-                      {formatDZD(x.hourlyPrice)}/hr × {x.estimatedHours} h
+                      {formatDZD(x.hourlyPrice)}{tr("/hr ×")} {x.estimatedHours} h
                     </p>
                   )}
                   <div className="mt-1"><StatusBadge status={x.status} map={PROPOSAL_STATUS} /></div>
@@ -471,22 +477,22 @@ const ProjectProposals = () => {
                 </div>
               )}
               <div className="flex flex-wrap items-center justify-between gap-3 mt-4 border-t pt-4">
-                <span className="text-xs text-gray-500">Received {timeAgo(x.createdAt)}</span>
+                <span className="text-xs text-gray-500">{tr("Received")} {timeAgo(x.createdAt)}</span>
                 <div className="flex flex-wrap gap-2">
-                  <Link to={`/message?to=${x.sellerId}`} className="btn-outline !py-1.5">Message</Link>
+                  <Link to={`/message?to=${x.sellerId}`} className="btn-outline !py-1.5">{tr("Message")}</Link>
                   {isSupervisor && x.status === "pending" && x.kind !== "supervisor" && (
                     <button className="btn-outline !py-1.5" onClick={() => recommend(x, !x.recommendation?.by)}>
-                      {x.recommendation?.by ? "Remove recommendation" : "Recommend"}
+                      {x.recommendation?.by ? tr("Remove recommendation") : tr("Recommend")}
                     </button>
                   )}
                   {isOwner && x.status === "pending" && accepting && !seatFilled(x) && (
                     <>
-                      <button className="btn-outline !py-1.5" onClick={() => decline(x)}>Decline</button>
-                      <button className="btn-primary !py-1.5" onClick={() => startHire(x)}>Hire</button>
+                      <button className="btn-outline !py-1.5" onClick={() => decline(x)}>{tr("Decline")}</button>
+                      <button className="btn-primary !py-1.5" onClick={() => startHire(x)}>{tr("Hire")}</button>
                     </>
                   )}
                   {isOwner && x.status === "accepted" && x.orderId && (
-                    <Link to={`/orders/${x.orderId}`} className="btn-primary !py-1.5">View contract</Link>
+                    <Link to={`/orders/${x.orderId}`} className="btn-primary !py-1.5">{tr("View contract")}</Link>
                   )}
                 </div>
               </div>
@@ -495,7 +501,7 @@ const ProjectProposals = () => {
         </div>
       )}
 
-      <Modal open={!!hiring} onClose={() => setHiring(null)} title={`Hire ${userName(hiring?.freelancer)}${hiring && seats.length > 1 ? ` as ${seatLabel(hiring)}` : ""}`}>
+      <Modal open={!!hiring} onClose={() => setHiring(null)} title={hiring && seats.length > 1 ? tr("Hire {{name}} as {{seat}}", { name: userName(hiring?.freelancer), seat: seatLabel(hiring) }) : tr("Hire {{name}}", { name: userName(hiring?.freelancer) })}>
         {hiring?.kind !== "supervisor" && (
           <div className="grid grid-cols-2 gap-2 mb-4" role="radiogroup">
             {[
@@ -506,11 +512,11 @@ const ProjectProposals = () => {
                 key={t}
                 type="button"
                 onClick={() => setSplit(v)}
-                className={`text-left border rounded-xl p-3 ${split === v ? "border-[#5BBB7B] bg-green-50" : ""}`}
+                className={`text-start border rounded-xl p-3 ${split === v ? "border-[#5BBB7B] bg-green-50" : ""}`}
                 data-testid={v ? "hire-milestones" : "hire-full"}
               >
-                <span className="block font-medium text-sm">{t}</span>
-                <span className="block text-xs text-gray-500">{d}</span>
+                <span className="block font-medium text-sm">{tr(t)}</span>
+                <span className="block text-xs text-gray-500">{tr(d)}</span>
               </button>
             ))}
           </div>
@@ -519,19 +525,23 @@ const ProjectProposals = () => {
           <div className="mb-4">
             <MilestoneEditor value={plan} onChange={setPlan} total={hiring?.totalPrice} />
             <p className="text-xs text-gray-500 mt-2">
-              The whole {formatDZD(hiring?.totalPrice)} is reserved from your budget. You pay the first milestone now and fund each next one when you are ready.
+              {tr("The whole {{amount}} is reserved from your budget. You pay the first milestone now and fund each next one when you are ready.", { amount: formatDZD(hiring?.totalPrice) })}
             </p>
           </div>
         )}
         <p className="text-sm text-gray-600 mb-4">
-          You will pay <b>{formatDZD(payNow)}</b> now. The money is held in escrow and released only when you accept the work.
+          <Trans
+            i18nKey="You will pay <b>{{amount}}</b> now. The money is held in escrow and released only when you accept the work."
+            values={{ amount: formatDZD(payNow) }}
+            components={{ b: <b /> }}
+          />
         </p>
         {p.budgetSummary && hiring && hiring.totalPrice > p.budgetSummary.remaining + (hiring.kind === "supervisor" ? p.budgetSummary.reserved : 0) && (
-          <p className="text-sm text-red-600 mb-4">This is more than the {formatDZD(p.budgetSummary.remaining)} left in your budget. Raise the budget first or agree on a lower price.</p>
+          <p className="text-sm text-red-600 mb-4">{tr("This is more than the {{amount}} left in your budget. Raise the budget first or agree on a lower price.", { amount: formatDZD(p.budgetSummary.remaining) })}</p>
         )}
         <PaymentMethods kind="services" value={provider} onChange={setProvider} />
         <button className="btn-primary w-full mt-5" disabled={busy || !provider || !planOk} onClick={hire}>
-          {busy ? "Redirecting…" : `Pay ${formatDZD(payNow)} and hire`}
+          {busy ? tr("Redirecting…") : tr("Pay {{amount}} and hire", { amount: formatDZD(payNow) })}
         </button>
       </Modal>
     </Container>

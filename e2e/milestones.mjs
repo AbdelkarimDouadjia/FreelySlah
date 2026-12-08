@@ -92,8 +92,8 @@ await step("client hires with two milestones and pays only the first", async () 
   await amounts.nth(0).fill("15000");
   await titles.nth(1).fill("Build and publish");
   await amounts.nth(1).fill("25000");
-  await client.getByText("40 000 DA of 40 000 DA").or(client.getByText(/40.000 DA of 40.000 DA/)).first().waitFor();
-  await payWithTestMethod(client, /Pay .*15.000 DA and hire/);
+  await client.getByText(/40.000\sDA of 40.000\sDA/).first().waitFor();
+  await payWithTestMethod(client, /Pay .*15.000\sDA and hire/);
 });
 
 await step("both parties see the contract: first milestone funded, second not funded", async () => {
@@ -132,7 +132,7 @@ await step("client funds the second milestone", async () => {
   await payWithTestMethod(client, /^Pay .*25.000 DA$/);
   await client.goto(`${BASE}/project/${projectId}`);
   await milestone(client, 1).getByText("Funded · in progress").waitFor();
-  await client.getByText(/Paid out 15.000 DA · In escrow 25.000 DA/).waitFor();
+  await client.getByText(/Paid out 15.000\sDA · In escrow 25.000\sDA/).waitFor();
 });
 
 await browser.close();

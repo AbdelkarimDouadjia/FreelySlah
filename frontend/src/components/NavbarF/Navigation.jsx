@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { IoIosArrowDown } from "react-icons/io";
 import PropTypes from "prop-types";
+import { t } from "../../i18n";
 
 /** Main navigation menus, by role. Every path here maps to a real route. */
 export const getNavigation = (user) => {
@@ -8,70 +9,70 @@ export const getNavigation = (user) => {
     return [
       {
         id: 1,
-        name: "Explore",
+        name: t("Explore"),
         children: [
-          { name: "Find services", path: "/findservice" },
-          { name: "Find talent", path: "/findtalent" },
-          { name: "Find a supervisor", path: "/supervisors" },
-          { name: "Find projects", path: "/findjob" },
-          { name: "Shop products", path: "/findproduct" },
+          { name: t("Find services"), path: "/findservice" },
+          { name: t("Find talent"), path: "/findtalent" },
+          { name: t("Find a supervisor"), path: "/supervisors" },
+          { name: t("Find projects"), path: "/findjob" },
+          { name: t("Shop products"), path: "/findproduct" },
         ],
       },
-      { id: 2, name: "News", path: "/news" },
-      { id: 3, name: "About", path: "/aboutus" },
+      { id: 2, name: t("News"), path: "/news" },
+      { id: 3, name: t("About"), path: "/aboutus" },
     ];
   }
-  const admin = user.role === "admin" ? [{ id: 9, name: "Admin", path: "/admin" }] : [];
+  const admin = user.role === "admin" ? [{ id: 9, name: t("Admin"), path: "/admin" }] : [];
   if (user.isSeller) {
     return [
       {
         id: 1,
-        name: "Find Work",
+        name: t("Find Work"),
         children: [
-          { name: "Browse projects", path: "/findjob" },
-          { name: "Saved projects", path: "/savedprojects" },
-          { name: "My proposals", path: "/proposals" },
+          { name: t("Browse projects"), path: "/findjob" },
+          { name: t("Saved projects"), path: "/savedprojects" },
+          { name: t("My proposals"), path: "/proposals" },
         ],
       },
       {
         id: 2,
-        name: "My Business",
+        name: t("My Business"),
         children: [
-          { name: "My services", path: "/manageservices" },
-          { name: "Create a service", path: "/createservice" },
-          { name: "My products", path: "/manageproducts" },
-          { name: "My store", path: `/store/${user._id}` },
-          { name: "Public profile", path: `/profile/${user._id}` },
+          { name: t("My services"), path: "/manageservices" },
+          { name: t("Create a service"), path: "/createservice" },
+          { name: t("My products"), path: "/manageproducts" },
+          { name: t("My store"), path: `/store/${user._id}` },
+          { name: t("Public profile"), path: `/profile/${user._id}` },
         ],
       },
-      { id: 3, name: "Orders", path: "/orders" },
-      { id: 4, name: "Earnings", path: "/wallet" },
-      { id: 5, name: "Messages", path: "/message" },
+      { id: 3, name: t("Orders"), path: "/orders" },
+      { id: 4, name: t("Earnings"), path: "/wallet" },
+      { id: 5, name: t("Messages"), path: "/message" },
       ...admin,
     ];
   }
   return [
     {
       id: 1,
-      name: "Hire",
+      name: t("Hire"),
       children: [
-        { name: "Post a project", path: "/createproject" },
-        { name: "My projects", path: "/manageprojects" },
-        { name: "Find talent", path: "/findtalent" },
-        { name: "Find a supervisor", path: "/supervisors" },
-        { name: "Find services", path: "/findservice" },
+        { name: t("Post a project"), path: "/createproject" },
+        { name: t("My projects"), path: "/manageprojects" },
+        { name: t("Find talent"), path: "/findtalent" },
+        { name: t("Find a supervisor"), path: "/supervisors" },
+        { name: t("Find services"), path: "/findservice" },
       ],
     },
     {
       id: 2,
-      name: "Shop",
+      name: t("Shop"),
       children: [
-        { name: "Browse products", path: "/findproduct" },
-        { name: "My cart", path: "/shopcart" },
+        { name: t("Browse products"), path: "/findproduct" },
+        { name: t("My cart"), path: "/shopcart" },
       ],
     },
-    { id: 3, name: "Orders", path: "/orders" },
-    { id: 4, name: "Messages", path: "/message" },
+    { id: 3, name: t("Orders"), path: "/orders" },
+    { id: 4, name: t("Messages"), path: "/message" },
     ...admin,
   ];
 };
@@ -83,7 +84,7 @@ const Navigation = ({ user }) => {
       {navigation.map((item) => (
         <li
           key={item.id}
-          className={`visible_list menu-active border-0 inline-block m-0 p-0 text-left list-none ${
+          className={`visible_list menu-active border-0 inline-block m-0 p-0 text-start list-none ${
             item.id === 1 ? "home-menu-parent" : ""
           }`}
         >
@@ -109,7 +110,7 @@ const Navigation = ({ user }) => {
               {item.children.map((child) => (
                 <li
                   key={child.path}
-                  className="menu-active border-l-2 border-l-transparent py-1 px-[30px] transition-all duration-500 ease-linear relative list-none hover:bg-[#F0EFEC] hover:border-l-[#5BBB7B] cursor-pointer"
+                  className="menu-active border-s-2 border-l-transparent py-1 px-[30px] transition-all duration-500 ease-linear relative list-none hover:bg-[#F0EFEC] hover:border-s-[#5BBB7B] cursor-pointer"
                 >
                   <Link to={child.path} className="block">
                     <span className="title">{child.name}</span>

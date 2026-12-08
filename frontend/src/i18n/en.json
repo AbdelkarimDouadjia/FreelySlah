@@ -1,0 +1,12 @@
+{
+ "{{count}} job done_one": "{{count}} job done",
+ "{{count}} job done_other": "{{count}} jobs done",
+ "{{count}} open role_one": "{{count}} open role",
+ "{{count}} open role_other": "{{count}} open roles",
+ "{{count}} pending proposal_one": "{{count}} pending proposal",
+ "{{count}} pending proposal_other": "{{count}} pending proposals",
+ "{{count}} proposal_one": "{{count}} proposal",
+ "{{count}} proposal_other": "{{count}} proposals",
+ "{{count}} result_one": "{{count}} result",
+ "{{count}} result_other": "{{count}} results"
+}

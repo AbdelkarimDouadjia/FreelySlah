@@ -6,6 +6,7 @@ import ReviewsList from "../../components/ReviewsList.jsx";
 import { Container, EmptyState, ErrorState, Spinner } from "../../components/ui";
 import newRequest from "../../utils/newRequest";
 import { avatar, userName } from "../../utils/format";
+import { t } from "../../i18n";
 
 const Store = () => {
   const { userId } = useParams();
@@ -30,7 +31,7 @@ const Store = () => {
             </p>
             {stats && (
               <p className="text-sm text-white/70 mt-2">
-                {products.length} products · {stats.sales} sales · {stats.reviews} reviews
+                {products.length} {t("products ·")} {stats.sales} {t("sales ·")} {stats.reviews} {t("reviews")}
               </p>
             )}
           </div>
@@ -39,11 +40,11 @@ const Store = () => {
       <Container className="py-10 grid lg:grid-cols-4 gap-8">
         <aside className="space-y-6">
           {store.storeDesc && <p className="text-sm text-gray-600 whitespace-pre-line">{store.storeDesc}</p>}
-          <SellerCard seller={owner} title="Store owner" />
+          <SellerCard seller={owner} title={t("Store owner")} />
         </aside>
         <section className="lg:col-span-3">
           {products.length === 0 ? (
-            <EmptyState title="No products yet" text="This store has not published products yet." />
+            <EmptyState title={t("No products yet")} text={t("This store has not published products yet.")} />
           ) : (
             <div className="grid gap-5 grid-cols-2 lg:grid-cols-3">
               {products.map((p) => (
@@ -52,7 +53,7 @@ const Store = () => {
             </div>
           )}
           <div className="mt-12">
-            <ReviewsList sellerId={userId} title="Seller reviews" />
+            <ReviewsList sellerId={userId} title={t("Seller reviews")} />
           </div>
         </section>
       </Container>

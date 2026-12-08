@@ -6,6 +6,7 @@ import PaymentMethods, { goToPayment } from "../../components/PaymentMethods.jsx
 import { BackLink, Card, Container, ErrorState, Spinner } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD } from "../../utils/format";
+import { t as tr } from "../../i18n";
 
 /** Checkout for a service (gig) package: requirements + payment method. */
 const Pay = () => {
@@ -52,24 +53,24 @@ const Pay = () => {
 
   return (
     <Container className="py-10">
-      <BackLink to={`/service/${id}`}>Back to the service</BackLink>
-      <h1 className="text-3xl font-semibold mb-8">Checkout</h1>
+      <BackLink to={`/service/${id}`}>{tr("Back to the service")}</BackLink>
+      <h1 className="text-3xl font-semibold mb-8">{tr("Checkout")}</h1>
       <form onSubmit={submit} className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
           {tiers.length > 1 && (
             <Card>
-              <h2 className="font-semibold mb-4">1. Package</h2>
+              <h2 className="font-semibold mb-4">{tr("1. Package")}</h2>
               <div className="grid sm:grid-cols-3 gap-3">
                 {tiers.map((t, i) => (
                   <button
                     type="button"
                     key={i}
                     onClick={() => setTierIndex(i)}
-                    className={`text-left border rounded-xl p-4 ${i === tierIndex ? "border-[#5BBB7B] bg-green-50" : "border-[#E9E9E9]"}`}
+                    className={`text-start border rounded-xl p-4 ${i === tierIndex ? "border-[#5BBB7B] bg-green-50" : "border-[#E9E9E9]"}`}
                   >
                     <p className="font-medium">{t.title || `Package ${i + 1}`}</p>
                     <p className="text-lg font-semibold mt-1">{formatDZD(t.price)}</p>
-                    <p className="text-xs text-gray-500 mt-1">{t.deliveryDays} days · {t.revisions ?? 0} revisions</p>
+                    <p className="text-xs text-gray-500 mt-1">{t.deliveryDays} {tr("days ·")} {t.revisions ?? 0} {tr("revisions")}</p>
                   </button>
                 ))}
               </div>
@@ -77,8 +78,8 @@ const Pay = () => {
           )}
           {requirements.length > 0 && (
             <Card>
-              <h2 className="font-semibold mb-1">{tiers.length > 1 ? "2." : "1."} Requirements</h2>
-              <p className="text-sm text-gray-500 mb-4">The seller needs this information to start.</p>
+              <h2 className="font-semibold mb-1">{tiers.length > 1 ? "2." : "1."} {tr("Requirements")}</h2>
+              <p className="text-sm text-gray-500 mb-4">{tr("The seller needs this information to start.")}</p>
               {requirements.map((r, i) => (
                 <label key={i} className="block mb-4">
                   <span className="block text-sm font-medium mb-1.5">
@@ -86,7 +87,7 @@ const Pay = () => {
                   </span>
                   {r.choices?.length ? (
                     <select className="form-input" value={answers[i] || ""} onChange={(e) => setAnswers({ ...answers, [i]: e.target.value })}>
-                      <option value="">Choose…</option>
+                      <option value="">{tr("Choose…")}</option>
                       {r.choices.map((c) => (
                         <option key={c}>{c}</option>
                       ))}
@@ -103,7 +104,7 @@ const Pay = () => {
             </Card>
           )}
           <Card>
-            <h2 className="font-semibold mb-4">Payment method</h2>
+            <h2 className="font-semibold mb-4">{tr("Payment method")}</h2>
             <PaymentMethods kind="services" value={provider} onChange={setProvider} />
           </Card>
         </div>
@@ -114,15 +115,15 @@ const Pay = () => {
               <p className="text-sm font-medium line-clamp-3">{gig.title}</p>
             </div>
             <dl className="text-sm space-y-2 mt-5 border-t pt-4">
-              <div className="flex justify-between"><dt className="text-gray-500">Package</dt><dd>{tier?.title}</dd></div>
-              <div className="flex justify-between"><dt className="text-gray-500">Delivery</dt><dd>{tier?.deliveryDays} days</dd></div>
-              <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>Total</dt><dd>{formatDZD(tier?.price)}</dd></div>
+              <div className="flex justify-between"><dt className="text-gray-500">{tr("Package")}</dt><dd>{tier?.title}</dd></div>
+              <div className="flex justify-between"><dt className="text-gray-500">{tr("Delivery")}</dt><dd>{tier?.deliveryDays} {tr("days")}</dd></div>
+              <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>{tr("Total")}</dt><dd>{formatDZD(tier?.price)}</dd></div>
             </dl>
             <button className="btn-primary w-full mt-5" disabled={busy || !provider}>
-              {busy ? "Redirecting…" : `Pay ${formatDZD(tier?.price)}`}
+              {busy ? tr("Redirecting…") : `Pay ${formatDZD(tier?.price)}`}
             </button>
             <p className="text-xs text-gray-500 mt-3 text-center">
-              The seller is paid only after you accept the delivery.
+              {tr("The seller is paid only after you accept the delivery.")}
             </p>
           </Card>
         </aside>

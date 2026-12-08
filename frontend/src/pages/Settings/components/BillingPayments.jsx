@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import newRequest from "../../../utils/newRequest";
 import { PAYMENT_LABELS } from "../../../utils/format";
+import { t } from "../../../i18n";
 
 /** Cards are never stored by FreelySlah: payments go through Chargily (CIB/EDAHABIA) or Stripe checkout pages. */
 const BillingPayments = () => {
@@ -12,12 +13,11 @@ const BillingPayments = () => {
   const methods = [...new Set([...(data?.services || []), ...(data?.products || [])])];
   return (
     <div className="p-6">
-      <h2 className="text-3xl tracking-tighter font-medium mb-4">Billing & payments</h2>
+      <h2 className="text-3xl tracking-tighter font-medium mb-4">{t("Billing & payments")}</h2>
       <div className="bg-white shadow-sm border border-[#D9D9D9] rounded-2xl p-7 mb-7">
-        <h3 className="text-2xl font-medium tracking-tighter mb-3">How you pay</h3>
+        <h3 className="text-2xl font-medium tracking-tighter mb-3">{t("How you pay")}</h3>
         <p className="text-gray-600 text-sm leading-relaxed">
-          You choose a payment method at checkout and pay on the secure page of the payment provider. FreelySlah never sees or
-          stores your card number. Your money is held in escrow and released to the seller only after you accept the delivery.
+          {t("You choose a payment method at checkout and pay on the secure page of the payment provider. FreelySlah never sees or stores your card number. Your money is held in escrow and released to the seller only after you accept the delivery.")}
         </p>
         {methods.length > 0 && (
           <ul className="mt-5 space-y-2">
@@ -30,13 +30,13 @@ const BillingPayments = () => {
         )}
       </div>
       <div className="bg-white shadow-sm border border-[#D9D9D9] rounded-2xl p-7">
-        <h3 className="text-2xl font-medium tracking-tighter mb-3">Receipts</h3>
+        <h3 className="text-2xl font-medium tracking-tighter mb-3">{t("Receipts")}</h3>
         <p className="text-gray-600 text-sm">
-          Every paid order has a printable invoice. Open an order from{" "}
+          {t("Every paid order has a printable invoice. Open an order from")}{" "}
           <Link to="/orders?role=buyer" className="text-[#0E9F6E] underline">
-            your purchases
+            {t("your purchases")}
           </Link>{" "}
-          and click &ldquo;View invoice&rdquo;.
+          {t("and click “View invoice”.")}
         </p>
       </div>
     </div>

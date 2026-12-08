@@ -1,11 +1,12 @@
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
+import { t } from "../../i18n";
 
 const AuthShell = ({ title, subtitle, children }) => (
   <div className="min-h-screen bg-[#FCFCFC] flex flex-col">
     <div className="p-6">
       <Link to="/">
-        <img src="/static/images/home/Logo.PNG" alt="FreelySlah" className="max-w-[80px]" />
+        <img src="/static/images/home/Logo.PNG" alt={t("FreelySlah")} className="max-w-[80px]" />
       </Link>
     </div>
     <div className="flex-1 flex items-center justify-center px-4 pb-16">

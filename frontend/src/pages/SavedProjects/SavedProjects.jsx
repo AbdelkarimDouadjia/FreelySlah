@@ -5,6 +5,7 @@ import ProjectCard from "../../components/cards/ProjectCard.jsx";
 import { Container, EmptyState, PageHeader, Spinner } from "../../components/ui";
 import { useSavedProjects } from "../FindJob/FindJob.jsx";
 import newRequest from "../../utils/newRequest";
+import { t } from "../../i18n";
 
 const SavedProjects = () => {
   const saved = useSavedProjects();
@@ -15,14 +16,14 @@ const SavedProjects = () => {
 
   return (
     <Container className="py-10">
-      <PageHeader title="Saved projects" subtitle="Projects you bookmarked to apply later." />
+      <PageHeader title={t("Saved projects")} subtitle={t("Projects you bookmarked to apply later.")} />
       {isLoading ? (
         <Spinner />
       ) : data.length === 0 ? (
         <EmptyState
-          title="No saved projects"
-          text="Use the bookmark icon on a project to keep it here."
-          action={<Link to="/findjob" className="btn-primary">Browse projects</Link>}
+          title={t("No saved projects")}
+          text={t("Use the bookmark icon on a project to keep it here.")}
+          action={<Link to="/findjob" className="btn-primary">{t("Browse projects")}</Link>}
         />
       ) : (
         <div className="space-y-4">
@@ -31,7 +32,7 @@ const SavedProjects = () => {
               key={p._id}
               project={p}
               actions={
-                <button className="text-xl text-[#5BBB7B]" onClick={() => saved.toggle(p._id)} title="Remove">
+                <button className="text-xl text-[#5BBB7B]" onClick={() => saved.toggle(p._id)} title={t("Remove")}>
                   <BsBookmarkFill />
                 </button>
               }

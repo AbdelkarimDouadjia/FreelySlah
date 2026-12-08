@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { Card, Container, Spinner } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD } from "../../utils/format";
+import { t } from "../../i18n";
 
 /** Demo payment page (only when the API runs with ENABLE_MOCK_PAYMENTS). */
 const MockPayment = () => {
@@ -33,16 +34,16 @@ const MockPayment = () => {
   return (
     <Container className="py-16 max-w-lg">
       <Card className="text-center">
-        <p className="text-xs uppercase tracking-wider text-orange-500 font-semibold">Test mode</p>
-        <h1 className="text-2xl font-semibold mt-2">Simulated payment</h1>
-        <p className="text-gray-500 mt-2">No real money is involved. Choose the outcome to test the order flow.</p>
+        <p className="text-xs uppercase tracking-wider text-orange-500 font-semibold">{t("Test mode")}</p>
+        <h1 className="text-2xl font-semibold mt-2">{t("Simulated payment")}</h1>
+        <p className="text-gray-500 mt-2">{t("No real money is involved. Choose the outcome to test the order flow.")}</p>
         <p className="text-3xl font-bold mt-6">{formatDZD(data?.payment?.amount)}</p>
         <div className="flex flex-col gap-3 mt-8">
           <button className="btn-primary" disabled={busy} onClick={() => pay("success")}>
-            Simulate successful payment
+            {t("Simulate successful payment")}
           </button>
           <button className="btn-outline" disabled={busy} onClick={() => pay("fail")}>
-            Simulate failed payment
+            {t("Simulate failed payment")}
           </button>
         </div>
       </Card>

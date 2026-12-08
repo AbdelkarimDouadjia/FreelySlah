@@ -12,6 +12,7 @@ import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { AuthContext } from "../../context/AuthContext";
 import { budgetLabel, userName } from "../../utils/format";
+import { t } from "../../i18n";
 
 const PROJECT_STATUS = {
   open: { label: "Open", color: "bg-green-100 text-green-800" },
@@ -35,17 +36,17 @@ const HomeClient = () => {
       <Container className="py-10">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-semibold text-[#222]">Hello, {userName(currentUser)} 👋</h1>
+            <h1 className="text-3xl font-semibold text-[#222]">{t("Hello,")} {userName(currentUser)} 👋</h1>
             <p className="text-gray-500 mt-1">
-              {(b.active?.count || 0) + (b.delivered?.count || 0)} orders in progress · {b.completed?.count || 0} completed
+              {(b.active?.count || 0) + (b.delivered?.count || 0)} {t("orders in progress ·")} {b.completed?.count || 0} {t("completed")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to="/createproject" className="btn-primary">
-              + Post a project
+              {t("+ Post a project")}
             </Link>
             <Link to="/findservice" className="btn-outline">
-              Browse services
+              {t("Browse services")}
             </Link>
           </div>
         </div>
@@ -53,10 +54,10 @@ const HomeClient = () => {
         {b.delivered?.count > 0 && (
           <div className="mb-8 bg-purple-50 border border-purple-200 text-purple-900 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
             <span>
-              You have <b>{b.delivered.count}</b> delivered order{b.delivered.count > 1 ? "s" : ""} waiting for your review.
+              {t("You have")} <b>{b.delivered.count}</b> {t("delivered order")}{b.delivered.count > 1 ? "s" : ""} {t("waiting for your review.")}
             </span>
             <Link to="/orders?role=buyer&status=delivered" className="font-medium underline">
-              Review deliveries
+              {t("Review deliveries")}
             </Link>
           </div>
         )}
@@ -64,9 +65,9 @@ const HomeClient = () => {
         <div className="grid lg:grid-cols-2 gap-8">
           <section>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">My projects</h2>
+              <h2 className="text-xl font-semibold">{t("My projects")}</h2>
               <Link to="/manageprojects" className="text-[#5BBB7B] text-sm font-medium">
-                Manage →
+                {t("Manage →")}
               </Link>
             </div>
             {projects.isLoading ? (
@@ -82,7 +83,7 @@ const HomeClient = () => {
                     <div className="min-w-0">
                       <p className="font-medium truncate">{p.title}</p>
                       <p className="text-xs text-gray-500 mt-1">
-                        {budgetLabel(p)} · {p.proposalsCount || 0} proposals
+                        {budgetLabel(p)} · {p.proposalsCount || 0} {t("proposals")}
                       </p>
                     </div>
                     <StatusBadge status={p.status} map={PROJECT_STATUS} />
@@ -91,11 +92,11 @@ const HomeClient = () => {
               </div>
             ) : (
               <EmptyState
-                title="No projects yet"
-                text="Describe what you need and receive proposals from freelancers."
+                title={t("No projects yet")}
+                text={t("Describe what you need and receive proposals from freelancers.")}
                 action={
                   <Link to="/createproject" className="btn-primary">
-                    Post your first project
+                    {t("Post your first project")}
                   </Link>
                 }
               />
@@ -103,9 +104,9 @@ const HomeClient = () => {
           </section>
           <section>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">Recent orders</h2>
+              <h2 className="text-xl font-semibold">{t("Recent orders")}</h2>
               <Link to="/orders?role=buyer" className="text-[#5BBB7B] text-sm font-medium">
-                All orders →
+                {t("All orders →")}
               </Link>
             </div>
             {orders.isLoading ? (
@@ -117,19 +118,19 @@ const HomeClient = () => {
                 ))}
               </div>
             ) : (
-              <EmptyState title="No orders yet" text="Order a service or a product and track it here." />
+              <EmptyState title={t("No orders yet")} text={t("Order a service or a product and track it here.")} />
             )}
           </section>
         </div>
       </Container>
       <PostJob />
-      <PopularServices title="Services you might need" />
+      <PopularServices title={t("Services you might need")} />
       {talent.items.length > 0 && (
         <Container className="py-12">
           <div className="flex items-end justify-between mb-6">
-            <h2 className="text-3xl font-bold">Top rated freelancers</h2>
+            <h2 className="text-3xl font-bold">{t("Top rated freelancers")}</h2>
             <Link to="/findtalent?sort=rating" className="text-[#0E9F6E] font-medium">
-              See all →
+              {t("See all →")}
             </Link>
           </div>
           <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">

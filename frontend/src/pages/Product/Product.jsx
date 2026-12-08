@@ -14,6 +14,7 @@ import { useCart } from "../../context/CartContext.jsx";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { formatDZD, rating } from "../../utils/format";
+import { t } from "../../i18n";
 
 const CONDITION = { new: "New", used: "Used", handmade: "Handmade" };
 
@@ -39,14 +40,14 @@ const Product = () => {
   return (
     <Container className="py-8">
       <nav className="text-sm text-gray-500 mb-4">
-        <Link to="/findproduct" className="hover:text-[#5BBB7B]">Shop</Link> /{" "}
+        <Link to="/findproduct" className="hover:text-[#5BBB7B]">{t("Shop")}</Link> /{" "}
         <Link to={`/findproduct?category=${encodeURIComponent(p.category)}`} className="hover:text-[#5BBB7B]">{p.category}</Link>
       </nav>
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
           <Gallery images={p.images} alt={p.title} />
           <section>
-            <h2 className="text-xl font-semibold mb-3">Description</h2>
+            <h2 className="text-xl font-semibold mb-3">{t("Description")}</h2>
             <RichText html={p.description} className="text-[#444] leading-relaxed" />
           </section>
           <ReviewsList itemId={p._id} />
@@ -60,12 +61,12 @@ const Product = () => {
             </div>
             <p className="text-3xl font-bold mt-4">{formatDZD(p.price)}</p>
             <ul className="text-sm text-gray-600 space-y-2 mt-4">
-              <li className="flex items-center gap-2"><FiPackage /> {CONDITION[p.condition] || p.condition} · {outOfStock ? "Out of stock" : `${p.stock} in stock`}</li>
-              <li className="flex items-center gap-2"><FiTruck /> Ships in {p.deliveryDays} days · {p.shippingFee ? formatDZD(p.shippingFee) : "Free shipping"}</li>
+              <li className="flex items-center gap-2"><FiPackage /> {CONDITION[p.condition] || p.condition} · {outOfStock ? t("Out of stock") : `${p.stock} in stock`}</li>
+              <li className="flex items-center gap-2"><FiTruck /> {t("Ships in")} {p.deliveryDays} {t("days ·")} {p.shippingFee ? formatDZD(p.shippingFee) : t("Free shipping")}</li>
               {p.location && <li className="flex items-center gap-2"><FiMapPin /> {p.location}</li>}
             </ul>
             {isOwner ? (
-              <Link to={`/updateproduct/${p._id}`} className="btn-outline w-full mt-5">Edit my product</Link>
+              <Link to={`/updateproduct/${p._id}`} className="btn-outline w-full mt-5">{t("Edit my product")}</Link>
             ) : (
               <>
                 <div className="flex items-center gap-3 mt-5">
@@ -75,7 +76,7 @@ const Product = () => {
                     <button className="px-3 py-2" onClick={() => setQty(Math.min(p.stock || 1, qty + 1))}>+</button>
                   </div>
                   <button className="btn-outline flex-1" disabled={outOfStock} onClick={() => addToCart(p, qty)}>
-                    Add to cart
+                    {t("Add to cart")}
                   </button>
                 </div>
                 <button
@@ -86,20 +87,20 @@ const Product = () => {
                     navigate("/shopcart");
                   }}
                 >
-                  Buy now
+                  {t("Buy now")}
                 </button>
               </>
             )}
           </Card>
           <SellerCard seller={seller} />
           <Link to={`/store/${p.userId}`} className="block text-center text-sm text-[#0E9F6E] underline">
-            Visit the store
+            {t("Visit the store")}
           </Link>
         </aside>
       </div>
       {more.items.length > 0 && (
         <section className="mt-14">
-          <h2 className="text-2xl font-semibold mb-5">More from this seller</h2>
+          <h2 className="text-2xl font-semibold mb-5">{t("More from this seller")}</h2>
           <div className="grid gap-5 grid-cols-2 lg:grid-cols-4">
             {more.items.map((x) => (
               <ProductCard key={x._id} product={x} />

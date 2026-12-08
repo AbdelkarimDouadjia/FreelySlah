@@ -29,7 +29,7 @@ Status: ✅ done and tested · 🟡 partial · ❌ missing.
 | R14 | Administration and moderation | ✅ | `/api/admin/*` (users, orders, disputes, refunds, withdrawals, content, news, contact, reconciliation, **reports**, **audit log**), 2FA required in production | Admin panel (Reconciliation, Reports, Audit log tabs), Report buttons | `financial.test.js`, `recovery.test.js`, `privacy.test.js`, `security.test.js`, `e2e/account.mjs` | no bulk tools; no automated spam detection |
 | R15 | Accounts: signup, login, Google, password reset, buyer/seller modes, **email verification**, security | ✅ | `/api/auth/*` (verify-email, resend, change-email, mfa/*, logout-all), password policy, lockout, token versions | Login (2FA step), Signup, VerifyEmail, Settings → Password & security, verify banner | `auth.test.js`, `security.test.js`, `e2e/account.mjs` | account deletion (anonymisation) and data export done; no SMS verification |
 | R16 | Traditional professionals (tailors, craftsmen, builders…) as well as digital freelancers (thesis) | 🟡 | categories, `freelancerType` service or product | onboarding wizard | — | no categories for on-site work with a visit, no checks for regulated professions |
-| R17 | Arabic, French and English | ❌ | — | English only | — | backlog P2 |
+| R17 | Arabic, French and English | 🟡 | `Accept-Language` sent on every request; `/api/ai/analyze` falls back to the interface language | i18next with English keys, switcher, Arabic RTL (logical CSS), Noto Sans Arabic, locale-aware amounts and dates; core flows complete in FR and AR, 38 % of all strings | `e2e/i18n.mjs`, `i18n-check.mjs --strict` (CI), `ai.test.js` | other pages still English; no native review; emails in English; see [I18N.md](I18N.md) |
 
 ## Who gets paid what
 

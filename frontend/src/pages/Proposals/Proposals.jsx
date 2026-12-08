@@ -6,6 +6,7 @@ import { Card, Container, EmptyState, Modal, PageHeader, Spinner, StatusBadge, T
 import { PROPOSAL_STATUS } from "../Project/Project.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD, timeAgo } from "../../utils/format";
+import { t } from "../../i18n";
 
 /** Freelancer view of the proposals they sent. */
 const Proposals = () => {
@@ -21,10 +22,10 @@ const Proposals = () => {
   const refresh = () => qc.invalidateQueries({ queryKey: ["my-proposals"] });
 
   const withdraw = async (p) => {
-    if (!window.confirm("Withdraw this proposal?")) return;
+    if (!window.confirm(t("Withdraw this proposal?"))) return;
     try {
       await newRequest.delete(`/proposals/${p._id}`);
-      toast.info("Proposal withdrawn");
+      toast.info(t("Proposal withdrawn"));
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -39,7 +40,7 @@ const Proposals = () => {
         hourlyPrice: Number(editing.hourlyPrice),
         estimatedHours: Number(editing.estimatedHours),
       });
-      toast.success("Proposal updated");
+      toast.success(t("Proposal updated"));
       setEditing(null);
       refresh();
     } catch (err) {
@@ -50,23 +51,23 @@ const Proposals = () => {
   return (
     <Container className="py-10">
       <PageHeader
-        title="My proposals"
-        actions={<Link to="/findjob" className="btn-primary">Find more work</Link>}
+        title={t("My proposals")}
+        actions={<Link to="/findjob" className="btn-primary">{t("Find more work")}</Link>}
       />
       <Tabs
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: "pending", label: "Active", count: data.filter((p) => p.status === "pending").length },
-          { value: "accepted", label: "Hired", count: data.filter((p) => p.status === "accepted").length },
-          { value: "rejected", label: "Declined", count: data.filter((p) => p.status === "rejected").length },
-          { value: "all", label: "All", count: data.length },
+          { value: "pending", label: t("Active"), count: data.filter((p) => p.status === "pending").length },
+          { value: "accepted", label: t("Hired"), count: data.filter((p) => p.status === "accepted").length },
+          { value: "rejected", label: t("Declined"), count: data.filter((p) => p.status === "rejected").length },
+          { value: "all", label: t("All"), count: data.length },
         ]}
       />
       {isLoading ? (
         <Spinner />
       ) : list.length === 0 ? (
-        <EmptyState title="No proposals here" text="Browse open projects and send your first proposal." />
+        <EmptyState title={t("No proposals here")} text={t("Browse open projects and send your first proposal.")} />
       ) : (
         <div className="space-y-3">
           {list.map((p) => (
@@ -74,16 +75,16 @@ const Proposals = () => {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <Link to={`/project/${p.projectId}`} className="font-medium hover:text-[#5BBB7B]">
-                    {p.project?.title || "Project"}
+                    {p.project?.title || t("Project")}
                   </Link>
                   <p className="text-xs text-gray-500 mt-1">
                     {p.kind === "supervisor"
-                      ? "As supervisor · "
+                      ? t("As supervisor · ")
                       : p.roleId
                         ? `Role: ${p.project?.roles?.find((r) => r._id === p.roleId)?.title || "team member"} · `
                         : ""}
-                    {p.recommendation?.by && "★ Recommended · "}
-                    Sent {timeAgo(p.createdAt)} · {formatDZD(p.totalPrice)}
+                    {p.recommendation?.by && t("★ Recommended · ")}
+                    {t("Sent")} {timeAgo(p.createdAt)} · {formatDZD(p.totalPrice)}
                     {p.project?.status && p.project.status !== "open" && ` · project ${p.project.status.replace("_", " ")}`}
                   </p>
                 </div>
@@ -92,20 +93,20 @@ const Proposals = () => {
               <p className="text-sm text-[#444] mt-3 line-clamp-2">{p.coverLetter}</p>
               {p.status === "pending" && (
                 <div className="flex gap-3 mt-3 text-sm">
-                  <button className="text-[#0E9F6E] hover:underline" onClick={() => setEditing({ ...p })}>Edit</button>
-                  <button className="text-red-600 hover:underline" onClick={() => withdraw(p)}>Withdraw</button>
+                  <button className="text-[#0E9F6E] hover:underline" onClick={() => setEditing({ ...p })}>{t("Edit")}</button>
+                  <button className="text-red-600 hover:underline" onClick={() => withdraw(p)}>{t("Withdraw")}</button>
                 </div>
               )}
               {p.status === "accepted" && (
                 <Link to="/orders?role=seller&type=project" className="text-sm text-[#0E9F6E] underline mt-3 inline-block">
-                  Go to the contract
+                  {t("Go to the contract")}
                 </Link>
               )}
             </Card>
           ))}
         </div>
       )}
-      <Modal open={!!editing} onClose={() => setEditing(null)} title="Edit proposal">
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={t("Edit proposal")}>
         {editing && (
           <form onSubmit={save}>
             <textarea
@@ -118,8 +119,8 @@ const Proposals = () => {
               <input className="form-input" type="number" min="1" value={editing.hourlyPrice} onChange={(e) => setEditing({ ...editing, hourlyPrice: e.target.value })} />
               <input className="form-input" type="number" min="1" value={editing.estimatedHours} onChange={(e) => setEditing({ ...editing, estimatedHours: e.target.value })} />
             </div>
-            <p className="text-xs text-gray-500 mt-1">Price · hours</p>
-            <button className="btn-primary w-full mt-4">Save</button>
+            <p className="text-xs text-gray-500 mt-1">{t("Price · hours")}</p>
+            <button className="btn-primary w-full mt-4">{t("Save")}</button>
           </form>
         )}
       </Modal>

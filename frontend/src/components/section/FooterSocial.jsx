@@ -1,15 +1,16 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { t } from "../../i18n";
 export default function FooterSocial() {
   return (
     <>
-      <div className="social-widget text-center md:text-right  ">
+      <div className="social-widget text-center md:text-end  ">
         <div className="social-style1">
           <Link
-            className="text-white mr-2 font-medium text-[17px] cursor-pointer transition-all duration-300 ease-linear"
+            className="text-white me-2 font-medium text-[17px] cursor-pointer transition-all duration-300 ease-linear"
             href="/"
           >
-            Follow us
+            {t("Follow us")}
           </Link>
           <a className="cursor-pointer transition-all duration-300 ease-linear">
             <i className="fab fa-facebook-f text-white rounded-[50%] h-[40px] text-center w-[40px] transition-all duration-300 ease-linear font-normal" />

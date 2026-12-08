@@ -10,6 +10,7 @@ import { MdOutlineEdit, MdCheck } from "react-icons/md"; // Import check icon
 import { useParams } from "react-router-dom";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { toast } from "react-toastify";
+import { t } from "../../i18n";
 
 const UpdateService = () => {
   const { id } = useParams();
@@ -83,7 +84,7 @@ const UpdateService = () => {
     if (validateSteps(targetStep)) {
       setStep(targetStep);
     } else {
-      alert("Please complete the required steps before proceeding.");
+      alert(t("Please complete the required steps before proceeding."));
     }
   };
 

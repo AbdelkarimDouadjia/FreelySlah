@@ -10,6 +10,7 @@ import { Card, Container, ErrorState, Spinner, Stars } from "../../components/ui
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { avatar, formatDate, formatDZD, rating, timeAgo, userName } from "../../utils/format";
+import { t } from "../../i18n";
 
 const Section = ({ title, children }) => (
   <Card>
@@ -43,29 +44,29 @@ const PublicProfile = () => {
           <Card className="text-center">
             <div className="relative w-28 h-28 mx-auto">
               <img src={avatar(u)} alt="" className="w-28 h-28 rounded-full object-cover" />
-              {u.isOnline && <span className="absolute bottom-2 right-2 w-4 h-4 bg-green-500 border-2 border-white rounded-full" />}
+              {u.isOnline && <span className="absolute bottom-2 end-2 w-4 h-4 bg-green-500 border-2 border-white rounded-full" />}
             </div>
             <h1 className="text-2xl font-semibold mt-4">{userName(u)}</h1>
 <ReportButton targetType="user" targetId={id} ownerId={id} className="mt-1" />
-            <p className="text-gray-500">{u.profileTitle || u.userOccupation || (u.isSeller ? "Freelancer" : "Client")}</p>
+            <p className="text-gray-500">{u.profileTitle || u.userOccupation || (u.isSeller ? t("Freelancer") : t("Client"))}</p>
             <div className="mt-2">
               <Stars value={rating(u.ratingSum, u.ratingCount)} count={u.ratingCount || 0} />
             </div>
-            <dl className="text-sm text-left grid grid-cols-2 gap-2 mt-6 border-t pt-4">
-              <dt className="text-gray-500">Location</dt>
-              <dd className="text-right">{[u.city, u.country].filter(Boolean).join(", ") || "—"}</dd>
-              <dt className="text-gray-500">Member since</dt>
-              <dd className="text-right">{formatDate(u.createdAt, { year: "numeric", month: "short" })}</dd>
+            <dl className="text-sm text-start grid grid-cols-2 gap-2 mt-6 border-t pt-4">
+              <dt className="text-gray-500">{t("Location")}</dt>
+              <dd className="text-end">{[u.city, u.country].filter(Boolean).join(", ") || "—"}</dd>
+              <dt className="text-gray-500">{t("Member since")}</dt>
+              <dd className="text-end">{formatDate(u.createdAt, { year: "numeric", month: "short" })}</dd>
               {!u.isOnline && u.lastSeenAt && (
                 <>
-                  <dt className="text-gray-500">Last seen</dt>
-                  <dd className="text-right">{timeAgo(u.lastSeenAt)}</dd>
+                  <dt className="text-gray-500">{t("Last seen")}</dt>
+                  <dd className="text-end">{timeAgo(u.lastSeenAt)}</dd>
                 </>
               )}
               {u.hourlyRateFrom ? (
                 <>
-                  <dt className="text-gray-500">Hourly rate</dt>
-                  <dd className="text-right">
+                  <dt className="text-gray-500">{t("Hourly rate")}</dt>
+                  <dd className="text-end">
                     {formatDZD(u.hourlyRateFrom)}
                     {u.hourlyRateTo ? ` – ${formatDZD(u.hourlyRateTo)}` : ""}
                   </dd>
@@ -73,32 +74,32 @@ const PublicProfile = () => {
               ) : null}
               {u.availability && (
                 <>
-                  <dt className="text-gray-500">Availability</dt>
-                  <dd className="text-right">{u.availability}</dd>
+                  <dt className="text-gray-500">{t("Availability")}</dt>
+                  <dd className="text-end">{u.availability}</dd>
                 </>
               )}
               {u.isIdVerified && (
                 <>
-                  <dt className="text-gray-500">Identity</dt>
-                  <dd className="text-right text-green-600">Verified ✓</dd>
+                  <dt className="text-gray-500">{t("Identity")}</dt>
+                  <dd className="text-end text-green-600">{t("Verified ✓")}</dd>
                 </>
               )}
             </dl>
             {me ? (
-              <Link to="/editmyprofile" className="btn-outline w-full mt-5">Edit profile</Link>
+              <Link to="/editmyprofile" className="btn-outline w-full mt-5">{t("Edit profile")}</Link>
             ) : (
               <Link to={currentUser ? `/message?to=${u._id}` : "/login"} className="btn-primary w-full mt-5">
-                Contact
+                {t("Contact")}
               </Link>
             )}
             {u.userStore?.storeName && (
               <Link to={`/store/${u._id}`} className="block text-sm text-[#0E9F6E] underline mt-3">
-                Visit {u.userStore.storeName}
+                {t("Visit")} {u.userStore.storeName}
               </Link>
             )}
           </Card>
           {profile.userLanguages?.length > 0 && (
-            <Section title="Languages">
+            <Section title={t("Languages")}>
               <ul className="text-sm space-y-1">
                 {profile.userLanguages.map((l, i) => (
                   <li key={i} className="flex justify-between">
@@ -110,7 +111,7 @@ const PublicProfile = () => {
             </Section>
           )}
           {skills.length > 0 && (
-            <Section title="Skills">
+            <Section title={t("Skills")}>
               <div className="flex flex-wrap gap-2">
                 {skills.map((s) => (
                   <span key={s} className="text-xs bg-[#F1F2F4] px-3 py-1 rounded-full">{s}</span>
@@ -121,13 +122,13 @@ const PublicProfile = () => {
         </aside>
         <div className="lg:col-span-2 space-y-6">
           {u.desc && (
-            <Section title="About">
+            <Section title={t("About")}>
               <p className="text-sm text-[#444] whitespace-pre-line leading-relaxed">{u.desc}</p>
             </Section>
           )}
           {gigs.items.length > 0 && (
             <div>
-              <h2 className="text-xl font-semibold mb-4">Services</h2>
+              <h2 className="text-xl font-semibold mb-4">{t("Services")}</h2>
               <div className="grid sm:grid-cols-2 gap-5">
                 {gigs.items.map((g) => (
                   <GigCard key={g._id} gig={g} />
@@ -137,7 +138,7 @@ const PublicProfile = () => {
           )}
           {products.items.length > 0 && (
             <div>
-              <h2 className="text-xl font-semibold mb-4">Products</h2>
+              <h2 className="text-xl font-semibold mb-4">{t("Products")}</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
                 {products.items.map((p) => (
                   <ProductCard key={p._id} product={p} />
@@ -146,7 +147,7 @@ const PublicProfile = () => {
             </div>
           )}
           {profile.workExperience?.length > 0 && (
-            <Section title="Work experience">
+            <Section title={t("Work experience")}>
               <ul className="space-y-4">
                 {profile.workExperience.map((w, i) => (
                   <li key={i}>
@@ -159,7 +160,7 @@ const PublicProfile = () => {
             </Section>
           )}
           {profile.userEducation?.length > 0 && (
-            <Section title="Education">
+            <Section title={t("Education")}>
               <ul className="space-y-4">
                 {profile.userEducation.map((e, i) => (
                   <li key={i}>

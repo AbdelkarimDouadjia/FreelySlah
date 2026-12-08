@@ -9,6 +9,7 @@ import { Spinner } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, formatDateTime, timeAgo, userName } from "../../utils/format";
+import { t as tr } from "../../i18n";
 
 const convName = (c) => (c?.isGroup ? c.title : userName(c?.otherUser));
 
@@ -19,7 +20,7 @@ const GroupAvatar = ({ members = [], size = "w-11 h-11" }) => (
         key={m._id}
         src={avatar(m)}
         alt=""
-        className={`absolute w-[70%] h-[70%] rounded-full object-cover border-2 border-white ${i ? "bottom-0 right-0" : "top-0 left-0"}`}
+        className={`absolute w-[70%] h-[70%] rounded-full object-cover border-2 border-white ${i ? "bottom-0 end-0" : "top-0 start-0"}`}
       />
     ))}
   </div>
@@ -150,7 +151,7 @@ const Message = () => {
   };
 
   const remove = async () => {
-    if (!window.confirm("Delete this conversation from your inbox?")) return;
+    if (!window.confirm(tr("Delete this conversation from your inbox?"))) return;
     await newRequest.delete(`/conversations/${active}`);
     setActive(null);
     navigate("/message", { replace: true });
@@ -161,24 +162,24 @@ const Message = () => {
 
   return (
     <div className="h-[calc(100vh-72px)] flex bg-white border-t border-[#E9E9E9]">
-      <aside className={`w-full md:w-[340px] border-r border-[#E9E9E9] flex flex-col ${active ? "hidden md:flex" : "flex"}`}>
+      <aside className={`w-full md:w-[340px] border-e border-[#E9E9E9] flex flex-col ${active ? "hidden md:flex" : "flex"}`}>
         <div className="p-4 border-b">
-          <h1 className="text-xl font-semibold mb-3">Messages</h1>
-          <input className="form-input" placeholder="Search conversations" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <h1 className="text-xl font-semibold mb-3">{tr("Messages")}</h1>
+          <input className="form-input" placeholder={tr("Search conversations")} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="flex-1 overflow-y-auto">
           {convs.isLoading ? (
             <Spinner />
           ) : list.length === 0 ? (
             <p className="p-6 text-sm text-gray-500 text-center">
-              No conversations yet. Contact a seller from their service or profile page.
+              {tr("No conversations yet. Contact a seller from their service or profile page.")}
             </p>
           ) : (
             list.map((c) => (
               <button
                 key={c.id}
                 onClick={() => open(c.id)}
-                className={`w-full text-left flex items-center gap-3 px-4 py-3 border-b border-gray-50 hover:bg-gray-50 ${
+                className={`w-full text-start flex items-center gap-3 px-4 py-3 border-b border-gray-50 hover:bg-gray-50 ${
                   c.id === active ? "bg-green-50" : ""
                 }`}
               >
@@ -187,7 +188,7 @@ const Message = () => {
                 ) : (
                   <div className="relative shrink-0">
                     <img src={avatar(c.otherUser)} alt="" className="w-11 h-11 rounded-full object-cover" />
-                    {c.otherUser?.isOnline && <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />}
+                    {c.otherUser?.isOnline && <span className="absolute bottom-0 end-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
@@ -196,7 +197,7 @@ const Message = () => {
                     <span className="text-[11px] text-gray-400 shrink-0">{timeAgo(c.lastMessageAt || c.updatedAt)}</span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <p className="text-sm text-gray-500 truncate">{c.lastMessage || "Say hello 👋"}</p>
+                    <p className="text-sm text-gray-500 truncate">{c.lastMessage || tr("Say hello 👋")}</p>
                     {c.unreadCount > 0 && (
                       <span className="bg-[#5BBB7B] text-white text-[11px] rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">
                         {c.unreadCount}
@@ -213,12 +214,12 @@ const Message = () => {
       <section className={`flex-1 flex flex-col min-w-0 ${active ? "flex" : "hidden md:flex"}`}>
         {!active || !conversation ? (
           <div className="flex-1 flex items-center justify-center text-gray-400">
-            {active && convs.isLoading ? <Spinner /> : "Select a conversation"}
+            {active && convs.isLoading ? <Spinner /> : tr("Select a conversation")}
           </div>
         ) : (
           <>
             <header className="flex items-center gap-3 px-4 py-3 border-b">
-              <button className="md:hidden text-xl" onClick={() => { setActive(null); navigate("/message"); }} aria-label="Back">
+              <button className="md:hidden text-xl" onClick={() => { setActive(null); navigate("/message"); }} aria-label={tr("Back")}>
                 <IoArrowBack />
               </button>
               {conversation.isGroup ? (
@@ -227,7 +228,7 @@ const Message = () => {
                   <div className="min-w-0">
                     <p className="font-semibold truncate">{conversation.title}</p>
                     <p className="text-xs text-gray-500 truncate">
-                      {typing ? "someone is typing…" : (conversation.members || []).map((m) => (m._id === currentUser._id ? "You" : userName(m))).join(", ")}
+                      {typing ? tr("someone is typing…") : (conversation.members || []).map((m) => (m._id === currentUser._id ? "You" : userName(m))).join(", ")}
                     </p>
                   </div>
                 </Link>
@@ -237,13 +238,13 @@ const Message = () => {
                   <div className="min-w-0">
                     <p className="font-semibold truncate">{userName(other)}</p>
                     <p className="text-xs text-gray-500">
-                      {typing ? "typing…" : other?.isOnline ? "Online" : other?.lastSeenAt ? `Last seen ${timeAgo(other.lastSeenAt)}` : ""}
+                      {typing ? tr("typing…") : other?.isOnline ? tr("Online") : other?.lastSeenAt ? `Last seen ${timeAgo(other.lastSeenAt)}` : ""}
                     </p>
                   </div>
                 </Link>
               )}
-              <button onClick={remove} className="ml-auto text-sm text-gray-400 hover:text-red-500">
-                Delete
+              <button onClick={remove} className="ms-auto text-sm text-gray-400 hover:text-red-500">
+                {tr("Delete")}
               </button>
             </header>
             <div className="flex-1 overflow-y-auto px-4 py-6 space-y-3 bg-[#FAFAFA]">
@@ -256,7 +257,7 @@ const Message = () => {
                     <div key={m._id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                       <div
                         className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${
-                          mine ? "bg-[#5BBB7B] text-white rounded-br-sm" : "bg-white border border-[#E9E9E9] rounded-bl-sm"
+                          mine ? "bg-[#5BBB7B] text-white rounded-ee-sm" : "bg-white border border-[#E9E9E9] rounded-es-sm"
                         }`}
                         title={formatDateTime(m.createdAt)}
                       >
@@ -292,12 +293,12 @@ const Message = () => {
                     </span>
                   ))}
                   <button type="button" className="text-xs text-red-500" onClick={() => setFiles([])}>
-                    clear
+                    {tr("clear")}
                   </button>
                 </div>
               )}
               <div className="flex items-end gap-2">
-                <label className="p-2 text-2xl text-gray-500 cursor-pointer hover:text-[#5BBB7B]" title="Attach files">
+                <label className="p-2 text-2xl text-gray-500 cursor-pointer hover:text-[#5BBB7B]" title={tr("Attach files")}>
                   <IoAttach />
                   <input type="file" multiple hidden onChange={(e) => setFiles(Array.from(e.target.files))} />
                 </label>
@@ -308,10 +309,10 @@ const Message = () => {
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) send(e);
                   }}
-                  placeholder="Write a message…"
+                  placeholder={tr("Write a message…")}
                   className="form-input resize-none max-h-32"
                 />
-                <button className="btn-primary !px-4" disabled={sending} aria-label="Send">
+                <button className="btn-primary !px-4" disabled={sending} aria-label={tr("Send")}>
                   <IoSend />
                 </button>
               </div>

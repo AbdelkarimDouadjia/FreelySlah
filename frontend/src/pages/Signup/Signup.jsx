@@ -6,6 +6,7 @@ import "./Signup.css";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { t } from "../../i18n";
 
 const Signup = () => {
   const { updateUser } = useContext(AuthContext);
@@ -25,7 +26,7 @@ const Signup = () => {
 
   const done = (data) => {
     updateUser(data);
-    toast.success("Your account is ready! Let's complete your profile.");
+    toast.success(t("Your account is ready! Let's complete your profile."));
     navigate(data.profileCompleted ? "/" : "/welcome", { replace: true });
   };
 
@@ -34,14 +35,14 @@ const Signup = () => {
       done(await signInWithGoogle());
     } catch (err) {
       if (err?.code === "auth/popup-closed-by-user") return;
-      toast.error(getErrorMessage(err) || "Sign up with Google failed.");
+      toast.error(getErrorMessage(err) || t("Sign up with Google failed."));
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (user.password.length < 10) {
-      toast.error("Password must be at least 10 characters. A short phrase works well.");
+      toast.error(t("Password must be at least 10 characters. A short phrase works well."));
       return;
     }
     setLoading(true);
@@ -53,7 +54,7 @@ const Signup = () => {
       );
       done(res.data);
     } catch (err) {
-      toast.error(getErrorMessage(err) || "Signup failed. Please try again.");
+      toast.error(getErrorMessage(err) || t("Signup failed. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -79,20 +80,20 @@ const Signup = () => {
             <a href="/">
               <img
                 src="/static/images/home/Logo.PNG"
-                alt="FreelySlah"
+                alt={t("FreelySlah")}
                 className="max-w-[80px]"
               />
             </a>
           </div>
           <div>
-            <span className="text-[#8a8a8a] font-normal mr-2 text-sm hidden sm:inline">
-              Already registered ?
+            <span className="text-[#8a8a8a] font-normal me-2 text-sm hidden sm:inline">
+              {t("Already registered ?")}
             </span>
             <a
               className="cursor-pointer text-sm font-semibold text-[#6941c6]"
               href="/login"
             >
-              Login
+              {t("Login")}
             </a>
           </div>
         </div>
@@ -101,7 +102,7 @@ const Signup = () => {
 
         <div className="scroll-signup flex-1  w-full pt-6 px-5 pb-12 overflow-y-scroll min-h-minus-72">
           <h4 className="max-w-[450px] mx-auto text-[#333] text-2xl font-normal mb-6">
-            Create an account
+            {t("Create an account")}
           </h4>
           {/* <!-- Google Login --> */}
           <div className="flex items-center justify-between max-w-[450px] mx-auto">
@@ -111,12 +112,12 @@ const Signup = () => {
             >
               {/* <!-- google logo svg --> */}
               <svg
-                className="mr-3"
+                className="me-3"
                 viewBox="0 0 48 48"
                 width="20px"
                 height="25px"
               >
-                <title>Google Logo</title>
+                <title>{t("Google Logo")}</title>
                 <clipPath id="g">
                   <path d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z" />
                 </clipPath>
@@ -127,14 +128,14 @@ const Signup = () => {
                   <path fill="#4285F4" d="M48 48L17 24l-4-3 35-10z" />
                 </g>
               </svg>
-              Login with Google
+              {t("Login with Google")}
             </button>
           </div>
           {/* <!-- OR Separator --> */}
 
           <div className="mt-5 mb-4 grid grid-cols-3 items-center text-gray-500 max-w-[450px] mx-auto">
             <hr className="outline-gray-400" />
-            <p className="text-center text-sm">Or continue with</p>
+            <p className="text-center text-sm">{t("Or continue with")}</p>
             <hr className="outline-gray-400" />
           </div>
 
@@ -146,14 +147,14 @@ const Signup = () => {
                   htmlFor="fname"
                   className="text-[#344054] text-xs font-normal mb-1 inline-block"
                 >
-                  First name
+                  {t("First name")}
                 </label>
                 <input
                   type="text"
                   id="fname"
                   name="fname"
                   className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
-                  placeholder="First name"
+                  placeholder={t("First name")}
                   onChange={handleChange}
                 />
               </div>
@@ -163,14 +164,14 @@ const Signup = () => {
                   htmlFor="lname"
                   className="text-[#344054] text-xs font-normal mb-1 inline-block"
                 >
-                  Last name
+                  {t("Last name")}
                 </label>
                 <input
                   type="text"
                   id="lname"
                   name="lname"
                   className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
-                  placeholder="Last name"
+                  placeholder={t("Last name")}
                   onChange={handleChange}
                 />
               </div>
@@ -180,14 +181,14 @@ const Signup = () => {
                 htmlFor="email"
                 className="text-[#344054] text-xs font-normal mb-1 inline-block"
               >
-                Email
+                {t("Email")}
               </label>
               <input
                 type="email"
                 id="email"
                 name="email"
                 className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
-                placeholder="your@email.com"
+                placeholder={t("your@email.com")}
                 onChange={handleChange}
               />
             </div>
@@ -197,7 +198,7 @@ const Signup = () => {
                 htmlFor="password"
                 className="text-[#344054] text-xs font-normal mb-1 inline-block"
               >
-                Password
+                {t("Password")}
               </label>
               <div className="relative">
                 <input
@@ -206,11 +207,11 @@ const Signup = () => {
                   name="password"
                   minLength={10}
                   className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3] "
-                  placeholder="Password (10+ characters, a short phrase works well)"
+                  placeholder={t("Password (10+ characters, a short phrase works well)")}
                   onChange={handleChange}
                 />
                 <div
-                  className="absolute top-0 right-0 bottom-0 flex items-center justify-center w-8 cursor-pointer"
+                  className="absolute top-0 end-0 bottom-0 flex items-center justify-center w-8 cursor-pointer"
                   onClick={handleShow}
                 >
                   {show ? (
@@ -253,7 +254,7 @@ const Signup = () => {
                 htmlFor="country"
                 className="text-[#344054] text-xs font-normal mb-1 inline-block"
               >
-                Country
+                {t("Country")}
               </label>
 
               <select
@@ -263,7 +264,7 @@ const Signup = () => {
                 onChange={handleChange}
                 className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3] "
               >
-                <option value="">Select Country</option>
+                <option value="">{t("Select Country")}</option>
                 {countryData.map((country) => (
                   <option key={country.isoCode} value={country.isoCode}>
                     {country.name}
@@ -280,14 +281,14 @@ const Signup = () => {
                 required
                 className="w-3 h-3 text-blue-600"
               />
-              <label htmlFor="terms" className="text-gray-600 ml-2 text-xs">
-                Yes, I agree to FreelySlah’s{" "}
+              <label htmlFor="terms" className="text-gray-600 ms-2 text-xs">
+                {t("Yes, I agree to FreelySlah’s")}{" "}
                 <a href="/aboutus" className="text-[#6941c6]">
-                  Terms of Service
+                  {t("Terms of Service")}
                 </a>{" "}
-                and{" "}
+                {t("and")}{" "}
                 <a href="/aboutus" className="text-[#6941c6]">
-                  Privacy Policy
+                  {t("Privacy Policy")}
                 </a>
                 .
               </label>
@@ -300,7 +301,7 @@ const Signup = () => {
                 disabled={loading}
                 className="text-white text-sm w-fit !bg-[#0E9F6E]  hover:!bg-[#046c4e] font-semibold rounded-md py-2 px-4 tracking-[0.05em] disabled:opacity-60"
               >
-                {loading ? "Creating account…" : "Signup"}
+                {loading ? t("Creating account…") : t("Signup")}
               </button>
 
               
@@ -310,28 +311,27 @@ const Signup = () => {
       </div>
 
       {/* <!-- Right: Image --> */}
-      <div className="w-1/3 h-screen hidden border-l-2 border-[#f0f0f0] relative lg:flex lg:flex-col lg:justify-between">
+      <div className="w-1/3 h-screen hidden border-s-2 border-[#f0f0f0] relative lg:flex lg:flex-col lg:justify-between">
         <div className="relative h-full">
           <img
             src="/static/bg4.png"
-            alt="Background Image"
+            alt={t("Background Image")}
             className="object-cover w-full h-full"
           />
           {/* <div className="absolute inset-0 bg-gradient-to-r from-[#0e9f6e] to-[#0e9f6e] opacity-90"></div> */}
           <div className="absolute inset-0 flex flex-col justify-center text-white p-6 pt-10">
-            <h4 className="text-sm font-semibold mb-4 inline-block w-fit h-fit px-4 py-5 relative z-10 overflow-hidden rounded text-left">
-              Explore a universe of skilled professionals Talents
-              <span className="inline-flex ml-2 mr-1">
+            <h4 className="text-sm font-semibold mb-4 inline-block w-fit h-fit px-4 py-5 relative z-10 overflow-hidden rounded text-start">
+              {t("Explore a universe of skilled professionals Talents")}
+              <span className="inline-flex ms-2 me-1">
                 <img
-                  alt="svgImg"
+                  alt={t("svgImg")}
                   src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHg9IjBweCIgeT0iMHB4IiB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxwYXRoIGZpbGw9IiNmZmE2MDIiIGQ9Ik00OC44NDcsMjQuNTI5bDguOTIzLDMuNzgzYzEuOTMyLDAuODE5LDEuOTMyLDMuNTU3LDAsNC4zNzZsLTguOTIzLDMuNzgzCWMtMS4xMzUsMC40ODEtMi4wMzksMS4zODUtMi41MjEsMi41MjFsLTMuNzgzLDguOTIzYy0wLjgxOSwxLjkzMi0zLjU1NywxLjkzMi00LjM3NiwwbC0zLjc4My04LjkyMwljLTAuNDgxLTEuMTM1LTEuMzg1LTIuMDM5LTIuNTIxLTIuNTIxbC04LjkyMy0zLjc4M2MtMS45MzItMC44MTktMS45MzItMy41NTcsMC00LjM3Nmw4LjkyMy0zLjc4MwljMS4xMzUtMC40ODEsMi4wMzktMS4zODUsMi41MjEtMi41MjFsMy43ODMtOC45MjNjMC44MTktMS45MzIsMy41NTctMS45MzIsNC4zNzYsMGwzLjc4Myw4LjkyMwlDNDYuODA4LDIzLjE0NCw0Ny43MTIsMjQuMDQ4LDQ4Ljg0NywyNC41Mjl6Ij48L3BhdGg+PGVsbGlwc2UgY3g9IjMyIiBjeT0iNjEiIG9wYWNpdHk9Ii4zIiByeD0iMjIuNSIgcnk9IjMiPjwvZWxsaXBzZT48cGF0aCBmaWxsPSIjZmZhNjAyIiBkPSJNMjIuMDYsMTQuMDQ4bDQuOTQzLDIuMDk2YzEuMDcsMC40NTQsMS4wNywxLjk3LDAsMi40MjRsLTQuOTQzLDIuMDk2CWMtMC42MjksMC4yNjctMS4xMywwLjc2Ny0xLjM5NiwxLjM5NmwtMi4wOTYsNC45NDNjLTAuNDU0LDEuMDctMS45NywxLjA3LTIuNDI0LDBsLTIuMDk2LTQuOTQzCWMtMC4yNjctMC42MjktMC43NjctMS4xMy0xLjM5Ni0xLjM5NmwtNC45NDMtMi4wOTZjLTEuMDctMC40NTQtMS4wNy0xLjk3LDAtMi40MjRsNC45NDMtMi4wOTZjMC42MjktMC4yNjcsMS4xMy0wLjc2NywxLjM5Ni0xLjM5NglsMi4wOTYtNC45NDNjMC40NTQtMS4wNywxLjk3LTEuMDcsMi40MjQsMGwyLjA5Niw0Ljk0M0MyMC45MywxMy4yODEsMjEuNDMxLDEzLjc4MiwyMi4wNiwxNC4wNDh6Ij48L3BhdGg+PHBhdGggZmlsbD0iI2ZmYTYwMiIgZD0iTTIyLjA2LDQxLjA0OGw0Ljk0MywyLjA5NmMxLjA3LDAuNDU0LDEuMDcsMS45NywwLDIuNDI0bC00Ljk0MywyLjA5NgljLTAuNjI5LDAuMjY3LTEuMTMsMC43NjctMS4zOTYsMS4zOTZsLTIuMDk2LDQuOTQzYy0wLjQ1NCwxLjA3LTEuOTcsMS4wNy0yLjQyNCwwbC0yLjA5Ni00Ljk0MwljLTAuMjY3LTAuNjI5LTAuNzY3LTEuMTMtMS4zOTYtMS4zOTZsLTQuOTQzLTIuMDk2Yy0xLjA3LTAuNDU0LTEuMDctMS45NywwLTIuNDI0bDQuOTQzLTIuMDk2YzAuNjI5LTAuMjY3LDEuMTMtMC43NjcsMS4zOTYtMS4zOTYJbDIuMDk2LTQuOTQzYzAuNDU0LTEuMDcsMS45Ny0xLjA3LDIuNDI0LDBsMi4wOTYsNC45NDNDMjAuOTMsNDAuMjgxLDIxLjQzMSw0MC43ODIsMjIuMDYsNDEuMDQ4eiI+PC9wYXRoPjxwYXRoIGQ9Ik01Ny43NywyOC4zMTJsLTEuMTM1LTAuNDgxYy0wLjI3NCwwLjA2NS0wLjU0OCwwLjE0LTAuODE3LDAuMjU0bC04LjkyMywzLjc4MyBjLTIuMzQyLDAuOTkzLTQuMTc4LDIuODMtNS4xNzIsNS4xNzJsLTMuNzgzLDguOTIzYy0wLjExNCwwLjI2OC0wLjE4OSwwLjU0My0wLjI1MywwLjgxN2wwLjQ4MSwxLjEzNCBjMC44MTksMS45MzIsMy41NTcsMS45MzIsNC4zNzYsMGwzLjc4My04LjkyM2MwLjQ4MS0xLjEzNSwxLjM4NS0yLjAzOSwyLjUyMS0yLjUyMWw4LjkyMy0zLjc4MyBDNTkuNzAyLDMxLjg2OSw1OS43MDIsMjkuMTMxLDU3Ljc3LDI4LjMxMnoiIG9wYWNpdHk9Ii4xNSI+PC9wYXRoPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zOC45ODksMjMuOTZsMy43ODMtOC45MjNjMC4xMTQtMC4yNjgsMC4xODktMC41NDIsMC4yNTMtMC44MTdsLTAuNDgxLTEuMTM1IGMtMC44MTktMS45MzItMy41NTctMS45MzItNC4zNzYsMGwtMy43ODMsOC45MjNjLTAuNDgxLDEuMTM1LTEuMzg1LDIuMDM5LTIuNTIxLDIuNTIxbC04LjkyMywzLjc4MyBjLTEuOTMyLDAuODE5LTEuOTMyLDMuNTU3LDAsNC4zNzZsMS4xMzQsMC40ODFjMC4yNzUtMC4wNjQsMC41NDktMC4xMzksMC44MTctMC4yNTNsOC45MjMtMy43ODMgQzM2LjE1OSwyOC4xMzksMzcuOTk1LDI2LjMwMywzOC45ODksMjMuOTZ6IiBvcGFjaXR5PSIuMyI+PC9wYXRoPjxsaW5lIHgxPSIzOC4wNjgiIHgyPSI0MC4zNTYiIHkxPSIyMy41NyIgeTI9IjE4LjE3MyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1taXRlcmxpbWl0PSIxMCIgc3Ryb2tlLXdpZHRoPSIzIj48L2xpbmU+Cjwvc3ZnPg=="
                 />
               </span>
               .<div className="glass-overlay absolute inset-0 z-0"></div>
             </h4>
-            <p className="text-gray-350 text-sm pl-4 max-w-[550px]">
-              Discover the world&apos;s top freelance talents on FreelySlah.
-              Join our community and unlock new opportunities.
+            <p className="text-gray-350 text-sm ps-4 max-w-[550px]">
+              {t("Discover the world's top freelance talents on FreelySlah. Join our community and unlock new opportunities.")}
             </p>
             <div className="w-* h-96 mt-1 mb-8 m-auto">
               <video
@@ -342,7 +342,7 @@ const Signup = () => {
                 playsInline
               >
                 <source src="/static/signup.webm" type="video/webm" />
-                Your browser does not support the video tag.
+                {t("Your browser does not support the video tag.")}
               </video>
             </div>
           </div>

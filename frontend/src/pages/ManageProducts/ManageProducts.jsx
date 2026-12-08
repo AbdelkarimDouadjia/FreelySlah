@@ -8,6 +8,7 @@ import { Container, EmptyState, PageHeader } from "../../components/ui";
 import useList from "../../hooks/useList";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD } from "../../utils/format";
+import { t } from "../../i18n";
 
 const ManageProducts = () => {
   const { currentUser } = useContext(AuthContext);
@@ -28,7 +29,7 @@ const ManageProducts = () => {
     if (!window.confirm(`Delete "${p.title}"?`)) return;
     try {
       await newRequest.delete(`/products/${p._id}`);
-      toast.success("Product deleted");
+      toast.success(t("Product deleted"));
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -38,11 +39,11 @@ const ManageProducts = () => {
   return (
     <Container className="py-10">
       <PageHeader
-        title="My products"
+        title={t("My products")}
         actions={
           <>
-            <Link to={`/store/${currentUser._id}`} className="btn-outline">View my store</Link>
-            <Link to="/createproduct" className="btn-primary">+ Add a product</Link>
+            <Link to={`/store/${currentUser._id}`} className="btn-outline">{t("View my store")}</Link>
+            <Link to="/createproduct" className="btn-primary">{t("+ Add a product")}</Link>
           </>
         }
       />
@@ -51,15 +52,15 @@ const ManageProducts = () => {
         rows={list.items}
         empty={
           <EmptyState
-            title="No products yet"
-            text="Add your first product to open your store."
-            action={<Link to="/createproduct" className="btn-primary">Add a product</Link>}
+            title={t("No products yet")}
+            text={t("Add your first product to open your store.")}
+            action={<Link to="/createproduct" className="btn-primary">{t("Add a product")}</Link>}
           />
         }
         columns={[
           {
             key: "title",
-            label: "Product",
+            label: t("Product"),
             render: (p) => (
               <Link to={`/product/${p._id}`} className="flex items-center gap-3 min-w-[220px]">
                 <img src={p.images?.[0] || "/static/images/shop/1.png"} alt="" className="w-12 h-12 rounded object-cover" />
@@ -67,10 +68,10 @@ const ManageProducts = () => {
               </Link>
             ),
           },
-          { key: "price", label: "Price", render: (p) => formatDZD(p.price) },
+          { key: "price", label: t("Price"), render: (p) => formatDZD(p.price) },
           {
             key: "stock",
-            label: "Stock",
+            label: t("Stock"),
             render: (p) => (
               <input
                 type="number"
@@ -81,27 +82,27 @@ const ManageProducts = () => {
               />
             ),
           },
-          { key: "sales", label: "Sold", render: (p) => p.sales || 0 },
+          { key: "sales", label: t("Sold"), render: (p) => p.sales || 0 },
           {
             key: "status",
-            label: "Status",
+            label: t("Status"),
             render: (p) => (
               <span className={`text-xs px-2 py-1 rounded-full ${p.isActive ? "bg-green-100 text-green-800" : "bg-gray-200 text-gray-600"}`}>
-                {p.isActive ? "Live" : "Hidden"}
+                {p.isActive ? t("Live") : t("Hidden")}
               </span>
             ),
           },
           {
             key: "actions",
             label: "",
-            className: "text-right whitespace-nowrap",
+            className: "text-end whitespace-nowrap",
             render: (p) => (
               <span className="flex gap-3 justify-end">
-                <Link to={`/updateproduct/${p._id}`} className="text-[#0E9F6E] hover:underline">Edit</Link>
+                <Link to={`/updateproduct/${p._id}`} className="text-[#0E9F6E] hover:underline">{t("Edit")}</Link>
                 <button onClick={() => update(p, { isActive: !p.isActive }, p.isActive ? "Product hidden" : "Product is live")} className="hover:underline">
-                  {p.isActive ? "Hide" : "Publish"}
+                  {p.isActive ? t("Hide") : t("Publish")}
                 </button>
-                <button onClick={() => remove(p)} className="text-red-600 hover:underline">Delete</button>
+                <button onClick={() => remove(p)} className="text-red-600 hover:underline">{t("Delete")}</button>
               </span>
             ),
           },

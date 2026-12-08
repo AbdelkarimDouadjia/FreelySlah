@@ -7,6 +7,7 @@ import Requirements from "./steps/Requirements";
 import Gallery from "./steps/Gallery";
 import Publish from "./steps/Publish";
 import { MdOutlineEdit, MdCheck } from "react-icons/md"; // Import check icon
+import { t } from "../../i18n";
 
 const CreateService = () => {
   const [step, setStep] = useState(1);
@@ -57,7 +58,7 @@ const CreateService = () => {
     if (validateSteps(targetStep)) {
       setStep(targetStep);
     } else {
-      alert("Please complete the required steps before proceeding.");
+      alert(t("Please complete the required steps before proceeding."));
     }
   };
 

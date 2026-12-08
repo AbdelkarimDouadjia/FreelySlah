@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
 import { ORDER_STATUS } from "../../utils/format";
+import { t as tr } from "../../i18n";
 
 export const Container = ({ children, className = "" }) => (
   <div
@@ -26,7 +27,7 @@ PageHeader.propTypes = { title: PropTypes.node, subtitle: PropTypes.node, action
 export const Spinner = ({ label = "Loading…", full = false }) => (
   <div className={`flex flex-col items-center justify-center gap-3 text-gray-500 ${full ? "min-h-[60vh]" : "py-16"}`}>
     <div className="w-10 h-10 border-4 border-[#5BBB7B] border-t-transparent rounded-full animate-spin" />
-    <span className="text-sm">{label}</span>
+    <span className="text-sm">{tr(label)}</span>
   </div>
 );
 Spinner.propTypes = { label: PropTypes.string, full: PropTypes.bool };
@@ -42,11 +43,11 @@ EmptyState.propTypes = { title: PropTypes.node, text: PropTypes.node, action: Pr
 
 export const ErrorState = ({ error, onRetry }) => (
   <div className="text-center py-12 px-4 border border-red-200 rounded-2xl bg-red-50 text-red-700">
-    <p className="font-semibold">Something went wrong</p>
+    <p className="font-semibold">{tr("Something went wrong")}</p>
     <p className="text-sm mt-1">{typeof error === "string" ? error : error?.response?.data || error?.message}</p>
     {onRetry && (
       <button onClick={onRetry} className="mt-4 btn-outline">
-        Try again
+        {tr("Try again")}
       </button>
     )}
   </div>
@@ -55,7 +56,7 @@ ErrorState.propTypes = { error: PropTypes.any, onRetry: PropTypes.func };
 
 export const StatusBadge = ({ status, map = ORDER_STATUS }) => {
   const s = map[status] || { label: status, color: "bg-gray-100 text-gray-700" };
-  return <span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-full ${s.color}`}>{s.label}</span>;
+  return <span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-full ${s.color}`}>{tr(s.label)}</span>;
 };
 StatusBadge.propTypes = { status: PropTypes.string, map: PropTypes.object };
 
@@ -69,7 +70,7 @@ export const Stars = ({ value = 0, count, size = "text-sm" }) => {
   return (
     <span className={`inline-flex items-center gap-0.5 text-[#E1C03F] ${size}`}>
       {stars}
-      {count !== undefined && <span className="text-gray-500 ml-1 text-xs">({count})</span>}
+      {count !== undefined && <span className="text-gray-500 ms-1 text-xs">({count})</span>}
     </span>
   );
 };
@@ -129,8 +130,8 @@ export const Tabs = ({ tabs, value, onChange }) => (
           value === t.value ? "border-[#5BBB7B] text-[#222]" : "border-transparent text-gray-500 hover:text-[#222]"
         }`}
       >
-        {t.label}
-        {t.count !== undefined && <span className="ml-1.5 text-xs text-gray-400">({t.count})</span>}
+        {tr(t.label)}
+        {t.count !== undefined && <span className="ms-1.5 text-xs text-gray-400">({t.count})</span>}
       </button>
     ))}
   </div>
@@ -145,7 +146,7 @@ export const Modal = ({ open, onClose, title, children, width = "max-w-lg" }) =>
       <div className={`relative bg-white rounded-2xl shadow-xl w-full ${width} max-h-[90vh] overflow-y-auto`}>
         <div className="flex items-center justify-between px-6 py-4 border-b">
           <h3 className="text-lg font-semibold">{title}</h3>
-          <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700" aria-label="Close">
+          <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700" aria-label={tr("Close")}>
             ×
           </button>
         </div>

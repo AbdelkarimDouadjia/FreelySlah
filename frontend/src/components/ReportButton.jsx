@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { AuthContext } from "../context/AuthContext";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { Field, Modal } from "./ui";
+import { t } from "../i18n";
 
 const REASONS = [
   ["scam_or_fraud", "Scam or fraud"],
@@ -35,7 +36,7 @@ const ReportButton = ({ targetType, targetId, ownerId, className = "" }) => {
   };
   const submit = async (e) => {
     e.preventDefault();
-    if (!reason) return toast.error("Choose a reason.");
+    if (!reason) return toast.error(t("Choose a reason."));
     setBusy(true);
     try {
       const { data } = await newRequest.post("/reports", { targetType, targetId, reason, details });
@@ -54,14 +55,14 @@ const ReportButton = ({ targetType, targetId, ownerId, className = "" }) => {
   return (
     <>
       <button type="button" onClick={start} className={`text-xs text-gray-500 hover:text-red-600 hover:underline ${className}`}>
-        ⚑ Report
+        {t("⚑ Report")}
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Report this">
+      <Modal open={open} onClose={() => setOpen(false)} title={t("Report this")}>
         <form onSubmit={submit}>
-          <p className="text-sm text-gray-600 mb-4">Our team reviews every report. The person you report is not told who reported them.</p>
-          <Field label="Reason">
-            <select className="form-input" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason">
-              <option value="">Choose…</option>
+          <p className="text-sm text-gray-600 mb-4">{t("Our team reviews every report. The person you report is not told who reported them.")}</p>
+          <Field label={t("Reason")}>
+            <select className="form-input" value={reason} onChange={(e) => setReason(e.target.value)} aria-label={t("Reason")}>
+              <option value="">{t("Choose…")}</option>
               {REASONS.filter(([v]) => v !== "fake_review" || targetType === "review").map(([v, label]) => (
                 <option key={v} value={v}>
                   {label}
@@ -69,11 +70,11 @@ const ReportButton = ({ targetType, targetId, ownerId, className = "" }) => {
               ))}
             </select>
           </Field>
-          <Field label="Details (optional)" hint="What happened? Links or message excerpts help.">
+          <Field label={t("Details (optional)")} hint={t("What happened? Links or message excerpts help.")}>
             <textarea className="form-input" rows={4} maxLength={1000} value={details} onChange={(e) => setDetails(e.target.value)} />
           </Field>
           <button className="btn-primary w-full" disabled={busy}>
-            Send report
+            {t("Send report")}
           </button>
         </form>
       </Modal>

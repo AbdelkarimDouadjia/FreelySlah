@@ -7,6 +7,7 @@ import useQueryParams from "../../hooks/useQueryParams";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
 import { PAYOUT_LABELS } from "../Wallet/Wallet.jsx";
+import { t } from "../../i18n";
 
 const LIMIT = 25;
 
@@ -35,13 +36,13 @@ const run = async (fn, msg, qc) => {
 const Table = ({ q, cols, page, setPage }) => {
   if (q.isLoading) return <Spinner />;
   const items = q.data?.items || [];
-  if (!items.length) return <EmptyState title="Nothing to show" />;
+  if (!items.length) return <EmptyState title={t("Nothing to show")} />;
   return (
     <>
       <div className="bg-white border border-[#E9E9E9] rounded-2xl overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-gray-500 border-b">
+            <tr className="text-start text-gray-500 border-b">
               {cols.map(([label]) => (
                 <th key={label} className="px-4 py-3 font-medium whitespace-nowrap">{label}</th>
               ))}
@@ -96,7 +97,7 @@ const Overview = () => {
       </div>
       {data.signupsByDay?.length > 0 && (
         <Card className="mt-6">
-          <h3 className="font-semibold mb-4">Sign-ups, last 30 days</h3>
+          <h3 className="font-semibold mb-4">{t("Sign-ups, last 30 days")}</h3>
           <div className="flex items-end gap-1 h-32">
             {data.signupsByDay.map((d) => (
               <div key={d._id} className="flex-1 bg-[#5BBB7B] rounded-t" style={{ height: `${(d.count / max) * 100}%` }} title={`${d._id}: ${d.count}`} />
@@ -118,12 +119,12 @@ const Users = () => {
   return (
     <>
       <div className="flex flex-wrap gap-2 mb-4">
-        <input className="form-input max-w-xs" placeholder="Search name or email" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        <input className="form-input max-w-xs" placeholder={t("Search name or email")} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         <select className="form-input !w-auto" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}>
-          <option value="">All users</option>
-          <option value="freelancer">Freelancers</option>
-          <option value="client">Clients</option>
-          <option value="admin">Admins</option>
+          <option value="">{t("All users")}</option>
+          <option value="freelancer">{t("Freelancers")}</option>
+          <option value="client">{t("Clients")}</option>
+          <option value="admin">{t("Admins")}</option>
         </select>
       </div>
       <Table
@@ -140,23 +141,23 @@ const Users = () => {
           ["Type", (u) => (u.role === "admin" ? "Admin" : u.isSeller ? "Freelancer" : "Client")],
           ["Joined", (u) => formatDate(u.createdAt)],
           ["Balance", (u) => formatDZD(u.balance)],
-          ["Status", (u) => (u.isSuspended ? <span className="text-red-600">Suspended</span> : "Active")],
+          ["Status", (u) => (u.isSuspended ? <span className="text-red-600">{t("Suspended")}</span> : "Active")],
           ["", (u) => (
             <span className="flex flex-wrap gap-3 whitespace-nowrap">
               <button className="hover:underline" onClick={() => update(u, { isSuspended: !u.isSuspended }, u.isSuspended ? "User reactivated" : "User suspended")}>
-                {u.isSuspended ? "Reactivate" : "Suspend"}
+                {u.isSuspended ? t("Reactivate") : t("Suspend")}
               </button>
               <button className="hover:underline" onClick={() => update(u, { isIdVerified: !u.isIdVerified }, "Verification updated")}>
-                {u.isIdVerified ? "Unverify" : "Verify ID"}
+                {u.isIdVerified ? t("Unverify") : t("Verify ID")}
               </button>
               <button className="hover:underline" onClick={() => update(u, { role: u.role === "admin" ? "user" : "admin" }, "Role updated")}>
-                {u.role === "admin" ? "Remove admin" : "Make admin"}
+                {u.role === "admin" ? t("Remove admin") : t("Make admin")}
               </button>
               <button
                 className="text-red-600 hover:underline"
                 onClick={() => window.confirm(`Delete ${userName(u)} and their listings?`) && run(() => newRequest.delete(`/admin/users/${u._id}`), "User deleted", qc)}
               >
-                Delete
+                {t("Delete")}
               </button>
             </span>
           )],
@@ -194,13 +195,13 @@ const Orders = () => {
   return (
     <>
       <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-        <option value="">All orders</option>
-        <option value="disputed">Disputed</option>
-        <option value="active,delivered">In progress</option>
-        <option value="completed">Completed</option>
-        <option value="pending_payment">Awaiting payment</option>
-        <option value="refund_pending">Refunds to settle</option>
-        <option value="cancelled,refunded">Cancelled / refunded</option>
+        <option value="">{t("All orders")}</option>
+        <option value="disputed">{t("Disputed")}</option>
+        <option value="active,delivered">{t("In progress")}</option>
+        <option value="completed">{t("Completed")}</option>
+        <option value="pending_payment">{t("Awaiting payment")}</option>
+        <option value="refund_pending">{t("Refunds to settle")}</option>
+        <option value="cancelled,refunded">{t("Cancelled / refunded")}</option>
       </select>
       <Table
         q={q}
@@ -220,57 +221,57 @@ const Orders = () => {
           ["", (o) =>
             ["disputed", "active", "delivered"].includes(o.status) ? (
               <button className="text-[#0E9F6E] hover:underline whitespace-nowrap" onClick={() => setResolving(o)}>
-                Resolve
+                {t("Resolve")}
               </button>
             ) : o.paymentStatus === "refund_pending" ? (
               <button className="text-orange-700 hover:underline whitespace-nowrap" onClick={() => setRefunding(o)}>
-                Settle refund
+                {t("Settle refund")}
               </button>
             ) : null],
         ]}
       />
-      <Modal open={!!resolving} onClose={() => setResolving(null)} title="Resolve order">
+      <Modal open={!!resolving} onClose={() => setResolving(null)} title={t("Resolve order")}>
         {resolving && (
           <>
             <p className="font-medium">{resolving.title}</p>
             <p className="text-sm text-gray-500 mb-3">{formatDZD(resolving.price)} · {resolving.paymentMethod}</p>
             {resolving.dispute?.reason && (
               <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm mb-4">
-                <p className="font-medium">Dispute by the {resolving.dispute.openedBy}</p>
+                <p className="font-medium">{t("Dispute by the")} {resolving.dispute.openedBy}</p>
                 <p className="whitespace-pre-line">{resolving.dispute.reason}</p>
               </div>
             )}
-            <textarea className="form-input" placeholder="Decision note shared with both parties" value={note} onChange={(e) => setNote(e.target.value)} />
+            <textarea className="form-input" placeholder={t("Decision note shared with both parties")} value={note} onChange={(e) => setNote(e.target.value)} />
             <div className="grid grid-cols-2 gap-3 mt-4">
-              <button className="btn-primary" onClick={() => resolve("release")}>Release to seller</button>
-              <button className="btn-danger" onClick={() => resolve("refund")}>Refund buyer</button>
+              <button className="btn-primary" onClick={() => resolve("release")}>{t("Release to seller")}</button>
+              <button className="btn-danger" onClick={() => resolve("refund")}>{t("Refund buyer")}</button>
             </div>
           </>
         )}
       </Modal>
-      <Modal open={!!refunding} onClose={() => setRefunding(null)} title="Settle refund">
+      <Modal open={!!refunding} onClose={() => setRefunding(null)} title={t("Settle refund")}>
         {refunding && (
           <>
             <p className="font-medium">{refunding.title}</p>
             <p className="text-sm text-gray-500 mb-3">
-              {formatDZD(refunding.refund?.amount ?? refunding.price)} · {refunding.paymentMethod} · refund {refunding.refund?.status || "requested"}
+              {formatDZD(refunding.refund?.amount ?? refunding.price)} · {refunding.paymentMethod} {t("· refund")} {refunding.refund?.status || t("requested")}
             </p>
-            {refunding.refund?.reason && <p className="text-sm mb-2">Reason: {refunding.refund.reason}</p>}
-            {refunding.refund?.error && <p className="text-sm text-red-700 mb-2">Last error: {refunding.refund.error}</p>}
+            {refunding.refund?.reason && <p className="text-sm mb-2">{t("Reason:")} {refunding.refund.reason}</p>}
+            {refunding.refund?.error && <p className="text-sm text-red-700 mb-2">{t("Last error:")} {refunding.refund.error}</p>}
             {refunding.paymentMethod === "stripe" ? (
               <div className="grid grid-cols-2 gap-3 mb-4">
-                <button className="btn-outline" onClick={() => settle("retry")}>Retry Stripe refund</button>
-                <button className="btn-outline" onClick={() => settle("check")} disabled={!refunding.refund?.providerRefundId}>Check status</button>
+                <button className="btn-outline" onClick={() => settle("retry")}>{t("Retry Stripe refund")}</button>
+                <button className="btn-outline" onClick={() => settle("check")} disabled={!refunding.refund?.providerRefundId}>{t("Check status")}</button>
               </div>
             ) : (
               <p className="text-sm bg-orange-50 border border-orange-200 rounded-lg p-3 mb-4">
-                Chargily has no refund API. Send the money back to the buyer (Chargily dashboard or bank / CCP transfer), then record the reference here.
+                {t("Chargily has no refund API. Send the money back to the buyer (Chargily dashboard or bank / CCP transfer), then record the reference here.")}
               </p>
             )}
-            <input className="form-input mb-2" placeholder="Refund reference (transfer or provider id)" value={reference} onChange={(e) => setReference(e.target.value)} />
-            <textarea className="form-input" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <input className="form-input mb-2" placeholder={t("Refund reference (transfer or provider id)")} value={reference} onChange={(e) => setReference(e.target.value)} />
+            <textarea className="form-input" placeholder={t("Note (optional)")} value={note} onChange={(e) => setNote(e.target.value)} />
             <button className="btn-primary w-full mt-4" disabled={!reference.trim()} onClick={() => settle("confirm")}>
-              I refunded the buyer – record it
+              {t("I refunded the buyer – record it")}
             </button>
           </>
         )}
@@ -301,8 +302,8 @@ const Reconciliation = () => {
   return (
     <>
       <div className="flex items-center justify-between mb-4">
-        <p className="text-sm text-gray-500">Checked {formatDateTime(data.checkedAt)}</p>
-        <button className="btn-outline" onClick={() => refetch()} disabled={isFetching}>{isFetching ? "Checking…" : "Run again"}</button>
+        <p className="text-sm text-gray-500">{t("Checked")} {formatDateTime(data.checkedAt)}</p>
+        <button className="btn-outline" onClick={() => refetch()} disabled={isFetching}>{isFetching ? t("Checking…") : t("Run again")}</button>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {Object.entries(data.totals).map(([k, v]) => (
@@ -313,21 +314,21 @@ const Reconciliation = () => {
         ))}
       </div>
       {data.exceptions.length === 0 ? (
-        <EmptyState title="Everything reconciles" text="Payments, orders, fees, ledger, refunds, withdrawals and balances agree." />
+        <EmptyState title={t("Everything reconciles")} text={t("Payments, orders, fees, ledger, refunds, withdrawals and balances agree.")} />
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-gray-500">
-                <th className="py-2 pr-3">Severity</th><th className="pr-3">Problem</th><th className="pr-3">Record</th><th>Details</th>
+              <tr className="text-start text-gray-500">
+                <th className="py-2 pe-3">{t("Severity")}</th><th className="pe-3">{t("Problem")}</th><th className="pe-3">{t("Record")}</th><th>{t("Details")}</th>
               </tr>
             </thead>
             <tbody>
               {data.exceptions.map((e, i) => (
                 <tr key={i} className="border-t">
-                  <td className="py-2 pr-3"><span className={`px-2 py-0.5 rounded text-xs ${SEVERITY[e.severity] || ""}`}>{e.severity}</span></td>
-                  <td className="pr-3">{e.kind.replaceAll("_", " ")}</td>
-                  <td className="pr-3 font-mono text-xs">{e.ref}</td>
+                  <td className="py-2 pe-3"><span className={`px-2 py-0.5 rounded text-xs ${SEVERITY[e.severity] || ""}`}>{e.severity}</span></td>
+                  <td className="pe-3">{e.kind.replaceAll("_", " ")}</td>
+                  <td className="pe-3 font-mono text-xs">{e.ref}</td>
                   <td>{e.detail}</td>
                 </tr>
               ))}
@@ -345,17 +346,17 @@ const Withdrawals = () => {
   const [status, setStatus] = useState("pending");
   const q = useAdminList("withdrawals", "/admin/withdrawals", { page, status });
   const process = (w, s) => {
-    const adminNote = s === "rejected" ? window.prompt("Reason for rejection (shown to the user)") : window.prompt("Transfer reference (optional)", "");
+    const adminNote = s === "rejected" ? window.prompt(t("Reason for rejection (shown to the user)")) : window.prompt(t("Transfer reference (optional)"), "");
     if (adminNote === null) return;
     run(() => newRequest.put(`/admin/withdrawals/${w._id}`, { status: s, adminNote }), s === "paid" ? "Marked as paid" : "Withdrawal rejected and refunded to balance", qc);
   };
   return (
     <>
       <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-        <option value="pending">Pending</option>
-        <option value="paid">Paid</option>
-        <option value="rejected">Rejected</option>
-        <option value="">All</option>
+        <option value="pending">{t("Pending")}</option>
+        <option value="paid">{t("Paid")}</option>
+        <option value="rejected">{t("Rejected")}</option>
+        <option value="">{t("All")}</option>
       </select>
       <Table
         q={q}
@@ -376,8 +377,8 @@ const Withdrawals = () => {
           ["", (w) =>
             w.status === "pending" ? (
               <span className="flex gap-3 whitespace-nowrap">
-                <button className="text-[#0E9F6E] hover:underline" onClick={() => process(w, "paid")}>Mark paid</button>
-                <button className="text-red-600 hover:underline" onClick={() => process(w, "rejected")}>Reject</button>
+                <button className="text-[#0E9F6E] hover:underline" onClick={() => process(w, "paid")}>{t("Mark paid")}</button>
+                <button className="text-red-600 hover:underline" onClick={() => process(w, "rejected")}>{t("Reject")}</button>
               </span>
             ) : null],
         ]}
@@ -406,10 +407,10 @@ const Reports = () => {
   return (
     <>
       <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-        <option value="open">Open</option>
-        <option value="actioned">Actioned</option>
-        <option value="dismissed">Dismissed</option>
-        <option value="">All</option>
+        <option value="open">{t("Open")}</option>
+        <option value="actioned">{t("Actioned")}</option>
+        <option value="dismissed">{t("Dismissed")}</option>
+        <option value="">{t("All")}</option>
       </select>
       <Table
         q={q}
@@ -421,8 +422,8 @@ const Reports = () => {
             return (
               <span>
                 {link ? <Link to={link} className="text-[#0E9F6E] hover:underline">{r.targetType}</Link> : r.targetType}
-                {r.openReports > 1 && <span className="ml-2 text-xs bg-red-50 text-red-700 rounded px-1.5">{r.openReports} open reports</span>}
-                <span className="block text-xs text-gray-500">Owner: {userName(r.owner)} {r.owner?.isSuspended ? "(suspended)" : ""}</span>
+                {r.openReports > 1 && <span className="ms-2 text-xs bg-red-50 text-red-700 rounded px-1.5">{r.openReports} {t("open reports")}</span>}
+                <span className="block text-xs text-gray-500">{t("Owner:")} {userName(r.owner)} {r.owner?.isSuspended ? t("(suspended)") : ""}</span>
               </span>
             );
           }],
@@ -438,10 +439,10 @@ const Reports = () => {
             r.status === "open" ? (
               <span className="flex flex-col gap-1 whitespace-nowrap text-sm">
                 {["gig", "product", "project"].includes(r.targetType) && (
-                  <button className="text-left text-amber-700 hover:underline" onClick={() => decide(r, "actioned", "hide_content")}>Hide content</button>
+                  <button className="text-start text-amber-700 hover:underline" onClick={() => decide(r, "actioned", "hide_content")}>{t("Hide content")}</button>
                 )}
-                <button className="text-left text-red-600 hover:underline" onClick={() => decide(r, "actioned", "suspend_user")}>Suspend user</button>
-                <button className="text-left text-gray-600 hover:underline" onClick={() => decide(r, "dismissed", "none")}>Dismiss</button>
+                <button className="text-start text-red-600 hover:underline" onClick={() => decide(r, "actioned", "suspend_user")}>{t("Suspend user")}</button>
+                <button className="text-start text-gray-600 hover:underline" onClick={() => decide(r, "dismissed", "none")}>{t("Dismiss")}</button>
               </span>
             ) : null],
         ]}
@@ -456,15 +457,15 @@ const AuditLog = () => {
   const q = useAdminList("audit", "/admin/audit", { page, action });
   return (
     <>
-      <p className="text-sm text-gray-600 mb-3">Every change made by an administrator, including refused attempts. Entries can&apos;t be edited or deleted.</p>
-      <input className="form-input !w-72 mb-4" placeholder="Filter by action (e.g. withdrawals)" value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} />
+      <p className="text-sm text-gray-600 mb-3">{t("Every change made by an administrator, including refused attempts. Entries can't be edited or deleted.")}</p>
+      <input className="form-input !w-72 mb-4" placeholder={t("Filter by action (e.g. withdrawals)")} value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} />
       <Table
         q={q}
         page={page}
         setPage={setPage}
         cols={[
           ["When", (e) => <span className="text-xs whitespace-nowrap">{formatDateTime(e.createdAt)}</span>],
-          ["Admin", (e) => <span className="text-xs">{e.actor?.email || e.actorId}{e.mfa ? " · 2FA" : ""}</span>],
+          ["Admin", (e) => <span className="text-xs">{e.actor?.email || e.actorId}{e.mfa ? t(" · 2FA") : ""}</span>],
           ["Action", (e) => <code className="text-xs">{e.action}</code>],
           ["Target", (e) => <span className="text-xs">{e.targetType} {e.targetId}</span>],
           ["Result", (e) => <span className={`text-xs ${e.status >= 400 ? "text-red-600" : "text-green-700"}`}>{e.status}</span>],
@@ -483,7 +484,7 @@ const Listings = ({ kind }) => {
   const link = { gigs: "/service/", products: "/product/", projects: "/project/" }[kind];
   return (
     <>
-      <input className="form-input max-w-xs mb-4" placeholder="Search by title" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+      <input className="form-input max-w-xs mb-4" placeholder={t("Search by title")} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
       <Table
         q={q}
         page={page}
@@ -498,12 +499,12 @@ const Listings = ({ kind }) => {
             kind === "projects" ? (
               ["open", "closed"].includes(x.status) && (
                 <button className="hover:underline" onClick={() => run(() => newRequest.put(`/admin/projects/${x._id}`, { status: x.status === "open" ? "closed" : "open" }), "Project updated", qc)}>
-                  {x.status === "open" ? "Close" : "Reopen"}
+                  {x.status === "open" ? t("Close") : t("Reopen")}
                 </button>
               )
             ) : (
               <button className="hover:underline" onClick={() => run(() => newRequest.put(`/admin/${kind}/${x._id}`, { isActive: !x.isActive }), "Listing updated", qc)}>
-                {x.isActive ? "Hide" : "Publish"}
+                {x.isActive ? t("Hide") : t("Publish")}
               </button>
             )],
         ]}
@@ -528,7 +529,7 @@ const NewsAdmin = () => {
   return (
     <>
       <button className="btn-primary mb-4" onClick={() => setEditing({ title: "", content: "", image: "", isPublished: true, notifyUsers: false })}>
-        + New announcement
+        {t("+ New announcement")}
       </button>
       <Table
         q={q}
@@ -540,29 +541,29 @@ const NewsAdmin = () => {
           ["Published", (n) => (n.isPublished ? "Yes" : "Draft")],
           ["", (n) => (
             <span className="flex gap-3">
-              <button className="hover:underline" onClick={() => setEditing(n)}>Edit</button>
-              <button className="text-red-600 hover:underline" onClick={() => window.confirm("Delete?") && run(() => newRequest.delete(`/news/${n._id}`), "Deleted", qc)}>
-                Delete
+              <button className="hover:underline" onClick={() => setEditing(n)}>{t("Edit")}</button>
+              <button className="text-red-600 hover:underline" onClick={() => window.confirm(t("Delete?")) && run(() => newRequest.delete(`/news/${n._id}`), "Deleted", qc)}>
+                {t("Delete")}
               </button>
             </span>
           )],
         ]}
       />
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?._id ? "Edit announcement" : "New announcement"} width="max-w-2xl">
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?._id ? t("Edit announcement") : t("New announcement")} width="max-w-2xl">
         {editing && (
           <form onSubmit={save} className="space-y-3">
-            <input className="form-input" required minLength={3} placeholder="Title" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
-            <input className="form-input" placeholder="Image URL (optional)" value={editing.image} onChange={(e) => setEditing({ ...editing, image: e.target.value })} />
-            <textarea className="form-input min-h-[200px]" required minLength={10} placeholder="Content" value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} />
+            <input className="form-input" required minLength={3} placeholder={t("Title")} value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+            <input className="form-input" placeholder={t("Image URL (optional)")} value={editing.image} onChange={(e) => setEditing({ ...editing, image: e.target.value })} />
+            <textarea className="form-input min-h-[200px]" required minLength={10} placeholder={t("Content")} value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} />
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={editing.isPublished} onChange={(e) => setEditing({ ...editing, isPublished: e.target.checked })} /> Published
+              <input type="checkbox" checked={editing.isPublished} onChange={(e) => setEditing({ ...editing, isPublished: e.target.checked })} /> {t("Published")}
             </label>
             {!editing._id && (
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={editing.notifyUsers} onChange={(e) => setEditing({ ...editing, notifyUsers: e.target.checked })} /> Notify all users
+                <input type="checkbox" checked={editing.notifyUsers} onChange={(e) => setEditing({ ...editing, notifyUsers: e.target.checked })} /> {t("Notify all users")}
               </label>
             )}
-            <button className="btn-primary w-full">Save</button>
+            <button className="btn-primary w-full">{t("Save")}</button>
           </form>
         )}
       </Modal>
@@ -578,10 +579,10 @@ const Contacts = () => {
   return (
     <>
       <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-        <option value="new">New</option>
-        <option value="read">Read</option>
-        <option value="resolved">Resolved</option>
-        <option value="">All</option>
+        <option value="new">{t("New")}</option>
+        <option value="read">{t("Read")}</option>
+        <option value="resolved">{t("Resolved")}</option>
+        <option value="">{t("All")}</option>
       </select>
       <Table
         q={q}
@@ -603,9 +604,9 @@ const Contacts = () => {
           ["Date", (c) => formatDateTime(c.createdAt)],
           ["", (c) => (
             <select className="form-input !w-auto !py-1" value={c.status} onChange={(e) => run(() => newRequest.put(`/contact/${c._id}`, { status: e.target.value }), "Updated", qc)}>
-              <option value="new">New</option>
-              <option value="read">Read</option>
-              <option value="resolved">Resolved</option>
+              <option value="new">{t("New")}</option>
+              <option value="read">{t("Read")}</option>
+              <option value="resolved">{t("Resolved")}</option>
             </select>
           )],
         ]}
@@ -634,7 +635,7 @@ const Admin = () => {
   const section = SECTIONS.find((s) => s.value === q.tab) || SECTIONS[0];
   return (
     <Container className="py-10">
-      <h1 className="text-3xl font-semibold mb-6">Admin panel</h1>
+      <h1 className="text-3xl font-semibold mb-6">{t("Admin panel")}</h1>
       <Tabs tabs={SECTIONS} value={section.value} onChange={(tab) => setQ({ tab, status: "" })} />
       <div key={section.value}>{section.el}</div>
     </Container>

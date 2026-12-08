@@ -9,15 +9,16 @@ import ProductCard from "../../components/cards/ProductCard.jsx";
 import { Container } from "../../components/ui";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
+import { t } from "../../i18n";
 
 const Stats = () => {
   const { data } = useQuery({ queryKey: ["public-stats"], queryFn: async () => (await newRequest.get("/meta/stats")).data });
   if (!data) return null;
   const items = [
-    ["Freelancers & sellers", data.freelancers],
-    ["Services", data.gigs],
-    ["Products", data.products],
-    ["Open projects", data.projects],
+    [t("Freelancers & sellers"), data.freelancers],
+    [t("Services"), data.gigs],
+    [t("Products"), data.products],
+    [t("Open projects"), data.projects],
   ];
   return (
     <Container className="py-12">
@@ -25,7 +26,7 @@ const Stats = () => {
         {items.map(([label, value]) => (
           <div key={label} className="bg-white border border-[#E9E9E9] rounded-2xl p-6 text-center">
             <p className="text-3xl font-bold text-[#0E9F6E]">{value}</p>
-            <p className="text-sm text-gray-500 mt-1">{label}</p>
+            <p className="text-sm text-gray-500 mt-1">{t(label)}</p>
           </div>
         ))}
       </div>
@@ -33,15 +34,15 @@ const Stats = () => {
   );
 };
 
-export const PopularServices = ({ title = "Popular services" }) => {
+export const PopularServices = ({ title = t("Popular services") }) => {
   const list = useList("gigs", "/gigs", { sort: "sales", limit: 8 });
   if (!list.items.length) return null;
   return (
     <Container className="py-12">
       <div className="flex items-end justify-between mb-6">
-        <h2 className="text-3xl font-bold text-black">{title}</h2>
+        <h2 className="text-3xl font-bold text-black">{t(title)}</h2>
         <Link to="/findservice" className="text-[#0E9F6E] font-medium">
-          See all →
+          {t("See all →")}
         </Link>
       </div>
       <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
@@ -60,9 +61,9 @@ export const LatestProducts = () => {
   return (
     <Container className="py-12">
       <div className="flex items-end justify-between mb-6">
-        <h2 className="text-3xl font-bold text-black">Fresh in the shop</h2>
+        <h2 className="text-3xl font-bold text-black">{t("Fresh in the shop")}</h2>
         <Link to="/findproduct" className="text-[#0E9F6E] font-medium">
-          See all →
+          {t("See all →")}
         </Link>
       </div>
       <div className="grid gap-5 grid-cols-2 lg:grid-cols-4">

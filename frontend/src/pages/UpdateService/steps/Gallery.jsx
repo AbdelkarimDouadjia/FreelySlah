@@ -6,6 +6,7 @@ import { CiImageOn } from "react-icons/ci";
 import styles from "../CreateService.module.css";
 import upload from "../../../utils/upload";
 import CircularProgress from "./CircularProgress"; // Import the custom CircularProgress component
+import { t } from "../../../i18n";
 
 const Gallery = () => {
   const myContext = useContext(ServiceContext);
@@ -33,7 +34,7 @@ const Gallery = () => {
     );
 
     if (validFiles.length + images.length > 20) {
-      toast.error("You can upload up to 20 images.");
+      toast.error(t("You can upload up to 20 images."));
     } else {
       const newImages = [...images, ...validFiles.map((file) => ({ file }))];
       setImages(newImages);
@@ -59,10 +60,10 @@ const Gallery = () => {
         updateContext.setServiceImages(updatedImages);
 
         // Notify user that all images are uploaded
-        toast.success("All images have been successfully uploaded.");
+        toast.success(t("All images have been successfully uploaded."));
       } catch (error) {
         console.error("Error uploading images:", error);
-        toast.error("Error uploading images. Please try again.");
+        toast.error(t("Error uploading images. Please try again."));
       } finally {
         setUploading(false);
       }
@@ -87,11 +88,11 @@ const Gallery = () => {
 
   const next = () => {
     if (uploading) {
-      toast.warning("Images are still uploading. Please wait.");
+      toast.warning(t("Images are still uploading. Please wait."));
     } else if (images.length < 3) {
-      toast.error("Please upload at least 3 images.");
+      toast.error(t("Please upload at least 3 images."));
     } else if (coverImage === null) {
-      toast.error("Please select a cover image.");
+      toast.error(t("Please select a cover image."));
     } else {
       updateContext.setStep(updateContext.currentPage + 1);
     }
@@ -105,12 +106,11 @@ const Gallery = () => {
 
   return (
     <div>
-      <h2 className="text-5xl font-medium mb-4">Create a project gallery</h2>
+      <h2 className="text-5xl font-medium mb-4">{t("Create a project gallery")}</h2>
 
       <div className="mb-8 text-[#3e3e3e] ">
         <p>
-          Upload up to 20 images (.jpg or .png), up to 10MB each and less than
-          4,000 pixels in width or height.
+          {t("Upload up to 20 images (.jpg or .png), up to 10MB each and less than 4,000 pixels in width or height.")}
         </p>
       </div>
 
@@ -123,7 +123,7 @@ const Gallery = () => {
               className="w-full h-full object-contain"
             />
             <button
-              className="absolute top-1 right-1 bg-white rounded-full hover:bg-gray-200 text-[#0E9F6E] hover:text-red-500 border border-gray-300 hover:border-red-500 p-2"
+              className="absolute top-1 end-1 bg-white rounded-full hover:bg-gray-200 text-[#0E9F6E] hover:text-red-500 border border-gray-300 hover:border-red-500 p-2"
               onClick={() => handleRemoveImage(index)}
             >
               <GoTrash className="w-4 h-4 hover:text-red-500" />
@@ -136,7 +136,7 @@ const Gallery = () => {
                 onChange={() => handleSetCoverImage(index)}
                 className={styles.customRadio}
               />
-              <label className="ml-2">Set as project cover</label>
+              <label className="ms-2">{t("Set as project cover")}</label>
             </div>
           </div>
         ))}
@@ -144,9 +144,9 @@ const Gallery = () => {
           <label className="w-full h-full text-center cursor-pointer flex flex-col items-center justify-center">
             <CiImageOn size={38} className="mb-2" />
             <span>
-              Drag image here or{" "}
+              {t("Drag image here or")}{" "}
               <span className="text-[#0E9F6E] cursor-pointer font-medium">
-                browse
+                {t("browse")}
               </span>
             </span>
             <input
@@ -168,11 +168,11 @@ const Gallery = () => {
 
       <div className="w-full flex flex-wrap justify-between mt-11">
         <button
-          className="px-4 py-2 mr-2 text-[#0E9F6E] border border-[#0E9F6E] rounded-3xl"
+          className="px-4 py-2 me-2 text-[#0E9F6E] border border-[#0E9F6E] rounded-3xl"
           type="button"
           onClick={() => updateContext.setStep(updateContext.currentPage - 1)}
         >
-          Previous
+          {t("Previous")}
         </button>
         <button
           className="px-5 py-2 !bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
@@ -180,7 +180,7 @@ const Gallery = () => {
           onClick={next}
           //disabled={uploading} // Disable the button while uploading
         >
-          {updateContext.currentPage < 6 ? "Next" : "Submit"}
+          {updateContext.currentPage < 6 ? t("Next") : t("Submit")}
         </button>
       </div>
 

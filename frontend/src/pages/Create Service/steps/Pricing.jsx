@@ -2,6 +2,7 @@ import React, { useState, useContext } from "react";
 import { toast } from "react-toastify";
 import ServiceContext from "../ServiceContext";
 import styles from "../CreateService.module.css";
+import { t } from "../../../i18n";
 
 const Pricing = () => {
   const myContext = useContext(ServiceContext);
@@ -70,36 +71,36 @@ const Pricing = () => {
     for (const tier of pricingTiers) {
       if (!tier.title || tier.title.length > 30) {
         toast.error(
-          "Please enter a valid title (max 30 characters) for each tier."
+          t("Please enter a valid title (max 30 characters) for each tier.")
         );
         return false;
       }
       if (!tier.description || tier.description.length > 80) {
         toast.error(
-          "Please enter a valid description (max 80 characters) for each tier."
+          t("Please enter a valid description (max 80 characters) for each tier.")
         );
         return false;
       }
       if (tier.deliveryDays <= 0) {
         toast.error(
-          "Please enter a valid number of delivery days for each tier."
+          t("Please enter a valid number of delivery days for each tier.")
         );
         return false;
       }
       if (tier.revisions < 0) {
-        toast.error("Please enter a valid number of revisions for each tier.");
+        toast.error(t("Please enter a valid number of revisions for each tier."));
         return false;
       }
       if (tier.images < 0) {
-        toast.error("Please enter a valid number of images for each tier.");
+        toast.error(t("Please enter a valid number of images for each tier."));
         return false;
       }
       if (tier.pages < 0) {
-        toast.error("Please enter a valid number of pages for each tier.");
+        toast.error(t("Please enter a valid number of pages for each tier."));
         return false;
       }
       if (tier.price <= 0) {
-        toast.error("Please enter a valid price for each tier.");
+        toast.error(t("Please enter a valid price for each tier."));
         return false;
       }
     }
@@ -115,20 +116,20 @@ const Pricing = () => {
 
   return (
     <div>
-      <h2 className="text-5xl font-medium mb-4 ">Create pricing tiers</h2>
+      <h2 className="text-5xl font-medium mb-4 ">{t("Create pricing tiers")}</h2>
       <p
         className="mb-7 text-[#3e3e3e] 
       "
       >
-        Customize your project with 1 or 3 pricing tiers
+        {t("Customize your project with 1 or 3 pricing tiers")}
       </p>
 
       <div className="mb-4">
         <div className="grid grid-cols-4 gap-4">
-          <label className="block mb-1 font-medium pt-5">Custom Title</label>
+          <label className="block mb-1 font-medium pt-5">{t("Custom Title")}</label>
           {["Starter", "Standard", "Advanced"].map((tier, index) => (
             <div key={index}>
-              <h3 className="font-medium mb-2 text-left">{tier}</h3>
+              <h3 className="font-medium mb-2 text-start">{tier}</h3>
               <div className="mb-4">
                 <textarea
                   value={pricingTiers[index].title}
@@ -138,8 +139,8 @@ const Pricing = () => {
                   className="w-full border p-2 rounded-lg py-2 px-3  focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
                   maxLength="30"
                 />
-                <p className="text-right text-sm">
-                  {pricingTiers[index].title.length}/30 characters
+                <p className="text-end text-sm">
+                  {pricingTiers[index].title.length}{t("/30 characters")}
                 </p>
               </div>
             </div>
@@ -148,7 +149,7 @@ const Pricing = () => {
 
         <div className="mb-4">
           <div className="grid grid-cols-4 gap-4">
-            <label className="block mb-1 font-medium">Custom Description</label>
+            <label className="block mb-1 font-medium">{t("Custom Description")}</label>
             {["Starter", "Standard", "Advanced"].map((tier, index) => (
               <div key={index}>
                 <div className="mb-4">
@@ -160,8 +161,8 @@ const Pricing = () => {
                     className="w-full border p-2 rounded-lg py-2 px-3  focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
                     maxLength="80"
                   />
-                  <p className="text-right text-sm">
-                    {pricingTiers[index].description.length}/80 characters
+                  <p className="text-end text-sm">
+                    {pricingTiers[index].description.length}{t("/80 characters")}
                   </p>
                 </div>
               </div>
@@ -171,7 +172,7 @@ const Pricing = () => {
 
         <div className="mb-4">
           <div className="grid grid-cols-4 gap-4">
-            <label className="block mb-1 font-medium">Delivery Days</label>
+            <label className="block mb-1 font-medium">{t("Delivery Days")}</label>
             {["Starter", "Standard", "Advanced"].map((tier, index) => (
               <div key={index}>
                 <div className="mb-4">
@@ -192,7 +193,7 @@ const Pricing = () => {
         <div className="mb-4">
           <div className="grid grid-cols-4 gap-4">
             <label className="block mb-1 font-medium">
-              Number of Revisions
+              {t("Number of Revisions")}
             </label>
             {["Starter", "Standard", "Advanced"].map((tier, index) => (
               <div key={index}>
@@ -218,7 +219,7 @@ const Pricing = () => {
 
         <div className="mb-4">
           <div className="grid grid-cols-4 gap-4">
-            <label className="block mb-1 font-medium">Number of Images</label>
+            <label className="block mb-1 font-medium">{t("Number of Images")}</label>
             {["Starter", "Standard", "Advanced"].map((tier, index) => (
               <div key={index}>
                 <div className="mb-4">
@@ -239,7 +240,7 @@ const Pricing = () => {
         <div className="mb-4">
           <div className="grid grid-cols-4 gap-4">
             <label className="block mb-1 font-medium">
-              Number of Interior Pages
+              {t("Number of Interior Pages")}
             </label>
             {["Starter", "Standard", "Advanced"].map((tier, index) => (
               <div key={index}>
@@ -260,10 +261,10 @@ const Pricing = () => {
 
         <div className="mb-4">
           <h4 className="block font-medium mb-2 text-[22px]">
-            Service Tier Options
+            {t("Service Tier Options")}
           </h4>
           <div className="grid grid-cols-4 gap-4">
-            <label className="block mb-1 font-medium">Source Files</label>
+            <label className="block mb-1 font-medium">{t("Source Files")}</label>
             {["Starter", "Standard", "Advanced"].map((tier, index) => (
               <div key={index}>
                 <div className="mb-4">
@@ -276,7 +277,7 @@ const Pricing = () => {
                       onChange={() =>
                         handleCheckboxChange(index, "sourceFiles")
                       }
-                      className="mr-2"
+                      className="me-2"
                     />
                   </div>
                 </div>
@@ -285,7 +286,7 @@ const Pricing = () => {
           </div>
 
           <div className="grid grid-cols-4 gap-4">
-            <label className="block mb-1 font-medium">Table of Contents</label>
+            <label className="block mb-1 font-medium">{t("Table of Contents")}</label>
             {["Starter", "Standard", "Advanced"].map((tier, index) => (
               <div key={index}>
                 <div className="mb-4">
@@ -298,7 +299,7 @@ const Pricing = () => {
                       onChange={() =>
                         handleCheckboxChange(index, "tableOfContents")
                       }
-                      className="mr-2"
+                      className="me-2"
                     />
                   </div>
                 </div>
@@ -307,7 +308,7 @@ const Pricing = () => {
           </div>
 
           <div className="grid grid-cols-4 gap-4">
-            <label className="block mb-1 font-medium">Social Media Kit</label>
+            <label className="block mb-1 font-medium">{t("Social Media Kit")}</label>
             {["Starter", "Standard", "Advanced"].map((tier, index) => (
               <div key={index}>
                 <div className="mb-4">
@@ -320,7 +321,7 @@ const Pricing = () => {
                       onChange={() =>
                         handleCheckboxChange(index, "socialMediaKit")
                       }
-                      className="mr-2"
+                      className="me-2"
                     />
                   </div>
                 </div>
@@ -331,7 +332,7 @@ const Pricing = () => {
 
         <div className="mb-4">
           <div className="grid grid-cols-4 gap-4">
-            <label className="block mb-1 font-medium">Price ($)</label>
+            <label className="block mb-1 font-medium">{t("Price ($)")}</label>
             {["Starter", "Standard", "Advanced"].map((tier, index) => (
               <div key={index}>
                 <div className="mb-4">
@@ -352,18 +353,18 @@ const Pricing = () => {
 
       <div className="w-full flex flex-wrap justify-between mt-11">
         <button
-          className="px-4 py-2 mr-2 text-[#0E9F6E] border border-[#0E9F6E] rounded-3xl"
+          className="px-4 py-2 me-2 text-[#0E9F6E] border border-[#0E9F6E] rounded-3xl"
           type="button"
           onClick={() => updateContext.setStep(updateContext.currentPage - 1)}
         >
-          Previous
+          {t("Previous")}
         </button>
         <button
           className="px-5 py-2 !bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
           type="button"
           onClick={next}
         >
-          {updateContext.currentPage < 6 ? "Next" : "Submit"}
+          {updateContext.currentPage < 6 ? t("Next") : t("Submit")}
         </button>
       </div>
 

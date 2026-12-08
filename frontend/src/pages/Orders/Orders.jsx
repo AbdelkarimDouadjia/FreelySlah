@@ -5,6 +5,7 @@ import { Container, EmptyState, ErrorState, PageHeader, Pagination, Spinner, Tab
 import OrderRow from "../../components/OrderRow.jsx";
 import useList from "../../hooks/useList";
 import useQueryParams from "../../hooks/useQueryParams";
+import { t } from "../../i18n";
 
 const STATUS_TABS = [
   { value: "", label: "All" },
@@ -27,8 +28,8 @@ const Orders = () => {
   return (
     <Container className="py-10">
       <PageHeader
-        title="Orders"
-        subtitle="Payments stay in escrow until the buyer confirms the delivery."
+        title={t("Orders")}
+        subtitle={t("Payments stay in escrow until the buyer confirms the delivery.")}
         actions={
           <div className="inline-flex border border-[#E9E9E9] rounded-lg overflow-hidden bg-white">
             {[
@@ -71,12 +72,12 @@ const Orders = () => {
         <ErrorState error={list.error} onRetry={list.refetch} />
       ) : list.items.length === 0 ? (
         <EmptyState
-          title="No orders here"
-          text={q.role === "seller" ? "Orders from your clients will show up here." : "Your purchases will show up here."}
+          title={t("No orders here")}
+          text={q.role === "seller" ? t("Orders from your clients will show up here.") : t("Your purchases will show up here.")}
           action={
             q.role === "buyer" && (
               <Link to="/findservice" className="btn-primary">
-                Browse services
+                {t("Browse services")}
               </Link>
             )
           }

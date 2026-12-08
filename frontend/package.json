@@ -7,11 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "i18n:check": "node scripts/i18n-check.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^5.6.1",
     "@flaticon/flaticon-uicons": "^3.2.1",
+    "@fontsource/noto-sans-arabic": "^5.3.1",
     "@fortawesome/fontawesome-svg-core": "^6.5.2",
     "@fortawesome/free-regular-svg-icons": "^6.5.2",
     "@fortawesome/free-solid-svg-icons": "^6.5.2",
@@ -26,11 +28,13 @@
     "country-state-city": "^3.2.1",
     "dompurify": "^3.1.5",
     "firebase": "^13.4.0",
+    "i18next": "^27.2.11",
     "prop-types": "^15.8.1",
     "qrcode": "^1.5.4",
     "rc-tooltip": "^6.2.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "react-i18next": "^18.0.3",
     "react-icons": "^5.1.0",
     "react-modal": "^3.16.1",
     "react-phone-input-2": "^2.15.1",
@@ -49,6 +53,8 @@
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.17",
+    "@babel/traverse": "^7.29.17",
     "@types/react": "^18.2.64",
     "@types/react-dom": "^18.2.21",
     "@vitejs/plugin-react": "^4.2.1",

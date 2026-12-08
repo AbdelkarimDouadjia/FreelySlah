@@ -70,6 +70,9 @@ jobs:
         working-directory: frontend
       - run: npx vite build
         working-directory: frontend
+      - name: Translations (core flows complete in French and Arabic; see docs/I18N.md)
+        run: node scripts/i18n-check.mjs --strict
+        working-directory: frontend
       - name: Dependency audit (fails on high or critical)
         run: npm audit --omit=dev --audit-level=high
         working-directory: frontend
@@ -143,6 +146,11 @@ jobs:
           SHOT_DIR: e2e-shots
       - name: Supervisor test (directory, invite, declaration, recommendation, advice, report, review)
         run: node e2e/supervision.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Language test (Arabic right to left, French, switcher, formatting)
+        run: node e2e/i18n.mjs
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots

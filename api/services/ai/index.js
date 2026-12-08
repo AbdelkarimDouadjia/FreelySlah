@@ -59,6 +59,7 @@ const clean = (input) => ({
   description: String(input.description || "").slice(0, 6000),
   budget: Number(input.budget) > 0 ? Number(input.budget) : null,
   answers: (input.answers || []).slice(0, 20).map((a) => ({ id: String(a.id || "").slice(0, 40), answer: String(a.answer || "").slice(0, 1000) })),
+  uiLanguage: ["en", "fr", "ar"].includes(input.uiLanguage) ? input.uiLanguage : null,
 });
 
 /** Analyses a brief: structured needs, team, constraints, clarification questions and risks. */

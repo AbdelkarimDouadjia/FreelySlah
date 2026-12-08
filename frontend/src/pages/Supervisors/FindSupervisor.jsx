@@ -7,14 +7,15 @@ import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner } from "..
 import { CATEGORIES, WILAYAS } from "../../constants/catalog";
 import newRequest from "../../utils/newRequest";
 import { avatar, userName } from "../../utils/format";
+import { t } from "../../i18n";
 
 export const TrackRecord = ({ stats }) => (
   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
-    <span>{stats.rating ? `★ ${stats.rating} (${stats.ratingCount})` : "No reviews yet"}</span>
-    <span>{stats.projectsSupervised} project{stats.projectsSupervised === 1 ? "" : "s"} supervised</span>
-    {stats.completionRate !== null && <span>{stats.completionRate}% completed</span>}
-    {stats.disputes > 0 && <span>{stats.disputes} dispute{stats.disputes > 1 ? "s" : ""}</span>}
-    {stats.reports > 0 && <span>{stats.reports} status reports</span>}
+    <span>{stats.rating ? `★ ${stats.rating} (${stats.ratingCount})` : t("No reviews yet")}</span>
+    <span>{stats.projectsSupervised} {t("project")}{stats.projectsSupervised === 1 ? "" : "s"} {t("supervised")}</span>
+    {stats.completionRate !== null && <span>{stats.completionRate}{t("% completed")}</span>}
+    {stats.disputes > 0 && <span>{stats.disputes} {t("dispute")}{stats.disputes > 1 ? "s" : ""}</span>}
+    {stats.reports > 0 && <span>{stats.reports} {t("status reports")}</span>}
   </div>
 );
 TrackRecord.propTypes = { stats: PropTypes.object.isRequired };
@@ -30,19 +31,19 @@ const FindSupervisor = () => {
   return (
     <Container className="py-10">
       <PageHeader
-        title="Find a supervisor"
-        subtitle="An independent, experienced professional you hire to plan your project, coordinate the freelancers, review their work and report to you. You keep every decision and every payment."
+        title={t("Find a supervisor")}
+        subtitle={t("An independent, experienced professional you hire to plan your project, coordinate the freelancers, review their work and report to you. You keep every decision and every payment.")}
       />
       <div className="flex flex-wrap gap-3 mb-6">
-        <input className="input !w-64" placeholder="Search skills or names" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input !w-64" placeholder={t("Search skills or names")} value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="input !w-auto" value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="">All categories</option>
+          <option value="">{t("All categories")}</option>
           {Object.keys(CATEGORIES).map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
         <select className="input !w-auto" value={wilaya} onChange={(e) => setWilaya(e.target.value)}>
-          <option value="">All wilayas</option>
+          <option value="">{t("All wilayas")}</option>
           {WILAYAS.map((w) => (
             <option key={w}>{w}</option>
           ))}
@@ -53,7 +54,7 @@ const FindSupervisor = () => {
       ) : error ? (
         <ErrorState error={error} />
       ) : !data.length ? (
-        <EmptyState title="No supervisors match" text="Try another category, or post your project with a supervisor seat: experienced supervisors can apply." />
+        <EmptyState title={t("No supervisors match")} text={t("Try another category, or post your project with a supervisor seat: experienced supervisors can apply.")} />
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {data.map((s) => (
@@ -65,9 +66,9 @@ const FindSupervisor = () => {
                     <p className="font-semibold">{userName(s)}</p>
                     <p className="text-sm text-[#222]">{s.supervisorProfile.headline}</p>
                     <p className="text-xs text-gray-500 mt-1">
-                      {s.supervisorProfile.yearsExperience} years · fee {s.supervisorProfile.minFeePercent}–{s.supervisorProfile.maxFeePercent}% ·{" "}
+                      {s.supervisorProfile.yearsExperience} {t("years · fee")} {s.supervisorProfile.minFeePercent}–{s.supervisorProfile.maxFeePercent}% ·{" "}
                       {[s.city, s.state].filter(Boolean).join(", ") || s.country}
-                      {!s.supervisorProfile.available && " · not available now"}
+                      {!s.supervisorProfile.available && t(" · not available now")}
                     </p>
                     <div className="mt-2">
                       <TrackRecord stats={s.stats} />

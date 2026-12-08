@@ -4,6 +4,7 @@ import RichText from "../../components/RichText.jsx";
 import { BackLink, Container, ErrorState, Spinner } from "../../components/ui";
 import newRequest from "../../utils/newRequest";
 import { formatDate } from "../../utils/format";
+import { t } from "../../i18n";
 
 const NewsDetails = () => {
   const { id } = useParams();
@@ -15,7 +16,7 @@ const NewsDetails = () => {
   if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
   return (
     <Container className="py-10 max-w-3xl">
-      <BackLink to="/news">All news</BackLink>
+      <BackLink to="/news">{t("All news")}</BackLink>
       <p className="text-sm text-gray-500">{formatDate(data.createdAt)}</p>
       <h1 className="text-3xl md:text-4xl font-semibold mt-2 mb-6">{data.title}</h1>
       {data.image && <img src={data.image} alt="" className="w-full rounded-2xl mb-8" />}

@@ -2,6 +2,7 @@ import ListingLayout, { FilterGroup, RangeFilter, SelectFilter, LocationFilter }
 import TalentCard from "../../components/cards/TalentCard.jsx";
 import useList from "../../hooks/useList";
 import useQueryParams from "../../hooks/useQueryParams";
+import { t } from "../../i18n";
 
 const LIMIT = 24;
 
@@ -21,8 +22,8 @@ const FindTalent = () => {
 
   return (
     <ListingLayout
-      title="Find talent"
-      subtitle="Discover freelancers and sellers, check their reviews and contact them directly."
+      title={t("Find talent")}
+      subtitle={t("Discover freelancers and sellers, check their reviews and contact them directly.")}
       search={q.search}
       onSearch={(search) => setQ({ search })}
       searchPlaceholder="Search by name, title or skill"
@@ -34,35 +35,35 @@ const FindTalent = () => {
       grid="grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
       sort={
         <select className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
-          <option value="online">Online first</option>
-          <option value="rating">Top rated</option>
+          <option value="online">{t("Online first")}</option>
+          <option value="rating">{t("Top rated")}</option>
         </select>
       }
       filters={
         <>
-          <FilterGroup label="Skill">
+          <FilterGroup label={t("Skill")}>
             <input
               className="form-input"
               defaultValue={q.skill}
-              placeholder="e.g. React"
+              placeholder={t("e.g. React")}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), setQ({ skill: e.currentTarget.value.trim() }))}
               onBlur={(e) => e.target.value.trim() !== (q.skill || "") && setQ({ skill: e.target.value.trim() })}
             />
           </FilterGroup>
-          <FilterGroup label="Type">
+          <FilterGroup label={t("Type")}>
             <SelectFilter
               value={q.freelancerType}
               onChange={(freelancerType) => setQ({ freelancerType })}
               options={[
-                { value: "service", label: "Freelancer (services)" },
-                { value: "product", label: "Seller (products)" },
+                { value: "service", label: t("Freelancer (services)") },
+                { value: "product", label: t("Seller (products)") },
               ]}
             />
           </FilterGroup>
-          <FilterGroup label="Wilaya / city">
+          <FilterGroup label={t("Wilaya / city")}>
             <LocationFilter value={q.city} onChange={(city) => setQ({ city })} />
           </FilterGroup>
-          <FilterGroup label="Max hourly rate">
+          <FilterGroup label={t("Max hourly rate")}>
             <RangeFilter key={q.maxRate} max={q.maxRate} onApply={(_, maxRate) => setQ({ maxRate })} />
           </FilterGroup>
         </>

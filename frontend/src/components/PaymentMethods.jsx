@@ -2,12 +2,13 @@ import { useEffect, useMemo } from "react";
 import PropTypes from "prop-types";
 import { useQuery } from "@tanstack/react-query";
 import newRequest from "../utils/newRequest";
+import { t, N_ } from "../i18n";
 
 const INFO = {
-  chargily: { title: "EDAHABIA / CIB", text: "Algerian cards, paid securely through Chargily Pay.", icon: "💳" },
-  stripe: { title: "International card", text: "Visa / Mastercard through Stripe (charged in EUR).", icon: "🌍" },
-  cod: { title: "Cash on delivery", text: "Pay the seller in cash when you receive your order.", icon: "💵" },
-  mock: { title: "Test payment", text: "Demo mode: simulate a successful or failed payment.", icon: "🧪" },
+  chargily: { title: N_("EDAHABIA / CIB"), text: N_("Algerian cards, paid securely through Chargily Pay."), icon: "💳" },
+  stripe: { title: N_("International card"), text: N_("Visa / Mastercard through Stripe (charged in EUR)."), icon: "🌍" },
+  cod: { title: N_("Cash on delivery"), text: N_("Pay the seller in cash when you receive your order."), icon: "💵" },
+  mock: { title: N_("Test payment"), text: N_("Demo mode: simulate a successful or failed payment."), icon: "🧪" },
 };
 
 /** Radio list of the payment methods enabled on the server. kind = "services" | "products". */
@@ -23,8 +24,8 @@ const PaymentMethods = ({ kind = "services", value, onChange }) => {
     if (list.length && !list.includes(value)) onChange(list[0]);
   }, [list, value, onChange]);
 
-  if (isLoading) return <p className="text-sm text-gray-500">Loading payment methods…</p>;
-  if (!list.length) return <p className="text-sm text-red-600">No payment method is available right now. Please contact support.</p>;
+  if (isLoading) return <p className="text-sm text-gray-500">{t("Loading payment methods…")}</p>;
+  if (!list.length) return <p className="text-sm text-red-600">{t("No payment method is available right now. Please contact support.")}</p>;
 
   return (
     <div className="space-y-3">
@@ -38,8 +39,8 @@ const PaymentMethods = ({ kind = "services", value, onChange }) => {
           <input type="radio" name="provider" className="mt-1 accent-[#5BBB7B]" checked={value === p} onChange={() => onChange(p)} />
           <span className="text-2xl leading-none">{INFO[p]?.icon}</span>
           <span>
-            <span className="block font-medium text-[#222]">{INFO[p]?.title || p}</span>
-            <span className="block text-sm text-gray-500">{INFO[p]?.text}</span>
+            <span className="block font-medium text-[#222]">{INFO[p] ? t(INFO[p].title) : p}</span>
+            <span className="block text-sm text-gray-500">{INFO[p] && t(INFO[p].text)}</span>
           </span>
         </label>
       ))}

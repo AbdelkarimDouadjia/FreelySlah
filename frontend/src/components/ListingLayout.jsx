@@ -4,6 +4,7 @@ import { GoSearch } from "react-icons/go";
 import { Container, EmptyState, ErrorState, Pagination, Spinner } from "./ui";
 import { useAuth } from "../context/AuthContext.jsx";
 import { WILAYAS } from "../constants/catalog";
+import { t } from "../i18n";
 
 /** Shared page shell for searchable listings: title, search box, filters sidebar, results grid, pagination. */
 const ListingLayout = ({
@@ -44,13 +45,13 @@ const ListingLayout = ({
             <input
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder={searchPlaceholder}
+              placeholder={t(searchPlaceholder)}
               className="w-full outline-none px-2 py-2.5 bg-transparent"
             />
           </div>
-          <button className="btn-primary">Search</button>
+          <button className="btn-primary">{t("Search")}</button>
           <button type="button" className="btn-outline lg:hidden" onClick={() => setShowFilters((v) => !v)}>
-            Filters
+            {t("Filters")}
           </button>
         </form>
         <div className="flex flex-col lg:flex-row gap-8">
@@ -62,7 +63,7 @@ const ListingLayout = ({
           <section className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <p className="text-sm text-gray-500">
-                {query.isFetching ? "Searching…" : `${total} result${total === 1 ? "" : "s"}`}
+                {query.isFetching ? t("Searching…") : t("{{count}} result", { count: total })}
               </p>
               {sort}
             </div>
@@ -71,7 +72,7 @@ const ListingLayout = ({
             ) : query.isError ? (
               <ErrorState error={query.error} onRetry={query.refetch} />
             ) : total === 0 ? (
-              empty || <EmptyState title="Nothing found" text="Try other keywords or remove some filters." />
+              empty || <EmptyState title={t("Nothing found")} text={t("Try other keywords or remove some filters.")} />
             ) : (
               <div className={`grid gap-5 ${grid}`}>{children}</div>
             )}
@@ -111,13 +112,13 @@ FilterGroup.propTypes = { label: PropTypes.node, children: PropTypes.node };
 
 export const SelectFilter = ({ value, onChange, options, placeholder = "All" }) => (
   <select className="form-input" value={value || ""} onChange={(e) => onChange(e.target.value)}>
-    <option value="">{placeholder}</option>
+    <option value="">{t(placeholder)}</option>
     {options.map((o) => {
       const v = typeof o === "string" ? o : o.value;
       const l = typeof o === "string" ? o : o.label;
       return (
         <option key={v} value={v}>
-          {l}
+          {t(l)}
         </option>
       );
     })}
@@ -130,10 +131,10 @@ export const RangeFilter = ({ min, max, onApply, unit = "DA" }) => {
   const [b, setB] = useState(max || "");
   return (
     <div className="flex items-center gap-2">
-      <input className="form-input" type="number" min="0" placeholder={`Min ${unit}`} value={a} onChange={(e) => setA(e.target.value)} />
-      <input className="form-input" type="number" min="0" placeholder={`Max ${unit}`} value={b} onChange={(e) => setB(e.target.value)} />
+      <input className="form-input" type="number" min="0" placeholder={t("Min {{unit}}", { unit: t(unit) })} value={a} onChange={(e) => setA(e.target.value)} />
+      <input className="form-input" type="number" min="0" placeholder={t("Max {{unit}}", { unit: t(unit) })} value={b} onChange={(e) => setB(e.target.value)} />
       <button type="button" className="text-sm text-[#5BBB7B] font-medium" onClick={() => onApply(a, b)}>
-        Go
+        {t("Go")}
       </button>
     </div>
   );
@@ -153,12 +154,12 @@ export const LocationFilter = ({ value, onChange }) => {
         <button
           type="button"
           onClick={() => onChange(value === mine ? "" : mine)}
-          className={`w-full text-left text-sm px-3 py-2 rounded-lg border ${value === mine ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
+          className={`w-full text-start text-sm px-3 py-2 rounded-lg border ${value === mine ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
         >
-          📍 Near me ({mine})
+          {t("📍 Near me ({{wilaya}})", { wilaya: t(mine) })}
         </button>
       )}
-      <SelectFilter value={value} onChange={onChange} options={WILAYAS} placeholder="All Algeria" />
+      <SelectFilter value={value} onChange={onChange} options={WILAYAS} placeholder={t("All Algeria")} />
     </div>
   );
 };
