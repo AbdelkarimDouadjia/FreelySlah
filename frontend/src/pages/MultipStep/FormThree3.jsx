@@ -1,8 +1,7 @@
 import React, { useContext } from "react";
 import AppContext from "./Context";
 import "./styles.module.css";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 
 const FormThree3 = () => {
   const myContext = useContext(AppContext);
@@ -128,8 +127,6 @@ const FormThree3 = () => {
                 Next
               </button>
             </div>
-            {/* Handle notifications */}
-            <ToastContainer />
           </form>
         </div>
       </div>

@@ -1,0 +1,71 @@
+import { useContext, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "react-toastify";
+import AuthShell from "./AuthShell.jsx";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { AuthContext } from "../../context/AuthContext.jsx";
+
+const ResetPassword = () => {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const { logout } = useContext(AuthContext);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [loading, setLoading] = useState(false);
+  const email = params.get("email") || "";
+  const token = params.get("token") || "";
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (password.length < 8) return toast.error("Password must be at least 8 characters.");
+    if (password !== confirm) return toast.error("Passwords do not match.");
+    setLoading(true);
+    try {
+      await newRequest.post("/auth/reset-password", { email, token, password }, { skipAuthRedirect: true });
+      await logout();
+      toast.success("Password updated. You can log in now.");
+      navigate("/login", { replace: true });
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+    return undefined;
+  };
+
+  if (!email || !token) {
+    return (
+      <AuthShell title="Invalid link" subtitle="This password reset link is incomplete or has expired.">
+        <Link to="/forgot-password" className="btn-primary w-full">
+          Request a new link
+        </Link>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell title="Choose a new password" subtitle={`For ${email}`}>
+      <form onSubmit={submit}>
+        <input
+          type="password"
+          className="form-input mb-3"
+          placeholder="New password (8+ characters)"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <input
+          type="password"
+          className="form-input mb-4"
+          placeholder="Confirm new password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+        />
+        <button className="btn-primary w-full" disabled={loading}>
+          {loading ? "Saving…" : "Update password"}
+        </button>
+      </form>
+    </AuthShell>
+  );
+};
+
+export default ResetPassword;

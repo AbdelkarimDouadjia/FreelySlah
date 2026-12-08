@@ -1,160 +1,131 @@
-import React, { useEffect, useState } from "react";
-import JobBanner from "./JobBanner";
-import Cards from "./Cards";
-import Job from "./Job.jsx";
-import SideBar from "./Sidebar/SideBar";
+import { useContext } from "react";
+import { BsBookmark, BsBookmarkFill } from "react-icons/bs";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import ListingLayout, { FilterGroup, RangeFilter, SelectFilter } from "../../components/ListingLayout.jsx";
+import ProjectCard from "../../components/cards/ProjectCard.jsx";
+import useList from "../../hooks/useList";
+import useQueryParams from "../../hooks/useQueryParams";
+import { CATEGORIES, WILAYAS } from "../../constants/catalog";
+import { AuthContext } from "../../context/AuthContext.jsx";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+
+const LIMIT = 20;
+
+export const useSavedProjects = () => {
+  const { currentUser } = useContext(AuthContext);
+  const qc = useQueryClient();
+  const saved = useQuery({
+    queryKey: ["saved-ids"],
+    queryFn: async () => (await newRequest.get("/users/me")).data.savedProjects || [],
+    enabled: !!currentUser?.isSeller,
+  });
+  const ids = new Set((saved.data || []).map(String));
+  const toggle = async (projectId) => {
+    try {
+      if (ids.has(projectId)) {
+        await newRequest.delete(`/users/me/saved-projects/${projectId}`);
+        toast.info("Removed from saved projects");
+      } else {
+        await newRequest.post(`/users/me/saved-projects/${projectId}`);
+        toast.success("Project saved");
+      }
+      qc.invalidateQueries({ queryKey: ["saved-ids"] });
+      qc.invalidateQueries({ queryKey: ["saved-projects"] });
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+  return { enabled: !!currentUser?.isSeller, isSaved: (id) => ids.has(id), toggle };
+};
 
 const FindJob = () => {
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  const [jobs, setJobs] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [q, setQ] = useQueryParams();
+  const page = Number(q.page) || 1;
+  const saved = useSavedProjects();
+  const list = useList("projects", "/projects", {
+    search: q.search,
+    category: q.category,
+    budgetType: q.budgetType,
+    scopeLevel: q.scopeLevel,
+    scopeDuration: q.scopeDuration,
+    location: q.location,
+    min: q.min,
+    max: q.max,
+    page,
+    limit: LIMIT,
+  });
 
-  useEffect(() => {
-    setIsLoading(true);
-    fetch("jobs.json")
-      .then((res) => res.json())
-      .then((data) => {
-        setJobs(data);
-        setIsLoading(false);
-      });
-  }, []);
-
-  const [query, setQuery] = useState("");
-  const handleInputChange = (event) => {
-    setQuery(event.target.value);
-  };
-  //filter jobs by title
-  const filteredItems = jobs.filter(
-    (job) => job.jobTitle.toLowerCase().indexOf(query.toLowerCase()) !== -1
-  );
-
-  // radio filtering
-  const handleChange = (event) => {
-    setSelectedCategory(event.target.value);
-  };
-
-  //bottun based filtering
-  const handleClick = (event) => {
-    setSelectedCategory(event.target.value);
-  };
-
-  //calculate the index range
-  const calculatePageRange = () => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    return { startIndex, endIndex };
-  };
-
-  //function for the next page
-  const nextPage = () => {
-    if (currentPage < Math.ceil(filteredItems.length / itemsPerPage)) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
-
-  //function for the previous page
-  const prevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  //main function
-  const filteredData = (jobs, selected, query) => {
-    let filteredJobs = jobs;
-    //filtering input items
-    if (query) {
-      filteredJobs = filteredItems;
-    }
-    //category filtering
-    if (selected) {
-      filteredJobs = filteredJobs.filter(
-        ({
-          jobLocation,
-          maxPrice,
-          experienceLevel,
-          salaryType,
-          employmentType,
-          postingDate,
-        }) =>
-          jobLocation.toLowerCase() === selected.toLowerCase() ||
-          parseInt(maxPrice) <= parseInt(selected) ||
-          // postingDate >= selected ||
-          salaryType.toLowerCase() === selected.toLowerCase() ||
-          employmentType.toLowerCase() === selected.toLowerCase() ||
-          experienceLevel.toLowerCase() === selected.toLowerCase()
-      );
-    }
-    //slice the page based on cuurent page
-    const { startIndex, endIndex } = calculatePageRange();
-    filteredJobs = filteredJobs.slice(startIndex, endIndex);
-
-    const middleIndex = Math.ceil(filteredJobs.length / 2);
-    const firstHalf = filteredJobs.slice(0, middleIndex);
-    const secondHalf = filteredJobs.slice(middleIndex);
-
-    return {
-      firstHalf: firstHalf.map((data, i) => <Cards key={i} data={data} />),
-      secondHalf: secondHalf.map((data, i) => <Cards key={i} data={data} />),
-    };
-  };
-
-  const { firstHalf, secondHalf } = filteredData(jobs, selectedCategory, query);
   return (
-    <div>
-      <JobBanner query={query} handleInputChange={handleInputChange} />
-      <div className="text-black md:grid grid-cols-4 gap-8 lg:px-24 px-4 py-12 bg-gradient-to-r from-0% from-[#FAFAFA] to-[#FCFCFC] to-100%">
-        <div className=" p-4 rounded">
-          <SideBar handleChange={handleChange} handleClick={handleClick} />
-        </div>
-        <div className="col-span-3  p-4 rounded-sm">
-          {isLoading ? (
-            <p className="font-medium">Loading...</p>
-          ) : firstHalf.length > 0 || secondHalf.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4">
-              <div>{firstHalf}</div>
-              <div>{secondHalf}</div>
-            </div>
-          ) : (
-            <>
-              <h3 className="text-lg font-bold mb-2">
-                {firstHalf.length + secondHalf.length} Jobs
-              </h3>
-              <p> No Data Found</p>
-            </>
-          )}
-
-          {firstHalf.length > 0 || secondHalf.length > 0 ? (
-            <div className="flex justify-center mt-4 space-x-8">
+    <ListingLayout
+      title="Find work"
+      subtitle="Browse open projects posted by clients and send your proposal."
+      search={q.search}
+      onSearch={(search) => setQ({ search })}
+      searchPlaceholder="Search projects by keyword or skill"
+      query={list}
+      total={list.total}
+      page={page}
+      pages={list.pages}
+      onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
+      grid="grid-cols-1"
+      filters={
+        <>
+          <FilterGroup label="Category">
+            <SelectFilter value={q.category} onChange={(category) => setQ({ category })} options={Object.keys(CATEGORIES)} />
+          </FilterGroup>
+          <FilterGroup label="Budget type">
+            <SelectFilter
+              value={q.budgetType}
+              onChange={(budgetType) => setQ({ budgetType })}
+              options={[
+                { value: "fixed", label: "Fixed price" },
+                { value: "hourly", label: "Hourly" },
+              ]}
+            />
+          </FilterGroup>
+          <FilterGroup label="Budget">
+            <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />
+          </FilterGroup>
+          <FilterGroup label="Experience level">
+            <SelectFilter
+              value={q.scopeLevel}
+              onChange={(scopeLevel) => setQ({ scopeLevel })}
+              options={["Entry level", "Intermediate level", "Expert level"]}
+            />
+          </FilterGroup>
+          <FilterGroup label="Duration">
+            <SelectFilter
+              value={q.scopeDuration}
+              onChange={(scopeDuration) => setQ({ scopeDuration })}
+              options={["1 to 3 months", "3 to 6 months", "More than 6 months"]}
+            />
+          </FilterGroup>
+          <FilterGroup label="Location">
+            <SelectFilter value={q.location} onChange={(location) => setQ({ location })} options={WILAYAS} />
+          </FilterGroup>
+        </>
+      }
+    >
+      {list.items.map((p) => (
+        <ProjectCard
+          key={p._id}
+          project={p}
+          actions={
+            saved.enabled && (
               <button
-                onClick={prevPage}
-                disabled={currentPage === 1}
-                className="hover:underline"
+                type="button"
+                onClick={() => saved.toggle(p._id)}
+                className="text-xl text-[#5BBB7B] shrink-0"
+                title={saved.isSaved(p._id) ? "Unsave" : "Save"}
               >
-                Previous
+                {saved.isSaved(p._id) ? <BsBookmarkFill /> : <BsBookmark />}
               </button>
-              <span className="mx-2">
-                Page {currentPage} of{" "}
-                {Math.ceil(filteredItems.length / itemsPerPage)}
-              </span>
-              <button
-                onClick={nextPage}
-                disabled={
-                  currentPage === Math.ceil(filteredItems.length / itemsPerPage)
-                }
-                className="hover:underline"
-              >
-                Next
-              </button>
-            </div>
-          ) : (
-            ""
-          )}
-        </div>
-      </div>
-    </div>
+            )
+          }
+        />
+      ))}
+    </ListingLayout>
   );
 };
 

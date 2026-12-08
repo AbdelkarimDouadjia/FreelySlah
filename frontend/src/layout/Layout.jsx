@@ -1,44 +1,66 @@
-import React, { useContext } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Suspense, useContext, useEffect } from "react";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import NavbarF from "../components/NavbarF/NavbarF";
 import Footer from "../components/section/Footer.jsx";
+import { Spinner } from "../components/ui";
 
-function RequireAuth() {
-  const { currentUser } = useContext(AuthContext);
-  if (!currentUser) return <Navigate to="/login" />;
-  else {
-    return (
-      <>
-        <NavbarF />
-        <Outlet />
-        <Footer />
-      </>
-    );
-  }
-}
+const ScrollTop = () => {
+  const { pathname } = useLocation();
+  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  return null;
+};
 
-function RequireAuthWelcome() {
-  const { currentUser } = useContext(AuthContext);
-  if (!currentUser) return <Navigate to="/login" />;
-  else {
-    return (
-      <>
-        <NavbarF />
-        <Outlet />
-        <Footer />
-      </>
-    );
-  }
-}
-  /*
+export function SiteLayout({ footer = true }) {
   return (
     <>
+      <ScrollTop />
       <NavbarF />
-      <Outlet />
-      <Footer />
+      <main className="min-h-[70vh] bg-[#FAFAFA]">
+        <Suspense fallback={<Spinner full />}>
+          <Outlet />
+        </Suspense>
+      </main>
+      {footer && <Footer />}
     </>
-  );*/
+  );
+}
+SiteLayout.propTypes = {};
 
+export function BareLayout() {
+  return (
+    <>
+      <ScrollTop />
+      <Suspense fallback={<Spinner full />}>
+        <Outlet />
+      </Suspense>
+    </>
+  );
+}
 
-export  {RequireAuth, RequireAuthWelcome};
+/** Requires a logged-in user. role="admin" restricts to admins, seller=true to selling mode. */
+export function RequireAuth({ role, seller }) {
+  const { currentUser, checking } = useContext(AuthContext);
+  const location = useLocation();
+  if (checking && currentUser) return <Spinner full />;
+  if (!currentUser) {
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  }
+  if (role && currentUser.role !== role) return <Navigate to="/" replace />;
+  if (seller && !currentUser.isSeller) return <Navigate to="/become-seller" replace />;
+  return <Outlet />;
+}
+RequireAuth.propTypes = {};
+
+/** Only for visitors (login/signup). */
+export function GuestOnly() {
+  const { currentUser } = useContext(AuthContext);
+  const location = useLocation();
+  if (currentUser) {
+    const next = new URLSearchParams(location.search).get("next");
+    if (next && next.startsWith("/")) return <Navigate to={next} replace />;
+    if (!currentUser.profileCompleted && currentUser.role !== "admin") return <Navigate to="/welcome" replace />;
+    return <Navigate to={currentUser.role === "admin" ? "/admin" : currentUser.isSeller ? "/homefreelancer" : "/homeclient"} replace />;
+  }
+  return <Outlet />;
+}

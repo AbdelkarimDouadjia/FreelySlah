@@ -1,8 +1,8 @@
 import React, { useState, useContext, useEffect } from "react";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { LuUser } from "react-icons/lu";
 import "./MultiStep.css";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import AppContext from "./Context";
 import { useNavigate } from "react-router-dom";
 
@@ -10,7 +10,7 @@ const MultiStep = () => {
   const myContext = useContext(AppContext);
   const updateContext = myContext.userDetails;
   const [selectedValue, setSelectedValue] = useState("");
-  const userInfo = JSON.parse(localStorage.getItem("currentUser"));
+  const userInfo = useAuth().currentUser;
   const navigate = useNavigate();
 
   // You should call navigate() in a React.useEffect(), not when your component is first rendered.
@@ -149,8 +149,6 @@ const MultiStep = () => {
                   </button>
                 </div>
               </div>
-              {/* Handle notifications */}
-              <ToastContainer />
             </form>
           </div>
         </div>

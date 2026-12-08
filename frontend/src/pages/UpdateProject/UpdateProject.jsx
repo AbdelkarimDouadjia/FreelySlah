@@ -1,23 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { MdOutlineEdit } from "react-icons/md";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import { FaDollarSign } from "react-icons/fa";
 import { GoClock } from "react-icons/go";
 import { IoIosAttach } from "react-icons/io";
-import newRequest from "../../utils/newRequest";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { CATEGORIES } from "../../constants/catalog";
 import { useNavigate, useParams } from "react-router-dom";
 
-const categories = {
-  "Web Design": ["UI/UX Design", "Responsive Design"],
-  "Software Development": ["Frontend Development", "Backend Development"],
-  Writing: ["Content Writing", "Technical Writing"],
-  Marketing: ["SEO", "Social Media"],
-};
+const categories = CATEGORIES;
 
 const UpdateProject = () => {
   const { id } = useParams();
-  const [project, setProject] = useState(null);
+  const [, setProject] = useState(null);
   const navigate = useNavigate();
 
   // Initialize state with default values
@@ -233,22 +228,19 @@ const UpdateProject = () => {
       data.fixedPrice = fixedPrice;
     }
 
-    if (files.length > 0) {
-      data.attachments = files;
-    }
+    // multipart: the API stores the uploaded files as project attachments
+    const form = new FormData();
+    Object.entries(data).forEach(([k, v]) => form.append(k, k === "skills" ? JSON.stringify(v) : v ?? ""));
+    files.forEach((f) => form.append("files", f));
 
     try {
-      const res = await newRequest.put(`/projects/${id}`, data);
-      console.log(res);
+      await newRequest.put(`/projects/${id}`, form);
       toast.success("Project updated successfully");
 
       // Redirect to manage projects page
-      setTimeout(() => {
-        navigate("/manageprojects");
-      }, 2000);
+      navigate("/manageprojects");
     } catch (err) {
-      console.error("Error updating project:", err);
-      toast.error("Failed to update project");
+      toast.error(getErrorMessage(err));
     }
   };
   return (
@@ -589,7 +581,7 @@ const UpdateProject = () => {
                     value={tempJobSubCategory}
                     onChange={(e) => setTempJobSubCategory(e.target.value)}
                   >
-                    {categories[tempJobCategory].map((subCategory) => (
+                    {(categories[tempJobCategory] || []).map((subCategory) => (
                       <option key={subCategory} value={subCategory}>
                         {subCategory}
                       </option>
@@ -876,7 +868,6 @@ const UpdateProject = () => {
           </div>
         )}
 
-        <ToastContainer />
       </div>
     </div>
   );

@@ -1,155 +1,73 @@
-import React, { useEffect, useState } from "react";
-import ServiceBanner from "./ServiceBanner";
-import Cards from "./Cards";
-import Service from "./Service";
-import SideBar from "./Sidebar/SideBar";
+import ListingLayout, { FilterGroup, RangeFilter, SelectFilter } from "../../components/ListingLayout.jsx";
+import GigCard from "../../components/cards/GigCard.jsx";
+import useList from "../../hooks/useList";
+import useQueryParams from "../../hooks/useQueryParams";
+import { CATEGORIES } from "../../constants/catalog";
+
+const LIMIT = 24;
 
 const FindService = () => {
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  const [services, setServices] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-
-  useEffect(() => {
-    setIsLoading(true);
-    fetch("service.json")
-      .then((res) => res.json())
-      .then((data) => {
-        setServices(data);
-        setIsLoading(false);
-      });
-  }, []);
-
-  const [query, setQuery] = useState("");
-  const handleInputChange = (event) => {
-    setQuery(event.target.value);
-  };
-  //filter Services by title
-  const filteredItems = services.filter(
-    (service) =>
-      service.serviceTitle.toLowerCase().indexOf(query.toLowerCase()) !== -1 ||
-      service.name.toLowerCase().includes(query.toLowerCase()) ||
-      service.category.toLowerCase().includes(query.toLowerCase())
-  );
-
-  // radio filtering
-  const handleChange = (event) => {
-    setSelectedCategory(event.target.value);
-  };
-
-  //bottun based filtering
-  const handleClick = (event) => {
-    setSelectedCategory(event.target.value);
-  };
-
-  //calculate the index range
-  const calculatePageRange = () => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    return { startIndex, endIndex };
-  };
-
-  //function for the next page
-  const nextPage = () => {
-    if (currentPage < Math.ceil(filteredItems.length / itemsPerPage)) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
-
-  //function for the previous page
-  const prevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  //main function
-  const filteredData = (services, selected, query) => {
-    let filteredServices = services;
-    if (query) {
-      filteredServices = filteredItems;
-    }
-    if (selected) {
-      filteredServices = filteredServices.filter(
-        ({ serviceLocation, price, category, postingDate }) =>
-          serviceLocation.toLowerCase() === selected.toLowerCase() ||
-          parseInt(price) <= parseInt(selected) ||
-          category.toLowerCase() === selected.toLowerCase()
-      );
-    }
-    const { startIndex, endIndex } = calculatePageRange();
-    filteredServices = filteredServices.slice(startIndex, endIndex);
-
-    const middleIndex = Math.ceil(filteredServices.length / 2);
-    const firstHalf = filteredServices.slice(0, middleIndex);
-    const secondHalf = filteredServices.slice(middleIndex);
-
-    return {
-      firstHalf: firstHalf.map((data, i) => <Cards key={i} data={data} />),
-      secondHalf: secondHalf.map((data, i) => <Cards key={i} data={data} />),
-    };
-  };
-
-  const { firstHalf, secondHalf } = filteredData(
-    services,
-    selectedCategory,
-    query
-  );
+  const [q, setQ] = useQueryParams({ sort: "newest" });
+  const page = Number(q.page) || 1;
+  const list = useList("gigs", "/gigs", {
+    search: q.search,
+    category: q.category,
+    subCategory: q.subCategory,
+    min: q.min,
+    max: q.max,
+    sort: q.sort,
+    page,
+    limit: LIMIT,
+  });
 
   return (
-    <div>
-      <ServiceBanner query={query} handleInputChange={handleInputChange} />
-      <div className="text-black md:grid grid-cols-4 gap-8 lg:px-24 px-4 py-12 bg-gradient-to-r from-0% from-[#FAFAFA] to-[#FCFCFC] to-100%">
-        <div className=" p-4 rounded">
-          <SideBar handleChange={handleChange} handleClick={handleClick} />
-        </div>
-        <div className="col-span-3  p-4 rounded-sm">
-          {isLoading ? (
-            <p className="font-medium">Loading...</p>
-          ) : firstHalf.length > 0 || secondHalf.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4">
-              <div>{firstHalf}</div>
-              <div>{secondHalf}</div>
-            </div>
-          ) : (
-            <>
-              <h3 className="text-lg font-bold mb-2">
-                {firstHalf.length + secondHalf.length} Services
-              </h3>
-              <p> No Data Found</p>
-            </>
+    <ListingLayout
+      title={q.category || "Find a service"}
+      subtitle="Hire Algerian freelancers for any job, with your payment held safely until delivery."
+      search={q.search}
+      onSearch={(search) => setQ({ search })}
+      searchPlaceholder="What service are you looking for?"
+      query={list}
+      total={list.total}
+      page={page}
+      pages={list.pages}
+      onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
+      sort={
+        <select className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
+          <option value="newest">Newest</option>
+          <option value="sales">Best selling</option>
+          <option value="rating">Top rated</option>
+          <option value="price_asc">Price: low to high</option>
+          <option value="price_desc">Price: high to low</option>
+        </select>
+      }
+      filters={
+        <>
+          <FilterGroup label="Category">
+            <SelectFilter
+              value={q.category}
+              onChange={(category) => setQ({ category, subCategory: "" })}
+              options={Object.keys(CATEGORIES)}
+            />
+          </FilterGroup>
+          {q.category && CATEGORIES[q.category] && (
+            <FilterGroup label="Subcategory">
+              <SelectFilter value={q.subCategory} onChange={(subCategory) => setQ({ subCategory })} options={CATEGORIES[q.category]} />
+            </FilterGroup>
           )}
-
-          {firstHalf.length > 0 || secondHalf.length > 0 ? (
-            <div className="flex justify-center mt-4 space-x-8">
-              <button
-                onClick={prevPage}
-                disabled={currentPage === 1}
-                className="hover:underline"
-              >
-                Previous
-              </button>
-              <span className="mx-2">
-                Page {currentPage} of{" "}
-                {Math.ceil(filteredItems.length / itemsPerPage)}
-              </span>
-              <button
-                onClick={nextPage}
-                disabled={
-                  currentPage === Math.ceil(filteredItems.length / itemsPerPage)
-                }
-                className="hover:underline"
-              >
-                Next
-              </button>
-            </div>
-          ) : (
-            ""
-          )}
-        </div>
-      </div>
-    </div>
+          <FilterGroup label="Budget (starting price)">
+            <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />
+          </FilterGroup>
+          <button type="button" className="text-sm text-gray-500 underline" onClick={() => setQ({ category: "", subCategory: "", min: "", max: "", search: "" })}>
+            Clear filters
+          </button>
+        </>
+      }
+    >
+      {list.items.map((g) => (
+        <GigCard key={g._id} gig={g} />
+      ))}
+    </ListingLayout>
   );
 };
 

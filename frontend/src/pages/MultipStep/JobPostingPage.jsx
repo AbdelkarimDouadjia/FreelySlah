@@ -1,19 +1,14 @@
-import React, { useContext, useState } from "react";
+import React, { useState } from "react";
 import { MdOutlineEdit } from "react-icons/md";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import { FaDollarSign } from "react-icons/fa";
 import { GoClock } from "react-icons/go";
 import { IoIosAttach } from "react-icons/io";
-import newRequest from "../../utils/newRequest";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { CATEGORIES } from "../../constants/catalog";
 import {  useNavigate } from "react-router-dom";
 
-const categories = {
-  "Web Design": ["UI/UX Design", "Responsive Design"],
-  "Software Development": ["Frontend Development", "Backend Development"],
-  Writing: ["Content Writing", "Technical Writing"],
-  Marketing: ["SEO", "Social Media"],
-};
+const categories = CATEGORIES;
 
 const JobPostingPage = () => {
   const navigate = useNavigate();
@@ -55,8 +50,8 @@ const JobPostingPage = () => {
   // Edit Job Category Modal
   const [showEditJobCategoryModal, setShowEditJobCategoryModal] =
     useState(false);
-  const [jobCategory, setJobCategory] = useState("Web Design");
-  const [jobSubCategory, setJobSubCategory] = useState("UI/UX Design");
+  const [jobCategory, setJobCategory] = useState("Programming & Tech");
+  const [jobSubCategory, setJobSubCategory] = useState("Web Development");
 
   // Temporary state for modal
   const [tempJobCategory, setTempJobCategory] = useState(jobCategory);
@@ -234,20 +229,21 @@ const JobPostingPage = () => {
       data.fixedPrice = fixedPrice;
     }
 
-    if (files.length > 0) {
-      data.attachments = files;
-    }
+    // multipart: the API stores the uploaded files as project attachments
+    const form = new FormData();
+    Object.entries(data).forEach(([k, v]) => form.append(k, k === "skills" ? JSON.stringify(v) : v ?? ""));
+    files.forEach((f) => form.append("files", f));
 
     try {
-      const res = await newRequest.post("/projects", data);
+      await newRequest.post("/projects", form);
       setJobTitle(
         "Build responsive WordPress site with booking/payment functionality"
       );
       setJobDescription(
         "my work is about something I can’t tell you about it right now"
       );
-      setJobCategory("Web Design");
-      setJobSubCategory("UI/UX Design");
+      setJobCategory("Programming & Tech");
+      setJobSubCategory("Web Development");
       setSkills(["Framer", "CSS", "PHP", "Web Design"]);
       setBudgetType("hourly");
       setHourlyRateFrom(0);
@@ -259,14 +255,10 @@ const JobPostingPage = () => {
       setFiles([]);
 
       toast.success("Project created successfully");
-      console.log("Project created successfully:", res.data);
 
-      setTimeout(() => {
-        navigate("/manageprojects");
-      }, 2000);
+      navigate("/manageprojects");
     } catch (err) {
-      console.error("Error creating project:", err);
-      toast.error("Error creating project");
+      toast.error(getErrorMessage(err));
     }
   };
   return (
@@ -607,7 +599,7 @@ const JobPostingPage = () => {
                     value={tempJobSubCategory}
                     onChange={(e) => setTempJobSubCategory(e.target.value)}
                   >
-                    {categories[tempJobCategory].map((subCategory) => (
+                    {(categories[tempJobCategory] || []).map((subCategory) => (
                       <option key={subCategory} value={subCategory}>
                         {subCategory}
                       </option>
@@ -894,7 +886,6 @@ const JobPostingPage = () => {
           </div>
         )}
 
-        <ToastContainer />
       </div>
     </div>
   );

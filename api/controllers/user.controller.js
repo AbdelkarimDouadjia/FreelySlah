@@ -12,7 +12,6 @@ export const EDITABLE_USER_FIELDS = [
   "displayName",
   "fname",
   "lname",
-  "email",
   "dob",
   "gender",
   "img",

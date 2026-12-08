@@ -1,17 +1,15 @@
 import React, { useState, useEffect, useContext } from "react";
 import { MdOutlineEdit } from "react-icons/md";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-import { State, City, Country } from "country-state-city";
+import { toast } from "react-toastify";
+import { State, Country } from "country-state-city";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
 import { AuthContext } from "../../../context/AuthContext";
-import newRequest from "../../../utils/newRequest";
+import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { useNavigate } from "react-router-dom";
 
 const ContactInfo = () => {
   const { currentUser, updateUser } = useContext(AuthContext);
-  const [error, setError] = useState("");
 
   const navigate = useNavigate();
 
@@ -24,13 +22,7 @@ const ContactInfo = () => {
   const [city, setCity] = useState("");
   const [zipCode, setZipCode] = useState("");
   const [address, setAddress] = useState("");
-  const [phone, setPhone] = useState("");
-  const [displayName, setDisplayName] = useState("Karim Douadjia"); // Added state for display name
-  const [dateOfBirth, setDateOfBirth] = useState("1990-01-01"); // Added state for Date of Birth
-  const [gender, setGender] = useState("Male"); // Added state for Gender
-  const [occupation, setOccupation] = useState("Software Engineer"); // Added state for Occupation
   const [statesData, setStatesData] = useState([]);
-  const [citiesData, setCitiesData] = useState([]);
   const [countriesData, setCountriesData] = useState([]);
 
   // Function to get the country ISO code from the country name
@@ -63,10 +55,6 @@ const ContactInfo = () => {
   const [tempZipCode, setTempZipCode] = useState("");
   const [tempAddress, setTempAddress] = useState("");
   const [tempPhone, setTempPhone] = useState(currentUser.phone);
-  const [tempDisplayName, setTempDisplayName] = useState(""); // Added temp state for display name
-  const [tempDateOfBirth, setTempDateOfBirth] = useState(""); // Added temp state for Date of Birth
-  const [tempGender, setTempGender] = useState(""); // Added temp state for Gender
-  const [tempOccupation, setTempOccupation] = useState(""); // Added temp state for Occupation
 
   useEffect(() => {
     setCountriesData(Country.getAllCountries());
@@ -78,17 +66,8 @@ const ContactInfo = () => {
     } else {
       setStatesData([]);
       setState("");
-      setCitiesData([]);
     }
   }, [tempCountry]);
-
-  useEffect(() => {
-    if (tempState) {
-      setCitiesData(City.getCitiesOfState(tempCountry, tempState));
-    } else {
-      setCitiesData([]);
-    }
-  }, [tempState, tempCountry]);
 
   const handleEditLocationClick = () => {
     setTempCountry(getCountryIsoCode(currentUser.country) || country);
@@ -122,20 +101,19 @@ const ContactInfo = () => {
 
   const handleUpdateLocationClick = async (e) => {
     e.preventDefault();
-    console.log("hello");
     setCountry(tempCountry);
     setState(tempState);
     setCity(tempCity);
     setZipCode(tempZipCode);
     setAddress(tempAddress);
-    setPhone(tempPhone);
-    console.log(tempCountry, tempState, tempCity, tempPhone);
 
     try {
       const res = await newRequest.put(`/users/${currentUser._id}`, {
         country: getCountryName(tempCountry),
         state: getStateName(tempState, tempCountry),
         city: tempCity,
+        zipCode: tempZipCode,
+        address: tempAddress,
         phone: tempPhone,
       });
       updateUser(res.data);
@@ -143,16 +121,13 @@ const ContactInfo = () => {
       navigate("/settings/contact-info");
       toast.success("Location Info updated successfully");
     } catch (err) {
-      console.log(err);
-      setError(err.response.data.message);
-      toast.error(error);
+      toast.error(getErrorMessage(err));
     }
   };
 
 
   
   const handleEditAccountClick = () => {
-    setTempDisplayName(displayName); // Set temp display name
     setIsEditingAccount(true);
   };
 
@@ -165,9 +140,6 @@ const ContactInfo = () => {
   };*/
 
   const handleEditPersonalClick = () => {
-    setTempDateOfBirth(dateOfBirth);
-    setTempGender(gender);
-    setTempOccupation(occupation);
     setIsEditingPersonal(true);
   };
 
@@ -186,22 +158,19 @@ const ContactInfo = () => {
   const handleAccountSubmit = async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
-    const { displayName, email, fname, lname } = Object.fromEntries(formData);
-    console.log(displayName, email, fname, lname);
+    const { displayName, fname, lname } = Object.fromEntries(formData);
     try {
       const res = await newRequest.put(`/users/${currentUser._id}`, {
         displayName,
         fname,
         lname,
-        email,
       });
       updateUser(res.data);
       setIsEditingAccount(false);
       navigate("/settings/contact-info");
       toast.success("Information updated successfully!");
     } catch (err) {
-      console.log(err);
-      setError(err.response.data.message);
+      toast.error(getErrorMessage(err));
     }
   };
 
@@ -209,7 +178,6 @@ const ContactInfo = () => {
     e.preventDefault();
     const formData = new FormData(e.target);
     const { dob, gender, userOccupation } = Object.fromEntries(formData);
-    console.log(dob, gender, userOccupation);
     try {
       const res = await newRequest.put(`/users/${currentUser._id}`, {
         dob,
@@ -221,8 +189,7 @@ const ContactInfo = () => {
       navigate("/settings/contact-info");
       toast.success("Information updated successfully!");
     } catch (err) {
-      console.log(err);
-      setError(err.response.data.message);
+      toast.error(getErrorMessage(err));
     }
   };
 
@@ -239,8 +206,7 @@ const ContactInfo = () => {
       updateUser(null);
       navigate("/login");
     } catch (err) {
-      console.log(err);
-      setError(err.response.data.message);
+      toast.error(getErrorMessage(err));
     }
   };
 
@@ -326,6 +292,8 @@ const ContactInfo = () => {
                 type="email"
                 name="email"
                 defaultValue={currentUser.email}
+                readOnly
+                title="Contact support to change the email of your account"
               />
             </div>
             <div className="flex items-center mt-7">
@@ -595,20 +563,13 @@ const ContactInfo = () => {
               >
                 City
               </label>
-              <select
-                className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
+              <input
+                className="w-full border p-2 rounded-lg"
                 id="city"
                 value={tempCity}
                 onChange={(e) => setTempCity(e.target.value)}
-                disabled={!tempState}
-              >
-                <option value="">Select City</option>
-                {citiesData.map((city) => (
-                  <option key={city.name} value={city.name}>
-                    {city.name}
-                  </option>
-                ))}
-              </select>
+                placeholder="City / commune"
+              />
             </div>
             <div className="mb-4">
               <label
@@ -712,7 +673,6 @@ const ContactInfo = () => {
           </div>
         )}
       </form>
-      <ToastContainer />
     </div>
   );
 };

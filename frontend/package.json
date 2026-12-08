@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ant-design/icons": "^5.6.1",
     "@flaticon/flaticon-uicons": "^3.2.1",
     "@fortawesome/fontawesome-svg-core": "^6.5.2",
     "@fortawesome/free-regular-svg-icons": "^6.5.2",
@@ -25,6 +26,7 @@
     "country-state-city": "^3.2.1",
     "dompurify": "^3.1.5",
     "firebase": "^10.11.0",
+    "prop-types": "^15.8.1",
     "rc-tooltip": "^6.2.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
@@ -43,6 +45,7 @@
     "react-toastify": "^10.0.5",
     "react-tooltip": "^5.26.4",
     "slick-carousel": "^1.8.1",
+    "socket.io-client": "^4.8.4",
     "swiper": "^11.1.1"
   },
   "devDependencies": {

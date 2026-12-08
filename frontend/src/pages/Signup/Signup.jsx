@@ -1,82 +1,61 @@
-import React, { useState } from "react";
+import { useContext, useState } from "react";
 import { Country } from "country-state-city";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import "./Signup.css";
-import newRequest from "../../utils/newRequest";
-import { GoogleAuthProvider, signInWithPopup, getAuth } from "@firebase/auth";
-import { app } from "../../firebase.js";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { signInWithGoogle } from "../../utils/googleAuth.js";
+import { AuthContext } from "../../context/AuthContext.jsx";
 
 const Signup = () => {
-  const [error, setError] = useState(null);
+  const { updateUser } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
   const [user, setUser] = useState({
-    username: "",
     fname: "",
     lname: "",
     email: "",
     password: "",
-    img: "",
-    country: "",
-    isSeller: false,
+    country: "DZ",
   });
 
-  const getCountryName = (isoCode) => {
-    const country = Country.getCountryByCode(isoCode);
-    return country ? country.name : "N/A";
-  };
+  const getCountryName = (isoCode) => Country.getCountryByCode(isoCode)?.name || "Algeria";
 
-  //handle all notifications
+  const handleChange = (e) => setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
-  const handleChange = (e) => {
-    setUser((prev) => {
-      return { ...prev, [e.target.name]: e.target.value };
-    });
+  const done = (data) => {
+    updateUser(data);
+    toast.success("Your account is ready! Let's complete your profile.");
+    navigate(data.profileCompleted ? "/" : "/welcome", { replace: true });
   };
 
   const handleGoogleClick = async () => {
     try {
-      const provider = new GoogleAuthProvider();
-      const auth = getAuth(app);
-      const result = await signInWithPopup(auth, provider);
-      const user1 = result.user;
-      console.log(user1);
-      await newRequest.post("/auth/google", {
-        email: user1.email,
-        name: user1.displayName,
-        img: user1.photoURL,
-        country: "Algeria",
-      });
-
-      // Show success notification
-      toast.success("Signup successful!", { position: "top-right" });
+      done(await signInWithGoogle());
     } catch (err) {
-      console.log("could not login with google", err);
-      setError(err.response.data);
-      // Show error notification
-      toast.error(error || "Signup failed. Please try again.", {
-        position: "top-right",
-      });
+      if (err?.code === "auth/popup-closed-by-user") return;
+      toast.error(getErrorMessage(err) || "Sign up with Google failed.");
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    user.country = getCountryName(user.country);
-
+    if (user.password.length < 8) {
+      toast.error("Password must be at least 8 characters.");
+      return;
+    }
+    setLoading(true);
     try {
-      await newRequest.post("/auth/register", {
-        ...user,
-        username: `${user.fname}_${user.lname}`,
-      });
-      // navigate("/");
-      // Show success notification
-      toast.success("Signup successful!", { position: "top-right" });
+      const res = await newRequest.post(
+        "/auth/register",
+        { ...user, country: getCountryName(user.country) },
+        { skipAuthRedirect: true }
+      );
+      done(res.data);
     } catch (err) {
-      setError(err.response.data);
-      // Show error notification
-      toast.error(error || "Signup failed. Please try again.", {
-        position: "top-right",
-      });
+      toast.error(getErrorMessage(err) || "Signup failed. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -97,7 +76,7 @@ const Signup = () => {
         <div className="flex items-center flex-row justify-between p-6 bg-[#fcfcfc]   w-full ">
           {/* Login Header */}
           <div>
-            <a href="/home">
+            <a href="/">
               <img
                 src="/static/images/home/Logo.PNG"
                 alt="FreelySlah"
@@ -280,6 +259,7 @@ const Signup = () => {
               <select
                 id="country"
                 name="country"
+                value={user.country}
                 onChange={handleChange}
                 className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3] "
               >
@@ -297,15 +277,16 @@ const Signup = () => {
                 type="checkbox"
                 id="terms"
                 name="terms"
+                required
                 className="w-3 h-3 text-blue-600"
               />
               <label htmlFor="terms" className="text-gray-600 ml-2 text-xs">
                 Yes, I agree to FreelySlah’s{" "}
-                <a href="" className="text-[#6941c6]">
+                <a href="/aboutus" className="text-[#6941c6]">
                   Terms of Service
                 </a>{" "}
                 and{" "}
-                <a href="" className="text-[#6941c6]">
+                <a href="/aboutus" className="text-[#6941c6]">
                   Privacy Policy
                 </a>
                 .
@@ -316,14 +297,13 @@ const Signup = () => {
             <div className="max-w-[450px] mx-auto mt-4">
               <button
                 type="submit"
-                className="text-white text-sm w-fit !bg-[#0E9F6E]  hover:!bg-[#046c4e] font-semibold rounded-md py-2 px-4 tracking-[0.05em]"
+                disabled={loading}
+                className="text-white text-sm w-fit !bg-[#0E9F6E]  hover:!bg-[#046c4e] font-semibold rounded-md py-2 px-4 tracking-[0.05em] disabled:opacity-60"
               >
-                Signup
+                {loading ? "Creating account…" : "Signup"}
               </button>
-              {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
 
-              {/* Handle notifications */}
-              <ToastContainer />
+              
             </div>
           </form>
         </div>

@@ -1,15 +1,11 @@
 import React, { useState, useContext, useEffect } from "react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import ServiceContext from "../ServiceContext";
 import styles from "../CreateService.module.css";
-import newRequest from "../../../utils/newRequest";
+import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { useNavigate } from "react-router-dom";
-import { AuthContext } from "../../../context/AuthContext";
 
 const Publish = () => {
-  const { currentUser } = useContext(AuthContext);
-  const userInfo = currentUser;
   const myContext = useContext(ServiceContext);
   const updateContext = myContext.serviceDetails;
   const navigate = useNavigate();
@@ -19,7 +15,6 @@ const Publish = () => {
   );
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
-  const [error, setError] = useState(null);
 
   useEffect(() => {
     if (updateContext.maxProjects) {
@@ -40,26 +35,23 @@ const Publish = () => {
       updateContext.setMaxProjects(maxProjects);
       try {
         await newRequest.put(`/gigs/${updateContext.gigId}`, {
-          userId: `${userInfo._id}`,
           title: updateContext.serviceTitle,
           category: updateContext.serviceCategory,
           subCategory: updateContext.serviceSubCategory,
           serviceSearchTags: updateContext.serviceSearchTags,
           coverImage: updateContext.coverImage,
           serviceDescription: updateContext.serviceDescription,
-          maxProjects: updateContext.maxProjects,
+          maxProjects: Number(maxProjects),
           pricingTiers: updateContext.pricingTiers,
           serviceRequirement: updateContext.serviceRequirements, // Send the whole requirements array
           serviceImages: updateContext.serviceImages,
-          isSeller: userInfo.isSeller,
         });
         toast.success("Service updated successfully");
         setTimeout(() => {
           navigate("/manageservices");
         }, 2000);
       } catch (err) {
-        setError(err.response.data);
-        toast.error(error, { position: "top-right" });
+        toast.error(getErrorMessage(err));
       }
     }
   };
@@ -185,7 +177,6 @@ const Publish = () => {
           {updateContext.currentPage < 6 ? "Next" : "Submit"}
         </button>
       </div>
-      <ToastContainer />
     </form>
   );
 };

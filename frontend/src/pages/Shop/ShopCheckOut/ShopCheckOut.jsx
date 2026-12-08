@@ -1,18 +1,127 @@
-import React from "react";
-import Breadcumb from "../../../components/Breadcumb/Breadcumb.jsx";
-import HeaderInfo from "../../../components/HeaderInfo/HeaderInfo.jsx";
-import ShopCheckoutArea from "./components/ShopCheckoutArea.jsx";
+import { useContext, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useCart } from "../../../context/CartContext.jsx";
+import { AuthContext } from "../../../context/AuthContext.jsx";
+import PaymentMethods, { goToPayment } from "../../../components/PaymentMethods.jsx";
+import { Card, Container, Field, PageHeader } from "../../../components/ui";
+import newRequest, { getErrorMessage } from "../../../utils/newRequest";
+import { formatDZD, userName } from "../../../utils/format";
+import { WILAYAS } from "../../../constants/catalog";
 
 const ShopCheckOut = () => {
+  const cart = useCart();
+  const { currentUser } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const [provider, setProvider] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [addr, setAddr] = useState({
+    fullName: userName(currentUser),
+    phone: currentUser?.phone || "",
+    email: currentUser?.email || "",
+    address: "",
+    state: currentUser?.state || "",
+    city: currentUser?.city || "",
+    zipCode: "",
+    notes: "",
+  });
+
+  if (!cart.items.length) return <Navigate to="/shopcart" replace />;
+
+  const set = (k) => (e) => setAddr({ ...addr, [k]: e.target.value });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!/^[0-9+ ]{9,15}$/.test(addr.phone.trim())) return toast.error("Please enter a valid phone number.");
+    setBusy(true);
+    try {
+      const res = await newRequest.post("/orders/checkout", {
+        type: "product",
+        items: cart.items.map((i) => ({ productId: i.productId, qty: i.qty })),
+        shippingAddress: { ...addr, country: "Algeria" },
+        provider,
+      });
+      if (provider === "cod") cart.clearCart();
+      goToPayment(res.data.redirectUrl, navigate);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      setBusy(false);
+    }
+    return undefined;
+  };
+
   return (
-    <>
-      <Breadcumb path={["Home", "Services", "Design & Creative"]} />
-      <HeaderInfo
-        title="Shop Checkout"
-        brief="Give your visitor a smooth online experience with a solid UX design"
-      />
-      <ShopCheckoutArea />
-    </>
+    <Container className="py-10">
+      <PageHeader title="Checkout" subtitle={<Link to="/shopcart" className="hover:text-[#5BBB7B]">← Back to cart</Link>} />
+      <form onSubmit={submit} className="grid lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <h2 className="font-semibold mb-4">Shipping address</h2>
+            <div className="grid sm:grid-cols-2 gap-x-4">
+              <Field label="Full name">
+                <input className="form-input" required value={addr.fullName} onChange={set("fullName")} />
+              </Field>
+              <Field label="Phone">
+                <input className="form-input" required placeholder="0550 00 00 00" value={addr.phone} onChange={set("phone")} />
+              </Field>
+              <Field label="Email (optional)">
+                <input className="form-input" type="email" value={addr.email} onChange={set("email")} />
+              </Field>
+              <Field label="Wilaya">
+                <select className="form-input" required value={addr.state} onChange={set("state")}>
+                  <option value="">Choose…</option>
+                  {WILAYAS.map((w, i) => (
+                    <option key={w} value={w}>
+                      {String(i + 1).padStart(2, "0")} – {w}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="City / commune">
+                <input className="form-input" required value={addr.city} onChange={set("city")} />
+              </Field>
+              <Field label="Postal code (optional)">
+                <input className="form-input" value={addr.zipCode} onChange={set("zipCode")} />
+              </Field>
+            </div>
+            <Field label="Street address">
+              <input className="form-input" required value={addr.address} onChange={set("address")} />
+            </Field>
+            <Field label="Delivery notes (optional)">
+              <textarea className="form-input" value={addr.notes} onChange={set("notes")} />
+            </Field>
+          </Card>
+          <Card>
+            <h2 className="font-semibold mb-4">Payment method</h2>
+            <PaymentMethods kind="products" value={provider} onChange={setProvider} />
+          </Card>
+        </div>
+        <aside>
+          <Card className="lg:sticky lg:top-24">
+            <h2 className="font-semibold mb-4">Your order</h2>
+            <ul className="space-y-3 text-sm">
+              {cart.items.map((i) => (
+                <li key={i.productId} className="flex justify-between gap-3">
+                  <span className="truncate">
+                    {i.title} <span className="text-gray-500">× {i.qty}</span>
+                  </span>
+                  <span className="shrink-0">{formatDZD(i.price * i.qty)}</span>
+                </li>
+              ))}
+            </ul>
+            <dl className="text-sm space-y-2 border-t mt-4 pt-4">
+              <div className="flex justify-between"><dt className="text-gray-500">Subtotal</dt><dd>{formatDZD(cart.subtotal)}</dd></div>
+              <div className="flex justify-between"><dt className="text-gray-500">Shipping</dt><dd>{cart.shipping ? formatDZD(cart.shipping) : "Free"}</dd></div>
+              <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>Total</dt><dd>{formatDZD(cart.total)}</dd></div>
+            </dl>
+            <button className="btn-primary w-full mt-5" disabled={busy || !provider}>
+              {busy ? "Placing order…" : provider === "cod" ? "Place order" : `Pay ${formatDZD(cart.total)}`}
+            </button>
+            <p className="text-xs text-gray-500 mt-3 text-center">Items from different sellers become separate orders.</p>
+          </Card>
+        </aside>
+      </form>
+    </Container>
   );
 };
 

@@ -284,7 +284,7 @@ export const openDispute = asyncHandler(async (req, res) => {
   });
   const admins = await User.find({ role: "admin" }).select("_id");
   admins.forEach((a) =>
-    notify(a._id, { type: "system", title: "New dispute", message: order.title, link: `/admin/orders?status=disputed` })
+    notify(a._id, { type: "system", title: "New dispute", message: order.title, link: `/admin?tab=orders&status=disputed` })
   );
   res.json(order);
 });

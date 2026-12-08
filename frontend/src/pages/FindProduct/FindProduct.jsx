@@ -1,155 +1,77 @@
-import React, { useEffect, useState } from "react";
-import ProductBanner from "./ProductBanner";
-import Cards from "./Cards";
-import Product from "./Product";
-import SideBar from "./Sidebar/SideBar";
+import ListingLayout, { FilterGroup, RangeFilter, SelectFilter } from "../../components/ListingLayout.jsx";
+import ProductCard from "../../components/cards/ProductCard.jsx";
+import useList from "../../hooks/useList";
+import useQueryParams from "../../hooks/useQueryParams";
+import { PRODUCT_CATEGORIES, WILAYAS } from "../../constants/catalog";
+
+const LIMIT = 24;
 
 const FindProduct = () => {
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  const [products, setProducts] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-
-  useEffect(() => {
-    setIsLoading(true);
-    fetch("product.json")
-      .then((res) => res.json())
-      .then((data) => {
-        setProducts(data);
-        setIsLoading(false);
-      });
-  }, []);
-
-  const [query, setQuery] = useState("");
-  const handleInputChange = (event) => {
-    setQuery(event.target.value);
-  };
-  //filter Products by title
-  const filteredItems = products.filter(
-    (product) =>
-      product.productTitle.toLowerCase().indexOf(query.toLowerCase()) !== -1 ||
-      product.name.toLowerCase().includes(query.toLowerCase()) ||
-      product.category.toLowerCase().includes(query.toLowerCase())
-  );
-
-  // radio filtering
-  const handleChange = (event) => {
-    setSelectedCategory(event.target.value);
-  };
-
-  //bottun based filtering
-  const handleClick = (event) => {
-    setSelectedCategory(event.target.value);
-  };
-
-  //calculate the index range
-  const calculatePageRange = () => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    return { startIndex, endIndex };
-  };
-
-  //function for the next page
-  const nextPage = () => {
-    if (currentPage < Math.ceil(filteredItems.length / itemsPerPage)) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
-
-  //function for the previous page
-  const prevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  //main function
-  const filteredData = (products, selected, query) => {
-    let filteredProducts = products;
-    if (query) {
-      filteredProducts = filteredItems;
-    }
-    if (selected) {
-      filteredProducts = filteredProducts.filter(
-        ({ productLocation, price, category, postingDate }) =>
-          productLocation.toLowerCase() === selected.toLowerCase() ||
-          parseInt(price) <= parseInt(selected) ||
-          category.toLowerCase() === selected.toLowerCase()
-      );
-    }
-    const { startIndex, endIndex } = calculatePageRange();
-    filteredProducts = filteredProducts.slice(startIndex, endIndex);
-
-    const middleIndex = Math.ceil(filteredProducts.length / 2);
-    const firstHalf = filteredProducts.slice(0, middleIndex);
-    const secondHalf = filteredProducts.slice(middleIndex);
-
-    return {
-      firstHalf: firstHalf.map((data, i) => <Cards key={i} data={data} />),
-      secondHalf: secondHalf.map((data, i) => <Cards key={i} data={data} />),
-    };
-  };
-
-  const { firstHalf, secondHalf } = filteredData(
-    products,
-    selectedCategory,
-    query
-  );
+  const [q, setQ] = useQueryParams({ sort: "newest" });
+  const page = Number(q.page) || 1;
+  const list = useList("products", "/products", {
+    search: q.search,
+    category: q.category,
+    condition: q.condition,
+    location: q.location,
+    min: q.min,
+    max: q.max,
+    sort: q.sort,
+    page,
+    limit: LIMIT,
+  });
 
   return (
-    <div>
-      <ProductBanner query={query} handleInputChange={handleInputChange} />
-      <div className="text-black md:grid grid-cols-4 gap-8 lg:px-24 px-4 py-12 bg-gradient-to-r from-0% from-[#FAFAFA] to-[#FCFCFC] to-100%">
-        <div className=" p-4 rounded">
-          <SideBar handleChange={handleChange} handleClick={handleClick} />
-        </div>
-        <div className="col-span-3  p-4 rounded-sm">
-          {isLoading ? (
-            <p className="font-medium">Loading...</p>
-          ) : firstHalf.length > 0 || secondHalf.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4">
-              <div>{firstHalf}</div>
-              <div>{secondHalf}</div>
-            </div>
-          ) : (
-            <>
-              <h3 className="text-lg font-bold mb-2">
-                {firstHalf.length + secondHalf.length} Products
-              </h3>
-              <p> No Data Found</p>
-            </>
-          )}
-
-          {firstHalf.length > 0 || secondHalf.length > 0 ? (
-            <div className="flex justify-center mt-4 space-x-8">
-              <button
-                onClick={prevPage}
-                disabled={currentPage === 1}
-                className="hover:underline"
-              >
-                Previous
-              </button>
-              <span className="mx-2">
-                Page {currentPage} of{" "}
-                {Math.ceil(filteredItems.length / itemsPerPage)}
-              </span>
-              <button
-                onClick={nextPage}
-                disabled={
-                  currentPage === Math.ceil(filteredItems.length / itemsPerPage)
-                }
-                className="hover:underline"
-              >
-                Next
-              </button>
-            </div>
-          ) : (
-            ""
-          )}
-        </div>
-      </div>
-    </div>
+    <ListingLayout
+      title="Shop products"
+      subtitle="Handmade, new and second-hand products from sellers across the 58 wilayas."
+      search={q.search}
+      onSearch={(search) => setQ({ search })}
+      searchPlaceholder="Search products"
+      query={list}
+      total={list.total}
+      page={page}
+      pages={list.pages}
+      onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
+      grid="grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+      sort={
+        <select className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
+          <option value="newest">Newest</option>
+          <option value="sales">Best selling</option>
+          <option value="rating">Top rated</option>
+          <option value="price_asc">Price: low to high</option>
+          <option value="price_desc">Price: high to low</option>
+        </select>
+      }
+      filters={
+        <>
+          <FilterGroup label="Category">
+            <SelectFilter value={q.category} onChange={(category) => setQ({ category })} options={PRODUCT_CATEGORIES} />
+          </FilterGroup>
+          <FilterGroup label="Condition">
+            <SelectFilter
+              value={q.condition}
+              onChange={(condition) => setQ({ condition })}
+              options={[
+                { value: "new", label: "New" },
+                { value: "used", label: "Used" },
+                { value: "handmade", label: "Handmade" },
+              ]}
+            />
+          </FilterGroup>
+          <FilterGroup label="Wilaya">
+            <SelectFilter value={q.location} onChange={(location) => setQ({ location })} options={WILAYAS} />
+          </FilterGroup>
+          <FilterGroup label="Price">
+            <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />
+          </FilterGroup>
+        </>
+      }
+    >
+      {list.items.map((p) => (
+        <ProductCard key={p._id} product={p} />
+      ))}
+    </ListingLayout>
   );
 };
 

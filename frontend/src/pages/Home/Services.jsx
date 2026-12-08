@@ -1,4 +1,4 @@
-import React from "react";
+import { Link } from "react-router-dom";
 
 const Services = () => {
   return (
@@ -13,9 +13,9 @@ const Services = () => {
           <p className="text-xl text-[#4A4A4A]">
             Here You Can Find Any Job You Want..
           </p>
-          <button className="btn bg-[#0E9F6E] text-white text-lg px-8 py-1 rounded-full border-none">
+          <Link to="/findservice" className="inline-block bg-[#0E9F6E] text-white text-lg px-8 py-1 rounded-full">
             Explore Now!
-          </button>
+          </Link>
         </div>
         <div className="md:w-1/2">
           <img

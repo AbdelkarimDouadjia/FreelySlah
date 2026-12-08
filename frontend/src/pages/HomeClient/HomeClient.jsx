@@ -1,18 +1,144 @@
-import React from "react";
-import TrendingService from "../../components/Card/TrandingService.jsx";
-import HighestRated from "../../components/section/HighestRated.jsx";
-import NeedSomething from "../../components/section/NeedSomething.jsx";
-import FindWork from "../../components/section/FindWork.jsx";
-import PostJob from "../../components/section/PostJob.jsx";
+import { useContext } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import TabSection from "../../components/section/TabSection.jsx";
+import PostJob from "../../components/section/PostJob.jsx";
+import FindWork from "../../components/section/FindWork.jsx";
+import { Container, EmptyState, Spinner, StatusBadge } from "../../components/ui";
+import OrderRow from "../../components/OrderRow.jsx";
+import TalentCard from "../../components/cards/TalentCard.jsx";
+import { PopularServices } from "../Home/Home.jsx";
+import useList from "../../hooks/useList";
+import newRequest from "../../utils/newRequest";
+import { AuthContext } from "../../context/AuthContext";
+import { budgetLabel, userName } from "../../utils/format";
+
+const PROJECT_STATUS = {
+  open: { label: "Open", color: "bg-green-100 text-green-800" },
+  in_progress: { label: "In progress", color: "bg-blue-100 text-blue-800" },
+  completed: { label: "Completed", color: "bg-gray-200 text-gray-700" },
+  closed: { label: "Closed", color: "bg-gray-200 text-gray-700" },
+  cancelled: { label: "Cancelled", color: "bg-gray-200 text-gray-700" },
+};
+
 const HomeClient = () => {
+  const { currentUser } = useContext(AuthContext);
+  const stats = useQuery({ queryKey: ["order-stats"], queryFn: async () => (await newRequest.get("/orders/stats")).data });
+  const orders = useList("orders", "/orders", { role: "buyer", limit: 5 });
+  const projects = useList("my-projects", "/projects", { userId: currentUser._id, limit: 5 });
+  const talent = useList("talent", "/users", { sort: "rating", limit: 4 });
+  const b = stats.data?.buyer || {};
+
   return (
     <>
       <TabSection />
+      <Container className="py-10">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl font-semibold text-[#222]">Hello, {userName(currentUser)} 👋</h1>
+            <p className="text-gray-500 mt-1">
+              {(b.active?.count || 0) + (b.delivered?.count || 0)} orders in progress · {b.completed?.count || 0} completed
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/createproject" className="btn-primary">
+              + Post a project
+            </Link>
+            <Link to="/findservice" className="btn-outline">
+              Browse services
+            </Link>
+          </div>
+        </div>
+
+        {b.delivered?.count > 0 && (
+          <div className="mb-8 bg-purple-50 border border-purple-200 text-purple-900 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <span>
+              You have <b>{b.delivered.count}</b> delivered order{b.delivered.count > 1 ? "s" : ""} waiting for your review.
+            </span>
+            <Link to="/orders?role=buyer&status=delivered" className="font-medium underline">
+              Review deliveries
+            </Link>
+          </div>
+        )}
+
+        <div className="grid lg:grid-cols-2 gap-8">
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold">My projects</h2>
+              <Link to="/manageprojects" className="text-[#5BBB7B] text-sm font-medium">
+                Manage →
+              </Link>
+            </div>
+            {projects.isLoading ? (
+              <Spinner />
+            ) : projects.items.length ? (
+              <div className="space-y-3">
+                {projects.items.map((p) => (
+                  <Link
+                    key={p._id}
+                    to={`/manageprojects/${p._id}`}
+                    className="flex items-center justify-between gap-4 bg-white border border-[#E9E9E9] rounded-xl p-4 hover:shadow-md"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium truncate">{p.title}</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {budgetLabel(p)} · {p.proposalsCount || 0} proposals
+                      </p>
+                    </div>
+                    <StatusBadge status={p.status} map={PROJECT_STATUS} />
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                title="No projects yet"
+                text="Describe what you need and receive proposals from freelancers."
+                action={
+                  <Link to="/createproject" className="btn-primary">
+                    Post your first project
+                  </Link>
+                }
+              />
+            )}
+          </section>
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold">Recent orders</h2>
+              <Link to="/orders?role=buyer" className="text-[#5BBB7B] text-sm font-medium">
+                All orders →
+              </Link>
+            </div>
+            {orders.isLoading ? (
+              <Spinner />
+            ) : orders.items.length ? (
+              <div className="space-y-3">
+                {orders.items.map((o) => (
+                  <OrderRow key={o._id} order={o} viewerId={currentUser._id} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState title="No orders yet" text="Order a service or a product and track it here." />
+            )}
+          </section>
+        </div>
+      </Container>
       <PostJob />
-      <NeedSomething />
-      <TrendingService />
-      <HighestRated />
+      <PopularServices title="Services you might need" />
+      {talent.items.length > 0 && (
+        <Container className="py-12">
+          <div className="flex items-end justify-between mb-6">
+            <h2 className="text-3xl font-bold">Top rated freelancers</h2>
+            <Link to="/findtalent?sort=rating" className="text-[#0E9F6E] font-medium">
+              See all →
+            </Link>
+          </div>
+          <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            {talent.items.map((u) => (
+              <TalentCard key={u._id} user={u} />
+            ))}
+          </div>
+        </Container>
+      )}
       <FindWork />
     </>
   );

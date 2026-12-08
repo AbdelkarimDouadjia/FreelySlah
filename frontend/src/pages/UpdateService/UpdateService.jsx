@@ -8,7 +8,8 @@ import Gallery from "./steps/Gallery";
 import Publish from "./steps/Publish";
 import { MdOutlineEdit, MdCheck } from "react-icons/md"; // Import check icon
 import { useParams } from "react-router-dom";
-import newRequest from "../../utils/newRequest";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { toast } from "react-toastify";
 
 const UpdateService = () => {
   const { id } = useParams();
@@ -30,7 +31,6 @@ const UpdateService = () => {
       try {
         const res = await newRequest.get(`/gigs/single/${id}`);
         const service = res.data;
-        console.log(service);
         setGigId(service._id);
         setServiceTitle(service.title);
         setServiceCategory(service.category);
@@ -43,7 +43,7 @@ const UpdateService = () => {
         setServiceDescription(service.serviceDescription);
         setMaxProjects(service.maxProjects);
       } catch (err) {
-        console.log(err.response.data.message);
+        toast.error(getErrorMessage(err));
       }
     };
 

@@ -1,13 +1,38 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import AboutArea from "./components/AboutArea.jsx";
+import { toast } from "react-toastify";
 import { FaArrowRightLong } from "react-icons/fa6";
+import AboutArea from "./components/AboutArea.jsx";
+import { Modal } from "../../components/ui";
+import { useAuth } from "../../context/AuthContext.jsx";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
 
 const BecomeSeller = () => {
   const navigate = useNavigate();
+  const { currentUser, updateUser } = useAuth();
+  const [choosing, setChoosing] = useState(false);
+
+  const become = async (freelancerType) => {
+    try {
+      const res = await newRequest.put("/users/me/mode", { isSeller: true, freelancerType });
+      updateUser(res.data);
+      toast.success("You are now a seller! Let's create your first listing.");
+      navigate(freelancerType === "product" ? "/createproduct" : "/createservice");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
+  const start = () => {
+    if (!currentUser) return navigate("/signup");
+    if (currentUser.isSeller) return navigate("/homefreelancer");
+    if (currentUser.freelancerType) return become(currentUser.freelancerType);
+    return setChoosing(true);
+  };
 
   return (
     <>
-      <section className="my-11 py-20 bg-[url('https://fiverr-res.cloudinary.com/image/upload/f_auto,q_auto/v1/attachments/generic_asset/asset/e88236dd83c7f9408af91782329400d7-1704292070364/Banner-Desktop.png')] bg-no-repeat bg-cover bg-center relative">
+      <section className="my-11 py-20 bg-[#1F4B3F] bg-[url('/static/images/background/cta-service-v1-bg.jpg')] bg-blend-multiply bg-no-repeat bg-cover bg-center relative">
         <div className="w-full px-3 mx-auto min-[576px]:max-w-[540px] min-[768px]:max-w-[720px] min-[992px]:max-w-[960px] min-[1200px]:max-w-[1140px] min-[1400px]:max-w-[1320px] !py-18">
           <div className="row">
             <div className="col-lg-12">
@@ -21,7 +46,7 @@ const BecomeSeller = () => {
               </div>
               <a
                 className="ud-btn btn-thm bg-[#5bbb7b] border-2 border-[#5bbb7b] text-white cursor-pointer font-medium flex justify-center items-center text-lg w-fit"
-                onClick={() => navigate("/become-seller")}
+                onClick={start}
               >
                 Become Seller
                 <FaArrowRightLong className="ml-[10px] -rotate-45 text-white" />
@@ -152,6 +177,18 @@ const BecomeSeller = () => {
       </section>
 
       <AboutArea />
+      <Modal open={choosing} onClose={() => setChoosing(false)} title="What will you sell?">
+        <div className="grid gap-3">
+          <button className="text-left border rounded-xl p-4 hover:border-[#5BBB7B]" onClick={() => become("service")}>
+            <p className="font-semibold">Services</p>
+            <p className="text-sm text-gray-500">Design, development, writing, tutoring… get hired for your skills.</p>
+          </button>
+          <button className="text-left border rounded-xl p-4 hover:border-[#5BBB7B]" onClick={() => become("product")}>
+            <p className="font-semibold">Products</p>
+            <p className="text-sm text-gray-500">Open a store and sell handmade, new or used products.</p>
+          </button>
+        </div>
+      </Modal>
     </>
   );
 };

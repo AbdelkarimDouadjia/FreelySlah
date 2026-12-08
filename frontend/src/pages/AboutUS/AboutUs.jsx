@@ -20,7 +20,7 @@ const AboutUs = () => {
                 and e-commerce landscape. Our platform combines the flexibility
                 of freelancing with a robust marketplace for selling products.
                 This project was the cornerstone of our thesis, a testament to
-                our innovation and hard work, culminating in our Bachelor's
+                our innovation and hard work, culminating in our Bachelor&apos;s
                 degree. Our mission is to provide a secure and efficient
                 platform where freelancers and entrepreneurs can thrive.
               </p>

@@ -88,6 +88,7 @@ export const getProducts = asyncHandler(async (req, res) => {
     filter.$or = [{ title: rx }, { description: rx }, { category: rx }];
   }
   if (q.inStock === "true") filter.stock = { $gt: 0 };
+  if (["new", "used", "handmade"].includes(q.condition)) filter.condition = q.condition;
   if (q.exclude) filter._id = { $ne: q.exclude };
 
   const [items, total] = await Promise.all([

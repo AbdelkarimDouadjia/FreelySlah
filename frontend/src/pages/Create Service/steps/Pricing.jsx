@@ -1,6 +1,5 @@
 import React, { useState, useContext } from "react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import ServiceContext from "../ServiceContext";
 import styles from "../CreateService.module.css";
 
@@ -368,7 +367,6 @@ const Pricing = () => {
         </button>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

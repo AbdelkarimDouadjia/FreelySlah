@@ -1,232 +1,91 @@
-import React from "react";
-import { FaArrowRight } from "react-icons/fa6";
+import { useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Spinner } from "../../../components/ui";
+import newRequest from "../../../utils/newRequest";
+import { PAYMENT_LABELS, formatDZD, formatDate, userName } from "../../../utils/format";
+
+/** Printable invoice for an order (buyer, seller or admin). */
 export default function Invoice() {
-  // print handler
-  const printHandler = () => {
-    if (typeof window !== undefined) {
-      window.print();
-    }
-  };
+  const { id } = useParams();
+  const { data: o, isLoading, error } = useQuery({
+    queryKey: ["order", id],
+    queryFn: async () => (await newRequest.get(`/orders/${id}`)).data,
+  });
+
+  if (isLoading) return <Spinner full />;
+  if (error) return <p className="p-10 text-center text-red-600">Invoice not available.</p>;
+
+  const lines =
+    o.type === "product"
+      ? o.items.map((i) => ({ label: i.title, qty: i.qty, unit: i.price }))
+      : [{ label: `${o.title}${o.tier?.title ? ` – ${o.tier.title}` : ""}`, qty: 1, unit: o.price }];
+  if (o.shippingFee) lines.push({ label: "Shipping", qty: 1, unit: o.shippingFee });
 
   return (
-    <>
-      <section className="our-invoice bgc-thm4 bg-gray-100 lg-b:py-[120px] px-0 py-[60px] min-h-screen ">
-        <div
-          className="w-full px-3 mx-auto min-[576px]:max-w-[540px]  min-[768px]:max-w-[720px] min-[992px]:max-w-[960px] min-[1200px]:max-w-[1140px] min-[1400px]:max-w-[1320px] "
-          data-wow-delay="300ms"
-        >
-          <div className="row mb-[30px] ">
-            <div className="col-lg-12">
-              <div className="float-right">
-                <a
-                  onClick={printHandler}
-                  className="ud-btn btn-thm invoice_down_print bg-[#5bbb7b] border-2 border-[#5bbb7b] text-white flex justify-center items-center font-medium"
-                >
-                  Print this invoice
-                  <FaArrowRight className="text-base font-light ml-[10px] -rotate-45" />
-                </a>
-              </div>
-            </div>
-          </div>
-          <div className="row">
-            <div className="col-lg-12">
-              <div className="invoice_table bg-white shadow rounded-[8px] relative ">
-                <div className="wrapper py-[60px] px-[30px] lg-b:py-[120px] lg-b:px-[100px] border-b border-[#e9e9e9] 	">
-                  <div className="row mb-[20px]  items-center">
-                    <div className="col-lg-7">
-                      <div className="main_logo mb-[30px] lg-b:mb-0">
-                        <div className="  cursor-pointer text-[#222] w-fit flex justify-between items-center">
-                          {/* <img
-                            src="/static/logo.svg"
-                            alt="logo"
-                            className="w-9 h-auto mr-4"
-                          /> */}
-                          <span className=" -ml-1 text-[30px] font-bold !text-5xl !text-[#022C22] playfair-display-regular relative">
-                            <span className="playfair-display-regular !text-5xl mr-1">
-                              freely
-                            </span>
-                            <span className="!text-lg z-10 relative text-[#022C22] -ml-[1px] dancing-script-regular  bg-[#BEF264] w-full h-full">
-                              Slah
-                            </span>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="col-lg-5">
-                      <div className="invoice_deails ">
-                        <h3 className="float-left text-[#222] text-[24px] font-bold text-[1.3125] mt-0 mb-2">
-                          Invoice #
-                        </h3>
-                        <h5 className="float-right text-[17px] font-medium text-[#222] leading-[1.3125] mt-0 mb-2">
-                          0043128641
-                        </h5>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="row mt-[55px] ">
-                    <div className="col-sm-6 col-lg-7">
-                      <div className="invoice_date mb-[60px] ">
-                        <div className="title mb-[5px]  text-[#222]">
-                          Invoice date:
-                        </div>
-                        <h6 className="font-medium text-[15px] text-[#222] leading-[1.3125] mb-0 ">
-                          03/10/2022
-                        </h6>
-                      </div>
-                      <div className="invoice_address">
-                        <h4 className="mb-[20px] text-[20px] font-medium text-[#222] leading-[1.3125] mt-0 ">
-                          Supplier
-                        </h4>
-                        <h6 className="font-medium text-[15px] text-[#222] leading-[1.3125] mt-0 mb-2">
-                          Jobio LLC
-                        </h6>
-                        <p className="text-[#222] mt-0 mx-0 mb-[15px] leading-[1.85] font-normal ">
-                          2301 Ravenswood Rd Madison,
-                          <br className="hidden lg-b:block" />
-                          WI 53711
-                        </p>
-                      </div>
-                    </div>
-                    <div className="col-sm-6 col-lg-5">
-                      <div className="invoice_date mb-[60px] ">
-                        <div className="title mb-[5px]  text-[#222]">
-                          Due date:
-                        </div>
-                        <h6 className="font-medium text-[15px] text-[#222] leading-[1.3125] mb-0 ">
-                          03/10/2022
-                        </h6>
-                      </div>
-                      <div className="invoice_address">
-                        <h4 className="mb-[20px] text-[20px] font-medium text-[#222] leading-[1.3125] mt-0 ">
-                          Customer
-                        </h4>
-                        <h6 className="font-medium text-[15px] text-[#222] leading-[1.3125] mt-0 mb-2">
-                          John Doe
-                        </h6>
-                        <p className="text-[#222] mt-0 mx-0 mb-[15px] leading-[1.85] font-normal ">
-                          329 Queensberry Street, North Melbourne
-                          <br className="hidden lg-b:block" />
-                          VIC 3051, Australia.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="row mt-[50px]">
-                    <div className="col-lg-12">
-                      <div className="table-responsive invoice_table_list overflow-x-auto ">
-                        <table className="table table-borderless w-full mb-4 align-top border-[#dee2e6] caption-bottom border-collapse">
-                          <thead className="align-bottom border-0 border-inherit">
-                            <tr className="bg-[#f1fcfa] rounded-[8px] border-0 border-inherit">
-                              <th
-                                className="tbleh_title text-[#222] font-medium text-[17px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit"
-                                scope="col"
-                              >
-                                Description
-                              </th>
-                              <th
-                                className="tbleh_title text-[#222] font-medium text-[17px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit"
-                                scope="col"
-                              >
-                                Price
-                              </th>
-                              <th
-                                className="tbleh_title text-[#222] font-medium text-[17px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit"
-                                scope="col"
-                              >
-                                VAT (20%)
-                              </th>
-                              <th
-                                className="tbleh_title text-[#222] font-medium text-[17px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit"
-                                scope="col"
-                              >
-                                Total
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="border-t-0 align-top border-0 border-inherit">
-                            <tr className="bdrb1 border-b border-[#e9e9e9] 	">
-                              <th
-                                className="tbleh_title text-[#222] font-normal text-[15px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit text-center"
-                                scope="row"
-                              >
-                                Standard Plan
-                              </th>
-                              <td className="tbleh_title text-[#222] font-normal text-[15px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit text-center">
-                                $443.00
-                              </td>
-                              <td className="tbleh_title text-[#222] font-normal text-[15px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit text-center">
-                                $921.80
-                              </td>
-                              <td className="tbleh_title text-[#222] font-normal text-[15px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit text-center">
-                                $9243
-                              </td>
-                            </tr>
-                            <tr className="bdrb1 border-b border-[#e9e9e9] ">
-                              <th
-                                className="tbleh_title text-[#222] font-normal text-[15px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit text-center"
-                                scope="row"
-                              >
-                                Extra Plan
-                              </th>
-                              <td className="tbleh_title text-[#222] font-normal text-[15px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit text-center">
-                                $443.00
-                              </td>
-                              <td className="tbleh_title text-[#222] font-normal text-[15px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit text-center">
-                                $921.80
-                              </td>
-                              <td className="tbleh_title text-[#222] font-normal text-[15px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit text-center">
-                                $9243
-                              </td>
-                            </tr>
-                            <tr>
-                              <th
-                                scope="row"
-                                className="tbleh_title text-[#222] font-medium text-[17px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit text-center"
-                              >
-                                Total Due
-                              </th>
-                              <td />
-                              <td />
-                              <td className="tbleh_title text-[#222] font-medium text-[17px] pb-[20px] pl-[30px] pt-[25px] border-b-0 px-2 border-0 border-inherit text-center">
-                                $9,750
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="invoice_footer bg-white rounded-br-md rounded-bl-md border-t border-[#e9e9e9] pt-[45px]  px-0 pb-[40px] ">
-                  <div className="row justify-center">
-                    <div className="flex-initial flex-shrink-0 w-auto">
-                      <div className="invoice_footer_content text-center">
-                        <a className="text-[#222] cursor-pointer transition-all duration-300 ease-linear">
-                          www.freelyslah.com
-                        </a>
-                      </div>
-                    </div>
-                    <div className="flex-initial flex-shrink-0 w-auto">
-                      <div className="invoice_footer_content text-center">
-                        <a className="text-[#222] cursor-pointer transition-all duration-300 ease-linear">
-                          invoice@freelyslah.com
-                        </a>
-                      </div>
-                    </div>
-                    <div className="flex-initial flex-shrink-0 w-auto">
-                      <div className="invoice_footer_content text-center">
-                        <a className="text-[#222] cursor-pointer transition-all duration-300 ease-linear">
-                          (123) 123-456
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+    <div className="bg-gray-100 min-h-screen py-10 print:bg-white print:py-0">
+      <div className="max-w-3xl mx-auto px-4">
+        <div className="flex justify-end mb-4 print:hidden">
+          <button onClick={() => window.print()} className="btn-primary">
+            Print / save as PDF
+          </button>
         </div>
-      </section>
-    </>
+        <div className="bg-white rounded-xl shadow p-8 md:p-12 print:shadow-none">
+          <div className="flex flex-wrap justify-between gap-6 mb-10">
+            <span className="text-4xl font-bold text-[#022C22] playfair-display-regular">
+              freely <span className="text-lg dancing-script-regular bg-[#BEF264]">Slah</span>
+            </span>
+            <div className="text-right text-sm">
+              <p className="text-xl font-semibold">Invoice</p>
+              <p className="text-gray-500">#{o.invoiceNumber || o._id}</p>
+              <p className="text-gray-500">Date: {formatDate(o.paidAt || o.createdAt)}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-6 text-sm mb-10">
+            <div>
+              <p className="text-gray-500 mb-1">Billed to</p>
+              <p className="font-medium">{o.shippingAddress?.fullName || userName(o.buyer)}</p>
+              {o.shippingAddress?.address && <p>{o.shippingAddress.address}</p>}
+              {o.shippingAddress?.city && <p>{[o.shippingAddress.city, o.shippingAddress.state].filter(Boolean).join(", ")}</p>}
+              {o.shippingAddress?.phone && <p>{o.shippingAddress.phone}</p>}
+            </div>
+            <div className="text-right">
+              <p className="text-gray-500 mb-1">Seller</p>
+              <p className="font-medium">{o.seller?.userStore?.storeName || userName(o.seller)}</p>
+              <p>{[o.seller?.city, o.seller?.country].filter(Boolean).join(", ")}</p>
+            </div>
+          </div>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-gray-500">
+                <th className="py-2">Description</th>
+                <th className="py-2 text-right">Qty</th>
+                <th className="py-2 text-right">Unit price</th>
+                <th className="py-2 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((l, i) => (
+                <tr key={i} className="border-b">
+                  <td className="py-3">{l.label}</td>
+                  <td className="py-3 text-right">{l.qty}</td>
+                  <td className="py-3 text-right">{formatDZD(l.unit)}</td>
+                  <td className="py-3 text-right">{formatDZD(l.unit * l.qty)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={3} className="py-4 text-right font-semibold">Total (DZD)</td>
+                <td className="py-4 text-right font-semibold">{formatDZD(o.price)}</td>
+              </tr>
+            </tfoot>
+          </table>
+          <p className="text-sm text-gray-500 mt-6">
+            Payment: {PAYMENT_LABELS[o.paymentMethod] || o.paymentMethod} · Status: {o.status.replace("_", " ")}
+          </p>
+          <p className="text-xs text-gray-400 mt-10 text-center">FreelySlah · Algeria · Thank you for your business.</p>
+        </div>
+      </div>
+    </div>
   );
 }

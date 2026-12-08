@@ -5,25 +5,21 @@ import FormOne1 from "./FormOne1";
 import FormTwo2 from "./FormTwo2";
 import FormThree3 from "./FormThree3.jsx";
 import FormFinish4 from "./FormFinish4";
-import Navbar from "../../components/NavbarF/NavbarF";
 import MultiStep from "./MultiStep";
 import FormFreelancer from "./FormFreelancer.jsx";
 import { useNavigate } from "react-router-dom";
 import FormFive5 from "./FormFive5.jsx";
 import FormSix6 from "./FormSix6.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { homePath } from "../../utils/format";
 
 const StepForm1 = () => {
   const { currentUser } = useContext(AuthContext);
   const navigate = useNavigate();
 
-  // if currentUser has no description then navigate to login page
+  // Onboarding is done once: users with a completed profile go to their dashboard
   useEffect(() => {
-    if (currentUser.desc !== null && currentUser.isSeller === true) {
-      navigate("/");
-    } else if (currentUser.desc === null && currentUser.isSeller === false) {
-      navigate("/");
-    }
+    if (currentUser?.profileCompleted) navigate(homePath(currentUser), { replace: true });
   }, [currentUser, navigate]);
 
   const [step, setStep] = useState(0);
@@ -115,7 +111,6 @@ const StepForm1 = () => {
   return (
     <AppContext.Provider value={{ userDetails }}>
       <div className="main">
-        <Navbar />
 
         {/* <ProgressBar /> */}
         {step === 0 && <MultiStep />}

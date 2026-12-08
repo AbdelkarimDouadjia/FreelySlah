@@ -1,0 +1,448 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { Card, Container, EmptyState, Modal, Pagination, Spinner, StatusBadge, Tabs } from "../../components/ui";
+import useQueryParams from "../../hooks/useQueryParams";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
+import { PAYOUT_LABELS } from "../Wallet/Wallet.jsx";
+
+const LIMIT = 25;
+
+/** Admin list endpoints answer either { items, total } or an array + X-Total-Count. */
+const useAdminList = (key, url, params) =>
+  useQuery({
+    queryKey: ["admin", key, params],
+    queryFn: async () => {
+      const res = await newRequest.get(url, { params: { limit: LIMIT, ...params } });
+      if (Array.isArray(res.data)) return { items: res.data, total: Number(res.headers["x-total-count"] || res.data.length) };
+      return res.data;
+    },
+    placeholderData: keepPreviousData,
+  });
+
+const run = async (fn, msg, qc) => {
+  try {
+    await fn();
+    toast.success(msg);
+    qc.invalidateQueries({ queryKey: ["admin"] });
+  } catch (err) {
+    toast.error(getErrorMessage(err));
+  }
+};
+
+const Table = ({ q, cols, page, setPage }) => {
+  if (q.isLoading) return <Spinner />;
+  const items = q.data?.items || [];
+  if (!items.length) return <EmptyState title="Nothing to show" />;
+  return (
+    <>
+      <div className="bg-white border border-[#E9E9E9] rounded-2xl overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-gray-500 border-b">
+              {cols.map(([label]) => (
+                <th key={label} className="px-4 py-3 font-medium whitespace-nowrap">{label}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((row) => (
+              <tr key={row._id} className="border-b last:border-0 align-top">
+                {cols.map(([label, render]) => (
+                  <td key={label} className="px-4 py-3">{render(row)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pagination page={page} pages={Math.ceil((q.data?.total || 0) / LIMIT)} onChange={setPage} />
+    </>
+  );
+};
+Table.propTypes = {};
+
+const Overview = () => {
+  const { data, isLoading } = useQuery({ queryKey: ["admin", "stats"], queryFn: async () => (await newRequest.get("/admin/stats")).data });
+  if (isLoading) return <Spinner />;
+  const o = data.orders || {};
+  const tiles = [
+    ["Users", data.users, `${data.freelancers} freelancers · ${data.clients} clients`],
+    ["New users (30 days)", data.newUsers],
+    ["Gross volume", formatDZD(data.gmv), "completed orders"],
+    ["Platform revenue", formatDZD(data.platformRevenue), "fees on completed orders"],
+    ["Active orders", (o.active?.count || 0) + (o.delivered?.count || 0)],
+    ["Disputes", o.disputed?.count || 0, "need a decision"],
+    ["Withdrawals to pay", data.pendingWithdrawals.count, formatDZD(data.pendingWithdrawals.amount)],
+    ["New contact messages", data.newContacts],
+    ["Services", data.gigs],
+    ["Products", data.products],
+    ["Open projects", data.openProjects],
+    ["Suspended users", data.suspended],
+  ];
+  const max = Math.max(1, ...(data.signupsByDay || []).map((d) => d.count));
+  return (
+    <>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {tiles.map(([label, v, sub]) => (
+          <Card key={label} className="!p-5">
+            <p className="text-sm text-gray-500">{label}</p>
+            <p className="text-2xl font-semibold mt-1">{v}</p>
+            {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
+          </Card>
+        ))}
+      </div>
+      {data.signupsByDay?.length > 0 && (
+        <Card className="mt-6">
+          <h3 className="font-semibold mb-4">Sign-ups, last 30 days</h3>
+          <div className="flex items-end gap-1 h-32">
+            {data.signupsByDay.map((d) => (
+              <div key={d._id} className="flex-1 bg-[#5BBB7B] rounded-t" style={{ height: `${(d.count / max) * 100}%` }} title={`${d._id}: ${d.count}`} />
+            ))}
+          </div>
+        </Card>
+      )}
+    </>
+  );
+};
+
+const Users = () => {
+  const qc = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState("");
+  const q = useAdminList("users", "/admin/users", { page, search, role });
+  const update = (u, body, msg) => run(() => newRequest.put(`/admin/users/${u._id}`, body), msg, qc);
+  return (
+    <>
+      <div className="flex flex-wrap gap-2 mb-4">
+        <input className="form-input max-w-xs" placeholder="Search name or email" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        <select className="form-input !w-auto" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}>
+          <option value="">All users</option>
+          <option value="freelancer">Freelancers</option>
+          <option value="client">Clients</option>
+          <option value="admin">Admins</option>
+        </select>
+      </div>
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          ["User", (u) => (
+            <Link to={`/profile/${u._id}`} className="hover:text-[#5BBB7B]">
+              <span className="font-medium">{userName(u)}</span>
+              <span className="block text-xs text-gray-500">{u.email}</span>
+            </Link>
+          )],
+          ["Type", (u) => (u.role === "admin" ? "Admin" : u.isSeller ? "Freelancer" : "Client")],
+          ["Joined", (u) => formatDate(u.createdAt)],
+          ["Balance", (u) => formatDZD(u.balance)],
+          ["Status", (u) => (u.isSuspended ? <span className="text-red-600">Suspended</span> : "Active")],
+          ["", (u) => (
+            <span className="flex flex-wrap gap-3 whitespace-nowrap">
+              <button className="hover:underline" onClick={() => update(u, { isSuspended: !u.isSuspended }, u.isSuspended ? "User reactivated" : "User suspended")}>
+                {u.isSuspended ? "Reactivate" : "Suspend"}
+              </button>
+              <button className="hover:underline" onClick={() => update(u, { isIdVerified: !u.isIdVerified }, "Verification updated")}>
+                {u.isIdVerified ? "Unverify" : "Verify ID"}
+              </button>
+              <button className="hover:underline" onClick={() => update(u, { role: u.role === "admin" ? "user" : "admin" }, "Role updated")}>
+                {u.role === "admin" ? "Remove admin" : "Make admin"}
+              </button>
+              <button
+                className="text-red-600 hover:underline"
+                onClick={() => window.confirm(`Delete ${userName(u)} and their listings?`) && run(() => newRequest.delete(`/admin/users/${u._id}`), "User deleted", qc)}
+              >
+                Delete
+              </button>
+            </span>
+          )],
+        ]}
+      />
+    </>
+  );
+};
+
+const Orders = () => {
+  const qc = useQueryClient();
+  const [params] = useQueryParams();
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState(params.status || "disputed");
+  const [resolving, setResolving] = useState(null);
+  const [note, setNote] = useState("");
+  const q = useAdminList("orders", "/admin/orders", { page, status });
+  const resolve = (action) =>
+    run(() => newRequest.post(`/admin/orders/${resolving._id}/resolve`, { action, note }), action === "release" ? "Payment released to the seller" : "Buyer refunded", qc).then(() => {
+      setResolving(null);
+      setNote("");
+    });
+  return (
+    <>
+      <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+        <option value="">All orders</option>
+        <option value="disputed">Disputed</option>
+        <option value="active,delivered">In progress</option>
+        <option value="completed">Completed</option>
+        <option value="pending_payment">Awaiting payment</option>
+        <option value="cancelled,refunded">Cancelled / refunded</option>
+      </select>
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          ["Order", (o) => (
+            <Link to={`/orders/${o._id}`} className="hover:text-[#5BBB7B]">
+              <span className="font-medium line-clamp-1">{o.title}</span>
+              <span className="block text-xs text-gray-500">#{o.invoiceNumber || o._id.slice(-8)} · {o.type} · {formatDate(o.createdAt)}</span>
+            </Link>
+          )],
+          ["Buyer → Seller", (o) => `${userName(o.buyer)} → ${userName(o.seller)}`],
+          ["Amount", (o) => formatDZD(o.price)],
+          ["Payment", (o) => `${o.paymentMethod} · ${o.paymentStatus}`],
+          ["Status", (o) => <StatusBadge status={o.status} />],
+          ["", (o) =>
+            ["disputed", "active", "delivered"].includes(o.status) ? (
+              <button className="text-[#0E9F6E] hover:underline whitespace-nowrap" onClick={() => setResolving(o)}>
+                Resolve
+              </button>
+            ) : null],
+        ]}
+      />
+      <Modal open={!!resolving} onClose={() => setResolving(null)} title="Resolve order">
+        {resolving && (
+          <>
+            <p className="font-medium">{resolving.title}</p>
+            <p className="text-sm text-gray-500 mb-3">{formatDZD(resolving.price)} · {resolving.paymentMethod}</p>
+            {resolving.dispute?.reason && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm mb-4">
+                <p className="font-medium">Dispute by the {resolving.dispute.openedBy}</p>
+                <p className="whitespace-pre-line">{resolving.dispute.reason}</p>
+              </div>
+            )}
+            <textarea className="form-input" placeholder="Decision note shared with both parties" value={note} onChange={(e) => setNote(e.target.value)} />
+            <div className="grid grid-cols-2 gap-3 mt-4">
+              <button className="btn-primary" onClick={() => resolve("release")}>Release to seller</button>
+              <button className="btn-danger" onClick={() => resolve("refund")}>Refund buyer</button>
+            </div>
+          </>
+        )}
+      </Modal>
+    </>
+  );
+};
+
+const Withdrawals = () => {
+  const qc = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("pending");
+  const q = useAdminList("withdrawals", "/admin/withdrawals", { page, status });
+  const process = (w, s) => {
+    const adminNote = s === "rejected" ? window.prompt("Reason for rejection (shown to the user)") : window.prompt("Transfer reference (optional)", "");
+    if (adminNote === null) return;
+    run(() => newRequest.put(`/admin/withdrawals/${w._id}`, { status: s, adminNote }), s === "paid" ? "Marked as paid" : "Withdrawal rejected and refunded to balance", qc);
+  };
+  return (
+    <>
+      <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+        <option value="pending">Pending</option>
+        <option value="paid">Paid</option>
+        <option value="rejected">Rejected</option>
+        <option value="">All</option>
+      </select>
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          ["User", (w) => <span>{userName(w.user)}<span className="block text-xs text-gray-500">{w.user?.email}</span></span>],
+          ["Amount", (w) => <b>{formatDZD(w.amount)}</b>],
+          ["Send to", (w) => (
+            <span className="text-xs">
+              {PAYOUT_LABELS[w.method] || w.method}
+              <br />
+              {w.accountName} · {w.accountNumber}
+            </span>
+          )],
+          ["Requested", (w) => formatDateTime(w.createdAt)],
+          ["Status", (w) => w.status + (w.adminNote ? ` · ${w.adminNote}` : "")],
+          ["", (w) =>
+            w.status === "pending" ? (
+              <span className="flex gap-3 whitespace-nowrap">
+                <button className="text-[#0E9F6E] hover:underline" onClick={() => process(w, "paid")}>Mark paid</button>
+                <button className="text-red-600 hover:underline" onClick={() => process(w, "rejected")}>Reject</button>
+              </span>
+            ) : null],
+        ]}
+      />
+    </>
+  );
+};
+
+const Listings = ({ kind }) => {
+  const qc = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const q = useAdminList(kind, `/admin/${kind}`, { page, search });
+  const link = { gigs: "/service/", products: "/product/", projects: "/project/" }[kind];
+  return (
+    <>
+      <input className="form-input max-w-xs mb-4" placeholder="Search by title" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          ["Title", (x) => <Link to={`${link}${x._id}`} className="font-medium hover:text-[#5BBB7B] line-clamp-2">{x.title}</Link>],
+          ["Category", (x) => x.category],
+          ["Price", (x) => formatDZD(x.startingPrice ?? x.price ?? x.fixedPrice ?? x.hourlyRateFrom)],
+          ["Created", (x) => formatDate(x.createdAt)],
+          ["Status", (x) => (kind === "projects" ? x.status : x.isActive ? "Live" : "Hidden")],
+          ["", (x) =>
+            kind === "projects" ? (
+              ["open", "closed"].includes(x.status) && (
+                <button className="hover:underline" onClick={() => run(() => newRequest.put(`/admin/projects/${x._id}`, { status: x.status === "open" ? "closed" : "open" }), "Project updated", qc)}>
+                  {x.status === "open" ? "Close" : "Reopen"}
+                </button>
+              )
+            ) : (
+              <button className="hover:underline" onClick={() => run(() => newRequest.put(`/admin/${kind}/${x._id}`, { isActive: !x.isActive }), "Listing updated", qc)}>
+                {x.isActive ? "Hide" : "Publish"}
+              </button>
+            )],
+        ]}
+      />
+    </>
+  );
+};
+Listings.propTypes = {};
+
+const NewsAdmin = () => {
+  const qc = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState(null);
+  const q = useAdminList("news", "/news", { page, all: true });
+  const save = async (e) => {
+    e.preventDefault();
+    const body = { title: editing.title, content: editing.content, image: editing.image || "", isPublished: editing.isPublished, notifyUsers: !!editing.notifyUsers };
+    await run(() => (editing._id ? newRequest.put(`/news/${editing._id}`, body) : newRequest.post("/news", body)), "News saved", qc);
+    qc.invalidateQueries({ queryKey: ["news"] });
+    setEditing(null);
+  };
+  return (
+    <>
+      <button className="btn-primary mb-4" onClick={() => setEditing({ title: "", content: "", image: "", isPublished: true, notifyUsers: false })}>
+        + New announcement
+      </button>
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          ["Title", (n) => <Link to={`/news/${n._id}`} className="font-medium hover:text-[#5BBB7B]">{n.title}</Link>],
+          ["Date", (n) => formatDate(n.createdAt)],
+          ["Published", (n) => (n.isPublished ? "Yes" : "Draft")],
+          ["", (n) => (
+            <span className="flex gap-3">
+              <button className="hover:underline" onClick={() => setEditing(n)}>Edit</button>
+              <button className="text-red-600 hover:underline" onClick={() => window.confirm("Delete?") && run(() => newRequest.delete(`/news/${n._id}`), "Deleted", qc)}>
+                Delete
+              </button>
+            </span>
+          )],
+        ]}
+      />
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?._id ? "Edit announcement" : "New announcement"} width="max-w-2xl">
+        {editing && (
+          <form onSubmit={save} className="space-y-3">
+            <input className="form-input" required minLength={3} placeholder="Title" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+            <input className="form-input" placeholder="Image URL (optional)" value={editing.image} onChange={(e) => setEditing({ ...editing, image: e.target.value })} />
+            <textarea className="form-input min-h-[200px]" required minLength={10} placeholder="Content" value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={editing.isPublished} onChange={(e) => setEditing({ ...editing, isPublished: e.target.checked })} /> Published
+            </label>
+            {!editing._id && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={editing.notifyUsers} onChange={(e) => setEditing({ ...editing, notifyUsers: e.target.checked })} /> Notify all users
+              </label>
+            )}
+            <button className="btn-primary w-full">Save</button>
+          </form>
+        )}
+      </Modal>
+    </>
+  );
+};
+
+const Contacts = () => {
+  const qc = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("new");
+  const q = useAdminList("contacts", "/contact", { page, status });
+  return (
+    <>
+      <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+        <option value="new">New</option>
+        <option value="read">Read</option>
+        <option value="resolved">Resolved</option>
+        <option value="">All</option>
+      </select>
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          ["From", (c) => (
+            <span>
+              {c.name}
+              <a href={`mailto:${c.email}`} className="block text-xs text-[#0E9F6E]">{c.email}</a>
+            </span>
+          )],
+          ["Message", (c) => (
+            <span className="block max-w-md">
+              {c.subject && <b className="block">{c.subject}</b>}
+              <span className="whitespace-pre-line text-gray-600">{c.message}</span>
+            </span>
+          )],
+          ["Date", (c) => formatDateTime(c.createdAt)],
+          ["", (c) => (
+            <select className="form-input !w-auto !py-1" value={c.status} onChange={(e) => run(() => newRequest.put(`/contact/${c._id}`, { status: e.target.value }), "Updated", qc)}>
+              <option value="new">New</option>
+              <option value="read">Read</option>
+              <option value="resolved">Resolved</option>
+            </select>
+          )],
+        ]}
+      />
+    </>
+  );
+};
+
+const SECTIONS = [
+  { value: "overview", label: "Overview", el: <Overview /> },
+  { value: "users", label: "Users", el: <Users /> },
+  { value: "orders", label: "Orders & disputes", el: <Orders /> },
+  { value: "withdrawals", label: "Withdrawals", el: <Withdrawals /> },
+  { value: "gigs", label: "Services", el: <Listings kind="gigs" /> },
+  { value: "products", label: "Products", el: <Listings kind="products" /> },
+  { value: "projects", label: "Projects", el: <Listings kind="projects" /> },
+  { value: "news", label: "News", el: <NewsAdmin /> },
+  { value: "contacts", label: "Contact", el: <Contacts /> },
+];
+
+const Admin = () => {
+  const [q, setQ] = useQueryParams({ tab: "overview" });
+  const section = SECTIONS.find((s) => s.value === q.tab) || SECTIONS[0];
+  return (
+    <Container className="py-10">
+      <h1 className="text-3xl font-semibold mb-6">Admin panel</h1>
+      <Tabs tabs={SECTIONS} value={section.value} onChange={(tab) => setQ({ tab, status: "" })} />
+      <div key={section.value}>{section.el}</div>
+    </Container>
+  );
+};
+
+export default Admin;

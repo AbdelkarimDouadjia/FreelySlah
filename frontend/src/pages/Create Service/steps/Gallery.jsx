@@ -1,6 +1,5 @@
 import React, { useState, useContext } from "react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import { GoTrash } from "react-icons/go";
 import ServiceContext from "../ServiceContext";
 import { CiImageOn } from "react-icons/ci";
@@ -174,7 +173,6 @@ const Gallery = () => {
         </button>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };
