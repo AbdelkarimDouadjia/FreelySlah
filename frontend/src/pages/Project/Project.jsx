@@ -9,6 +9,7 @@ import SellerCard from "../../components/SellerCard.jsx";
 import { Card, Container, ErrorState, Field, Spinner, StatusBadge } from "../../components/ui";
 import { useSavedProjects } from "../FindJob/FindJob.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import Contracts from "../../components/Contracts.jsx";
 import { uploadMany } from "../../utils/upload";
 import { avatar, budgetLabel, formatDZD, formatDate, timeAgo, userName } from "../../utils/format";
 
@@ -268,6 +269,8 @@ const Project = () => {
               </div>
             </Card>
           )}
+
+          {currentUser && (isOwner || isMember) && <Contracts projectId={project._id} />}
 
           {!seats.length && !isOwner && !isMember && (
             <Card className="!bg-gray-50">

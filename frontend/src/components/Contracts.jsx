@@ -1,0 +1,382 @@
+// Milestone contracts for a project: progress, funding, changes, cancellation and ending.
+// Submitting, accepting, asking for changes and disputing a funded milestone happen on
+// the milestone's order page (/orders/:id), which already handles escrow.
+import { useState } from "react";
+import PropTypes from "prop-types";
+import { Link, useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import PaymentMethods, { goToPayment } from "./PaymentMethods.jsx";
+import { Card, Modal, StatusBadge } from "./ui";
+import newRequest, { getErrorMessage } from "../utils/newRequest";
+import { formatDate, formatDZD, userName } from "../utils/format";
+
+export const MILESTONE_STATE = {
+  draft: { label: "Not funded", color: "bg-gray-100 text-gray-700" },
+  awaiting_funding: { label: "Awaiting payment", color: "bg-yellow-100 text-yellow-800" },
+  in_progress: { label: "Funded · in progress", color: "bg-blue-100 text-blue-800" },
+  changes_requested: { label: "Changes requested", color: "bg-orange-100 text-orange-800" },
+  submitted: { label: "Submitted for review", color: "bg-purple-100 text-purple-800" },
+  disputed: { label: "Disputed", color: "bg-red-100 text-red-700" },
+  released: { label: "Accepted · paid", color: "bg-green-100 text-green-800" },
+  refund_pending: { label: "Refund pending", color: "bg-yellow-100 text-yellow-800" },
+  refunded: { label: "Refunded", color: "bg-gray-100 text-gray-700" },
+  cancelled: { label: "Cancelled", color: "bg-gray-100 text-gray-500" },
+};
+
+const CONTRACT_STATE = {
+  pending: { label: "Waiting for the first payment", color: "bg-yellow-100 text-yellow-800" },
+  active: { label: "Active", color: "bg-blue-100 text-blue-800" },
+  completed: { label: "Completed", color: "bg-green-100 text-green-800" },
+  ended: { label: "Ended", color: "bg-gray-100 text-gray-700" },
+  cancelled: { label: "Cancelled", color: "bg-gray-100 text-gray-500" },
+};
+
+/** Editable list of milestones, used when hiring and when proposing additions. */
+export const MilestoneEditor = ({ value, onChange, total }) => {
+  const set = (i, k, v) => onChange(value.map((m, j) => (j === i ? { ...m, [k]: v } : m)));
+  const sum = value.reduce((s, m) => s + (Number(m.amount) || 0), 0);
+  return (
+    <div className="space-y-2">
+      {value.map((m, i) => (
+        <div key={i} className="grid grid-cols-12 gap-2 items-center">
+          <input
+            className="input col-span-5"
+            placeholder={`Milestone ${i + 1} title`}
+            value={m.title}
+            onChange={(e) => set(i, "title", e.target.value)}
+            data-testid="milestone-title"
+          />
+          <input
+            className="input col-span-3"
+            type="number"
+            min="100"
+            placeholder="DZD"
+            value={m.amount}
+            onChange={(e) => set(i, "amount", e.target.value)}
+            data-testid="milestone-amount"
+          />
+          <input className="input col-span-3" type="date" value={m.dueDate || ""} onChange={(e) => set(i, "dueDate", e.target.value)} />
+          <button
+            type="button"
+            className="col-span-1 text-gray-400 hover:text-red-600"
+            onClick={() => onChange(value.filter((_, j) => j !== i))}
+            disabled={value.length === 1}
+            aria-label="Remove milestone"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+      <div className="flex justify-between items-center text-sm">
+        <button type="button" className="text-[#0E9F6E] underline" onClick={() => onChange([...value, { title: "", amount: "", dueDate: "" }])}>
+          + Add milestone
+        </button>
+        {total != null && (
+          <span className={sum === total ? "text-green-700" : "text-red-600"}>
+            {formatDZD(sum)} of {formatDZD(total)}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+};
+MilestoneEditor.propTypes = { value: PropTypes.array.isRequired, onChange: PropTypes.func.isRequired, total: PropTypes.number };
+
+export const cleanPlan = (plan) =>
+  plan.map((m) => ({ title: m.title.trim(), amount: Number(m.amount), ...(m.dueDate ? { dueDate: m.dueDate } : {}) }));
+
+const ChangeForm = ({ contract, onDone }) => {
+  const drafts = contract.milestones.filter((m) => m.state === "draft");
+  const [add, setAdd] = useState([]);
+  const [cancel, setCancel] = useState([]);
+  const [amounts, setAmounts] = useState({});
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const edit = Object.entries(amounts)
+    .filter(([id, v]) => v !== "" && Number(v) !== drafts.find((m) => m._id === id)?.amount)
+    .map(([milestoneId, v]) => ({ milestoneId, amount: Number(v) }));
+  const after =
+    contract.milestones.filter((m) => m.state !== "cancelled" && !cancel.includes(m._id)).reduce((s, m) => s + (Number(amounts[m._id]) || m.amount), 0) +
+    add.reduce((s, m) => s + (Number(m.amount) || 0), 0);
+  const submit = async () => {
+    setBusy(true);
+    try {
+      await newRequest.post(`/contracts/${contract._id}/amendments`, { note, add: cleanPlan(add), cancel, edit });
+      toast.success("Change sent. The other party has to accept it.");
+      onDone();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      {drafts.length > 0 && (
+        <div>
+          <p className="text-sm font-medium mb-2">Unfunded milestones</p>
+          {drafts.map((m) => (
+            <div key={m._id} className="flex items-center gap-2 mb-2 text-sm">
+              <span className="flex-1">{m.title}</span>
+              <input
+                className="input !w-32"
+                type="number"
+                defaultValue={m.amount}
+                disabled={cancel.includes(m._id)}
+                onChange={(e) => setAmounts({ ...amounts, [m._id]: e.target.value })}
+              />
+              <label className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={cancel.includes(m._id)}
+                  onChange={(e) => setCancel(e.target.checked ? [...cancel, m._id] : cancel.filter((x) => x !== m._id))}
+                />
+                Cancel
+              </label>
+            </div>
+          ))}
+        </div>
+      )}
+      <div>
+        <p className="text-sm font-medium mb-2">New milestones</p>
+        {add.length ? (
+          <MilestoneEditor value={add} onChange={setAdd} />
+        ) : (
+          <button type="button" className="text-sm text-[#0E9F6E] underline" onClick={() => setAdd([{ title: "", amount: "", dueDate: "" }])}>
+            + Add a milestone
+          </button>
+        )}
+      </div>
+      <textarea className="input" rows={2} placeholder="Why this change?" value={note} onChange={(e) => setNote(e.target.value)} />
+      <p className="text-sm">
+        Contract total: {formatDZD(contract.amount)} → <b>{formatDZD(after)}</b>
+      </p>
+      <button className="btn-primary w-full" disabled={busy || (!add.length && !cancel.length && !edit.length)} onClick={submit}>
+        Propose this change
+      </button>
+    </div>
+  );
+};
+ChangeForm.propTypes = { contract: PropTypes.object.isRequired, onDone: PropTypes.func.isRequired };
+
+const ContractCard = ({ contract, refresh }) => {
+  const navigate = useNavigate();
+  const [funding, setFunding] = useState(null);
+  const [provider, setProvider] = useState("");
+  const [changing, setChanging] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const role = contract.myRole;
+  const live = contract.status === "active";
+  const a = contract.openAmendment;
+
+  const act = async (fn, ok) => {
+    setBusy(true);
+    try {
+      await fn();
+      if (ok) toast.success(ok);
+      refresh();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const fund = async () => {
+    setBusy(true);
+    try {
+      const res = await newRequest.post(`/contracts/${contract._id}/milestones/${funding._id}/fund`, { provider });
+      goToPayment(res.data.redirectUrl, navigate);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      setBusy(false);
+    }
+  };
+  const decide = (decision) => {
+    const reason = decision === "reject" ? window.prompt("Why do you decline this change? (optional)", "") : "";
+    if (reason === null) return;
+    act(() => newRequest.post(`/contracts/${contract._id}/amendments/${a._id}/${decision}`, { reason }), `Change ${decision === "accept" ? "accepted" : decision === "reject" ? "declined" : "withdrawn"}`);
+  };
+  const cancelMilestone = (m) => {
+    const reason = window.prompt(
+      role === "freelancer" ? `Cancel "${m.title}" and refund ${formatDZD(m.amount)} to the client?` : `Ask the freelancer to cancel "${m.title}" and refund you?`,
+      ""
+    );
+    if (reason === null) return;
+    act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel`, { reason }), role === "freelancer" ? "Milestone cancelled and refunded" : "Request sent");
+  };
+  const end = () => {
+    const reason = window.prompt("End this contract? Paid milestones stay paid; unfunded ones are cancelled and the seat opens again. Reason:", "");
+    if (reason === null) return;
+    act(() => newRequest.post(`/contracts/${contract._id}/end`, { reason }), "Contract ended");
+  };
+  const pct = contract.amount ? Math.round((contract.totals.released / contract.amount) * 100) : 0;
+
+  return (
+    <Card className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="font-semibold">{contract.title}</h3>
+          <p className="text-sm text-gray-500">
+            {role === "freelancer" ? "Your contract" : `With ${userName(contract.freelancer)}`} · {formatDZD(contract.amount)} in {contract.milestones.filter((m) => m.state !== "cancelled").length} milestones
+          </p>
+        </div>
+        <StatusBadge status={contract.status} map={CONTRACT_STATE} />
+      </div>
+
+      <div>
+        <div className="h-2 rounded-full bg-gray-100 overflow-hidden flex">
+          <div className="bg-[#1F4B3F]" style={{ width: `${pct}%` }} />
+          <div className="bg-[#5BBB7B]/60" style={{ width: `${contract.amount ? (contract.totals.inEscrow / contract.amount) * 100 : 0}%` }} />
+        </div>
+        <p className="text-xs text-gray-500 mt-1">
+          Paid out {formatDZD(contract.totals.released)} · In escrow {formatDZD(contract.totals.inEscrow)} · Not funded {formatDZD(contract.totals.unfunded + contract.totals.awaitingFunding)}
+          {contract.totals.refunded > 0 && ` · Refunded ${formatDZD(contract.totals.refunded)}`}
+        </p>
+      </div>
+
+      {a && (
+        <div className="rounded-lg bg-yellow-50 border border-yellow-200 p-3 text-sm" data-testid="amendment">
+          <p className="font-medium">
+            Proposed change{a.note ? `: ${a.note}` : ""} ({formatDZD(a.amountBefore)} → {formatDZD(a.amountAfter)})
+          </p>
+          <ul className="list-disc ml-5 mt-1 text-gray-700">
+            {a.add.map((m, i) => <li key={`a${i}`}>Add “{m.title}” – {formatDZD(m.amount)}</li>)}
+            {a.edit.map((e) => <li key={`e${e.milestoneId}`}>Change “{contract.milestones.find((m) => m._id === e.milestoneId)?.title}”{e.amount ? ` to ${formatDZD(e.amount)}` : ""}</li>)}
+            {a.cancel.map((id) => <li key={`c${id}`}>Cancel “{contract.milestones.find((m) => m._id === id)?.title}”</li>)}
+          </ul>
+          <div className="flex gap-2 mt-2">
+            {a.proposedBy === (role === "client" ? contract.clientId : contract.freelancerId) ? (
+              <button className="btn-outline !py-1" disabled={busy} onClick={() => decide("withdraw")}>Withdraw</button>
+            ) : ["client", "freelancer"].includes(role) ? (
+              <>
+                <button className="btn-primary !py-1" disabled={busy} onClick={() => decide("accept")}>Accept change</button>
+                <button className="btn-outline !py-1" disabled={busy} onClick={() => decide("reject")}>Decline</button>
+              </>
+            ) : (
+              <span className="text-gray-500">Waiting for an answer.</span>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ol className="space-y-2">
+        {contract.milestones.map((m, i) => (
+          <li key={m._id} className={`border rounded-lg p-3 ${m.state === "cancelled" ? "opacity-60" : ""}`} data-testid="milestone">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-medium">
+                  {i + 1}. {m.title} <span className="text-gray-500 font-normal">· {formatDZD(m.amount)}</span>
+                </p>
+                <p className="text-xs text-gray-500">
+                  {m.deliverable && `Deliverable: ${m.deliverable} · `}
+                  {m.dueDate ? `Due ${formatDate(m.dueDate)}` : "No due date"}
+                  {m.overdue && <span className="text-red-600"> · overdue</span>}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge status={m.state} map={MILESTONE_STATE} />
+                {role === "client" && live && m.state === "draft" && (
+                  <button className="btn-primary !py-1" onClick={() => setFunding(m)} data-testid="fund-milestone">
+                    Fund
+                  </button>
+                )}
+                {m.order && ["in_progress", "changes_requested", "submitted", "disputed", "released"].includes(m.state) && ["client", "freelancer", "admin"].includes(role) && (
+                  <Link to={`/orders/${m.order._id}`} className="btn-outline !py-1">
+                    {role === "client" && m.state === "submitted" ? "Review work" : role === "freelancer" && ["in_progress", "changes_requested"].includes(m.state) ? "Submit work" : "Open"}
+                  </Link>
+                )}
+                {["client", "freelancer"].includes(role) && m.state === "in_progress" && !(role === "client" && m.cancelRequest?.at && !m.cancelRequest.declinedAt) && (
+                  <button className="text-xs text-gray-500 underline" onClick={() => cancelMilestone(m)}>
+                    {role === "freelancer" ? "Cancel & refund" : "Ask to cancel"}
+                  </button>
+                )}
+              </div>
+            </div>
+            {m.cancelRequest?.at && !m.cancelRequest.declinedAt && m.state === "in_progress" && (
+              <div className="mt-2 text-sm bg-orange-50 rounded p-2">
+                The client asked to cancel this milestone{m.cancelRequest.reason ? `: “${m.cancelRequest.reason}”` : "."}
+                {role === "freelancer" && (
+                  <span className="ml-2 inline-flex gap-2">
+                    <button className="btn-primary !py-0.5" disabled={busy} onClick={() => act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel-answer`, { accept: true }), "Milestone refunded")}>
+                      Accept & refund
+                    </button>
+                    <button className="btn-outline !py-0.5" disabled={busy} onClick={() => act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel-answer`, { accept: false }), "Declined")}>
+                      Decline
+                    </button>
+                  </span>
+                )}
+              </div>
+            )}
+            {m.cancelRequest?.declinedAt && m.state === "in_progress" && role === "client" && (
+              <p className="mt-2 text-xs text-gray-600">The freelancer declined to cancel. If you can&apos;t agree, open a dispute from the milestone page.</p>
+            )}
+          </li>
+        ))}
+      </ol>
+
+      {live && ["client", "freelancer"].includes(role) && (
+        <div className="flex flex-wrap gap-2 border-t pt-3">
+          {!a && (
+            <button className="btn-outline !py-1.5" onClick={() => setChanging(true)} data-testid="propose-change">
+              Propose a change
+            </button>
+          )}
+          <button className="btn-outline !py-1.5 !text-red-600" disabled={busy} onClick={end}>
+            End contract
+          </button>
+        </div>
+      )}
+      {contract.status === "ended" && contract.closeReason && <p className="text-xs text-gray-500">Ended: {contract.closeReason}</p>}
+
+      <Modal open={!!funding} onClose={() => setFunding(null)} title={`Fund “${funding?.title}”`}>
+        <p className="text-sm text-gray-600 mb-4">
+          You pay <b>{formatDZD(funding?.amount)}</b> now. It stays in escrow until you accept this milestone.
+        </p>
+        <PaymentMethods kind="services" value={provider} onChange={setProvider} />
+        <button className="btn-primary w-full mt-5" disabled={busy || !provider} onClick={fund}>
+          {busy ? "Redirecting…" : `Pay ${formatDZD(funding?.amount)}`}
+        </button>
+      </Modal>
+      <Modal open={changing} onClose={() => setChanging(false)} title="Propose a change" width="max-w-2xl">
+        <ChangeForm
+          contract={contract}
+          onDone={() => {
+            setChanging(false);
+            refresh();
+          }}
+        />
+      </Modal>
+    </Card>
+  );
+};
+ContractCard.propTypes = { contract: PropTypes.object.isRequired, refresh: PropTypes.func.isRequired };
+
+/** All milestone contracts on a project that the current user can see. Renders nothing if none. */
+const Contracts = ({ projectId, title = "Milestone contracts" }) => {
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ["contracts", projectId],
+    queryFn: async () => (await newRequest.get("/contracts", { params: { projectId } })).data,
+    refetchOnMount: "always", // milestone states change on the order pages
+  });
+  const list = (data || []).filter((c) => c.status !== "cancelled");
+  if (!list.length) return null;
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["contracts", projectId] });
+    qc.invalidateQueries({ queryKey: ["project", projectId] });
+  };
+  return (
+    <section className="space-y-4" id="contracts">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {list.map((c) => (
+        <div key={c._id} data-testid="contract">
+          <ContractCard contract={c} refresh={refresh} />
+        </div>
+      ))}
+    </section>
+  );
+};
+Contracts.propTypes = { projectId: PropTypes.string.isRequired, title: PropTypes.string };
+
+export default Contracts;

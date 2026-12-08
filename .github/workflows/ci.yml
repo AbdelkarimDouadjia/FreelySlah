@@ -120,6 +120,11 @@ jobs:
           BASE_URL: http://localhost:5173
           API_URL: http://localhost:8800
           SHOT_DIR: e2e-shots
+      - name: Milestone contract test (hire on milestones, submit, accept, fund the next)
+        run: node e2e/milestones.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
       - name: Reconciliation after the browser tests
         run: node api/scripts/reconcile.js
       - name: Keep logs and screenshots on failure
