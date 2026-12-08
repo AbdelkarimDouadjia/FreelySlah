@@ -10,13 +10,20 @@
 - **Withdrawals:** Admin → Withdrawals. Send the transfer, then mark it paid. A rejection returns the amount to the seller's balance through the ledger.
 - **Disputes:** Admin → Orders → Disputed. Choose "Release to seller" or "Refund buyer".
 
-## Ledger reconciliation
+## Financial reconciliation
+
+Admin → **Reconciliation** shows the totals and an exception queue. The same check runs from the shell:
 
 ```bash
 docker compose exec api node scripts/reconcile.js
 ```
 
-This compares every wallet balance with the sum of its ledger entries. It exits with code 1 and prints a table when they differ. Run it after every restore, and ideally daily from cron. Any drift means a bug or a manual database edit. Investigate before paying out.
+It cross-checks provider payments against orders (amounts, fee split), orders against the ledger (earnings exist only for released orders, with the right amount), refunds against evidence, withdrawals against ledger entries, and every wallet against the sum of its entries. Each exception has a severity and a suggested action. The script exits 1 on any critical or high exception. Run it after every restore, and daily from cron. Don't pay out while a critical exception is open.
+
+Every 5 minutes the API also:
+- resumes payments marked paid but not yet fulfilled (for example after a crash);
+- re-checks stale pending payments with the provider;
+- cancels expired reservations, but only after the provider checkout has been closed.
 
 ## Backups
 
