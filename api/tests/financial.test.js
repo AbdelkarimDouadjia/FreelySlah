@@ -332,3 +332,36 @@ test("production refuses unsafe settings", () => {
     else process.env.MONGO = saved.mongo;
   }
 });
+
+test("a dispute can't reopen an order that was just completed and paid out", async () => {
+  // Before the fix, 18 of 20 concurrent runs paid the seller and then reopened the order as
+  // disputed, from where an admin refund would have paid the same money a second time.
+  const buyer = await newUser();
+  const seller = await newUser({ seller: true });
+  for (let i = 0; i < 10; i++) {
+    const o = await Order.create({
+      buyerId: buyer.user._id,
+      sellerId: seller.user._id,
+      title: `race ${i}`,
+      price: 1000,
+      sellerEarning: 900,
+      platformFee: 100,
+      paymentMethod: "mock",
+      status: "delivered",
+      paymentStatus: "held",
+    });
+    const [done, dispute] = await Promise.all([
+      buyer.agent.post(`/api/orders/${o._id}/complete`),
+      seller.agent.post(`/api/orders/${o._id}/dispute`).send({ reason: "The client is not responding at all" }),
+    ]);
+    const after = await Order.findById(o._id);
+    const credited = await Transaction.exists({ key: `earning:${o._id}` });
+    if (credited) {
+      assert.equal(after.status, "completed");
+      assert.equal(dispute.status, 409);
+    } else {
+      assert.equal(after.status, "disputed");
+      assert.equal(done.status, 400);
+    }
+  }
+});

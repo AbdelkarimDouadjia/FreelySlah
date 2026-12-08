@@ -31,6 +31,9 @@ const OrderSchema = new Schema(
     proposalId: String,
     // which project seat this hire fills: the supervisor, a team role, or the single freelancer
     seat: { kind: { type: String, enum: ["work", "supervisor"] }, roleId: String },
+    // milestone funding: the contract and milestone this order pays for
+    contractId: { type: String, index: true },
+    milestoneId: String,
     // product orders
     items: [
       {
@@ -90,6 +93,8 @@ const OrderSchema = new Schema(
 
     progress: { type: Number, default: 0, min: 0, max: 100 },
     progressNote: String,
+    revisionCount: { type: Number, default: 0 },
+    lastRevisionAt: Date,
     deliveries: [
       {
         message: String,
