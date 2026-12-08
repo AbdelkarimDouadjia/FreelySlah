@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Stars } from "../ui";
 import { avatar, formatDZD, rating, userName } from "../../utils/format";
 import { t } from "../../i18n";
+import Distance from "../Distance.jsx";
 
 const GigCard = ({ gig }) => {
   const img = gig.serviceImages?.[gig.coverImage || 0] || gig.serviceImages?.[0] || "/static/images/listings/g-1.jpg";
@@ -18,7 +19,8 @@ const GigCard = ({ gig }) => {
       <div className="p-4">
         <p className="text-xs text-gray-500 mb-1 truncate">
           {gig.category}
-          {gig.location && <> · 📍 {gig.location}</>}
+          {gig.location && <> · 📍 {t(gig.location)}</>}
+          {gig.distanceKm > 0 && <> · <Distance km={gig.distanceKm} /></>}
         </p>
         <h3 className="text-[15px] font-medium text-[#222] line-clamp-2 min-h-[44px] group-hover:text-[#5BBB7B]">{gig.title}</h3>
         <div className="mt-2 flex items-center gap-1 text-sm">

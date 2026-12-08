@@ -4,7 +4,7 @@ import { GoSearch } from "react-icons/go";
 import { Container, EmptyState, ErrorState, Pagination, Spinner } from "./ui";
 import { useAuth } from "../context/AuthContext.jsx";
 import { WILAYAS } from "../constants/catalog";
-import { t } from "../i18n";
+import { t, N_ } from "../i18n";
 
 /** Shared page shell for searchable listings: title, search box, filters sidebar, results grid, pagination. */
 const ListingLayout = ({
@@ -143,24 +143,74 @@ RangeFilter.propTypes = { min: PropTypes.string, max: PropTypes.string, onApply:
 
 export default ListingLayout;
 
-/** Wilaya filter with a one-click "Near me" based on the user's profile. */
-export const LocationFilter = ({ value, onChange }) => {
+const RADII = [
+  { value: "same", label: N_("This wilaya only") },
+  { value: "50", label: N_("Within 50 km") },
+  { value: "100", label: N_("Within 100 km") },
+  { value: "200", label: N_("Within 200 km") },
+  { value: "500", label: N_("Within 500 km") },
+  { value: "any", label: N_("Anywhere, nearest first") },
+];
+
+/**
+ * Wilaya filter with distance: pick a wilaya, then "this wilaya only" (exact
+ * match on `field`) or a radius around it (?near=&radius=, nearest first).
+ * "Near me" uses the wilaya on the user's profile.
+ */
+export const LocationFilter = ({ q, setQ, field = "location", defaultSort = "" }) => {
   const { currentUser } = useAuth();
   const home = currentUser?.state || currentUser?.city;
   const mine = home && WILAYAS.find((w) => w.toLowerCase() === String(home).toLowerCase());
+  const wilaya = q.near || q[field] || "";
+  const mode = q.near ? q.radius || "any" : "same";
+  const nearSort = (on) => (on ? { sort: "distance" } : q.sort === "distance" ? { sort: defaultSort } : {});
+
+  const setWilaya = (w) => {
+    if (!w) return setQ({ near: "", radius: "", [field]: "", ...nearSort(false) });
+    if (q.near) return setQ({ near: w });
+    return setQ({ [field]: w });
+  };
+  const setMode = (m) => {
+    if (m === "same") return setQ({ [field]: wilaya, near: "", radius: "", ...nearSort(false) });
+    return setQ({ [field]: "", near: wilaya, radius: m === "any" ? "" : m, ...nearSort(true) });
+  };
+  const nearMeOn = Boolean(mine && q.near === mine);
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" data-testid="location-filter">
       {mine && (
         <button
           type="button"
-          onClick={() => onChange(value === mine ? "" : mine)}
-          className={`w-full text-start text-sm px-3 py-2 rounded-lg border ${value === mine ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
+          data-testid="near-me"
+          onClick={() =>
+            nearMeOn
+              ? setQ({ near: "", radius: "", [field]: "", ...nearSort(false) })
+              : setQ({ near: mine, radius: "100", [field]: "", ...nearSort(true) })
+          }
+          className={`w-full text-start text-sm px-3 py-2 rounded-lg border ${nearMeOn ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
         >
           {t("📍 Near me ({{wilaya}})", { wilaya: t(mine) })}
         </button>
       )}
-      <SelectFilter value={value} onChange={onChange} options={WILAYAS} placeholder={t("All Algeria")} />
+      <select className="form-input" aria-label={t("Wilaya")} data-testid="wilaya" value={wilaya} onChange={(e) => setWilaya(e.target.value)}>
+        <option value="">{t("All Algeria")}</option>
+        {WILAYAS.map((w) => (
+          <option key={w} value={w}>
+            {t(w)}
+          </option>
+        ))}
+      </select>
+      {wilaya && (
+        <select className="form-input" aria-label={t("Distance")} data-testid="radius" value={mode} onChange={(e) => setMode(e.target.value)}>
+          {RADII.map((r) => (
+            <option key={r.value} value={r.value}>
+              {t(r.label)}
+            </option>
+          ))}
+        </select>
+      )}
+      {q.near && <p className="text-xs text-gray-500">{t("Distances are measured between wilaya capitals, as the crow flies.")}</p>}
     </div>
   );
 };
-LocationFilter.propTypes = { value: PropTypes.string, onChange: PropTypes.func };
+LocationFilter.propTypes = { q: PropTypes.object.isRequired, setQ: PropTypes.func.isRequired, field: PropTypes.string, defaultSort: PropTypes.string };

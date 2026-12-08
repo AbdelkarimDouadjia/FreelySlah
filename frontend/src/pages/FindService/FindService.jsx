@@ -18,6 +18,8 @@ const FindService = () => {
     max: q.max,
     sort: q.sort,
     location: q.location,
+    near: q.near,
+    radius: q.radius,
     page,
     limit: LIMIT,
   });
@@ -41,6 +43,7 @@ const FindService = () => {
           <option value="rating">{t("Top rated")}</option>
           <option value="price_asc">{t("Price: low to high")}</option>
           <option value="price_desc">{t("Price: high to low")}</option>
+          {q.near && <option value="distance">{t("Nearest first")}</option>}
         </select>
       }
       filters={
@@ -58,12 +61,12 @@ const FindService = () => {
             </FilterGroup>
           )}
           <FilterGroup label={t("Seller location")}>
-            <LocationFilter value={q.location} onChange={(location) => setQ({ location })} />
+            <LocationFilter q={q} setQ={setQ} defaultSort="newest" />
           </FilterGroup>
           <FilterGroup label={t("Budget (starting price)")}>
             <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />
           </FilterGroup>
-          <button type="button" className="text-sm text-gray-500 underline" onClick={() => setQ({ category: "", subCategory: "", min: "", max: "", search: "", location: "" })}>
+          <button type="button" className="text-sm text-gray-500 underline" onClick={() => setQ({ category: "", subCategory: "", min: "", max: "", search: "", location: "", near: "", radius: "" })}>
             {t("Clear filters")}
           </button>
         </>

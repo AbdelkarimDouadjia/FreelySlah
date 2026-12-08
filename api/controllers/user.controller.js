@@ -1,3 +1,4 @@
+import { findNear } from "../services/geoSearch.js";
 import User, { PUBLIC_USER_FIELDS } from "../models/user.model.js";
 import Gig from "../models/gig.model.js";
 import Product from "../models/product.model.js";
@@ -98,6 +99,11 @@ export const getUsers = asyncHandler(async (req, res) => {
   if (maxRate !== undefined) filter.hourlyRateFrom = { $lte: maxRate };
 
   const sort = q.sort === "rating" ? { ratingCount: -1, ratingSum: -1 } : { isOnline: -1, createdAt: -1 };
+  const near = await findNear(User, filter, q, { fields: ["state", "city"], sort, skip, limit, select: PUBLIC_USER_FIELDS });
+  if (near) {
+    res.set("X-Total-Count", String(near.total));
+    return res.json(near.docs);
+  }
   const [users, total] = await Promise.all([
     User.find(filter).select(PUBLIC_USER_FIELDS).sort(sort).skip(skip).limit(limit),
     User.countDocuments(filter),

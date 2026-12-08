@@ -9,6 +9,7 @@
 //   hybrid    – bm25c plus the baseline's category signals, reputation, and proximity for on-site work
 //   embedding – cosine similarity from an embedding provider, when one is configured (none here)
 import { findConcepts, findWilaya, normalize } from "./ai/lexicon.js";
+import { distanceKm, proximity } from "../config/geo.js";
 
 // ---------- text ----------
 
@@ -85,7 +86,10 @@ export const bm25 = (index, project, { conceptWeight = 3 } = {}) => {
 
 // ---------- hybrid ----------
 
+// sameWilaya* weights apply in full in the same wilaya and decay with the distance between wilaya
+// seats: half weight at NEAR_HALF_KM (tighter for on-site work, where travel matters).
 export const HYBRID = { text: 6, category: 4, subCategory: 3, rating: 0.5, sameWilayaOnSite: 4, sameWilaya: 0.5, verified: 0.3 };
+export const NEAR_HALF_KM = { onSite: 60, remote: 150 };
 
 const lower = (x) => String(x || "").trim().toLowerCase();
 
@@ -115,7 +119,9 @@ export const hybridDetails = (index, project, profiles, weights = HYBRID) => {
       continue;
     }
     const rating = p.ratingCount ? p.ratingSum / p.ratingCount / 5 : 0;
-    const near = Boolean(where && p.wilaya === where);
+    const km = where ? distanceKm(where, p.wilaya) : null;
+    const near = km === 0;
+    const prox = where ? proximity(where, p.wilaya, onSite ? NEAR_HALF_KM.onSite : NEAR_HALF_KM.remote) : 0;
     const doc = docs.get(p.id);
     const concepts = doc ? qConcepts.filter((c) => doc.tf.has(`§${c.id}`)) : [];
     out.set(p.id, {
@@ -124,12 +130,13 @@ export const hybridDetails = (index, project, profiles, weights = HYBRID) => {
         (inCategory ? weights.category : 0) +
         (inSub ? weights.subCategory : 0) +
         weights.rating * rating +
-        (near ? (onSite ? weights.sameWilayaOnSite : weights.sameWilaya) : 0) +
+        prox * (onSite ? weights.sameWilayaOnSite : weights.sameWilaya) +
         (p.verified ? weights.verified : 0),
       text: t,
       inCategory,
       inSub,
       near,
+      distanceKm: km,
       onSite,
       concepts,
     });

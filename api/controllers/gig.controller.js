@@ -1,3 +1,4 @@
+import { findNear } from "../services/geoSearch.js";
 import Gig from "../models/gig.model.js";
 import Order from "../models/order.model.js";
 import User from "../models/user.model.js";
@@ -89,6 +90,11 @@ export const getGigs = asyncHandler(async (req, res) => {
   if (q.exclude) filter._id = { $ne: q.exclude };
   if (q.location && q.location !== "All") filter.location = new RegExp(`^${escapeRegex(q.location)}$`, "i");
 
+  const near = await findNear(Gig, filter, q, { fields: "location", sort: SORTS[q.sort] || SORTS.newest, skip, limit });
+  if (near) {
+    res.set("X-Total-Count", String(near.total));
+    return res.status(200).json(await attachUsers(near.docs));
+  }
   const [gigs, total] = await Promise.all([
     Gig.find(filter).sort(SORTS[q.sort] || SORTS.newest).skip(skip).limit(limit),
     Gig.countDocuments(filter),

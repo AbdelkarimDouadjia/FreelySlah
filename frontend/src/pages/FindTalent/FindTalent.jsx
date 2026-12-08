@@ -13,6 +13,8 @@ const FindTalent = () => {
     search: q.search,
     skill: q.skill,
     city: q.city,
+    near: q.near,
+    radius: q.radius,
     freelancerType: q.freelancerType,
     maxRate: q.maxRate,
     sort: q.sort,
@@ -37,6 +39,7 @@ const FindTalent = () => {
         <select className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
           <option value="online">{t("Online first")}</option>
           <option value="rating">{t("Top rated")}</option>
+          {q.near && <option value="distance">{t("Nearest first")}</option>}
         </select>
       }
       filters={
@@ -61,7 +64,7 @@ const FindTalent = () => {
             />
           </FilterGroup>
           <FilterGroup label={t("Wilaya / city")}>
-            <LocationFilter value={q.city} onChange={(city) => setQ({ city })} />
+            <LocationFilter q={q} setQ={setQ} field="city" defaultSort="online" />
           </FilterGroup>
           <FilterGroup label={t("Max hourly rate")}>
             <RangeFilter key={q.maxRate} max={q.maxRate} onApply={(_, maxRate) => setQ({ maxRate })} />
