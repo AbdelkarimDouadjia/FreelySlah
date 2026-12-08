@@ -170,7 +170,6 @@ export const acceptProposal = asyncHandler(async (req, res) => {
       projectId: String(project._id),
       proposalId: { $in: seatProposalIds },
       status: "pending_payment",
-      reservedUntil: { $gt: new Date() },
     }).session(session);
     if (inFlight) throw createError(409, `A payment for the ${seat.label} seat is already in progress. Finish or cancel it first.`);
 
@@ -212,6 +211,7 @@ export const acceptProposal = asyncHandler(async (req, res) => {
           sellerId: proposal.sellerId,
           projectId: String(project._id),
           proposalId: String(proposal._id),
+          seat: { kind: proposal.kind || "work", roleId: proposal.roleId || null },
           title: project.isTeam || proposal.kind === "supervisor" ? `${project.title} – ${seat.label}` : project.title,
           price,
           ...calcFees(price),

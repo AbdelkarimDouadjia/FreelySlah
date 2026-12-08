@@ -1,0 +1,94 @@
+// Payment reconciliation: checks that providers' payments, orders, fees, the wallet ledger,
+// refunds and withdrawals agree with each other. Anything that can't be explained is returned as
+// an exception for an admin (Admin → Reconciliation, or `npm run reconcile`).
+import Payment from "../models/payment.model.js";
+import Order from "../models/order.model.js";
+import Transaction from "../models/transaction.model.js";
+import Withdrawal from "../models/withdrawal.model.js";
+import { reconcileWallets } from "./ledger.js";
+
+const STARTED = ["active", "delivered", "completed", "disputed", "refund_pending", "refunded"];
+
+export const reconcilePayments = async ({ stalePendingMinutes = 120 } = {}) => {
+  const exceptions = [];
+  const add = (kind, ref, detail, severity = "high") => exceptions.push({ kind, ref: String(ref), detail, severity });
+
+  // 1. Provider payments vs orders
+  const paid = await Payment.find({ status: { $in: ["paid", "refunded"] }, provider: { $ne: "cod" } }).lean();
+  const orderIds = paid.flatMap((p) => p.orderIds);
+  const orders = await Order.find({ _id: { $in: orderIds } }).lean();
+  const byId = new Map(orders.map((o) => [String(o._id), o]));
+  for (const p of paid) {
+    const its = p.orderIds.map((id) => byId.get(id)).filter(Boolean);
+    const total = its.reduce((s, o) => s + o.price, 0);
+    if (total !== p.amount) add("payment_amount_mismatch", p._id, `payment ${p.amount} DZD, its orders ${total} DZD`);
+    const unexplained = its.filter((o) => !STARTED.includes(o.status) && o.paymentStatus !== "refund_pending");
+    if (unexplained.length || !p.fulfilledAt) {
+      add("paid_not_fulfilled", p._id, `paid ${p.amount} DZD but ${unexplained.length || "some"} order(s) never started and no refund is queued`, "critical");
+    }
+  }
+  // 2. Payments needing a person
+  for (const p of await Payment.find({ status: "review" }).lean()) add("payment_in_review", p._id, p.reviewReason || "provider data didn't match");
+  for (const p of await Payment.find({ needsRefund: true }).lean()) add("refund_needed", p._id, `${p.amount} DZD paid for orders that couldn't start`);
+  const stale = new Date(Date.now() - stalePendingMinutes * 60000);
+  for (const p of await Payment.find({ status: "pending", provider: { $in: ["chargily", "stripe"] }, createdAt: { $lt: stale } }).lean()) {
+    add("pending_too_long", p._id, `pending since ${p.createdAt.toISOString()}; the checkout may still be payable`, "medium");
+  }
+
+  // 3. Orders: fee split, money held without a payment, releases without earnings, refunds
+  const moneyOrders = await Order.find({ paymentStatus: { $in: ["held", "released", "refund_pending", "refunded"] } }).lean();
+  const payments = new Map((await Payment.find({ _id: { $in: moneyOrders.map((o) => o.paymentId).filter(Boolean) } }).lean()).map((p) => [String(p._id), p]));
+  const earnings = new Map(
+    (await Transaction.find({ type: "earning", orderId: { $in: moneyOrders.map((o) => String(o._id)) } }).lean()).map((t) => [t.orderId, t])
+  );
+  for (const o of moneyOrders) {
+    if (o.platformFee + o.sellerEarning !== o.price) add("fee_split_mismatch", o._id, `fee ${o.platformFee} + earning ${o.sellerEarning} ≠ price ${o.price}`);
+    const pay = o.paymentId && payments.get(o.paymentId);
+    if (o.paymentMethod !== "cod" && (!pay || !["paid", "refunded"].includes(pay.status))) {
+      add("held_without_payment", o._id, `order money is ${o.paymentStatus} but its payment is ${pay?.status || "missing"}`, "critical");
+    }
+    const e = earnings.get(String(o._id));
+    if (o.paymentStatus === "released" && !e) add("released_without_earning", o._id, `released ${o.sellerEarning} DZD with no ledger entry`, "critical");
+    if (e && e.amount !== o.sellerEarning) add("earning_amount_mismatch", o._id, `ledger ${e.amount} ≠ order earning ${o.sellerEarning}`, "critical");
+    if (e && o.paymentStatus !== "released") add("earning_on_unreleased_order", o._id, `seller credited but order is ${o.paymentStatus}`, "critical");
+    if (o.paymentStatus === "refunded" && o.refund?.status !== "succeeded" && o.paymentMethod !== "mock") {
+      add("refund_without_evidence", o._id, "marked refunded without a confirmed refund");
+    }
+    if (o.paymentStatus === "refund_pending" && ["failed", "manual_required"].includes(o.refund?.status)) {
+      add("refund_waiting", o._id, `refund ${o.refund.status}${o.refund.error ? `: ${o.refund.error}` : ""}`, "medium");
+    }
+  }
+
+  // 4. Withdrawals vs ledger
+  const withdrawals = await Withdrawal.find().lean();
+  const wEntries = await Transaction.find({ withdrawalId: { $in: withdrawals.map((w) => String(w._id)) } }).lean();
+  for (const w of withdrawals) {
+    const mine = wEntries.filter((t) => t.withdrawalId === String(w._id));
+    const debit = mine.filter((t) => t.type === "withdrawal").reduce((s, t) => s + t.amount, 0);
+    const back = mine.filter((t) => t.type === "withdrawal_reversal").reduce((s, t) => s + t.amount, 0);
+    if (debit !== -w.amount) add("withdrawal_ledger_mismatch", w._id, `withdrawal ${w.amount} DZD, ledger debit ${-debit} DZD`, "critical");
+    if (w.status === "rejected" && back !== w.amount) add("rejected_withdrawal_not_returned", w._id, `returned ${back} of ${w.amount} DZD`, "critical");
+    if (w.status !== "rejected" && back) add("withdrawal_reversed_but_open", w._id, `status ${w.status} but ${back} DZD returned`, "critical");
+  }
+
+  // 5. Wallet balances vs ledger
+  for (const d of await reconcileWallets()) add("wallet_drift", d.userId, `balance ${d.balance} ≠ ledger ${d.ledger}`, "critical");
+
+  // Totals for the admin overview (whole DZD)
+  const sumOf = (rows, f) => rows.reduce((s, r) => s + (r[f] || 0), 0);
+  const released = moneyOrders.filter((o) => o.paymentStatus === "released");
+  return {
+    checkedAt: new Date(),
+    totals: {
+      paidIn: sumOf(paid, "amount"),
+      heldInEscrow: sumOf(moneyOrders.filter((o) => o.paymentStatus === "held"), "price"),
+      releasedToSellers: sumOf(released, "sellerEarning"),
+      platformFees: sumOf(released, "platformFee"),
+      refunded: sumOf(moneyOrders.filter((o) => o.paymentStatus === "refunded"), "price"),
+      refundsPending: sumOf(moneyOrders.filter((o) => o.paymentStatus === "refund_pending"), "price"),
+      withdrawalsPaid: sumOf(withdrawals.filter((w) => w.status === "paid"), "amount"),
+      withdrawalsPending: sumOf(withdrawals.filter((w) => w.status === "pending"), "amount"),
+    },
+    exceptions,
+  };
+};

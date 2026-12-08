@@ -55,6 +55,10 @@ export const setPayoutMethod = asyncHandler(async (req, res) => {
 });
 
 export const requestWithdrawal = asyncHandler(async (req, res) => {
+  // Payouts of real money are part of the commercial launch: off in production until approved
+  if (env.isProd && (!env.LIVE_PAYMENTS_APPROVED || env.DEMO_MODE)) {
+    throw createError(403, "Withdrawals aren't open yet on this server.");
+  }
   const { amount } = validate(z.object({ amount: z.coerce.number().positive() }), req.body);
   if (amount < env.MIN_WITHDRAWAL) throw createError(400, `The minimum withdrawal is ${env.MIN_WITHDRAWAL} DZD.`);
   const current = await User.findById(req.userId).select("payoutMethod");

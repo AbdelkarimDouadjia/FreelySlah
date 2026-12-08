@@ -54,25 +54,46 @@ export const mockPay = asyncHandler(async (req, res) => {
 });
 
 // ---------- Webhooks (raw body) ----------
+const LEASE_MS = 2 * 60000;
+
 /**
- * Record the event before acting on it. A provider retry or a replayed request with the same
- * event id is acknowledged without being processed again. If processing fails the record is
- * removed so the provider's retry can go through.
+ * Process each provider event once, and recover from crashes.
+ * The event is stored as "processing" with a short lease before its business logic runs:
+ * - processed already → acknowledged as a duplicate, nothing runs again;
+ * - failed, or processing with an expired lease (the process died) → taken over and run again;
+ * - processing with a live lease (another request is on it) → 409, the provider retries later.
+ * The business logic itself is idempotent (conditional updates in one transaction), so running an
+ * interrupted event again can't double anything.
  */
 const once = async (provider, eventId, type, handler) => {
   if (!eventId) return { outcome: await handler() };
+  const key = { provider, eventId: String(eventId) };
+  const lease = () => new Date(Date.now() + LEASE_MS);
+  let claimed = false;
   try {
-    await WebhookEvent.create({ provider, eventId: String(eventId), type });
+    await WebhookEvent.create({ ...key, type, status: "processing", lockedUntil: lease() });
+    claimed = true;
   } catch (err) {
-    if (err?.code === 11000) return { duplicate: true };
-    throw err;
+    if (err?.code !== 11000) throw err;
+    const taken = await WebhookEvent.findOneAndUpdate(
+      { ...key, $or: [{ status: "failed" }, { status: "processing", lockedUntil: { $lt: new Date() } }] },
+      { status: "processing", lockedUntil: lease(), $inc: { attempts: 1 } },
+      { new: true }
+    );
+    if (taken) claimed = true;
+    else {
+      const existing = await WebhookEvent.findOne(key).lean();
+      if (existing?.status === "processed") return { duplicate: true };
+      throw createError(409, "This event is being processed. Retry later.");
+    }
   }
+  if (!claimed) return { duplicate: true };
   try {
     const outcome = await handler();
-    await WebhookEvent.updateOne({ provider, eventId: String(eventId) }, { outcome: String(outcome || "ok") });
+    await WebhookEvent.updateOne(key, { status: "processed", outcome: String(outcome || "ok"), lockedUntil: null });
     return { outcome };
   } catch (err) {
-    await WebhookEvent.deleteOne({ provider, eventId: String(eventId) });
+    await WebhookEvent.updateOne(key, { status: "failed", lastError: String(err.message).slice(0, 500), lockedUntil: null });
     throw err;
   }
 };

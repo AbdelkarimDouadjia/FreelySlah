@@ -6,22 +6,24 @@ const COMMITTED = ["active", "delivered", "completed", "disputed"];
 const sum = (orders) => orders.reduce((s, o) => s + (o.price || 0), 0);
 
 /**
- * committed = hires that are paid (or under way); pending = hires waiting for payment whose
- * reservation hasn't expired. Both count against the budget, so two hires started at the same time
- * can't spend the same money.
+ * committed = hires that are paid (or under way); pending = hires waiting for payment. A pending
+ * hire counts until its checkout is closed (paid, failed, or closed by us at the provider): an
+ * expired reservation whose checkout we couldn't close can still be paid, so it keeps its money.
  */
 export const budgetUse = async (projectId, session = null) => {
   const orders = await Order.find({
     type: "project",
     projectId: String(projectId),
-    $or: [{ status: { $in: COMMITTED } }, { status: "pending_payment", reservedUntil: { $gt: new Date() } }],
+    status: { $in: [...COMMITTED, "pending_payment"] },
   })
-    .select("price status")
+    .select("price status seat")
     .session(session)
     .lean();
+  const pending = orders.filter((o) => o.status === "pending_payment");
   return {
     committed: sum(orders.filter((o) => o.status !== "pending_payment")),
-    pending: sum(orders.filter((o) => o.status === "pending_payment")),
+    pending: sum(pending),
+    pendingSupervisor: sum(pending.filter((o) => o.seat?.kind === "supervisor")),
   };
 };
 
@@ -32,10 +34,11 @@ export const committedFor = async (projectId, session = null) => {
 
 export const budgetSummary = async (project, session = null) => {
   if (!project.budget) return null;
-  const { committed, pending } = await budgetUse(project._id, session);
+  const { committed, pending, pendingSupervisor } = await budgetUse(project._id, session);
   const supervisorFee = project.supervisorFee || 0;
-  // The supervisor's share stays reserved until a supervisor is hired
-  const reserved = project.supervisor?.enabled && !project.supervisor?.userId ? supervisorFee : 0;
+  // The supervisor's share stays reserved until a supervisor is hired. A supervisor hire waiting
+  // for payment already counts in `pending`, so it isn't reserved a second time.
+  const reserved = project.supervisor?.enabled && !project.supervisor?.userId ? Math.max(0, supervisorFee - pendingSupervisor) : 0;
   return {
     budget: project.budget,
     committed,
