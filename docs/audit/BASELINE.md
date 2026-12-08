@@ -71,10 +71,10 @@ The thesis intermediary is an **optional, independent, experienced supervisor hi
 
 | Area | State |
 |---|---|
-| Milestone contracts and payments | missing |
+| Milestone contracts and payments | **done** after this baseline: see [MILESTONES.md](../MILESTONES.md) |
 | Collaborative workspace: tasks, dependencies, deliverables, revisions, approvals, scope changes, replacement, risks, acceptance | missing; team, roles, budget and chat exist |
 | Intermediary as a professional service: permissions, deliverable review, reports, conflict-of-interest rules, reputation | partial: the intermediary can recommend and chat |
-| Email verification, password policy review, admin MFA, admin audit log, account deletion, moderation reports | missing |
+| Email verification, password policy review, admin MFA, admin audit log, account deletion, moderation reports | **done** after this baseline: see [SECURITY.md](../SECURITY.md) |
 | AI requirements analysis with clarification questions, multilingual | partial: one structured LLM call plus a keyword planner |
 | Matching beyond the hand-weighted baseline; evaluation harness | missing |
 | Budget-constrained team formation | missing |

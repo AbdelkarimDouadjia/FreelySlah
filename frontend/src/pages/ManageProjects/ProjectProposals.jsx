@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import PaymentMethods, { goToPayment } from "../../components/PaymentMethods.jsx";
+import Contracts, { MilestoneEditor, cleanPlan } from "../../components/Contracts.jsx";
 import { BackLink, Card, Container, EmptyState, ErrorState, Modal, Spinner, Stars, StatusBadge, Tabs } from "../../components/ui";
 import { PROPOSAL_STATUS } from "../Project/Project.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
@@ -130,6 +131,8 @@ const ProjectProposals = () => {
   const [hiring, setHiring] = useState(null);
   const [provider, setProvider] = useState("");
   const [busy, setBusy] = useState(false);
+  const [split, setSplit] = useState(false);
+  const [plan, setPlan] = useState([]);
 
   const project = useQuery({ queryKey: ["project", id], queryFn: async () => (await newRequest.get(`/projects/single/${id}`)).data });
   const proposals = useQuery({
@@ -164,13 +167,26 @@ const ProjectProposals = () => {
   const hire = async () => {
     setBusy(true);
     try {
-      const res = await newRequest.post(`/proposals/${hiring._id}/accept`, { provider });
+      const res = await newRequest.post(`/proposals/${hiring._id}/accept`, { provider, ...(split && { milestones: cleanPlan(plan) }) });
       goToPayment(res.data.redirectUrl, navigate);
     } catch (err) {
       toast.error(getErrorMessage(err));
       setBusy(false);
     }
   };
+
+  const startHire = (proposal) => {
+    setHiring(proposal);
+    setSplit(false);
+    const half = Math.round(proposal.totalPrice / 2);
+    setPlan([
+      { title: "First milestone", amount: half, dueDate: "" },
+      { title: "Final delivery", amount: proposal.totalPrice - half, dueDate: "" },
+    ]);
+  };
+  const planSum = plan.reduce((s, m) => s + (Number(m.amount) || 0), 0);
+  const planOk = !split || (planSum === hiring?.totalPrice && plan.every((m) => m.title.trim().length >= 2 && Number(m.amount) >= 100));
+  const payNow = split ? Number(plan[0]?.amount) || 0 : hiring?.totalPrice;
 
   const decline = async (proposal) => {
     if (!window.confirm(`Decline the proposal from ${userName(proposal.freelancer)}?`)) return;
@@ -214,6 +230,9 @@ const ProjectProposals = () => {
       </div>
 
       {isOwner && <BudgetBar summary={p.budgetSummary} />}
+      <div className="mb-6">
+        <Contracts projectId={id} />
+      </div>
 
       {seats.length > 1 && (
         <div className="flex flex-wrap gap-2 mb-4">
@@ -300,7 +319,7 @@ const ProjectProposals = () => {
                   {isOwner && x.status === "pending" && accepting && !seatFilled(x) && (
                     <>
                       <button className="btn-outline !py-1.5" onClick={() => decline(x)}>Decline</button>
-                      <button className="btn-primary !py-1.5" onClick={() => setHiring(x)}>Hire</button>
+                      <button className="btn-primary !py-1.5" onClick={() => startHire(x)}>Hire</button>
                     </>
                   )}
                   {isOwner && x.status === "accepted" && x.orderId && (
@@ -314,15 +333,42 @@ const ProjectProposals = () => {
       )}
 
       <Modal open={!!hiring} onClose={() => setHiring(null)} title={`Hire ${userName(hiring?.freelancer)}${hiring && seats.length > 1 ? ` as ${seatLabel(hiring)}` : ""}`}>
+        {hiring?.kind !== "supervisor" && (
+          <div className="grid grid-cols-2 gap-2 mb-4" role="radiogroup">
+            {[
+              [false, "Pay in full", "One payment, released when you accept the work."],
+              [true, "Split into milestones", "Fund and accept the work step by step."],
+            ].map(([v, t, d]) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setSplit(v)}
+                className={`text-left border rounded-xl p-3 ${split === v ? "border-[#5BBB7B] bg-green-50" : ""}`}
+                data-testid={v ? "hire-milestones" : "hire-full"}
+              >
+                <span className="block font-medium text-sm">{t}</span>
+                <span className="block text-xs text-gray-500">{d}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {split && (
+          <div className="mb-4">
+            <MilestoneEditor value={plan} onChange={setPlan} total={hiring?.totalPrice} />
+            <p className="text-xs text-gray-500 mt-2">
+              The whole {formatDZD(hiring?.totalPrice)} is reserved from your budget. You pay the first milestone now and fund each next one when you are ready.
+            </p>
+          </div>
+        )}
         <p className="text-sm text-gray-600 mb-4">
-          You will pay <b>{formatDZD(hiring?.totalPrice)}</b> now. The money is held in escrow and released only when you accept the work.
+          You will pay <b>{formatDZD(payNow)}</b> now. The money is held in escrow and released only when you accept the work.
         </p>
         {p.budgetSummary && hiring && hiring.totalPrice > p.budgetSummary.remaining + (hiring.kind === "supervisor" ? p.budgetSummary.reserved : 0) && (
           <p className="text-sm text-red-600 mb-4">This is more than the {formatDZD(p.budgetSummary.remaining)} left in your budget. Raise the budget first or agree on a lower price.</p>
         )}
         <PaymentMethods kind="services" value={provider} onChange={setProvider} />
-        <button className="btn-primary w-full mt-5" disabled={busy || !provider} onClick={hire}>
-          {busy ? "Redirecting…" : `Pay ${formatDZD(hiring?.totalPrice)} and hire`}
+        <button className="btn-primary w-full mt-5" disabled={busy || !provider || !planOk} onClick={hire}>
+          {busy ? "Redirecting…" : `Pay ${formatDZD(payNow)} and hire`}
         </button>
       </Modal>
     </Container>

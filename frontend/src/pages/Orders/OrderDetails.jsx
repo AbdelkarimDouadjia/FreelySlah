@@ -211,9 +211,9 @@ const OrderDetails = () => {
             )}
             {order.type === "project" && (
               <p className="text-sm">
-                Contract for project{" "}
-                <Link className="text-[#0E9F6E] underline" to={`/project/${order.projectId}`}>
-                  view project
+                {order.contractId ? "One milestone of a contract. " : "Contract for project "}
+                <Link className="text-[#0E9F6E] underline" to={order.contractId ? `/project/${order.projectId}#contracts` : `/project/${order.projectId}`}>
+                  {order.contractId ? "See all milestones" : "view project"}
                 </Link>
               </p>
             )}

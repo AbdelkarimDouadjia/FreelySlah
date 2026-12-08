@@ -17,9 +17,7 @@ Each blocker below is something the code alone can't solve. For each one: who ca
 ## Engineering work still open (not blocked)
 
 See the backlog in [audit/CURRENT_STATE.md](audit/CURRENT_STATE.md#remediation-backlog-prioritised). The P1 items are:
-- email verification;
-- frontend dependency upgrades;
-- milestones;
-- the supervisor workflow;
-- CI;
-- admin review screens.
+- the supervisor (intermediary) workflow: permissions, deliverable review, reports, conflict of interest, reputation;
+- the collaborative workspace (tasks, dependencies, deliverables, approvals).
+
+Done since: email verification, dependency upgrades, CI, admin moderation and audit screens, milestones.
