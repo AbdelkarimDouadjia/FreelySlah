@@ -14,8 +14,8 @@ const read = () => {
 
 export const AuthContextProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(read);
-  // true until the session has been checked against the server once
-  const [checking, setChecking] = useState(!!read());
+  // true until the session cookie has been checked against the server once
+  const [checking, setChecking] = useState(true);
 
   const [currentProject, setCurrentProject] = useState({
     _id: "",
@@ -58,9 +58,9 @@ export const AuthContextProvider = ({ children }) => {
     setCurrentUser(null);
   }, []);
 
-  // Validate the stored session once on load
+  // The httpOnly cookie is the source of truth: validate the session once on load
   useEffect(() => {
-    if (read()) refreshUser();
+    refreshUser();
   }, [refreshUser]);
 
   // Any 401 from the API means the cookie expired: drop the local session
