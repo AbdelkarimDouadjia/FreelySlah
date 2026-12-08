@@ -220,7 +220,7 @@ test("a pending supervisor payment is not counted twice", async () => {
     ],
     supervisor: { enabled: true, feePercent: 10 },
   });
-  const sup = await newUser({ seller: true });
+  const sup = await newUser({ supervisor: true });
   const dev = await newUser({ seller: true });
   const des = await newUser({ seller: true });
   const ps = await propose(sup, project, { kind: "supervisor" });

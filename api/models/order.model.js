@@ -117,6 +117,16 @@ const OrderSchema = new Schema(
     },
     invoiceNumber: { type: String, index: true },
     reviewed: { type: Boolean, default: false },
+    // The project supervisor's advice on a delivery or a dispute. Advisory only: the client
+    // accepts or asks for changes, and an admin rules on disputes.
+    supervisorAdvice: [
+      {
+        by: String,
+        recommendation: { type: String, enum: ["accept", "changes", "release", "refund"] },
+        note: { type: String, default: "" },
+        at: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );

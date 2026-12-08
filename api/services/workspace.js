@@ -24,8 +24,8 @@ export const workspaceRole = (project, userId, isAdmin = false) => {
 };
 
 export const PERMISSIONS = {
-  client: ["view", "task.create", "task.manage", "task.review", "doc.write", "scope.propose", "scope.decide", "risk.write", "risk.manage", "accept"],
-  supervisor: ["view", "task.create", "task.manage", "task.review", "doc.write", "scope.propose", "scope.advise", "risk.write", "risk.manage"],
+  client: ["view", "task.create", "task.manage", "task.review", "doc.write", "scope.propose", "scope.decide", "risk.write", "risk.manage", "report.ack", "accept"],
+  supervisor: ["view", "task.create", "task.manage", "task.review", "doc.write", "scope.propose", "scope.advise", "risk.write", "risk.manage", "report.write"],
   member: ["view", "task.create", "doc.write", "scope.propose", "risk.write"],
   admin: ["view"],
 };

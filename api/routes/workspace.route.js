@@ -2,6 +2,8 @@ import express from "express";
 import { verifyToken } from "../middleware/jwt.js";
 import {
   acceptProject,
+  acknowledgeReport,
+  createReport,
   addVersion,
   adviseScope,
   archiveDocument,
@@ -38,5 +40,7 @@ router.post("/:projectId/scope/:scopeId/decide", decideScope);
 router.post("/:projectId/risks", createRisk);
 router.patch("/:projectId/risks/:riskId", updateRisk);
 router.post("/:projectId/accept", acceptProject);
+router.post("/:projectId/reports", createReport);
+router.post("/:projectId/reports/:reportId/ack", acknowledgeReport);
 
 export default router;

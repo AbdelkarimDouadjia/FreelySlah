@@ -98,6 +98,23 @@ const userSchema = new Schema(
       deliveryTime: opt(),
     },
 
+    // Supervisor (intermediary) offer: an independent, experienced professional the client can
+    // hire to manage the project. Published in the supervisor directory when enabled.
+    supervisorProfile: {
+      enabled: { type: Boolean, default: false, index: true },
+      headline: opt(),
+      bio: opt(),
+      categories: { type: [String], default: [] },
+      skills: { type: [String], default: [] },
+      yearsExperience: { type: Number, default: 0, min: 0, max: 60 },
+      minFeePercent: { type: Number, default: 5, min: 1, max: 30 },
+      maxFeePercent: { type: Number, default: 15, min: 1, max: 30 },
+      languages: { type: [String], default: [] },
+      certifications: { type: [String], default: [] },
+      available: { type: Boolean, default: true },
+      updatedAt: Date,
+    },
+
     // Platform state
     role: { type: String, enum: ["user", "admin"], default: "user", index: true },
     isSuspended: { type: Boolean, default: false, index: true },
@@ -183,7 +200,7 @@ userSchema.virtual("rating").get(function rating() {
 
 /** Fields safe to show to other users. */
 export const PUBLIC_USER_FIELDS =
-  "username displayName fname lname img country city state desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified createdAt role";
+  "username displayName fname lname img country city state desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified createdAt role supervisorProfile";
 
 /** Minimal card used when embedding a user in lists (gigs, products, projects…). */
 export const USER_CARD_FIELDS =

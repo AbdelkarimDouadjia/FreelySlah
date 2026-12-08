@@ -11,6 +11,8 @@ import { calcFees, closePayment, reservationEnd, startPayment } from "../service
 import { withTransaction } from "../services/db.js";
 import { budgetSummary } from "../services/projectBudget.js";
 import Contract from "../models/contract.model.js";
+import User from "../models/user.model.js";
+import { assertNoSeatConflict, relationships } from "../services/supervision.js";
 import { createContractHire, validatePlan } from "../services/contracts.js";
 
 /** Which seat a proposal targets on a project, and whether it is still free. */
@@ -40,6 +42,8 @@ const createSchema = z.object({
   hourlyPrice: z.coerce.number().positive("Price must be greater than 0").optional(),
   estimatedHours: z.coerce.number().min(0).optional().default(1),
   attachments: z.array(z.object({ fileName: z.string(), fileType: z.string().optional(), url: z.string(), size: z.number().optional() })).optional(),
+  // Supervisor applicants: anything the client should know (earlier work with them or the team)
+  conflictDeclaration: z.string().trim().max(1000).optional().default(""),
 });
 
 export const createProposal = asyncHandler(async (req, res) => {
@@ -58,6 +62,17 @@ export const createProposal = asyncHandler(async (req, res) => {
     if (taken) throw createError(400, "You already applied for a role in this team. Withdraw it to apply for another one.");
   }
   if (data.kind === "work" && !data.hourlyPrice) throw createError(400, "Price must be greater than 0");
+  await assertNoSeatConflict(project, req.userId, data.kind);
+  if (data.kind === "supervisor") {
+    const me = await User.findById(req.userId).select("supervisorProfile").lean();
+    if (!me?.supervisorProfile?.enabled) {
+      throw createError(400, "Publish your supervisor profile first (Settings → Supervisor profile), so the client can judge your experience.", {
+        code: "SUPERVISOR_PROFILE_REQUIRED",
+      });
+    }
+  } else {
+    data.conflictDeclaration = "";
+  }
 
   const existing = await Proposal.findOne({ projectId: data.projectId, sellerId: req.userId, kind: data.kind, roleId });
   if (existing && existing.status !== "withdrawn") {
@@ -172,6 +187,7 @@ export const acceptProposal = asyncHandler(async (req, res) => {
     if (!project || !acceptingProposals(project)) throw createError(400, "This project is not open anymore.");
     const seat = seatFor(project, proposal);
     if (seat.filled) throw createError(400, `${seat.label} is already hired for this project.`);
+    await assertNoSeatConflict(project, proposal.sellerId, proposal.kind || "work");
     const inFlight = await Order.exists({
       projectId: String(project._id),
       proposalId: { $in: seatProposalIds },
@@ -279,6 +295,7 @@ export const getProposal = asyncHandler(async (req, res) => {
 export const getProposals = asyncHandler(async (req, res) => {
   const q = req.query;
   const filter = {};
+  let disclose = null; // the project whose client (and supervisor) sees prior relationships
   if (q.projectId) {
     assertId(q.projectId, "Project");
     const project = await Project.findById(q.projectId).select("userId supervisor");
@@ -286,6 +303,7 @@ export const getProposals = asyncHandler(async (req, res) => {
     filter.projectId = q.projectId;
     const canSeeAll = project.userId.toString() === req.userId || project.supervisor?.userId === req.userId || req.isAdmin;
     if (!canSeeAll) filter.sellerId = req.userId;
+    else disclose = project;
   } else if (q.buyerId === req.userId || q.role === "client") {
     filter.buyerId = req.userId;
   } else {
@@ -299,6 +317,23 @@ export const getProposals = asyncHandler(async (req, res) => {
   const projects = await Project.find({ _id: { $in: projectIds } }).select("title status budgetType category isTeam roles supervisor budget").lean();
   const byId = new Map(projects.map((p) => [String(p._id), p]));
   out = out.map((p) => ({ ...p, project: byId.get(p.projectId) || null }));
+  if (disclose) {
+    // Ties the client should weigh: a supervisor applicant and the client; the hired
+    // supervisor and each freelancer applicant
+    const clientId = String(disclose.userId);
+    const supId = disclose.supervisor?.userId;
+    out = await Promise.all(
+      out.map(async (p) => ({
+        ...p,
+        relationships:
+          p.kind === "supervisor"
+            ? (await relationships(p.sellerId, clientId, { excludeProjectId: disclose._id })).map((r) => `with the client: ${r}`)
+            : supId
+              ? (await relationships(p.sellerId, supId, { excludeProjectId: disclose._id })).map((r) => `with the supervisor: ${r}`)
+              : [],
+      }))
+    );
+  }
   res.status(200).json(out);
 });
 
@@ -309,9 +344,22 @@ export const recommendProposal = asyncHandler(async (req, res) => {
   if (!project || project.supervisor?.userId !== req.userId) throw createError(403, "Only the project supervisor can recommend proposals.");
   if (proposal.status !== "pending") throw createError(400, `This proposal is already ${proposal.status}.`);
   const on = req.body.recommended !== false;
+  if (proposal.sellerId === req.userId) throw createError(400, "You can't recommend yourself.");
+  let found = [];
+  const declaration = String(req.body.declaration || "").trim().slice(0, 1000);
+  if (on) {
+    // A recommendation is only worth something if the client knows of any ties between the two
+    found = await relationships(req.userId, proposal.sellerId, { excludeProjectId: project._id });
+    if (found.length && declaration.length < 10) {
+      throw createError(409, `You have a prior relationship with this freelancer (${found.join("; ")}). Declare it to the client to recommend them.`, {
+        code: "CONFLICT_DECLARATION_REQUIRED",
+        relationships: found,
+      });
+    }
+  }
   proposal.recommendation = on
-    ? { by: req.userId, note: String(req.body.note || "").trim().slice(0, 500), at: new Date() }
-    : { by: null, note: "", at: null };
+    ? { by: req.userId, note: String(req.body.note || "").trim().slice(0, 500), at: new Date(), relationships: found, declaration: found.length ? declaration : "" }
+    : { by: null, note: "", at: null, relationships: [], declaration: "" };
   await proposal.save();
   if (on) {
     notify(project.userId, {

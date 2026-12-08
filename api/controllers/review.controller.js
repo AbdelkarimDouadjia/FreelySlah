@@ -12,7 +12,7 @@ import env from "../config/env.js";
 
 const schema = z.object({
   gigId: z.string().min(1),
-  itemType: z.enum(["gig", "product"]).optional(),
+  itemType: z.enum(["gig", "product", "hire"]).optional(),
   star: z.coerce.number().int().min(1).max(5),
   desc: z.string().trim().min(3, "Please write a few words").max(3000),
 });
@@ -28,8 +28,47 @@ const findItem = async (id, itemType) => {
   throw createError(404, "Item not found");
 };
 
+/** A client reviews someone they hired on a project (the work, or the supervision), once per order. */
+const createHireReview = async (req, res, data) => {
+  assertId(data.gigId, "Order");
+  const order = await Order.findById(data.gigId);
+  if (!order || order.type !== "project") throw createError(404, "Hire not found.");
+  if (order.buyerId !== req.userId) throw createError(403, "Only the client reviews a hire.");
+  if (order.status !== "completed") throw createError(403, "You can review a hire once it is completed.");
+  const role = order.seat?.kind === "supervisor" ? "supervisor" : "work";
+  // Milestone contracts: one review per contract, on any of its completed milestones
+  if (order.contractId) {
+    const siblings = await Order.find({ contractId: order.contractId }).select("_id").lean();
+    if (await Review.exists({ gigId: { $in: siblings.map((o) => String(o._id)) }, userId: req.userId })) {
+      throw createError(403, "You have already reviewed this contract.");
+    }
+  }
+  if (await Review.exists({ gigId: data.gigId, userId: req.userId })) throw createError(403, "You have already reviewed this hire.");
+  const review = await Review.create({
+    gigId: data.gigId,
+    itemType: "hire",
+    role,
+    projectId: order.projectId,
+    sellerId: order.sellerId,
+    orderId: String(order._id),
+    userId: req.userId,
+    star: data.star,
+    desc: data.desc,
+  });
+  await User.updateOne({ _id: order.sellerId }, { $inc: { ratingSum: data.star, ratingCount: 1 } });
+  await Order.updateOne({ _id: order._id }, { reviewed: true });
+  notify(order.sellerId, {
+    type: "review",
+    title: `New ${data.star}★ review${role === "supervisor" ? " of your supervision" : ""}`,
+    message: data.desc.slice(0, 120),
+    link: role === "supervisor" ? `/supervisors/${order.sellerId}` : `/profile/${order.sellerId}`,
+  });
+  res.status(201).json(review);
+};
+
 export const createReview = asyncHandler(async (req, res) => {
   const data = validate(schema, req.body);
+  if (data.itemType === "hire") return createHireReview(req, res, data);
   const { item, type, Model } = await findItem(data.gigId, data.itemType);
   if (item.userId === req.userId) throw createError(403, "You can't review your own item.");
 

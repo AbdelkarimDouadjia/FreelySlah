@@ -6,7 +6,8 @@ import Payment from "../models/payment.model.js";
 import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, paginate, roundMoney, validate } from "../utils/helpers.js";
-import { notify } from "../services/notify.js";
+import { notify, notifyAdmins } from "../services/notify.js";
+import Project from "../models/project.model.js";
 import { calcFees, closePayment, completeOrder, refundOrder, reservationEnd, reserveStock, startPayment } from "../services/orders.js";
 import { withTransaction } from "../services/db.js";
 
@@ -202,7 +203,12 @@ const loadOrder = async (req, { allow = ["buyer", "seller", "admin"] } = {}) => 
   assertId(req.params.id, "Order");
   const order = await Order.findById(req.params.id);
   if (!order) throw createError(404, "Order not found!");
-  const role = order.sellerId === req.userId ? "seller" : order.buyerId === req.userId ? "buyer" : req.isAdmin ? "admin" : null;
+  let role = order.sellerId === req.userId ? "seller" : order.buyerId === req.userId ? "buyer" : req.isAdmin ? "admin" : null;
+  // The project's supervisor follows the work orders (never their own supervision order's money)
+  if (!role && allow.includes("supervisor") && order.type === "project" && order.seat?.kind !== "supervisor") {
+    const project = await Project.findById(order.projectId).select("supervisor").lean();
+    if (project?.supervisor?.userId === req.userId) role = "supervisor";
+  }
   if (!role || !allow.includes(role)) throw createError(403, "You don't have access to this order.");
   return { order, role };
 };
@@ -222,9 +228,40 @@ const transition = async (order, from, update, message) => {
 };
 
 export const getOrder = asyncHandler(async (req, res) => {
-  const { order } = await loadOrder(req);
-  const payment = order.paymentId ? await Payment.findById(order.paymentId).select("provider status amount paidAt chargedAmount chargedCurrency") : null;
-  res.json({ ...(await withParties(order)), payment });
+  const { order, role } = await loadOrder(req, { allow: ["buyer", "seller", "admin", "supervisor"] });
+  const payment =
+    order.paymentId && role !== "supervisor" ? await Payment.findById(order.paymentId).select("provider status amount paidAt chargedAmount chargedCurrency") : null;
+  res.json({ ...(await withParties(order)), payment, myRole: role });
+});
+
+// POST /orders/:id/advice { recommendation, note } – the project supervisor advises the client on a
+// delivery (accept | changes) or advises the admin on a dispute (release | refund). Advisory only.
+export const adviseOrder = asyncHandler(async (req, res) => {
+  const { order } = await loadOrder(req, { allow: ["supervisor"] });
+  const { recommendation, note } = validate(
+    z.object({ recommendation: z.enum(["accept", "changes", "release", "refund"]), note: z.string().trim().min(3, "Explain your advice").max(3000) }),
+    req.body
+  );
+  const allowed = { delivered: ["accept", "changes"], disputed: ["release", "refund"] }[order.status];
+  if (!allowed) throw createError(400, "You can advise on a delivered or disputed order.");
+  if (!allowed.includes(recommendation)) throw createError(400, `On a ${order.status} order, advise: ${allowed.join(" or ")}.`);
+  const updated = await Order.findOneAndUpdate(
+    { _id: order._id, status: order.status },
+    { $push: { supervisorAdvice: { by: req.userId, recommendation, note } } },
+    { new: true }
+  );
+  if (!updated) throw createError(409, "This order changed meanwhile. Reload the page.");
+  const label = { accept: "accept the delivery", changes: "ask for changes", release: "release the payment", refund: "refund the client" }[recommendation];
+  notify(order.buyerId, {
+    type: "order",
+    title: "Your supervisor reviewed a delivery",
+    message: `Advice on "${order.title}": ${label}. ${note}`.slice(0, 300),
+    link: `/orders/${order._id}`,
+  });
+  if (order.status === "disputed") {
+    notifyAdmins({ title: "Supervisor advice on a dispute", message: `"${order.title}": ${label}.`, link: `/admin?tab=orders` });
+  }
+  res.json(updated);
 });
 
 // PUT /orders/:id/progress { progress, note }

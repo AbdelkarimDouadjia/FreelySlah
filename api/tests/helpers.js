@@ -33,7 +33,18 @@ let n = 0;
  * Register a new user and return a cookie-carrying agent plus the user document.
  * The email is verified through the real link unless `verified: false`.
  */
-export const newUser = async ({ seller = false, admin = false, freelancerType = "service", verified = true } = {}) => {
+export const SUPERVISOR_PROFILE = {
+  enabled: true,
+  headline: "Project manager for web and mobile projects",
+  categories: ["Programming & Tech"],
+  skills: ["Project Management", "Scrum"],
+  yearsExperience: 6,
+  minFeePercent: 5,
+  maxFeePercent: 15,
+};
+
+export const newUser = async ({ seller = false, admin = false, supervisor = false, freelancerType = "service", verified = true } = {}) => {
+  if (supervisor) seller = true;
   n += 1;
   const agent = request.agent(app);
   const email = `user${n}_${Date.now()}@test.dz`;
@@ -53,6 +64,10 @@ export const newUser = async ({ seller = false, admin = false, freelancerType = 
       { ...(seller && { isSeller: true, freelancerType }), ...(admin && { role: "admin" }) }
     );
     user = (await agent.get("/api/auth/me")).body;
+  }
+  if (supervisor) {
+    const r = await agent.put("/api/supervisors/me").send(SUPERVISOR_PROFILE);
+    if (r.status !== 200) throw new Error(`supervisor profile failed: ${r.status} ${JSON.stringify(r.body)}`);
   }
   return { agent, user, email, password: PASSWORD };
 };

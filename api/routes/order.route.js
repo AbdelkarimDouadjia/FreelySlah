@@ -11,6 +11,7 @@ import {
   requestRevision,
   openDispute,
   cancelOrder,
+  adviseOrder,
 } from "../controllers/order.controller.js";
 
 const router = express.Router();
@@ -26,5 +27,6 @@ router.post("/:id/complete", confirmOrder);
 router.post("/:id/revision", requestRevision);
 router.post("/:id/dispute", openDispute);
 router.post("/:id/cancel", cancelOrder);
+router.post("/:id/advice", adviseOrder);
 
 export default router;

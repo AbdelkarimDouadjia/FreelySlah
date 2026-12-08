@@ -1,6 +1,7 @@
 import { z } from "zod";
 import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import Contract from "../models/contract.model.js";
+import SupervisorReport from "../models/supervisorReport.model.js";
 import { Activity, PRIORITIES, ProjectDocument, Risk, ScopeChange, Task } from "../models/workspace.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, validate } from "../utils/helpers.js";
@@ -35,13 +36,14 @@ export const getWorkspace = asyncHandler(async (req, res) => {
   assertId(req.params.projectId, "Project");
   const { project, role } = await loadWorkspace(req.params.projectId, req);
   const pid = String(project._id);
-  const [tasks, documents, scopeChanges, risks, contracts, summary] = await Promise.all([
+  const [tasks, documents, scopeChanges, risks, contracts, summary, reports] = await Promise.all([
     Task.find({ projectId: pid }).sort({ order: 1, createdAt: 1 }).lean(),
     ProjectDocument.find({ projectId: pid, archived: false }).sort({ updatedAt: -1 }).lean(),
     ScopeChange.find({ projectId: pid }).sort({ createdAt: -1 }).lean(),
     Risk.find({ projectId: pid }).sort({ status: 1, updatedAt: -1 }).lean(),
     Contract.find({ projectId: pid, status: { $in: ["pending", "active", "completed"] } }).select("title freelancerId milestones status").lean(),
     progress(pid),
+    SupervisorReport.find({ projectId: pid }).sort({ createdAt: -1 }).limit(50).lean(),
   ]);
   const memberIds = [...new Set(teamMembers(project))];
   const users = await User.find({ _id: { $in: memberIds } }).select(USER_CARD_FIELDS).lean();
@@ -72,6 +74,7 @@ export const getWorkspace = asyncHandler(async (req, res) => {
       c.milestones.filter((m) => !m.cancelled).map((m) => ({ contractId: String(c._id), milestoneId: String(m._id), title: `${c.title} · ${m.title}` }))
     ),
     progress: summary,
+    reports,
   });
 });
 
@@ -437,4 +440,49 @@ export const acceptProject = asyncHandler(async (req, res) => {
     link: wsLink(project),
   });
   res.json(project.acceptance);
+});
+
+// ---------- supervisor reports ----------
+
+// POST /workspace/:projectId/reports – the supervisor's status report to the client
+export const createReport = asyncHandler(async (req, res) => {
+  const { project } = await loadWorkspace(req.params.projectId, req, "report.write");
+  const data = validate(
+    z.object({
+      health: z.enum(["on_track", "at_risk", "off_track"]),
+      progressPercent: z.coerce.number().int().min(0).max(100),
+      summary: z.string().trim().min(20, "Summarise the period (20+ characters)").max(5000),
+      done: z.string().trim().max(3000).optional().default(""),
+      next: z.string().trim().max(3000).optional().default(""),
+      blockers: z.string().trim().max(3000).optional().default(""),
+      recommendations: z.string().trim().max(3000).optional().default(""),
+    }),
+    req.body
+  );
+  const report = await SupervisorReport.create({ ...data, projectId: String(project._id), supervisorId: req.userId });
+  const label = { on_track: "on track", at_risk: "at risk", off_track: "off track" }[data.health];
+  log(project._id, req.userId, "report.sent", `sent a status report: ${label}, ${data.progressPercent}% done`, { kind: "report", id: String(report._id) });
+  notify(String(project.userId), {
+    type: "project",
+    title: `Status report: ${label}`,
+    message: `Your supervisor reports "${project.title}" ${label} (${data.progressPercent}% done).`,
+    link: wsLink(project, "reports"),
+  });
+  res.status(201).json(report);
+});
+
+// POST /workspace/:projectId/reports/:reportId/ack { note }
+export const acknowledgeReport = asyncHandler(async (req, res) => {
+  const { project } = await loadWorkspace(req.params.projectId, req, "report.ack");
+  const report = await findIn(SupervisorReport, req.params.reportId, project, "Report");
+  if (report.acknowledgedAt) throw createError(400, "Already acknowledged.");
+  report.acknowledgedAt = new Date();
+  report.clientNote = String(req.body.note || "").trim().slice(0, 2000);
+  await report.save();
+  log(project._id, req.userId, "report.acknowledged", `acknowledged the status report${report.clientNote ? `: ${report.clientNote}` : ""}`, {
+    kind: "report",
+    id: String(report._id),
+  });
+  notify(report.supervisorId, { type: "project", title: "Report read by the client", message: report.clientNote || project.title, link: wsLink(project, "reports") });
+  res.json(report);
 });
