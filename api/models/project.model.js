@@ -12,6 +12,19 @@ const attachmentSchema = new mongoose.Schema(
   { _id: true }
 );
 
+// One position in a team project: a skill set with its share of the budget, filled by one freelancer.
+const roleSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    description: { type: String, default: "", maxlength: 2000 },
+    skills: { type: [String], default: [] },
+    budget: { type: Number, required: true, min: 0 },
+    freelancerId: { type: String, default: null },
+    orderId: { type: String, default: null },
+  },
+  { _id: true }
+);
+
 const ProjectSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
@@ -28,6 +41,21 @@ const ProjectSchema = new mongoose.Schema(
     scopeLevel: String,
     scopeHiring: String,
     location: { type: String, default: "" },
+    // Total budget the client is ready to spend (DZD). Hires can never exceed it.
+    budget: { type: Number, default: null, min: 0 },
+    // Team project: several freelancers, one per role, coordinated in a group chat
+    isTeam: { type: Boolean, default: false },
+    roles: { type: [roleSchema], default: [] },
+    // Third party: an experienced supervisor managing the project for a % of the budget
+    supervisor: {
+      enabled: { type: Boolean, default: false },
+      feePercent: { type: Number, default: 10, min: 1, max: 30 },
+      userId: { type: String, default: null },
+      orderId: { type: String, default: null },
+    },
+    // Freelancers the platform matched and notified, and those the client invited
+    matchedFreelancers: { type: [String], default: [] },
+    invited: { type: [String], default: [] },
     attachments: [attachmentSchema],
     status: {
       type: String,
@@ -41,6 +69,13 @@ const ProjectSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+ProjectSchema.virtual("supervisorFee").get(function supervisorFee() {
+  if (!this.supervisor?.enabled || !this.budget) return 0;
+  return Math.round((this.budget * this.supervisor.feePercent) / 100);
+});
+ProjectSchema.set("toJSON", { virtuals: true });
+ProjectSchema.set("toObject", { virtuals: true });
 
 ProjectSchema.index({ title: "text", description: "text", skills: "text" });
 

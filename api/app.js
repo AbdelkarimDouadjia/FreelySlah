@@ -30,6 +30,7 @@ import walletRoute from "./routes/wallet.route.js";
 import adminRoute from "./routes/admin.route.js";
 import metaRoute from "./routes/meta.route.js";
 import { webhookRouter } from "./routes/payment.route.js";
+import aiRoute from "./routes/ai.route.js";
 
 export const createApp = () => {
   const app = express();
@@ -92,6 +93,7 @@ export const createApp = () => {
   app.use("/api/wallet", walletRoute);
   app.use("/api/admin", adminRoute);
   app.use("/api/meta", metaRoute);
+  app.use("/api/ai", aiRoute);
 
   app.use("/api", notFound);
   app.use(errorHandler);

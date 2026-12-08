@@ -1,5 +1,6 @@
 import Gig from "../models/gig.model.js";
 import Order from "../models/order.model.js";
+import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
 import { attachUsers } from "../services/users.js";
@@ -19,7 +20,8 @@ const GIG_FIELDS = [
 ];
 
 export const createGig = asyncHandler(async (req, res) => {
-  const gig = new Gig({ ...pick(req.body, GIG_FIELDS), userId: req.userId });
+  const seller = await User.findById(req.userId).select("state city");
+  const gig = new Gig({ ...pick(req.body, GIG_FIELDS), userId: req.userId, location: seller?.state || seller?.city || "" });
   await gig.save();
   res.status(201).json(gig);
 });
@@ -85,6 +87,7 @@ export const getGigs = asyncHandler(async (req, res) => {
     filter.$or = [{ title: rx }, { serviceDescription: rx }, { serviceSearchTags: rx }, { category: rx }];
   }
   if (q.exclude) filter._id = { $ne: q.exclude };
+  if (q.location && q.location !== "All") filter.location = new RegExp(`^${escapeRegex(q.location)}$`, "i");
 
   const [gigs, total] = await Promise.all([
     Gig.find(filter).sort(SORTS[q.sort] || SORTS.newest).skip(skip).limit(limit),

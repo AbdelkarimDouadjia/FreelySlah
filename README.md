@@ -11,6 +11,11 @@ Stack: MongoDB · Express · React (Vite, Tailwind, React Query) · Node.js · S
 | Accounts | Email/password signup and login (httpOnly JWT cookie), Google sign-in (Firebase), forgot/reset password by email, onboarding wizard, buyer ↔ seller mode switch |
 | Services | Create, edit and pause gigs with 3 pricing tiers and a gallery, search and filters, checkout |
 | Projects | Clients post projects with attachments; freelancers send proposals; the client hires a freelancer and pays into escrow |
+| Team projects | One budget split into roles (for example designer, developer, marketer); each role is hired and paid separately; the platform blocks hires that go over the budget; the team gets a group chat |
+| Supervisor | The client can reserve a percentage of the budget (1–30 %) for an experienced supervisor, who sees every proposal, recommends candidates and joins the team chat |
+| Matching | New projects notify the best-matching freelancers (skills, categories, rating, wilaya); clients see recommended freelancers and invite them; freelancers get a "Best matches for you" feed |
+| AI recommendations | From a title and description, Claude suggests the category, the skills, whether a team is needed, the roles with a budget split, and whether a supervisor is worth it (a keyword planner is used when no API key is set) |
+| Near me | Services, products and talent can be filtered by wilaya, with a one-click "Near me" filter |
 | Products | Seller stores, product catalog, cart, checkout with delivery address (58 wilayas), invoices |
 | Orders | Escrow flow: paid → in progress → delivered → completed, with revision requests, cancellation and disputes; reviews and ratings after completion |
 | Payments | **Chargily Pay** (CIB / EDAHABIA), **Stripe** (international cards, converted from DZD), **cash on delivery**, plus a test-payment mode for demos |
@@ -86,6 +91,12 @@ BASE_URL=http://localhost:5173 ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=secret
 
 The e2e smoke test needs Playwright (`npm i -g playwright && npx playwright install chromium`), seeded demo data and test payments turned on. It browses the public pages, then buys a service with a test payment and a product with cash on delivery, and opens the admin panel.
 
+```bash
+BASE_URL=http://localhost:5173 node e2e/collaboration.mjs
+```
+
+The collaboration test posts a team project with the AI helper, invites a recommended freelancer, applies from the freelancer's "Best matches" feed, hires within the budget and checks the team chat.
+
 ## Production deployment (one VPS with Docker)
 
 1. Install Docker on the server, point your domain's DNS A record to it, and clone the repository.
@@ -146,6 +157,7 @@ All API settings, with comments, are in [`api/.env.example`](api/.env.example), 
 | `SMTP_*`, `MAIL_FROM`, `CONTACT_INBOX` | recommended | Password reset and contact form emails |
 | `CLOUDINARY_*` | optional | Image and file hosting; without it files are stored on disk |
 | `FIREBASE_PROJECT_ID`, `VITE_FIREBASE_*` | optional | "Continue with Google" |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | optional | AI project recommendations; without a key a keyword planner is used |
 | `PLATFORM_FEE_PERCENT`, `MIN_WITHDRAWAL` | optional | Business rules (defaults: 10 %, 1000 DZD) |
 
 ## API overview

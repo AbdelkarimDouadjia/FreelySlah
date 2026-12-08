@@ -5,6 +5,16 @@ import { createApp } from "./app.js";
 import { initSocket } from "./services/socket.js";
 import { ensureAdmin } from "./scripts/ensureAdmin.js";
 import User from "./models/user.model.js";
+import Gig from "./models/gig.model.js";
+
+// One-off for gigs created before locations were copied from the seller's profile
+const backfillGigLocations = async () => {
+  const sellers = await Gig.distinct("userId", { $or: [{ location: "" }, { location: { $exists: false } }] });
+  for (const id of sellers) {
+    const u = await User.findById(id).select("state city").lean();
+    if (u && (u.state || u.city)) await Gig.updateMany({ userId: id }, { location: u.state || u.city });
+  }
+};
 
 mongoose.set("strictQuery", true);
 
@@ -16,6 +26,7 @@ const start = async () => {
   await mongoose.syncIndexes().catch((e) => console.warn("[db] index sync warning:", e.message));
   await User.updateMany({ isOnline: true }, { isOnline: false }); // reset stale presence
   await ensureAdmin();
+  await backfillGigLocations().catch((e) => console.warn("[db] gig location backfill:", e.message));
 
   const app = createApp();
   const server = http.createServer(app);

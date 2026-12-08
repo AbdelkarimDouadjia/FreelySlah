@@ -15,7 +15,10 @@ const GigCard = ({ gig }) => {
         <img src={img} alt={gig.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
       </div>
       <div className="p-4">
-        <p className="text-xs text-gray-500 mb-1 truncate">{gig.category}</p>
+        <p className="text-xs text-gray-500 mb-1 truncate">
+          {gig.category}
+          {gig.location && <> · 📍 {gig.location}</>}
+        </p>
         <h3 className="text-[15px] font-medium text-[#222] line-clamp-2 min-h-[44px] group-hover:text-[#5BBB7B]">{gig.title}</h3>
         <div className="mt-2 flex items-center gap-1 text-sm">
           <Stars value={rating(gig.totalStars, gig.starNumber)} count={gig.starNumber || 0} />

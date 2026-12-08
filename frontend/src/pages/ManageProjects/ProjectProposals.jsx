@@ -9,13 +9,122 @@ import { PROPOSAL_STATUS } from "../Project/Project.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { avatar, budgetLabel, formatDZD, rating, timeAgo, userName } from "../../utils/format";
 
-/** Client view: all proposals received for one project, with hire (pay into escrow) and decline. */
+const seatOf = (proposal) => (proposal.kind === "supervisor" ? "supervisor" : proposal.roleId || "work");
+
+const BudgetBar = ({ summary }) => {
+  if (!summary) return null;
+  const pct = (v) => `${Math.min(100, (v / summary.budget) * 100)}%`;
+  return (
+    <Card className="mb-6">
+      <div className="flex flex-wrap justify-between gap-2 text-sm mb-2">
+        <span className="font-medium">Budget {formatDZD(summary.budget)}</span>
+        <span className="text-gray-600">
+          Committed {formatDZD(summary.committed)}
+          {summary.reserved > 0 && ` · Reserved for supervisor ${formatDZD(summary.reserved)}`} · <b>Left {formatDZD(summary.remaining)}</b>
+        </span>
+      </div>
+      <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden flex">
+        <div className="bg-[#1F4B3F]" style={{ width: pct(summary.committed) }} />
+        <div className="bg-[#5BBB7B]/50" style={{ width: pct(summary.reserved) }} />
+      </div>
+      <p className="text-xs text-gray-500 mt-2">You can never hire beyond your budget. Raise it from “Edit” if you need to.</p>
+    </Card>
+  );
+};
+
+/** Freelancers the platform recommends for the project (or a role), with an invite button. */
+const Matches = ({ project }) => {
+  const qc = useQueryClient();
+  const [roleId, setRoleId] = useState(project.isTeam ? project.roles.find((r) => !r.freelancerId)?._id || "" : "");
+  const matches = useQuery({
+    queryKey: ["matches", project._id, roleId],
+    queryFn: async () => (await newRequest.get(`/projects/${project._id}/matches`, { params: roleId ? { roleId } : {} })).data,
+  });
+  const invite = async (m) => {
+    try {
+      await newRequest.post(`/projects/${project._id}/invite`, { userId: m.freelancer._id, ...(roleId && { roleId }) });
+      toast.success(`${userName(m.freelancer)} was invited to apply`);
+      qc.invalidateQueries({ queryKey: ["matches", project._id] });
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+  return (
+    <div>
+      {project.isTeam && (
+        <div className="flex flex-wrap gap-2 mb-4">
+          {project.roles.map((r) => (
+            <button
+              key={r._id}
+              onClick={() => setRoleId(r._id)}
+              className={`px-3 py-1.5 rounded-full border text-sm ${roleId === r._id ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
+            >
+              {r.title}
+              {r.freelancerId ? " ✓" : ""}
+            </button>
+          ))}
+        </div>
+      )}
+      {matches.isLoading ? (
+        <Spinner />
+      ) : matches.error ? (
+        <ErrorState error={matches.error} onRetry={matches.refetch} />
+      ) : !matches.data.length ? (
+        <EmptyState title="No matching freelancers yet" text="Add more skills to the project so we can find the right people." />
+      ) : (
+        <div className="grid md:grid-cols-2 gap-4">
+          {matches.data.map((m) => (
+            <Card key={m.freelancer._id} className="!p-5">
+              <div className="flex items-start justify-between gap-3">
+                <Link to={`/profile/${m.freelancer._id}`} className="flex items-center gap-3">
+                  <img src={avatar(m.freelancer)} alt="" className="w-11 h-11 rounded-full object-cover" />
+                  <div>
+                    <p className="font-semibold">{userName(m.freelancer)}</p>
+                    <p className="text-xs text-gray-500">{m.freelancer.userOccupation || m.freelancer.profileTitle}</p>
+                  </div>
+                </Link>
+                <span className="text-xs bg-green-50 text-green-800 rounded-full px-2 py-0.5 whitespace-nowrap">Match {Math.round(m.score)}</span>
+              </div>
+              <p className="text-xs text-gray-600 mt-3">{m.reasons.join(" · ")}</p>
+              {m.matchedSkills.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {m.matchedSkills.map((s) => (
+                    <span key={s} className="text-xs bg-[#F1F2F4] rounded-full px-2 py-0.5">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="flex gap-2 mt-4">
+                <Link to={`/message?to=${m.freelancer._id}`} className="btn-outline !py-1.5 !text-sm">
+                  Message
+                </Link>
+                {m.applied ? (
+                  <span className="text-sm text-gray-500 self-center">Already applied</span>
+                ) : m.invited ? (
+                  <span className="text-sm text-green-700 self-center">Invited ✓</span>
+                ) : (
+                  <button className="btn-primary !py-1.5 !text-sm" onClick={() => invite(m)}>
+                    Invite to apply
+                  </button>
+                )}
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** Client (and supervisor) view of a project: proposals per seat, recommendations, budget and matches. */
 const ProjectProposals = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { currentUser } = useContext(AuthContext);
   const [tab, setTab] = useState("pending");
+  const [seat, setSeat] = useState("all");
   const [hiring, setHiring] = useState(null);
   const [provider, setProvider] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,11 +137,27 @@ const ProjectProposals = () => {
 
   if (project.isLoading || proposals.isLoading) return <Spinner full />;
   if (project.error) return <Container className="py-10"><ErrorState error={project.error} /></Container>;
-  if (String(project.data.userId) !== currentUser._id) return <Container className="py-10"><ErrorState error="Only the project owner can see its proposals." /></Container>;
-
   const p = project.data;
+  const isOwner = String(p.userId) === currentUser._id;
+  const isSupervisor = p.supervisor?.userId === currentUser._id;
+  if (!isOwner && !isSupervisor) return <Container className="py-10"><ErrorState error="Only the client and the project supervisor can see its proposals." /></Container>;
+
+  const seats = [
+    ...(p.isTeam ? p.roles.map((r) => ({ key: r._id, label: r.title, filled: Boolean(r.freelancerId) })) : [{ key: "work", label: "Freelancer", filled: Boolean(p.hiredFreelancerId) }]),
+    ...(p.supervisor?.enabled ? [{ key: "supervisor", label: "Supervisor", filled: Boolean(p.supervisor.userId) }] : []),
+  ];
+  const seatLabel = (x) => seats.find((s) => s.key === seatOf(x))?.label;
+  const seatFilled = (x) => seats.find((s) => s.key === seatOf(x))?.filled;
   const all = proposals.data || [];
-  const list = all.filter((x) => (tab === "all" ? true : x.status === tab));
+  const inSeat = all.filter((x) => seat === "all" || seatOf(x) === seat);
+  const list = inSeat
+    .filter((x) => (tab === "all" ? true : x.status === tab))
+    .sort((a, b) => Boolean(b.recommendation?.by) - Boolean(a.recommendation?.by));
+  const accepting = ["open", "in_progress"].includes(p.status);
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["proposals", id] });
+    qc.invalidateQueries({ queryKey: ["project", id] });
+  };
 
   const hire = async () => {
     setBusy(true);
@@ -50,7 +175,19 @@ const ProjectProposals = () => {
     try {
       await newRequest.post(`/proposals/${proposal._id}/reject`);
       toast.info("Proposal declined");
-      qc.invalidateQueries({ queryKey: ["proposals", id] });
+      refresh();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
+  const recommend = async (proposal, on) => {
+    const note = on ? window.prompt("Why do you recommend this freelancer? (optional)", "") : "";
+    if (note === null) return;
+    try {
+      await newRequest.post(`/proposals/${proposal._id}/recommend`, { recommended: on, note });
+      toast.success(on ? "Recommendation sent to the client" : "Recommendation removed");
+      refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
     }
@@ -58,35 +195,67 @@ const ProjectProposals = () => {
 
   return (
     <Container className="py-10">
-      <BackLink to="/manageprojects">My projects</BackLink>
+      <BackLink to={isOwner ? "/manageprojects" : `/project/${id}`}>{isOwner ? "My projects" : "Project"}</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold">{p.title}</h1>
           <p className="text-gray-500 mt-1">
-            {budgetLabel(p)} · {p.status.replace("_", " ")} · {all.length} proposal{all.length === 1 ? "" : "s"}
+            {p.isTeam ? `Team of ${p.roles.length}` : budgetLabel(p)} · {p.status.replace("_", " ")} · {all.length} proposal{all.length === 1 ? "" : "s"}
+            {isSupervisor && " · you supervise this project"}
           </p>
         </div>
         <div className="flex gap-2">
           <Link to={`/project/${id}`} className="btn-outline">View project</Link>
-          {p.status === "open" && <Link to={`/updateproject/${id}`} className="btn-outline">Edit</Link>}
+          {(p.isTeam || p.supervisor?.userId) && <Link to={`/message?c=project_${id}`} className="btn-outline">Team chat</Link>}
+          {isOwner && accepting && <Link to={`/updateproject/${id}`} className="btn-outline">Edit</Link>}
         </div>
       </div>
+
+      {isOwner && <BudgetBar summary={p.budgetSummary} />}
+
+      {seats.length > 1 && (
+        <div className="flex flex-wrap gap-2 mb-4">
+          {[{ key: "all", label: "All seats" }, ...seats].map((s) => (
+            <button
+              key={s.key}
+              onClick={() => setSeat(s.key)}
+              className={`px-3 py-1.5 rounded-full border text-sm ${seat === s.key ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
+            >
+              {s.label}
+              {s.filled ? " ✓" : ""}
+            </button>
+          ))}
+        </div>
+      )}
+
       <Tabs
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: "pending", label: "Pending", count: all.filter((x) => x.status === "pending").length },
-          { value: "accepted", label: "Hired", count: all.filter((x) => x.status === "accepted").length },
-          { value: "rejected", label: "Declined", count: all.filter((x) => x.status === "rejected").length },
-          { value: "all", label: "All", count: all.length },
+          { value: "pending", label: "Pending", count: inSeat.filter((x) => x.status === "pending").length },
+          { value: "accepted", label: "Hired", count: inSeat.filter((x) => x.status === "accepted").length },
+          { value: "rejected", label: "Declined", count: inSeat.filter((x) => x.status === "rejected").length },
+          { value: "all", label: "All", count: inSeat.length },
+          ...(accepting ? [{ value: "matches", label: "Recommended freelancers" }] : []),
         ]}
       />
-      {list.length === 0 ? (
-        <EmptyState title="No proposals here" text={p.status === "open" ? "Freelancers will apply soon. You will be notified." : undefined} />
+      {tab === "matches" ? (
+        <Matches project={p} />
+      ) : list.length === 0 ? (
+        <EmptyState
+          title="No proposals here"
+          text={accepting ? "Matching freelancers were notified. Invite more from “Recommended freelancers”." : undefined}
+          action={accepting ? <button className="btn-outline" onClick={() => setTab("matches")}>See recommended freelancers</button> : undefined}
+        />
       ) : (
         <div className="space-y-4">
           {list.map((x) => (
-            <Card key={x._id}>
+            <Card key={x._id} className={x.recommendation?.by ? "!border-[#5BBB7B]" : ""}>
+              {x.recommendation?.by && (
+                <p className="text-sm text-green-800 bg-green-50 rounded-lg px-3 py-2 mb-4">
+                  ★ Recommended by the supervisor{x.recommendation.note ? `: “${x.recommendation.note}”` : ""}
+                </p>
+              )}
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <Link to={`/profile/${x.sellerId}`} className="flex items-center gap-3">
                   <img src={avatar(x.freelancer)} alt="" className="w-12 h-12 rounded-full object-cover" />
@@ -97,9 +266,12 @@ const ProjectProposals = () => {
                   </div>
                 </Link>
                 <div className="text-right">
+                  {seats.length > 1 && <p className="text-xs uppercase tracking-wide text-gray-500 mb-1">{seatLabel(x)}</p>}
                   <p className="text-xl font-semibold">{formatDZD(x.totalPrice)}</p>
-                  {p.budgetType === "hourly" && (
-                    <p className="text-xs text-gray-500">{formatDZD(x.hourlyPrice)}/hr × {x.estimatedHours} h</p>
+                  {p.budgetType === "hourly" && x.kind !== "supervisor" && !p.isTeam && (
+                    <p className="text-xs text-gray-500">
+                      {formatDZD(x.hourlyPrice)}/hr × {x.estimatedHours} h
+                    </p>
                   )}
                   <div className="mt-1"><StatusBadge status={x.status} map={PROPOSAL_STATUS} /></div>
                 </div>
@@ -116,15 +288,22 @@ const ProjectProposals = () => {
               )}
               <div className="flex flex-wrap items-center justify-between gap-3 mt-4 border-t pt-4">
                 <span className="text-xs text-gray-500">Received {timeAgo(x.createdAt)}</span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Link to={`/message?to=${x.sellerId}`} className="btn-outline !py-1.5">Message</Link>
-                  {x.status === "pending" && p.status === "open" && (
+                  {isSupervisor && x.status === "pending" && x.kind !== "supervisor" && (
+                    <button className="btn-outline !py-1.5" onClick={() => recommend(x, !x.recommendation?.by)}>
+                      {x.recommendation?.by ? "Remove recommendation" : "Recommend"}
+                    </button>
+                  )}
+                  {isOwner && x.status === "pending" && accepting && !seatFilled(x) && (
                     <>
                       <button className="btn-outline !py-1.5" onClick={() => decline(x)}>Decline</button>
                       <button className="btn-primary !py-1.5" onClick={() => setHiring(x)}>Hire</button>
                     </>
                   )}
-                  {x.status === "accepted" && <Link to="/orders?role=buyer&type=project" className="btn-primary !py-1.5">View contract</Link>}
+                  {isOwner && x.status === "accepted" && x.orderId && (
+                    <Link to={`/orders/${x.orderId}`} className="btn-primary !py-1.5">View contract</Link>
+                  )}
                 </div>
               </div>
             </Card>
@@ -132,11 +311,13 @@ const ProjectProposals = () => {
         </div>
       )}
 
-      <Modal open={!!hiring} onClose={() => setHiring(null)} title={`Hire ${userName(hiring?.freelancer)}`}>
+      <Modal open={!!hiring} onClose={() => setHiring(null)} title={`Hire ${userName(hiring?.freelancer)}${hiring && seats.length > 1 ? ` as ${seatLabel(hiring)}` : ""}`}>
         <p className="text-sm text-gray-600 mb-4">
-          You will pay <b>{formatDZD(hiring?.totalPrice)}</b> now. The money is held in escrow and released to the freelancer only when
-          you accept the work.
+          You will pay <b>{formatDZD(hiring?.totalPrice)}</b> now. The money is held in escrow and released only when you accept the work.
         </p>
+        {p.budgetSummary && hiring && hiring.totalPrice > p.budgetSummary.remaining + (hiring.kind === "supervisor" ? p.budgetSummary.reserved : 0) && (
+          <p className="text-sm text-red-600 mb-4">This is more than the {formatDZD(p.budgetSummary.remaining)} left in your budget. Raise the budget first or agree on a lower price.</p>
+        )}
         <PaymentMethods kind="services" value={provider} onChange={setProvider} />
         <button className="btn-primary w-full mt-5" disabled={busy || !provider} onClick={hire}>
           {busy ? "Redirecting…" : `Pay ${formatDZD(hiring?.totalPrice)} and hire`}

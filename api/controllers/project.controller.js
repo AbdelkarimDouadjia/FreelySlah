@@ -1,9 +1,13 @@
 import Project from "../models/project.model.js";
 import Proposal from "../models/proposal.model.js";
+import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
 import { storeFile } from "../services/storage.js";
 import { attachUsers } from "../services/users.js";
+import { findMatches, notifyMatches, recommendProjects } from "../services/matching.js";
+import { budgetSummary } from "../services/projectBudget.js";
+import { notify } from "../services/notify.js";
 
 const FIELDS = [
   "title",
@@ -19,7 +23,20 @@ const FIELDS = [
   "scopeLevel",
   "scopeHiring",
   "location",
+  "budget",
+  "isTeam",
 ];
+
+const parseJSON = (v, fallback) => {
+  if (v === undefined) return undefined;
+  if (typeof v !== "string") return v;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return fallback;
+  }
+};
+const bool = (v) => v === true || v === "true" || v === "1" || v === 1;
 
 /** Multipart forms send arrays as "a,b" or repeated keys and numbers as strings. */
 const normalise = (body) => {
@@ -32,10 +49,55 @@ const normalise = (body) => {
       data.skills = data.skills.split(",").map((s) => s.trim()).filter(Boolean);
     }
   }
-  for (const k of ["hourlyRateFrom", "hourlyRateTo", "fixedPrice"]) {
+  for (const k of ["hourlyRateFrom", "hourlyRateTo", "fixedPrice", "budget"]) {
     if (k in data) data[k] = toNumber(data[k]) ?? null;
   }
+  if ("isTeam" in data) data.isTeam = bool(data.isTeam);
+  const roles = parseJSON(body.roles, []);
+  if (roles !== undefined) {
+    if (!Array.isArray(roles)) throw createError(400, "Team roles are invalid.");
+    data.roles = roles.slice(0, 12).map((r) => ({
+      ...(r._id && { _id: String(r._id) }),
+      title: String(r.title || "").trim().slice(0, 120),
+      description: String(r.description || "").slice(0, 2000),
+      skills: (Array.isArray(r.skills) ? r.skills : String(r.skills || "").split(","))
+        .map((x) => String(x).trim())
+        .filter(Boolean)
+        .slice(0, 15),
+      budget: toNumber(r.budget) ?? 0,
+    }));
+  }
+  const sup = parseJSON(body.supervisor, null);
+  if (sup) {
+    data.supervisor = { enabled: bool(sup.enabled), feePercent: Math.min(30, Math.max(1, toNumber(sup.feePercent) ?? 10)) };
+  }
   return data;
+};
+
+/**
+ * The client's budget is the hard limit: role shares plus the supervisor's percentage must fit in it.
+ * Fixed-price projects use the fixed price as their budget unless a budget is given.
+ */
+const checkBudget = (project) => {
+  if (project.budgetType === "fixed" && !project.budget && project.fixedPrice) project.budget = project.fixedPrice;
+  if (!project.isTeam) project.roles = [];
+  if ((project.isTeam || project.supervisor?.enabled) && !(project.budget > 0)) {
+    throw createError(400, "Set a total budget to build a team or hire a supervisor.");
+  }
+  if (project.isTeam) {
+    if (project.roles.length < 2) throw createError(400, "A team project needs at least 2 roles.");
+    for (const r of project.roles) {
+      if (!r.title) throw createError(400, "Every role needs a title.");
+      if (!(r.budget > 0)) throw createError(400, `Give the role "${r.title}" a budget.`);
+    }
+    const planned = project.roles.reduce((sum, r) => sum + r.budget, 0) + project.supervisorFee;
+    if (planned > project.budget) {
+      throw createError(
+        400,
+        `Roles (${project.roles.reduce((a, r) => a + r.budget, 0)} DZD)${project.supervisorFee ? ` plus the supervisor fee (${project.supervisorFee} DZD)` : ""} exceed the budget of ${project.budget} DZD.`
+      );
+    }
+  }
 };
 
 const keptAttachments = (body) => {
@@ -50,7 +112,11 @@ const keptAttachments = (body) => {
 
 export const createProject = asyncHandler(async (req, res) => {
   const attachments = await Promise.all((req.files || []).map((f) => storeFile(f, "projects")));
-  const project = await Project.create({ ...normalise(req.body), attachments, userId: req.userId });
+  const project = new Project({ ...normalise(req.body), attachments, userId: req.userId });
+  checkBudget(project);
+  await project.save();
+  // Present the requirements to the freelancers who can do the job
+  notifyMatches(project).catch((e) => console.warn("[matching]", e.message));
   res.status(201).json(project);
 });
 
@@ -76,7 +142,26 @@ export const deleteProject = asyncHandler(async (req, res) => {
 
 export const updateProject = asyncHandler(async (req, res) => {
   const project = await loadOwn(req);
-  project.set(normalise(req.body));
+  const data = normalise(req.body);
+  const hired = project.roles.filter((r) => r.freelancerId);
+  if (data.roles) {
+    // Filled roles can't be removed or re-priced; keep them as they are
+    const incoming = new Map(data.roles.filter((r) => r._id).map((r) => [String(r._id), r]));
+    for (const r of hired) {
+      const next = incoming.get(String(r._id));
+      if (!next) throw createError(400, `"${r.title}" is already filled and can't be removed.`);
+      next.budget = r.budget;
+      next.freelancerId = r.freelancerId;
+      next.orderId = r.orderId;
+    }
+  }
+  if (data.supervisor && project.supervisor?.userId) delete data.supervisor;
+  if ("isTeam" in data && !data.isTeam && hired.length) throw createError(400, "This team already has members.");
+  if (data.supervisor) {
+    data.supervisor = { userId: project.supervisor?.userId || null, orderId: project.supervisor?.orderId || null, ...data.supervisor };
+  }
+  project.set(data);
+  checkBudget(project);
   if (["open", "closed"].includes(req.body.status) && ["open", "closed"].includes(project.status)) {
     project.status = req.body.status;
   }
@@ -94,7 +179,70 @@ export const getProject = asyncHandler(async (req, res) => {
   assertId(req.params.id, "Project");
   const project = await Project.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { new: true });
   if (!project) throw createError(404, "Project not found!");
-  res.status(200).json(await attachUsers(project, { as: "client" }));
+  const out = await attachUsers(project, { as: "client" });
+  // Team members (and supervisor) shown on the project page
+  const memberIds = [...project.roles.map((r) => r.freelancerId), project.supervisor?.userId, project.hiredFreelancerId].filter(Boolean);
+  const members = memberIds.length ? await User.find({ _id: { $in: memberIds } }).select(USER_CARD_FIELDS).lean() : [];
+  out.members = Object.fromEntries(members.map((m) => [String(m._id), m]));
+  out.budgetSummary = await budgetSummary(project);
+  res.status(200).json(out);
+});
+
+const loadForTeam = async (req) => {
+  assertId(req.params.id, "Project");
+  const project = await Project.findById(req.params.id);
+  if (!project) throw createError(404, "Project not found!");
+  const isOwner = project.userId.toString() === req.userId;
+  const isSupervisor = project.supervisor?.userId === req.userId;
+  if (!isOwner && !isSupervisor && !req.isAdmin) throw createError(403, "Only the client or the project supervisor can do this.");
+  return { project, isOwner, isSupervisor };
+};
+
+// GET /projects/:id/matches?roleId= – freelancers the platform recommends for the project (or one role)
+export const getMatches = asyncHandler(async (req, res) => {
+  const { project } = await loadForTeam(req);
+  const exclude = [project.supervisor?.userId, ...project.roles.map((r) => r.freelancerId)].filter(Boolean);
+  const matches = await findMatches(project, { roleId: req.query.roleId || undefined, limit: 12, excludeIds: exclude });
+  const proposals = await Proposal.find({ projectId: String(project._id) }).select("sellerId").lean();
+  const applied = new Set(proposals.map((p) => p.sellerId));
+  res.json(
+    matches.map((m) => ({
+      ...m,
+      applied: applied.has(String(m.freelancer._id)),
+      invited: project.invited.includes(String(m.freelancer._id)),
+    }))
+  );
+});
+
+// POST /projects/:id/invite { userId, roleId?, message? } – ask a freelancer to send a proposal
+export const inviteFreelancer = asyncHandler(async (req, res) => {
+  const { project } = await loadForTeam(req);
+  const userId = String(req.body.userId || "");
+  assertId(userId, "User");
+  if (!["open", "in_progress"].includes(project.status)) throw createError(400, "This project is not accepting proposals.");
+  const freelancer = await User.findById(userId).select("isSeller isSuspended");
+  if (!freelancer?.isSeller || freelancer.isSuspended) throw createError(400, "This user can't be invited.");
+  const role = req.body.roleId ? project.roles.id(req.body.roleId) : null;
+  if (!project.invited.includes(userId)) project.invited.push(userId);
+  await project.save();
+  const note = String(req.body.message || "").trim().slice(0, 300);
+  notify(userId, {
+    type: "project",
+    title: "You're invited to a project",
+    message: `You were invited to apply${role ? ` as ${role.title}` : ""} for "${project.title}".${note ? ` “${note}”` : ""}`,
+    link: `/project/${project._id}${role ? `?role=${role._id}` : ""}`,
+  });
+  res.json({ invited: project.invited });
+});
+
+// GET /projects/recommended – "Best matches" for the logged-in freelancer
+export const getRecommended = asyncHandler(async (req, res) => {
+  const recs = await recommendProjects(req.userId, { limit: Math.min(Number(req.query.limit) || 20, 50) });
+  const withClients = await attachUsers(
+    recs.map((r) => r.project),
+    { as: "client" }
+  );
+  res.json(withClients.map((p, i) => ({ ...p, match: { score: recs[i].score, matchedSkills: recs[i].matchedSkills, reasons: recs[i].reasons } })));
 });
 
 export const getProjects = asyncHandler(async (req, res) => {
@@ -104,7 +252,21 @@ export const getProjects = asyncHandler(async (req, res) => {
   if (q.userId) filter.userId = q.userId;
   // Public listing shows open projects only; owners see all of theirs
   if (q.status) filter.status = q.status;
-  else if (!(q.userId && q.userId === req.userId)) filter.status = "open";
+  else if (!(q.userId && q.userId === req.userId)) {
+    // Open projects, plus team projects that still have a role (or the supervisor seat) to fill
+    filter.$and = [
+      {
+        $or: [
+          { status: "open" },
+          { status: "in_progress", isTeam: true, roles: { $elemMatch: { freelancerId: null } } },
+          { status: "in_progress", "supervisor.enabled": true, "supervisor.userId": null },
+          { status: "in_progress", isTeam: { $ne: true }, hiredFreelancerId: null },
+        ],
+      },
+    ];
+  }
+  if (q.team === "true") filter.isTeam = true;
+  if (q.supervisor === "true") filter["supervisor.enabled"] = true;
   const category = q.cat || q.category;
   if (category && category !== "All") filter.category = new RegExp(`^${escapeRegex(category)}$`, "i");
   if (q.subCat) filter.subCategory = q.subCat;
@@ -118,11 +280,11 @@ export const getProjects = asyncHandler(async (req, res) => {
   const max = toNumber(q.max);
   if (min !== undefined || max !== undefined) {
     const range = { ...(min !== undefined && { $gte: min }), ...(max !== undefined && { $lte: max }) };
-    filter.$or = [{ fixedPrice: range }, { hourlyRateTo: range }, { hourlyRateFrom: range }];
+    filter.$and = [...(filter.$and || []), { $or: [{ budget: range }, { fixedPrice: range }, { hourlyRateTo: range }, { hourlyRateFrom: range }] }];
   }
   if (q.search) {
     const rx = new RegExp(escapeRegex(q.search), "i");
-    filter.$and = [{ $or: [{ title: rx }, { description: rx }, { skills: rx }, { category: rx }] }];
+    filter.$and = [...(filter.$and || []), { $or: [{ title: rx }, { description: rx }, { skills: rx }, { category: rx }, { "roles.skills": rx }] }];
   }
 
   const [projects, total] = await Promise.all([

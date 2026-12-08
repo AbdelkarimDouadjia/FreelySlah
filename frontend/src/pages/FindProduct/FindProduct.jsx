@@ -1,8 +1,8 @@
-import ListingLayout, { FilterGroup, RangeFilter, SelectFilter } from "../../components/ListingLayout.jsx";
+import ListingLayout, { FilterGroup, RangeFilter, SelectFilter, LocationFilter } from "../../components/ListingLayout.jsx";
 import ProductCard from "../../components/cards/ProductCard.jsx";
 import useList from "../../hooks/useList";
 import useQueryParams from "../../hooks/useQueryParams";
-import { PRODUCT_CATEGORIES, WILAYAS } from "../../constants/catalog";
+import { PRODUCT_CATEGORIES } from "../../constants/catalog";
 
 const LIMIT = 24;
 
@@ -60,7 +60,7 @@ const FindProduct = () => {
             />
           </FilterGroup>
           <FilterGroup label="Wilaya">
-            <SelectFilter value={q.location} onChange={(location) => setQ({ location })} options={WILAYAS} />
+            <LocationFilter value={q.location} onChange={(location) => setQ({ location })} />
           </FilterGroup>
           <FilterGroup label="Price">
             <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />

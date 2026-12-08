@@ -29,8 +29,7 @@ const NotFound = lazy(() => import("../pages/NotFound/NotFound.jsx"));
 
 const CreateService = lazy(() => import("../pages/Create Service/CreateService.jsx"));
 const UpdateService = lazy(() => import("../pages/UpdateService/UpdateService.jsx"));
-const JobPostingPage = lazy(() => import("../pages/MultipStep/JobPostingPage.jsx"));
-const UpdateProject = lazy(() => import("../pages/UpdateProject/UpdateProject.jsx"));
+const ProjectForm = lazy(() => import("../pages/ProjectForm/ProjectForm.jsx"));
 const ProductForm = lazy(() => import("../pages/ManageProducts/ProductForm.jsx"));
 const ManageProducts = lazy(() => import("../pages/ManageProducts/ManageProducts.jsx"));
 const ManageServices = lazy(() => import("../pages/ManageServices/ManageServices.jsx"));
@@ -84,8 +83,8 @@ const router = createBrowserRouter([
         children: [
           { path: "/homeclient", element: <HomeClient /> },
           { path: "/homefreelancer", element: <HomeFreelancer /> },
-          { path: "/createproject", element: <JobPostingPage /> },
-          { path: "/updateproject/:id", element: <UpdateProject /> },
+          { path: "/createproject", element: <ProjectForm /> },
+          { path: "/updateproject/:id", element: <ProjectForm /> },
           { path: "/manageprojects", element: <ManageProjects /> },
           { path: "/manageprojects/:id", element: <ProjectProposals /> },
           { path: "/shopcheckout", element: <ShopCheckOut /> },

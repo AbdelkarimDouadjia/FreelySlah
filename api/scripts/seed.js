@@ -201,6 +201,31 @@ const run = async () => {
     });
   }
 
+  // A team project (several freelancers under the client's budget) with a supervisor seat
+  await Project.create({
+    userId: client._id,
+    title: "Launch an online store for a traditional clothing brand",
+    description:
+      "We sell traditional Algerian clothing and want to sell online. We need a designer for the brand and the store mockups, a developer to build the store with cash on delivery, and someone for social media and photos. A supervisor will coordinate the team.",
+    category: "Programming & Tech",
+    subCategory: "Web Development",
+    skills: ["E-commerce", "React", "Figma", "Social Media Marketing"],
+    budgetType: "fixed",
+    fixedPrice: 180000,
+    budget: 180000,
+    isTeam: true,
+    roles: [
+      { title: "Web developer", skills: ["React", "Node.js", "MongoDB"], budget: 90000 },
+      { title: "Brand & UI designer", skills: ["Figma", "Branding", "Illustrator"], budget: 40000 },
+      { title: "Content & social media", skills: ["Copywriting", "SEO", "Social Media Marketing"], budget: 30000 },
+    ],
+    supervisor: { enabled: true, feePercent: 10 },
+    scopeLevel: "Intermediate level",
+    scopeDuration: "1 to 3 months",
+    scopeHiring: "Team",
+    location: "Aïn Defla",
+  });
+
   // A couple of completed orders with reviews so ratings are visible
   const reviewTexts = ["Excellent work, very professional!", "Fast delivery and great communication.", "Exactly what I needed, thank you."];
   for (const [i, gig] of createdGigs.slice(0, 3).entries()) {
@@ -238,7 +263,7 @@ const run = async () => {
 
   await ensureAdmin();
 
-  console.log(`Seeded ${sellers.length} freelancers, 1 client, ${createdGigs.length} gigs, ${createdProducts.length} products, ${projects.length} projects.`);
+  console.log(`Seeded ${sellers.length} freelancers, 1 client, ${createdGigs.length} gigs, ${createdProducts.length} products, ${projects.length + 1} projects.`);
   console.log("Demo logins (password: password123):");
   console.log("  client     -> client@demo.freelyslah.com");
   console.log("  freelancer -> amina@demo.freelyslah.com");

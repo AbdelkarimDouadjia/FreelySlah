@@ -13,6 +13,10 @@ const ConversationSchema = new Schema(
     readByBuyer: { type: Boolean, default: true },
     unread: { type: Map, of: Number, default: {} },
     hiddenFor: { type: [String], default: [] },
+    // Team project group chat
+    isGroup: { type: Boolean, default: false },
+    title: { type: String, default: "" },
+    projectId: { type: String, default: null, index: true },
     lastMessage: { type: String, default: "" },
     lastMessageAt: { type: Date, default: Date.now },
     lastSenderId: String,

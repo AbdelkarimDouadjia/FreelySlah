@@ -7,11 +7,18 @@ import { asyncHandler, assertId } from "../utils/helpers.js";
 const withOtherUser = async (conversations, me) => {
   const list = Array.isArray(conversations) ? conversations : [conversations];
   const otherIds = list.map((c) => c.participants.find((p) => p !== me) || me);
-  const users = await User.find({ _id: { $in: otherIds } }).select(USER_CARD_FIELDS + " lastSeenAt").lean();
+  // Group chats list every member
+  const ids = [...new Set([...otherIds, ...list.filter((c) => c.isGroup).flatMap((c) => c.participants)])];
+  const users = await User.find({ _id: { $in: ids } }).select(USER_CARD_FIELDS + " lastSeenAt").lean();
   const byId = new Map(users.map((u) => [String(u._id), u]));
   const out = list.map((c, i) => {
     const obj = c.toObject ? c.toObject({ flattenMaps: true }) : c;
-    return { ...obj, otherUser: byId.get(otherIds[i]) || null, unreadCount: obj.unread?.[me] || 0 };
+    return {
+      ...obj,
+      otherUser: obj.isGroup ? null : byId.get(otherIds[i]) || null,
+      members: obj.isGroup ? obj.participants.map((p) => byId.get(p)).filter(Boolean) : undefined,
+      unreadCount: obj.unread?.[me] || 0,
+    };
   });
   return Array.isArray(conversations) ? out : out[0];
 };

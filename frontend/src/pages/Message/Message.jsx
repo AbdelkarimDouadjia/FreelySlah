@@ -10,6 +10,21 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, formatDateTime, timeAgo, userName } from "../../utils/format";
 
+const convName = (c) => (c?.isGroup ? c.title : userName(c?.otherUser));
+
+const GroupAvatar = ({ members = [], size = "w-11 h-11" }) => (
+  <div className={`${size} relative shrink-0`}>
+    {members.slice(0, 2).map((m, i) => (
+      <img
+        key={m._id}
+        src={avatar(m)}
+        alt=""
+        className={`absolute w-[70%] h-[70%] rounded-full object-cover border-2 border-white ${i ? "bottom-0 right-0" : "top-0 left-0"}`}
+      />
+    ))}
+  </div>
+);
+
 const Message = () => {
   const { id: routeId } = useParams();
   const [params] = useSearchParams();
@@ -51,6 +66,7 @@ const Message = () => {
 
   const conversation = useMemo(() => (convs.data || []).find((c) => c.id === active), [convs.data, active]);
   const other = conversation?.otherUser;
+  const membersById = useMemo(() => new Map((conversation?.members || []).map((m) => [String(m._id), m])), [conversation]);
 
   const msgs = useQuery({
     queryKey: ["messages", active],
@@ -109,9 +125,9 @@ const Message = () => {
 
   const onType = (v) => {
     setText(v);
-    if (socket && other && Date.now() - lastTyping.current > 1500) {
+    if (socket && active && Date.now() - lastTyping.current > 1500) {
       lastTyping.current = Date.now();
-      socket.emit("typing", { conversationId: active, to: other._id });
+      socket.emit("typing", { conversationId: active });
     }
   };
 
@@ -141,7 +157,7 @@ const Message = () => {
     qc.invalidateQueries({ queryKey: ["conversations"] });
   };
 
-  const list = (convs.data || []).filter((c) => !search || userName(c.otherUser).toLowerCase().includes(search.toLowerCase()));
+  const list = (convs.data || []).filter((c) => !search || convName(c).toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="h-[calc(100vh-72px)] flex bg-white border-t border-[#E9E9E9]">
@@ -166,13 +182,17 @@ const Message = () => {
                   c.id === active ? "bg-green-50" : ""
                 }`}
               >
-                <div className="relative shrink-0">
-                  <img src={avatar(c.otherUser)} alt="" className="w-11 h-11 rounded-full object-cover" />
-                  {c.otherUser?.isOnline && <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />}
-                </div>
+                {c.isGroup ? (
+                  <GroupAvatar members={c.members} />
+                ) : (
+                  <div className="relative shrink-0">
+                    <img src={avatar(c.otherUser)} alt="" className="w-11 h-11 rounded-full object-cover" />
+                    {c.otherUser?.isOnline && <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full" />}
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex justify-between gap-2">
-                    <p className={`truncate ${c.unreadCount ? "font-semibold" : "font-medium"}`}>{userName(c.otherUser)}</p>
+                    <p className={`truncate ${c.unreadCount ? "font-semibold" : "font-medium"}`}>{convName(c)}</p>
                     <span className="text-[11px] text-gray-400 shrink-0">{timeAgo(c.lastMessageAt || c.updatedAt)}</span>
                   </div>
                   <div className="flex justify-between gap-2">
@@ -201,15 +221,27 @@ const Message = () => {
               <button className="md:hidden text-xl" onClick={() => { setActive(null); navigate("/message"); }} aria-label="Back">
                 <IoArrowBack />
               </button>
-              <Link to={`/profile/${other?._id}`} className="flex items-center gap-3 min-w-0">
-                <img src={avatar(other)} alt="" className="w-10 h-10 rounded-full object-cover" />
-                <div className="min-w-0">
-                  <p className="font-semibold truncate">{userName(other)}</p>
-                  <p className="text-xs text-gray-500">
-                    {typing ? "typing…" : other?.isOnline ? "Online" : other?.lastSeenAt ? `Last seen ${timeAgo(other.lastSeenAt)}` : ""}
-                  </p>
-                </div>
-              </Link>
+              {conversation.isGroup ? (
+                <Link to={`/project/${conversation.projectId}`} className="flex items-center gap-3 min-w-0">
+                  <GroupAvatar members={conversation.members} size="w-10 h-10" />
+                  <div className="min-w-0">
+                    <p className="font-semibold truncate">{conversation.title}</p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {typing ? "someone is typing…" : (conversation.members || []).map((m) => (m._id === currentUser._id ? "You" : userName(m))).join(", ")}
+                    </p>
+                  </div>
+                </Link>
+              ) : (
+                <Link to={`/profile/${other?._id}`} className="flex items-center gap-3 min-w-0">
+                  <img src={avatar(other)} alt="" className="w-10 h-10 rounded-full object-cover" />
+                  <div className="min-w-0">
+                    <p className="font-semibold truncate">{userName(other)}</p>
+                    <p className="text-xs text-gray-500">
+                      {typing ? "typing…" : other?.isOnline ? "Online" : other?.lastSeenAt ? `Last seen ${timeAgo(other.lastSeenAt)}` : ""}
+                    </p>
+                  </div>
+                </Link>
+              )}
               <button onClick={remove} className="ml-auto text-sm text-gray-400 hover:text-red-500">
                 Delete
               </button>
@@ -228,6 +260,9 @@ const Message = () => {
                         }`}
                         title={formatDateTime(m.createdAt)}
                       >
+                        {conversation.isGroup && !mine && (
+                          <p className="text-xs font-semibold text-[#1F4B3F] mb-0.5">{userName(membersById.get(String(m.userId)))}</p>
+                        )}
                         {m.desc && <p className="whitespace-pre-line break-words">{m.desc}</p>}
                         {m.attachments?.map((a) =>
                           /^image\//.test(a.fileType || "") ? (

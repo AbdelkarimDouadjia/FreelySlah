@@ -43,29 +43,32 @@ export const createMessage = asyncHandler(async (req, res) => {
     attachments: data.attachments,
   });
 
-  const other = conv.participants.find((p) => p !== req.userId);
+  const others = conv.participants.filter((p) => p !== req.userId);
   const preview = data.desc || `📎 ${data.attachments.length} attachment(s)`;
   conv.lastMessage = preview.slice(0, 200);
   conv.lastMessageAt = new Date();
   conv.lastSenderId = req.userId;
-  conv.unread.set(other, (conv.unread.get(other) || 0) + 1);
+  for (const other of others) conv.unread.set(other, (conv.unread.get(other) || 0) + 1);
   conv.unread.set(req.userId, 0);
   conv.hiddenFor = [];
-  if (conv.buyerId === other) conv.readByBuyer = false;
-  if (conv.sellerId === other) conv.readBySeller = false;
+  if (others.includes(conv.buyerId)) conv.readByBuyer = false;
+  if (others.includes(conv.sellerId)) conv.readBySeller = false;
   await conv.save();
 
-  emitToUser(other, "message:new", { message, conversationId: conv.id });
-  emitToUser(req.userId, "message:new", { message, conversationId: conv.id });
-  // Only notify when it is the first unread message, to avoid flooding the bell
-  if (conv.unread.get(other) === 1) {
+  for (const uid of conv.participants) emitToUser(uid, "message:new", { message, conversationId: conv.id });
+  // Only notify on the first unread message, to avoid flooding the bell
+  const toNotify = others.filter((o) => conv.unread.get(o) === 1);
+  if (toNotify.length) {
     const sender = await User.findById(req.userId).select("fname displayName username");
-    notify(other, {
-      type: "message",
-      title: `New message from ${sender?.displayName || sender?.fname || sender?.username || "a user"}`,
-      message: preview.slice(0, 120),
-      link: `/message?c=${conv.id}`,
-    });
+    const name = sender?.displayName || sender?.fname || sender?.username || "a user";
+    for (const other of toNotify) {
+      notify(other, {
+        type: "message",
+        title: conv.isGroup ? `${name} wrote in ${conv.title}` : `New message from ${name}`,
+        message: preview.slice(0, 120),
+        link: `/message?c=${conv.id}`,
+      });
+    }
   }
   res.status(201).json(message);
 });

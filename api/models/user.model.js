@@ -148,4 +148,25 @@ export const PUBLIC_USER_FIELDS =
 export const USER_CARD_FIELDS =
   "username displayName fname lname img country city isSeller freelancerType userOccupation isOnline ratingSum ratingCount userStore.storeName";
 
+// Keep the location copied on the seller's gigs in sync with their profile
+const syncGigLocation = async (id) => {
+  const Gig = mongoose.models.Gig;
+  if (!id || !Gig) return;
+  // Read the saved values: the hook may receive the document as it was before the update
+  const user = await mongoose.models.User.findById(id).select("state city isSeller").lean();
+  if (user?.isSeller) await Gig.updateMany({ userId: String(id) }, { location: user.state || user.city || "" });
+};
+userSchema.post("findOneAndUpdate", async function afterUpdate(doc) {
+  const update = this.getUpdate() || {};
+  const set = { ...update, ...(update.$set || {}) };
+  if (doc && ["state", "city", "isSeller"].some((k) => k in set)) await syncGigLocation(doc._id);
+});
+userSchema.post("save", async function afterSave(doc) {
+  if (doc.$locals?.locationChanged) await syncGigLocation(doc._id);
+});
+userSchema.pre("save", function beforeSave(next) {
+  this.$locals.locationChanged = this.isModified("state") || this.isModified("city") || this.isModified("isSeller");
+  next();
+});
+
 export default mongoose.model("User", userSchema);
