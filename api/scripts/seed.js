@@ -1,0 +1,253 @@
+/**
+ * Demo data for local development, demos and screenshots.
+ *   npm run seed            -> adds demo data if the database has no gigs yet
+ *   npm run seed -- --reset -> wipes the database first (NEVER on production)
+ * Every demo account uses the password "password123".
+ */
+import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
+import env from "../config/env.js";
+import User from "../models/user.model.js";
+import Gig from "../models/gig.model.js";
+import Product from "../models/product.model.js";
+import Project from "../models/project.model.js";
+import Order from "../models/order.model.js";
+import Review from "../models/review.model.js";
+import News from "../models/news.model.js";
+import { calcFees, newInvoiceNumber } from "../services/orders.js";
+import { ensureAdmin } from "./ensureAdmin.js";
+
+const reset = process.argv.includes("--reset");
+const PASSWORD = bcrypt.hashSync("password123", 10);
+
+const people = [
+  { fname: "Amina", lname: "Benali", city: "Algiers", img: "/images/service1.png", occupation: "Full-Stack Developer", type: "service", skills: ["React", "Node.js", "MongoDB"] },
+  { fname: "Samir", lname: "Haddad", city: "Oran", img: "/images/service3.png", occupation: "Illustrator & Brand Designer", type: "service", skills: ["Illustrator", "Branding", "Figma"] },
+  { fname: "Leila", lname: "Mansouri", city: "Blida", img: "/images/service5.png", occupation: "Content Writer (AR/FR/EN)", type: "service", skills: ["Copywriting", "Translation", "SEO"] },
+  { fname: "Omar", lname: "Kaci", city: "Constantine", img: "/images/service7.png", occupation: "Video Editor", type: "service", skills: ["Premiere Pro", "After Effects"] },
+  { fname: "Ahmed", lname: "Zerrouki", city: "Aïn Defla", img: "/images/service2.png", occupation: "Bag store owner", type: "product", store: "Ahmed Bags" },
+  { fname: "Yasmine", lname: "Belkacem", city: "Tizi Ouzou", img: "/images/service4.png", occupation: "Fashion designer", type: "product", store: "Yasmine Wear" },
+];
+
+const gigs = [
+  { who: 0, title: "I will build a modern React & Node.js web application", category: "Programming & Tech", sub: "Web Development", img: "/images/product/1.jpg", prices: [15000, 35000, 70000], tags: ["react", "node", "website"] },
+  { who: 0, title: "I will develop your e-commerce store with online payments", category: "Programming & Tech", sub: "Web Development", img: "/images/product/2.jpg", prices: [25000, 50000, 90000], tags: ["ecommerce", "chargily"] },
+  { who: 1, title: "I will design a unique logo and brand identity", category: "Graphics & Design", sub: "Logo Design", img: "/images/product/3.jpg", prices: [4000, 9000, 18000], tags: ["logo", "branding"] },
+  { who: 1, title: "I will draw custom digital illustrations", category: "Graphics & Design", sub: "Illustration", img: "/images/product/4.jpg", prices: [3000, 7000, 15000], tags: ["illustration", "art"] },
+  { who: 2, title: "I will write SEO blog articles in Arabic, French or English", category: "Writing & Translation", sub: "Content Writing", img: "/images/product/5.jpg", prices: [2000, 5000, 9000], tags: ["seo", "articles"] },
+  { who: 2, title: "I will translate your documents between Arabic, French and English", category: "Writing & Translation", sub: "Translation", img: "/images/product/6.jpg", prices: [1500, 4000, 8000], tags: ["translation"] },
+  { who: 3, title: "I will edit your YouTube videos professionally", category: "Video & Animation", sub: "Video Editing", img: "/images/product/7.jpg", prices: [3500, 8000, 16000], tags: ["youtube", "editing"] },
+  { who: 3, title: "I will create a 2D motion graphics explainer video", category: "Video & Animation", sub: "Motion Graphics", img: "/images/product/8.jpg", prices: [8000, 18000, 35000], tags: ["motion", "explainer"] },
+];
+
+const products = [
+  { who: 4, title: "Leather travel bag", category: "Bags & Accessories", price: 6500, img: "/images/product/bag1.jpg" },
+  { who: 4, title: "Classic black backpack", category: "Bags & Accessories", price: 4800, img: "/images/product/bag2.jpg" },
+  { who: 4, title: "Green sport duffel bag", category: "Bags & Accessories", price: 3900, img: "/images/product/bag3.jpg" },
+  { who: 4, title: "Burgundy satchel", category: "Bags & Accessories", price: 7200, img: "/images/product/bag4.jpg" },
+  { who: 4, title: "Elegant handbag", category: "Bags & Accessories", price: 5400, img: "/images/product/bag5.jpg" },
+  { who: 5, title: "Cotton t-shirt (white)", category: "Fashion & Clothing", price: 1800, img: "/images/product/tshirt1.jpg" },
+  { who: 5, title: "Printed t-shirt", category: "Fashion & Clothing", price: 2200, img: "/images/product/tshirt2.jpg" },
+  { who: 5, title: "Slim chino pants", category: "Fashion & Clothing", price: 3500, img: "/images/product/pant1.jpg" },
+  { who: 5, title: "Summer hat", category: "Fashion & Clothing", price: 1500, img: "/images/product/hat1.jpg" },
+  { who: 5, title: "Wireless earbuds", category: "Electronics", price: 4500, img: "/images/product/elc1.jpg" },
+];
+
+const projects = [
+  { title: "Website for a dental clinic in Algiers", category: "Programming & Tech", sub: "Web Development", skills: ["WordPress", "SEO"], budgetType: "fixed", fixedPrice: 45000, level: "Intermediate", duration: "1 to 3 months" },
+  { title: "Logo for a traditional pastry shop", category: "Graphics & Design", sub: "Logo Design", skills: ["Logo", "Branding"], budgetType: "fixed", fixedPrice: 8000, level: "Entry", duration: "Less than 1 month" },
+  { title: "Translate a 20-page business plan to French", category: "Writing & Translation", sub: "Translation", skills: ["Translation", "French"], budgetType: "fixed", fixedPrice: 12000, level: "Intermediate", duration: "Less than 1 month" },
+  { title: "Mobile app developer for a delivery startup", category: "Programming & Tech", sub: "Mobile Apps", skills: ["Flutter", "Firebase"], budgetType: "hourly", hourlyRateFrom: 1500, hourlyRateTo: 3000, level: "Expert", duration: "3 to 6 months" },
+  { title: "Social media manager for a clothing brand", category: "Digital Marketing", sub: "Social Media Marketing", skills: ["Instagram", "Facebook Ads"], budgetType: "hourly", hourlyRateFrom: 800, hourlyRateTo: 1500, level: "Intermediate", duration: "More than 6 months" },
+];
+
+const tier = (title, price, days, rev) => ({
+  title,
+  description: `${title} package`,
+  deliveryDays: days,
+  revisions: rev,
+  images: 1,
+  pages: 1,
+  options: { sourceFiles: title !== "Basic", tableOfContents: false, socialMediaKit: title === "Premium" },
+  price,
+});
+
+const run = async () => {
+  await mongoose.connect(env.MONGO);
+  if (reset) {
+    if (env.isProd) throw new Error("Refusing to reset a production database.");
+    await mongoose.connection.dropDatabase();
+    console.log("Database wiped.");
+  } else if (await Gig.exists({})) {
+    console.log("Database already has data. Use --reset to start over.");
+    return;
+  }
+  await mongoose.syncIndexes();
+
+  const sellers = [];
+  for (const [i, p] of people.entries()) {
+    sellers.push(
+      await User.create({
+        username: `${p.fname}${p.lname}`.toLowerCase(),
+        fname: p.fname,
+        lname: p.lname,
+        displayName: `${p.fname} ${p.lname[0]}.`,
+        email: `${p.fname.toLowerCase()}@demo.freelyslah.com`,
+        password: PASSWORD,
+        country: "Algeria",
+        city: p.city,
+        state: p.city,
+        img: p.img,
+        desc: `Hi, I'm ${p.fname}, ${p.occupation.toLowerCase()} based in ${p.city}. I deliver high-quality work on time.`,
+        userOccupation: p.occupation,
+        profileTitle: p.occupation,
+        isSeller: true,
+        freelancerType: p.type,
+        profileCompleted: true,
+        isIdVerified: i % 2 === 0,
+        hourlyRateFrom: 1000 + i * 200,
+        hourlyRateTo: 2500 + i * 300,
+        availability: "More than 30 hrs/week",
+        experienceLevel: ["entry", "intermediate", "expert"][i % 3],
+        userProfile: [
+          {
+            userSkills: (p.skills || []).map((skill) => ({ skill })),
+            userLanguages: [
+              { language: "Arabic", proficiency: "Native" },
+              { language: "French", proficiency: "Fluent" },
+              { language: "English", proficiency: "Conversational" },
+            ],
+            userEducation: [{ school: "Université Djilali Bounaama", degree: "Bachelor", fieldOfStudy: "Computer Science", startYear: "2021", endYear: "2024" }],
+            workExperience: [],
+            userProjects: [],
+          },
+        ],
+        userStore: p.store
+          ? { storeName: p.store, storeLocation: p.city, storeCat: "Bags & Accessories", storeDesc: `Welcome to ${p.store}! Quality products from ${p.city}, delivered across the 58 wilayas.`, storeImg: p.img, deliveryTime: "1-3 days" }
+          : undefined,
+      })
+    );
+  }
+
+  const client = await User.create({
+    username: "louizaz",
+    fname: "Louiza",
+    lname: "Zerinini",
+    email: "client@demo.freelyslah.com",
+    password: PASSWORD,
+    country: "Algeria",
+    city: "Khemis Miliana",
+    state: "Aïn Defla",
+    img: "/images/service6.png",
+    profileCompleted: true,
+    userOccupation: "Small business owner",
+  });
+
+  const createdGigs = [];
+  for (const g of gigs) {
+    const [b, s, p] = g.prices;
+    createdGigs.push(
+      await Gig.create({
+        userId: String(sellers[g.who]._id),
+        title: g.title,
+        serviceDescription: `<p>${g.title}. Clear communication, fast delivery and unlimited support until you are 100% satisfied.</p><ul><li>Professional quality</li><li>On-time delivery</li><li>Source files included in Standard and Premium</li></ul>`,
+        category: g.category,
+        subCategory: g.sub,
+        serviceSearchTags: g.tags,
+        serviceImages: [g.img],
+        coverImage: 0,
+        maxProjects: 5,
+        serviceRequirement: [{ text: "Describe your project and share any references", typeR: "Free text", mandatory: true, choices: [] }],
+        pricingTiers: [tier("Basic", b, 3, 1), tier("Standard", s, 5, 2), tier("Premium", p, 7, 4)],
+      })
+    );
+  }
+
+  const createdProducts = [];
+  for (const p of products) {
+    const seller = sellers[p.who];
+    createdProducts.push(
+      await Product.create({
+        userId: String(seller._id),
+        title: p.title,
+        description: `${p.title} — carefully selected, great quality and delivered to your door.`,
+        images: [p.img],
+        category: p.category,
+        price: p.price,
+        stock: 10,
+        location: seller.city,
+        shippingFee: 500,
+        deliveryDays: 3,
+      })
+    );
+  }
+
+  for (const p of projects) {
+    await Project.create({
+      userId: client._id,
+      title: p.title,
+      description: `${p.title}. We are looking for a reliable freelancer with a strong portfolio. Please describe similar work you have done and your availability.`,
+      category: p.category,
+      subCategory: p.sub,
+      skills: p.skills,
+      budgetType: p.budgetType,
+      fixedPrice: p.fixedPrice,
+      hourlyRateFrom: p.hourlyRateFrom,
+      hourlyRateTo: p.hourlyRateTo,
+      scopeLevel: p.level,
+      scopeDuration: p.duration,
+      scopeHiring: "One freelancer",
+      location: "Algeria",
+    });
+  }
+
+  // A couple of completed orders with reviews so ratings are visible
+  const reviewTexts = ["Excellent work, very professional!", "Fast delivery and great communication.", "Exactly what I needed, thank you."];
+  for (const [i, gig] of createdGigs.slice(0, 3).entries()) {
+    const price = gig.pricingTiers[0].price;
+    const order = await Order.create({
+      type: "gig",
+      buyerId: String(client._id),
+      sellerId: gig.userId,
+      gigId: String(gig._id),
+      tier: { title: "Basic", deliveryDays: 3, price },
+      title: gig.title,
+      img: gig.serviceImages[0],
+      price,
+      ...calcFees(price),
+      status: "completed",
+      paymentMethod: "mock",
+      paymentStatus: "released",
+      isCompleted: true,
+      progress: 100,
+      paidAt: new Date(),
+      completedAt: new Date(),
+      invoiceNumber: newInvoiceNumber(),
+      reviewed: true,
+    });
+    const star = 5 - (i % 2);
+    await Review.create({ gigId: String(gig._id), itemType: "gig", sellerId: gig.userId, orderId: String(order._id), userId: String(client._id), star, desc: reviewTexts[i] });
+    await Gig.updateOne({ _id: gig._id }, { $inc: { totalStars: star, starNumber: 1, sales: 1 } });
+    await User.updateOne({ _id: gig.userId }, { $inc: { ratingSum: star, ratingCount: 1, balance: order.sellerEarning, totalEarned: order.sellerEarning } });
+  }
+
+  await News.create([
+    { title: "Welcome to FreelySlah 🎉", content: "FreelySlah is now open! Hire Algerian freelancers, sell your services and products, and get paid securely with EDAHABIA/CIB cards or cash on delivery." },
+    { title: "Secure payments with escrow", content: "Every service payment is held safely until you confirm the work is delivered. If something goes wrong, open a dispute and our team will help." },
+  ]);
+
+  await ensureAdmin();
+
+  console.log(`Seeded ${sellers.length} freelancers, 1 client, ${createdGigs.length} gigs, ${createdProducts.length} products, ${projects.length} projects.`);
+  console.log("Demo logins (password: password123):");
+  console.log("  client     -> client@demo.freelyslah.com");
+  console.log("  freelancer -> amina@demo.freelyslah.com");
+  console.log("  store      -> ahmed@demo.freelyslah.com");
+};
+
+run()
+  .catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  })
+  .finally(() => mongoose.disconnect());

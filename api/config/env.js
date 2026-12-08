@@ -1,0 +1,89 @@
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const bool = (v, def = false) =>
+  v === undefined || v === "" ? def : ["1", "true", "yes", "on"].includes(String(v).toLowerCase());
+const num = (v, def) => (v === undefined || v === "" || Number.isNaN(Number(v)) ? def : Number(v));
+const list = (v, def = []) =>
+  v ? String(v).split(",").map((s) => s.trim()).filter(Boolean) : def;
+
+const NODE_ENV = process.env.NODE_ENV || "development";
+const isProd = NODE_ENV === "production";
+const isTest = NODE_ENV === "test";
+
+const env = {
+  NODE_ENV,
+  isProd,
+  isTest,
+  PORT: num(process.env.PORT, 8800),
+  MONGO: process.env.MONGO || process.env.MONGO_URI || "mongodb://127.0.0.1:27017/freelyslah",
+  JWT_KEY: process.env.JWT_KEY || (isProd ? "" : "dev-only-insecure-jwt-key-change-me"),
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",
+
+  // Public URLs
+  FRONTEND_URL: (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, ""),
+  API_PUBLIC_URL: (process.env.API_PUBLIC_URL || `http://localhost:${num(process.env.PORT, 8800)}`).replace(/\/$/, ""),
+  CORS_ORIGINS: list(process.env.CORS_ORIGINS, [
+    (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, ""),
+  ]),
+  TRUST_PROXY: num(process.env.TRUST_PROXY, isProd ? 1 : 0),
+  COOKIE_SAMESITE: process.env.COOKIE_SAMESITE || (isProd ? "lax" : "lax"),
+  COOKIE_SECURE: bool(process.env.COOKIE_SECURE, isProd),
+
+  // Business rules
+  CURRENCY: "DZD",
+  PLATFORM_FEE_PERCENT: num(process.env.PLATFORM_FEE_PERCENT, 10),
+  MIN_WITHDRAWAL: num(process.env.MIN_WITHDRAWAL, 1000),
+  REVIEWS_REQUIRE_PURCHASE: bool(process.env.REVIEWS_REQUIRE_PURCHASE, true),
+
+  // Admin bootstrap
+  ADMIN_EMAIL: process.env.ADMIN_EMAIL || "",
+  ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || "",
+
+  // Payments
+  CHARGILY_SECRET_KEY: process.env.CHARGILY_SECRET_KEY || "",
+  CHARGILY_MODE: process.env.CHARGILY_MODE || "test", // test | live
+  STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || process.env.STRIPE || "",
+  STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || "",
+  STRIPE_CURRENCY: (process.env.STRIPE_CURRENCY || "eur").toLowerCase(),
+  // How many DZD one unit of STRIPE_CURRENCY is worth (e.g. 1 EUR = 145 DZD)
+  STRIPE_DZD_RATE: num(process.env.STRIPE_DZD_RATE, 145),
+  ENABLE_COD: bool(process.env.ENABLE_COD, true),
+  // Simulated payments for local development & demos. Never enable in real production.
+  ENABLE_MOCK_PAYMENTS: bool(process.env.ENABLE_MOCK_PAYMENTS, !isProd),
+
+  // Uploads
+  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || "",
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "",
+  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || "",
+  UPLOAD_DIR: process.env.UPLOAD_DIR || "uploads",
+  MAX_UPLOAD_MB: num(process.env.MAX_UPLOAD_MB, 10),
+
+  // Email
+  SMTP_HOST: process.env.SMTP_HOST || "",
+  SMTP_PORT: num(process.env.SMTP_PORT, 587),
+  SMTP_SECURE: bool(process.env.SMTP_SECURE, false),
+  SMTP_USER: process.env.SMTP_USER || "",
+  SMTP_PASS: process.env.SMTP_PASS || "",
+  MAIL_FROM: process.env.MAIL_FROM || "FreelySlah <no-reply@freelyslah.com>",
+  CONTACT_INBOX: process.env.CONTACT_INBOX || "",
+
+  // Google sign-in (Firebase Auth) – the Firebase project id used to verify ID tokens
+  FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID || "",
+};
+
+export const assertProductionConfig = () => {
+  if (!env.isProd) return;
+  const missing = [];
+  if (!env.JWT_KEY || env.JWT_KEY.length < 32) missing.push("JWT_KEY (32+ chars)");
+  if (!process.env.MONGO && !process.env.MONGO_URI) missing.push("MONGO");
+  if (missing.length) {
+    throw new Error(`Missing/invalid production configuration: ${missing.join(", ")}`);
+  }
+  if (env.ENABLE_MOCK_PAYMENTS) {
+    console.warn("[config] WARNING: ENABLE_MOCK_PAYMENTS is on in production. Orders can be marked paid without real payment.");
+  }
+};
+
+export default env;

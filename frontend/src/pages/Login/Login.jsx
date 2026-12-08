@@ -127,7 +127,7 @@ export const Login = () => {
           <div>
             <a href="/home">
               <img
-                src="/src/assets/images/home/Logo.PNG"
+                src="/static/images/home/Logo.PNG"
                 alt="FreelySlah"
                 className="max-w-[80px]"
               />
@@ -328,7 +328,7 @@ export const Login = () => {
           <div className="p-6 text-center h-full">
             <div className="w-5/6 h-80 mt-5 mb-8 m-auto">
               <img
-                src="/src/assets/pic1.png"
+                src="/static/pic1.png"
                 alt="image"
                 className="w-full h-full m-auto"
               />
@@ -347,7 +347,7 @@ export const Login = () => {
           <div className="p-5 text-center h-full">
             <div className="w-9/12 h-80 mt-5 mb-8 m-auto pt-14">
               <img
-                src="/src/assets/pic2.png"
+                src="/static/pic2.png"
                 alt="image"
                 className="w-full m-auto"
               />
@@ -366,7 +366,7 @@ export const Login = () => {
           <div className="p-5 text-center h-full">
             <div className="w-9/12 h-80 mt-5 mb-8 m-auto">
               <img
-                src="/src/assets/secure.png"
+                src="/static/secure.png"
                 alt="image"
                 className=" h-full m-auto"
               />

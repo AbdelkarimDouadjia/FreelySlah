@@ -94,7 +94,7 @@
 						>
 						{/* <MdOutlineMan className="text-[#222] text-[50px] font-normal" /> */}
 						<img
-							src="/src/assets/icons8-work.gif"
+							src="/static/icons8-work.gif"
 							alt="product"
 							className="w-[60px] h-[60px] m-auto"
 						/>{" "}
@@ -133,7 +133,7 @@
 						>
 						{/* <MdOutlineMan className="text-[#222] text-[50px] font-normal" /> */}
 						<img
-							src="/src/assets/icons8-product.gif"
+							src="/static/icons8-product.gif"
 							alt="product"
 							className="w-[64px] h-[64px] m-auto"
 						/>

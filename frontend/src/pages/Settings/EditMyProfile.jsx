@@ -1335,7 +1335,7 @@ const EditMyProfile = () => {
             <div className="flex items-center">
               <div className="relative">
                 <img
-                  src={currentUser.img || "/src/assets/images/avatar/Image.jpg"}
+                  src={currentUser.img || "/static/images/avatar/Image.jpg"}
                   alt="Profile"
                   className="w-28 h-28 rounded-full mr-4"
                 />
@@ -1562,7 +1562,7 @@ const EditMyProfile = () => {
                           </div>
 
                           <img
-                            src="/src/assets/images/avatar/Image.jpg"
+                            src="/static/images/avatar/Image.jpg"
                             alt="img_github"
                             className="w-8 h-8 rounded-full"
                           />
@@ -1598,7 +1598,7 @@ const EditMyProfile = () => {
                           </div>
 
                           <img
-                            src="/src/assets/images/avatar/Image.jpg"
+                            src="/static/images/avatar/Image.jpg"
                             alt="img_github"
                             className="w-8 h-8 rounded-full"
                           />

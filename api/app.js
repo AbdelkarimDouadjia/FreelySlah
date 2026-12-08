@@ -1,0 +1,101 @@
+import express from "express";
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import helmet from "helmet";
+import compression from "compression";
+import morgan from "morgan";
+import mongoose from "mongoose";
+import env from "./config/env.js";
+import { sanitize, apiLimiter } from "./middleware/security.js";
+import { notFound, errorHandler } from "./middleware/error.js";
+import { uploadRoot } from "./services/storage.js";
+
+import authRoute from "./routes/auth.route.js";
+import userRoute from "./routes/user.route.js";
+import gigRoute from "./routes/gig.route.js";
+import productRoute from "./routes/product.route.js";
+import orderRoute from "./routes/order.route.js";
+import paymentRoute from "./routes/payment.route.js";
+import conversationRoute from "./routes/conversation.route.js";
+import messageRoute from "./routes/message.route.js";
+import reviewRoute from "./routes/review.route.js";
+import stepperRoute from "./routes/stepper.route.js";
+import projectRoute from "./routes/project.route.js";
+import proposalRoute from "./routes/proposal.route.js";
+import notificationRoute from "./routes/notification.route.js";
+import newsRoute from "./routes/news.route.js";
+import contactRoute from "./routes/contact.route.js";
+import uploadRoute from "./routes/upload.route.js";
+import walletRoute from "./routes/wallet.route.js";
+import adminRoute from "./routes/admin.route.js";
+import metaRoute from "./routes/meta.route.js";
+import { webhookRouter } from "./routes/payment.route.js";
+
+export const createApp = () => {
+  const app = express();
+  app.disable("x-powered-by");
+  if (env.TRUST_PROXY) app.set("trust proxy", env.TRUST_PROXY);
+
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: "cross-origin" }, // allow the frontend to load /uploads
+      contentSecurityPolicy: false, // API only; the frontend sets its own CSP
+    })
+  );
+  app.use(
+    cors({
+      origin: (origin, cb) => cb(null, !origin || env.CORS_ORIGINS.includes(origin)),
+      credentials: true,
+    })
+  );
+  app.use(compression());
+  if (!env.isTest) app.use(morgan(env.isProd ? "combined" : "dev"));
+
+  // Payment webhooks need the raw body for signature verification
+  app.use("/api/payments/webhook", express.raw({ type: "*/*", limit: "1mb" }), webhookRouter);
+
+  app.use(express.json({ limit: "2mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+  app.use(cookieParser());
+  app.use(sanitize);
+
+  app.use(
+    "/uploads",
+    express.static(uploadRoot(), { maxAge: "7d", index: false, dotfiles: "deny" })
+  );
+
+  app.get("/api/health", (req, res) =>
+    res.json({
+      status: "ok",
+      db: mongoose.connection.readyState === 1 ? "up" : "down",
+      uptime: Math.round(process.uptime()),
+    })
+  );
+
+  app.use("/api", apiLimiter);
+  app.use("/api/auth", authRoute);
+  app.use("/api/users", userRoute);
+  app.use("/api/gigs", gigRoute);
+  app.use("/api/products", productRoute);
+  app.use("/api/orders", orderRoute);
+  app.use("/api/payments", paymentRoute);
+  app.use("/api/projects", projectRoute);
+  app.use("/api/proposals", proposalRoute);
+  app.use("/api/conversations", conversationRoute);
+  app.use("/api/messages", messageRoute);
+  app.use("/api/reviews", reviewRoute);
+  app.use("/api/stepper", stepperRoute);
+  app.use("/api/notifications", notificationRoute);
+  app.use("/api/news", newsRoute);
+  app.use("/api/contact", contactRoute);
+  app.use("/api/uploads", uploadRoute);
+  app.use("/api/wallet", walletRoute);
+  app.use("/api/admin", adminRoute);
+  app.use("/api/meta", metaRoute);
+
+  app.use("/api", notFound);
+  app.use(errorHandler);
+  return app;
+};
+
+export default createApp;

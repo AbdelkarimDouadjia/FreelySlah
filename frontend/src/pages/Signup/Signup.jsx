@@ -99,7 +99,7 @@ const Signup = () => {
           <div>
             <a href="/home">
               <img
-                src="/src/assets/images/home/Logo.PNG"
+                src="/static/images/home/Logo.PNG"
                 alt="FreelySlah"
                 className="max-w-[80px]"
               />
@@ -333,7 +333,7 @@ const Signup = () => {
       <div className="w-1/3 h-screen hidden border-l-2 border-[#f0f0f0] relative lg:flex lg:flex-col lg:justify-between">
         <div className="relative h-full">
           <img
-            src="/src/assets/bg4.png"
+            src="/static/bg4.png"
             alt="Background Image"
             className="object-cover w-full h-full"
           />
@@ -361,7 +361,7 @@ const Signup = () => {
                 muted
                 playsInline
               >
-                <source src="/src/assets/signup.webm" type="video/webm" />
+                <source src="/static/signup.webm" type="video/webm" />
                 Your browser does not support the video tag.
               </video>
             </div>

@@ -1,14 +1,87 @@
 import jwt from "jsonwebtoken";
 import createError from "../utils/createError.js";
+import User from "../models/user.model.js";
+import env from "../config/env.js";
 
-export const verifyToken = (req, res, next) => {
-  const token = req.cookies.accessToken;
-  if (!token) return next(createError(401, "You are not authenticated!"));
+export const COOKIE_NAME = "accessToken";
 
-  jwt.verify(token, process.env.JWT_KEY, async (err, payload) => {
-    if (err) return next(createError(403, "Token is not valid!"));
-    req.userId = payload.id;
-    req.isSeller = payload.isSeller;
-    next();
-  });
+export const signToken = (user) =>
+  jwt.sign(
+    { id: String(user._id), isSeller: !!user.isSeller, role: user.role || "user" },
+    env.JWT_KEY,
+    { expiresIn: env.JWT_EXPIRES_IN }
+  );
+
+export const cookieOptions = () => ({
+  httpOnly: true,
+  secure: env.COOKIE_SECURE,
+  sameSite: env.COOKIE_SAMESITE,
+  path: "/",
+});
+
+export const setAuthCookie = (res, user) => {
+  const token = signToken(user);
+  res.cookie(COOKIE_NAME, token, { ...cookieOptions(), maxAge: 7 * 24 * 60 * 60 * 1000 });
+  return token;
 };
+
+export const clearAuthCookie = (res) => res.clearCookie(COOKIE_NAME, cookieOptions());
+
+/** Extract a token from the cookie or an `Authorization: Bearer` header. */
+export const readToken = (req) => {
+  const fromCookie = req.cookies?.[COOKIE_NAME];
+  if (fromCookie) return fromCookie;
+  const h = req.headers?.authorization || "";
+  return h.startsWith("Bearer ") ? h.slice(7) : null;
+};
+
+const loadUser = async (token) => {
+  let payload;
+  try {
+    payload = jwt.verify(token, env.JWT_KEY);
+  } catch {
+    throw createError(401, "Your session has expired. Please log in again.");
+  }
+  const user = await User.findById(payload.id).select("isSeller role isSuspended freelancerType");
+  if (!user) throw createError(401, "Account no longer exists.");
+  if (user.isSuspended) throw createError(403, "Your account has been suspended. Contact support.");
+  return user;
+};
+
+const attach = (req, user) => {
+  req.user = user;
+  req.userId = String(user._id);
+  req.isSeller = !!user.isSeller;
+  req.isAdmin = user.role === "admin";
+};
+
+/** Require a logged in (non-suspended) user. */
+export const verifyToken = async (req, res, next) => {
+  try {
+    const token = readToken(req);
+    if (!token) return next(createError(401, "You are not authenticated!"));
+    attach(req, await loadUser(token));
+    next();
+  } catch (err) {
+    next(err);
+  }
+};
+
+/** Attach the user when a valid token is present, but never fail. */
+export const optionalAuth = async (req, res, next) => {
+  try {
+    const token = readToken(req);
+    if (token) attach(req, await loadUser(token));
+  } catch {
+    /* anonymous */
+  }
+  next();
+};
+
+export const requireAdmin = (req, res, next) =>
+  req.isAdmin ? next() : next(createError(403, "Admin access required."));
+
+export const requireSeller = (req, res, next) =>
+  req.isSeller || req.isAdmin
+    ? next()
+    : next(createError(403, "Switch to a freelancer account to do this."));

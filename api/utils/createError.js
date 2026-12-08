@@ -1,8 +1,7 @@
-const createError = (status, message) => {
-  const err = new Error();
+const createError = (status, message, details) => {
+  const err = new Error(message);
   err.status = status;
-  err.message = message;
-
+  if (details) err.details = details;
   return err;
 };
 

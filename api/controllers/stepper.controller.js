@@ -1,18 +1,24 @@
 import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
+import { asyncHandler } from "../utils/helpers.js";
+import { normaliseUserInput } from "./user.controller.js";
 
-//multi step form registration to update user information and complete some cases like display name ..Etc
-export const welcome = async (req, res, next) => {
-  try {
-    const user = await User.findById(req.userId);
-    if (!user) return next(createError(404, "User not found!"));
-    //update the user information
-    const updateUser = await User.findByIdAndUpdate(req.userId, {
-      ...req.body,
-    });
-    res.status(200).send("User has been updated.");
-    await updateUser.save();
-  } catch (err) {
-    next(err);
+// Multi-step onboarding: completes the profile (display name, personal details, freelancer type…)
+export const welcome = asyncHandler(async (req, res) => {
+  const data = normaliseUserInput(req.body);
+  if (data.username) {
+    const taken = await User.exists({ username: data.username, _id: { $ne: req.userId } });
+    if (taken) throw createError(409, "This username is already taken. Please choose another one.");
   }
-};
+  // Images sent as "null"/"undefined" by the form should not erase an existing picture
+  if (!data.img) delete data.img;
+  if (data.userStore && !Object.values(data.userStore).some(Boolean)) delete data.userStore;
+
+  const user = await User.findByIdAndUpdate(
+    req.userId,
+    { $set: { ...data, profileCompleted: true } },
+    { new: true, runValidators: true }
+  );
+  if (!user) throw createError(404, "User not found!");
+  res.status(200).json(user);
+});

@@ -25,3 +25,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# runtime uploads (local storage fallback)
+api/uploads/

@@ -1,74 +1,309 @@
-import createError from "../utils/createError.js";
+import { z } from "zod";
 import Order from "../models/order.model.js";
 import Gig from "../models/gig.model.js";
-import Stripe from "stripe";
+import Product from "../models/product.model.js";
+import Payment from "../models/payment.model.js";
+import User, { USER_CARD_FIELDS } from "../models/user.model.js";
+import createError from "../utils/createError.js";
+import { asyncHandler, assertId, paginate, roundMoney, validate } from "../utils/helpers.js";
+import { notify } from "../services/notify.js";
+import { calcFees, completeOrder, refundOrder, startPayment } from "../services/orders.js";
 
-export const intent = async (req, res, next) => {
-  const stripe = new Stripe(process.env.STRIPE);
+const fileSchema = z.object({
+  fileName: z.string(),
+  fileType: z.string().optional(),
+  url: z.string().url(),
+  size: z.number().optional(),
+});
 
-  const { price, gigId } = req.body; // Get amount, price, and gigId from the request body
+const addressSchema = z.object({
+  fullName: z.string().trim().min(2, "Full name is required"),
+  phone: z.string().trim().min(6, "Phone number is required"),
+  email: z.string().trim().email().optional().or(z.literal("")),
+  address: z.string().trim().min(3, "Address is required"),
+  city: z.string().trim().min(1, "City is required"),
+  state: z.string().trim().optional(),
+  country: z.string().trim().optional().default("Algeria"),
+  zipCode: z.string().trim().optional(),
+  notes: z.string().trim().max(1000).optional(),
+});
 
-  try {
-    const gig = await Gig.findById(gigId);
+const checkoutSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("gig"),
+    gigId: z.string().min(1),
+    tierIndex: z.coerce.number().int().min(0).optional().default(0),
+    provider: z.string(),
+    requirementsAnswers: z.array(z.object({ question: z.string(), answer: z.string() })).optional(),
+  }),
+  z.object({
+    type: z.literal("product"),
+    items: z
+      .array(z.object({ productId: z.string().min(1), qty: z.coerce.number().int().min(1).max(100) }))
+      .min(1, "Your cart is empty"),
+    shippingAddress: addressSchema,
+    provider: z.string(),
+  }),
+]);
 
-    if (!gig) {
-      return next(createError(404, "Gig not found"));
-    }
+// POST /orders/checkout
+export const checkout = asyncHandler(async (req, res) => {
+  const data = validate(checkoutSchema, req.body);
 
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: price * 100, // Stripe amount is in cents
-      currency: "usd",
-      automatic_payment_methods: {
-        enabled: true,
-      },
-    });
-
-    const newOrder = new Order({
-      gigId: gig._id,
-      img: gig.cover,
-      title: gig.title,
+  if (data.type === "gig") {
+    assertId(data.gigId, "Gig");
+    const gig = await Gig.findById(data.gigId);
+    if (!gig || !gig.isActive) throw createError(404, "This service is not available.");
+    if (gig.userId === req.userId) throw createError(400, "You can't order your own service.");
+    const tier = gig.pricingTiers[data.tierIndex] || gig.pricingTiers[0];
+    if (!tier?.price) throw createError(400, "This package has no price.");
+    const price = roundMoney(tier.price);
+    const order = await Order.create({
+      type: "gig",
       buyerId: req.userId,
       sellerId: gig.userId,
-      price: price, // Use the price from the request body
-      payment_intent: paymentIntent.id,
+      gigId: String(gig._id),
+      tier: { title: tier.title, deliveryDays: tier.deliveryDays, revisions: tier.revisions, price },
+      requirementsAnswers: data.requirementsAnswers || [],
+      title: gig.title,
+      img: gig.serviceImages?.[gig.coverImage || 0] || gig.serviceImages?.[0],
+      price,
+      ...calcFees(price),
+      paymentMethod: data.provider,
     });
-
-    await newOrder.save();
-
-    res.status(200).send({
-      clientSecret: paymentIntent.client_secret,
+    const { payment, redirectUrl } = await startPayment({
+      buyerId: req.userId,
+      orders: [order],
+      provider: data.provider,
+      description: `FreelySlah – ${gig.title} (${tier.title || "package"})`,
     });
-  } catch (err) {
-    next(err);
+    return res.status(201).json({ orderIds: [order._id], paymentId: payment._id, redirectUrl });
   }
-};
 
-export const getOrders = async (req, res, next) => {
-  try {
-    const orders = await Order.find({
-      isCompleted: true,
-    });
-
-    res.status(200).send(orders);
-  } catch (err) {
-    next(err);
+  // Product cart: one order per seller, one payment for the whole cart
+  const ids = data.items.map((i) => i.productId);
+  ids.forEach((id) => assertId(id, "Product"));
+  const products = await Product.find({ _id: { $in: ids }, isActive: true });
+  const byId = new Map(products.map((p) => [String(p._id), p]));
+  const bySeller = new Map();
+  for (const item of data.items) {
+    const p = byId.get(item.productId);
+    if (!p) throw createError(404, "A product in your cart is no longer available.");
+    if (p.userId === req.userId) throw createError(400, `You can't buy your own product "${p.title}".`);
+    if (p.stock < item.qty) throw createError(400, `Only ${p.stock} left in stock for "${p.title}".`);
+    if (!bySeller.has(p.userId)) bySeller.set(p.userId, []);
+    bySeller.get(p.userId).push({ product: p, qty: item.qty });
   }
-};
-export const confirm = async (req, res, next) => {
-  try {
-    const orders = await Order.findOneAndUpdate(
-      {
-        payment_intent: req.body.payment_intent,
-      },
-      {
-        $set: {
-          isCompleted: true,
-        },
-      }
+
+  const orders = [];
+  for (const [sellerId, lines] of bySeller) {
+    const items = lines.map(({ product, qty }) => ({
+      productId: String(product._id),
+      title: product.title,
+      image: product.images?.[0],
+      price: product.price,
+      qty,
+    }));
+    const shippingFee = Math.max(...lines.map((l) => l.product.shippingFee || 0));
+    const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+    const price = roundMoney(subtotal + shippingFee);
+    orders.push(
+      await Order.create({
+        type: "product",
+        buyerId: req.userId,
+        sellerId,
+        items,
+        shippingFee,
+        shippingAddress: data.shippingAddress,
+        title: items.length === 1 ? items[0].title : `${items[0].title} + ${items.length - 1} more`,
+        img: items[0].image,
+        price,
+        ...calcFees(price),
+        paymentMethod: data.provider,
+        tier: { deliveryDays: Math.max(...lines.map((l) => l.product.deliveryDays || 3)) },
+      })
     );
-
-    res.status(200).send("Order has been confirmed.");
-  } catch (err) {
-    next(err);
   }
+  const { payment, redirectUrl } = await startPayment({
+    buyerId: req.userId,
+    orders,
+    provider: data.provider,
+    description: `FreelySlah – ${orders.length} order(s)`,
+    forProducts: true,
+  });
+  res.status(201).json({ orderIds: orders.map((o) => o._id), paymentId: payment._id, redirectUrl });
+});
+
+const withParties = async (orders) => {
+  const list = Array.isArray(orders) ? orders : [orders];
+  const ids = [...new Set(list.flatMap((o) => [o.buyerId, o.sellerId]))];
+  const users = await User.find({ _id: { $in: ids } }).select(USER_CARD_FIELDS + " email phone").lean();
+  const byId = new Map(users.map((u) => [String(u._id), u]));
+  const out = list.map((o) => ({
+    ...(o.toObject ? o.toObject() : o),
+    buyer: byId.get(o.buyerId) || null,
+    seller: byId.get(o.sellerId) || null,
+  }));
+  return Array.isArray(orders) ? out : out[0];
 };
+
+// GET /orders?role=buyer|seller&status=…&type=…
+export const getOrders = asyncHandler(async (req, res) => {
+  const q = req.query;
+  const { limit, skip } = paginate(q, { defLimit: 50 });
+  const filter = {};
+  if (q.role === "seller") filter.sellerId = req.userId;
+  else if (q.role === "buyer") filter.buyerId = req.userId;
+  else filter.$or = [{ buyerId: req.userId }, { sellerId: req.userId }];
+  if (q.status) filter.status = { $in: String(q.status).split(",") };
+  else if (q.includePending !== "true") filter.status = { $ne: "pending_payment" };
+  if (q.type) filter.type = q.type;
+  if (q.projectId) filter.projectId = q.projectId;
+
+  const [orders, total] = await Promise.all([
+    Order.find(filter).sort({ updatedAt: -1 }).skip(skip).limit(limit),
+    Order.countDocuments(filter),
+  ]);
+  res.set("X-Total-Count", String(total));
+  res.json(await withParties(orders));
+});
+
+// GET /orders/stats – dashboard numbers for the current user
+export const getOrderStats = asyncHandler(async (req, res) => {
+  const rows = await Order.aggregate([
+    { $match: { $or: [{ sellerId: req.userId }, { buyerId: req.userId }], status: { $ne: "pending_payment" } } },
+    {
+      $group: {
+        _id: { role: { $cond: [{ $eq: ["$sellerId", req.userId] }, "seller", "buyer"] }, status: "$status" },
+        count: { $sum: 1 },
+        amount: { $sum: { $cond: [{ $eq: ["$sellerId", req.userId] }, "$sellerEarning", "$price"] } },
+      },
+    },
+  ]);
+  const stats = { seller: {}, buyer: {} };
+  for (const r of rows) stats[r._id.role][r._id.status] = { count: r.count, amount: roundMoney(r.amount) };
+  const user = await User.findById(req.userId).select("balance totalEarned pendingBalance");
+  res.json({ ...stats, wallet: user });
+});
+
+const loadOrder = async (req, { allow = ["buyer", "seller", "admin"] } = {}) => {
+  assertId(req.params.id, "Order");
+  const order = await Order.findById(req.params.id);
+  if (!order) throw createError(404, "Order not found!");
+  const role = order.sellerId === req.userId ? "seller" : order.buyerId === req.userId ? "buyer" : req.isAdmin ? "admin" : null;
+  if (!role || !allow.includes(role)) throw createError(403, "You don't have access to this order.");
+  return { order, role };
+};
+
+export const getOrder = asyncHandler(async (req, res) => {
+  const { order } = await loadOrder(req);
+  const payment = order.paymentId ? await Payment.findById(order.paymentId).select("provider status amount paidAt chargedAmount chargedCurrency") : null;
+  res.json({ ...(await withParties(order)), payment });
+});
+
+// PUT /orders/:id/progress { progress, note }
+export const updateProgress = asyncHandler(async (req, res) => {
+  const { order } = await loadOrder(req, { allow: ["seller"] });
+  if (order.status !== "active") throw createError(400, "Progress can only be updated on active orders.");
+  const { progress, note } = validate(
+    z.object({ progress: z.coerce.number().min(0).max(100), note: z.string().max(1000).optional() }),
+    req.body
+  );
+  order.progress = progress;
+  if (note !== undefined) order.progressNote = note;
+  await order.save();
+  notify(order.buyerId, {
+    type: "order",
+    title: "Progress update",
+    message: `"${order.title}" is now ${progress}% complete.${note ? " " + note : ""}`,
+    link: `/orders/${order._id}`,
+  });
+  res.json(order);
+});
+
+// POST /orders/:id/deliver { message, files }
+export const deliverOrder = asyncHandler(async (req, res) => {
+  const { order } = await loadOrder(req, { allow: ["seller"] });
+  if (order.status !== "active") throw createError(400, "Only active orders can be delivered.");
+  const { message, files } = validate(
+    z.object({ message: z.string().trim().max(5000).optional().default(""), files: z.array(fileSchema).optional().default([]) }),
+    req.body
+  );
+  if (order.type !== "product" && !message && !files.length) {
+    throw createError(400, "Add a message or files to your delivery.");
+  }
+  order.deliveries.push({ message: message || (order.type === "product" ? "Order shipped" : ""), files });
+  order.status = "delivered";
+  order.deliveredAt = new Date();
+  if (order.type !== "product") order.progress = 100;
+  await order.save();
+  notify(order.buyerId, {
+    type: "order",
+    title: order.type === "product" ? "Your order was shipped" : "Your order was delivered",
+    message: `Review "${order.title}" and confirm to release the payment.`,
+    link: `/orders/${order._id}`,
+  });
+  res.json(order);
+});
+
+// POST /orders/:id/complete – buyer accepts the delivery
+export const confirmOrder = asyncHandler(async (req, res) => {
+  const { order } = await loadOrder(req, { allow: ["buyer"] });
+  if (!["active", "delivered"].includes(order.status)) {
+    throw createError(400, `This order is ${order.status} and can't be completed.`);
+  }
+  res.json(await completeOrder(order, { by: "buyer" }));
+});
+
+// POST /orders/:id/revision { message } – buyer asks for changes
+export const requestRevision = asyncHandler(async (req, res) => {
+  const { order } = await loadOrder(req, { allow: ["buyer"] });
+  if (order.status !== "delivered") throw createError(400, "You can only request changes on a delivered order.");
+  const { message } = validate(z.object({ message: z.string().trim().min(3).max(2000) }), req.body);
+  order.status = "active";
+  order.progressNote = `Revision requested: ${message}`;
+  await order.save();
+  notify(order.sellerId, { type: "order", title: "Revision requested", message, link: `/orders/${order._id}` });
+  res.json(order);
+});
+
+// POST /orders/:id/dispute { reason }
+export const openDispute = asyncHandler(async (req, res) => {
+  const { order, role } = await loadOrder(req, { allow: ["buyer", "seller"] });
+  if (!["active", "delivered"].includes(order.status)) throw createError(400, "This order can't be disputed.");
+  const { reason } = validate(z.object({ reason: z.string().trim().min(10, "Please describe the problem (10+ characters)").max(3000) }), req.body);
+  order.status = "disputed";
+  order.dispute = { reason, openedBy: role, openedAt: new Date() };
+  await order.save();
+  const other = role === "buyer" ? order.sellerId : order.buyerId;
+  notify(other, {
+    type: "order",
+    title: "Dispute opened",
+    message: `A dispute was opened on "${order.title}". Our team will review it.`,
+    link: `/orders/${order._id}`,
+  });
+  const admins = await User.find({ role: "admin" }).select("_id");
+  admins.forEach((a) =>
+    notify(a._id, { type: "system", title: "New dispute", message: order.title, link: `/admin/orders?status=disputed` })
+  );
+  res.json(order);
+});
+
+// POST /orders/:id/cancel
+export const cancelOrder = asyncHandler(async (req, res) => {
+  const { order, role } = await loadOrder(req, { allow: ["buyer", "seller", "admin"] });
+  const reason = String(req.body?.reason || "").slice(0, 500);
+  if (order.status === "pending_payment") {
+    order.status = "cancelled";
+    order.cancelledAt = new Date();
+    await order.save();
+    return res.json(order);
+  }
+  // Buyers can cancel cash-on-delivery orders before shipping; sellers can cancel (refund) active orders
+  const buyerCodCancel = role === "buyer" && order.status === "active" && order.paymentStatus === "cod_pending";
+  if (role === "seller" || role === "admin" || buyerCodCancel) {
+    if (order.status !== "active") throw createError(400, "Only active orders can be cancelled. Open a dispute instead.");
+    return res.json(await refundOrder(order, { by: role, reason }));
+  }
+  throw createError(400, "Paid orders can't be cancelled by the buyer. Open a dispute if there is a problem.");
+});

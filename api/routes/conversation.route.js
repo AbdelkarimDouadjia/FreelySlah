@@ -4,14 +4,19 @@ import {
   getConversations,
   getSingleConversation,
   updateConversation,
+  deleteConversation,
+  getUnreadTotal,
 } from "../controllers/conversation.controller.js";
 import { verifyToken } from "../middleware/jwt.js";
 
 const router = express.Router();
 
-router.get("/", verifyToken, getConversations);
-router.post("/", verifyToken, createConversation);
-router.get("/single/:id", verifyToken, getSingleConversation);
-router.put("/:id", verifyToken, updateConversation);
+router.use(verifyToken);
+router.get("/", getConversations);
+router.get("/unread", getUnreadTotal);
+router.post("/", createConversation);
+router.get("/single/:id", getSingleConversation);
+router.put("/:id", updateConversation);
+router.delete("/:id", deleteConversation);
 
 export default router;

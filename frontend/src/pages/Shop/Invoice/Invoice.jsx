@@ -37,7 +37,7 @@ export default function Invoice() {
                       <div className="main_logo mb-[30px] lg-b:mb-0">
                         <div className="  cursor-pointer text-[#222] w-fit flex justify-between items-center">
                           {/* <img
-                            src="/src/assets/logo.svg"
+                            src="/static/logo.svg"
                             alt="logo"
                             className="w-9 h-auto mr-4"
                           /> */}

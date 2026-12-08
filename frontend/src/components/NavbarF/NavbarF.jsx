@@ -140,7 +140,7 @@ function NavbarF() {
                     }
                   >
                     {/* <img
-                      src="/src/assets/logo.svg"
+                      src="/static/logo.svg"
                       alt="logo"
                       className="w-9 h-auto mr-4"
                     /> */}

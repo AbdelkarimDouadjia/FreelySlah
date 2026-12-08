@@ -1,53 +1,106 @@
-import createError from "../utils/createError.js";
+import { z } from "zod";
 import Review from "../models/review.model.js";
 import Gig from "../models/gig.model.js";
+import Product from "../models/product.model.js";
+import Order from "../models/order.model.js";
+import User from "../models/user.model.js";
+import createError from "../utils/createError.js";
+import { asyncHandler, assertId, validate } from "../utils/helpers.js";
+import { attachUsers } from "../services/users.js";
+import { notify } from "../services/notify.js";
+import env from "../config/env.js";
 
-export const createReview = async (req, res, next) => {
-  if (req.isSeller)
-    return next(createError(403, "Sellers can't create a review!"));
+const schema = z.object({
+  gigId: z.string().min(1),
+  itemType: z.enum(["gig", "product"]).optional(),
+  star: z.coerce.number().int().min(1).max(5),
+  desc: z.string().trim().min(3, "Please write a few words").max(3000),
+});
 
-  const newReview = new Review({
+const findItem = async (id, itemType) => {
+  assertId(id, "Item");
+  if (itemType !== "product") {
+    const gig = await Gig.findById(id);
+    if (gig) return { item: gig, type: "gig", Model: Gig };
+  }
+  const product = await Product.findById(id);
+  if (product) return { item: product, type: "product", Model: Product };
+  throw createError(404, "Item not found");
+};
+
+export const createReview = asyncHandler(async (req, res) => {
+  const data = validate(schema, req.body);
+  const { item, type, Model } = await findItem(data.gigId, data.itemType);
+  if (item.userId === req.userId) throw createError(403, "You can't review your own item.");
+
+  if (await Review.exists({ gigId: data.gigId, userId: req.userId })) {
+    throw createError(403, "You have already reviewed this item.");
+  }
+
+  let order = null;
+  const orderFilter =
+    type === "gig"
+      ? { buyerId: req.userId, gigId: data.gigId, status: "completed" }
+      : { buyerId: req.userId, "items.productId": data.gigId, status: "completed" };
+  order = await Order.findOne(orderFilter).sort({ completedAt: -1 });
+  if (!order && env.REVIEWS_REQUIRE_PURCHASE) {
+    throw createError(403, "You can review only after a completed order.");
+  }
+
+  const review = await Review.create({
+    gigId: data.gigId,
+    itemType: type,
+    sellerId: item.userId,
+    orderId: order ? String(order._id) : undefined,
     userId: req.userId,
-    gigId: req.body.gigId,
-    desc: req.body.desc,
-    star: req.body.star,
+    star: data.star,
+    desc: data.desc,
   });
+  await Model.updateOne({ _id: item._id }, { $inc: { totalStars: data.star, starNumber: 1 } });
+  await User.updateOne({ _id: item.userId }, { $inc: { ratingSum: data.star, ratingCount: 1 } });
+  if (order) await Order.updateOne({ _id: order._id }, { reviewed: true });
+  notify(item.userId, {
+    type: "review",
+    title: `New ${data.star}★ review`,
+    message: data.desc.slice(0, 120),
+    link: type === "gig" ? `/service/${item._id}` : `/product/${item._id}`,
+  });
+  res.status(201).json(review);
+});
 
-  try {
-    const review = await Review.findOne({
-      gigId: req.body.gigId,
-      userId: req.userId,
-    });
+export const getReviews = asyncHandler(async (req, res) => {
+  const reviews = await Review.find({ gigId: req.params.gigId }).sort({ createdAt: -1 }).limit(200);
+  res.status(200).json(await attachUsers(reviews, { as: "user" }));
+});
 
-    if (review)
-      return next(
-        createError(403, "You have already created a review for this gig!")
-      );
+export const getSellerReviews = asyncHandler(async (req, res) => {
+  const reviews = await Review.find({ sellerId: req.params.userId }).sort({ createdAt: -1 }).limit(100);
+  res.json(await attachUsers(reviews, { as: "user" }));
+});
 
-    //TODO: check if the user purchased the gig.
+export const deleteReview = asyncHandler(async (req, res) => {
+  assertId(req.params.id, "Review");
+  const review = await Review.findById(req.params.id);
+  if (!review) throw createError(404, "Review not found");
+  if (review.userId !== req.userId && !req.isAdmin) throw createError(403, "You can delete only your review.");
+  const Model = review.itemType === "product" ? Product : Gig;
+  await Model.updateOne({ _id: review.gigId }, { $inc: { totalStars: -review.star, starNumber: -1 } });
+  if (review.sellerId) await User.updateOne({ _id: review.sellerId }, { $inc: { ratingSum: -review.star, ratingCount: -1 } });
+  await review.deleteOne();
+  res.json({ message: "Review deleted" });
+});
 
-    const savedReview = await newReview.save();
-
-    await Gig.findByIdAndUpdate(req.body.gigId, {
-      $inc: { totalStars: req.body.star, starNumber: 1 },
-    });
-    res.status(201).send(savedReview);
-  } catch (err) {
-    next(err);
-  }
-};
-
-export const getReviews = async (req, res, next) => {
-  try {
-    const reviews = await Review.find({ gigId: req.params.gigId });
-    res.status(200).send(reviews);
-  } catch (err) {
-    next(err);
-  }
-};
-export const deleteReview = async (req, res, next) => {
-  try {
-  } catch (err) {
-    next(err);
-  }
-};
+// POST /reviews/:id/helpful { helpful: true|false }
+export const voteReview = asyncHandler(async (req, res) => {
+  assertId(req.params.id, "Review");
+  const helpful = req.body?.helpful !== false;
+  const review = await Review.findByIdAndUpdate(
+    req.params.id,
+    helpful
+      ? { $addToSet: { helpful: req.userId }, $pull: { notHelpful: req.userId } }
+      : { $addToSet: { notHelpful: req.userId }, $pull: { helpful: req.userId } },
+    { new: true }
+  );
+  if (!review) throw createError(404, "Review not found");
+  res.json(review);
+});

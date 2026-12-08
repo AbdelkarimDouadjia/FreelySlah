@@ -108,12 +108,12 @@ const FormFinish = () => {
           <div className="w-full flex items-center justify-center my-5 overflow-hidden ">
             <img
               className="done mx-auto w-40 h-40 z-20"
-              src="/src/assets/success.png"
+              src="/static/success.png"
               alt="success"
             />
             <img
               className="done mx-auto w-72 h-64 absolute z-10"
-              src="/src/assets/party.png"
+              src="/static/party.png"
               alt="success"
             />
           </div>

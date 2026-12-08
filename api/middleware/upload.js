@@ -1,0 +1,22 @@
+import multer from "multer";
+import env from "../config/env.js";
+import createError from "../utils/createError.js";
+
+const ALLOWED = [
+  /^image\/(png|jpe?g|gif|webp|svg\+xml|avif)$/,
+  /^application\/pdf$/,
+  /^application\/(msword|vnd\.openxmlformats-officedocument\.[a-z.]+|vnd\.ms-excel|vnd\.ms-powerpoint)$/,
+  /^application\/(zip|x-zip-compressed|x-rar-compressed|vnd\.rar|x-7z-compressed)$/,
+  /^text\/(plain|csv)$/,
+  /^video\/(mp4|webm|quicktime)$/,
+  /^audio\/(mpeg|wav|ogg|mp4)$/,
+];
+
+export const uploadMiddleware = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: env.MAX_UPLOAD_MB * 1024 * 1024, files: 10 },
+  fileFilter: (req, file, cb) =>
+    ALLOWED.some((rx) => rx.test(file.mimetype))
+      ? cb(null, true)
+      : cb(createError(415, `File type not allowed: ${file.mimetype}`)),
+});
