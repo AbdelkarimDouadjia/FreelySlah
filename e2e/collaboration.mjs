@@ -1,5 +1,5 @@
 // End-to-end test of the collaboration features: AI-assisted team project, matching, applying for a role,
-// hiring within the budget and the team chat. Needs seeded demo data and ENABLE_MOCK_PAYMENTS=true.
+// the team builder, hiring within the budget and the team chat. Needs seeded demo data and ENABLE_MOCK_PAYMENTS=true.
 //   BASE_URL=http://localhost:5173 node e2e/collaboration.mjs
 import { createRequire } from "node:module";
 
@@ -90,6 +90,17 @@ await step("freelancer finds the project in Best matches and applies for a role"
   await dev.getByLabel("Cover letter").fill("I build fast websites with online ordering for small shops every month.");
   await dev.getByRole("button", { name: "Send proposal" }).click();
   await dev.getByText(/Your proposal for /).waitFor();
+});
+
+await step("team builder explains what is missing and offers a partial team", async () => {
+  await client.reload();
+  await client.getByRole("button", { name: "Team builder", exact: true }).click();
+  await client.getByTestId("team-infeasible").getByText("No complete team fits yet").waitFor();
+  await client.getByTestId("team-infeasible").getByText(/No proposal yet for:/).waitFor();
+  const partial = client.getByTestId("team-option-partial");
+  await partial.getByText(/^Amina/).waitFor();
+  await partial.getByRole("button", { name: "Use this team" }).click();
+  await client.getByText(/Role budgets updated/).waitFor();
 });
 
 await step("client hires the freelancer within the budget (test payment)", async () => {

@@ -213,3 +213,33 @@ const sellerDocsFor = async (userId) => {
   const { docs } = await sellerDocs();
   return docs.find((d) => d.id === String(userId)) || null;
 };
+
+/**
+ * How well each applicant fits one role (team formation, services/teamOptions.js): 0–1 from the text
+ * relevance of their profile to the role (scaled by the best profile on the platform) and the share of
+ * the role's skills they list. Sharing a trade the lexicon recognises counts as at least a half fit.
+ */
+export const roleFit = async (project, roleId, sellerIds) => {
+  const { docs, index } = await sellerDocs();
+  const ids = new Set(sellerIds.map(String));
+  let pool = docs.filter((d) => ids.has(d.id));
+  if (pool.length < ids.size) {
+    // An applicant missing from the cache (new account): rebuild once
+    cache.at = 0;
+    pool = (await sellerDocs()).docs.filter((d) => ids.has(d.id));
+  }
+  const query = projectQuery(project, roleId);
+  const wanted = uniq(query.skills);
+  const details = hybridDetails(cache.index || index, query, pool);
+  const out = new Map();
+  for (const d of pool) {
+    const x = details.get(d.id) || {};
+    const have = uniq([...d.skills, ...d.gigs.flatMap((g) => g.tags)]);
+    const matchedSkills = wanted.filter((w) => have.some((h) => h === w || (w.length > 3 && (h.includes(w) || w.includes(h)))));
+    const t = x.text || 0;
+    let fit = wanted.length ? 0.5 * t + 0.5 * (matchedSkills.length / wanted.length) : t;
+    if ((x.concepts || []).length) fit = Math.max(fit, 0.5);
+    out.set(d.id, { fit: Math.min(1, fit), matchedSkills, trades: (x.concepts || []).map((c) => c.role.en.toLowerCase()) });
+  }
+  return out;
+};
