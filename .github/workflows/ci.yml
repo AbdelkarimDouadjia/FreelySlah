@@ -39,6 +39,9 @@ jobs:
       - name: Tests (auth, marketplace, collaboration, financial integrity, crash recovery)
         run: npm test
         working-directory: api
+      - name: Matching evaluation (seed set; see docs/AI_EVALUATION.md)
+        run: node eval/run-matching.js && node eval/run-matching.js --no-category
+        working-directory: api
       - name: Dependency audit (fails on high or critical)
         run: npm audit --omit=dev --audit-level=high
         working-directory: api
