@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
             react: ["react", "react-dom", "react-router-dom"],
             antd: ["antd", "@ant-design/icons"],
             firebase: ["firebase/app", "firebase/auth"],
-            editor: ["react-quill"],
+            editor: ["react-quill-new"],
           },
         },
       },
