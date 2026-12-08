@@ -77,6 +77,12 @@ const Proposals = () => {
                     {p.project?.title || "Project"}
                   </Link>
                   <p className="text-xs text-gray-500 mt-1">
+                    {p.kind === "supervisor"
+                      ? "As supervisor · "
+                      : p.roleId
+                        ? `Role: ${p.project?.roles?.find((r) => r._id === p.roleId)?.title || "team member"} · `
+                        : ""}
+                    {p.recommendation?.by && "★ Recommended · "}
                     Sent {timeAgo(p.createdAt)} · {formatDZD(p.totalPrice)}
                     {p.project?.status && p.project.status !== "open" && ` · project ${p.project.status.replace("_", " ")}`}
                   </p>

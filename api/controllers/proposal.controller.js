@@ -7,14 +7,33 @@ import { asyncHandler, assertId, roundMoney, validate } from "../utils/helpers.j
 import { notify } from "../services/notify.js";
 import { attachUsers } from "../services/users.js";
 import { calcFees, startPayment } from "../services/orders.js";
+import { budgetSummary } from "../services/projectBudget.js";
+
+/** Which seat a proposal targets on a project, and whether it is still free. */
+const seatFor = (project, { kind, roleId }) => {
+  if (kind === "supervisor") {
+    if (!project.supervisor?.enabled) throw createError(400, "This project doesn't use a supervisor.");
+    return { label: "Supervisor", filled: Boolean(project.supervisor.userId) };
+  }
+  if (project.isTeam) {
+    const role = roleId && project.roles.id(roleId);
+    if (!role) throw createError(400, "Choose the role you are applying for.");
+    return { role, label: role.title, filled: Boolean(role.freelancerId) };
+  }
+  return { label: "Freelancer", filled: Boolean(project.hiredFreelancerId) };
+};
+
+const acceptingProposals = (project) => ["open", "in_progress"].includes(project.status);
 
 const totalFor = (project, hourlyPrice, estimatedHours) =>
   roundMoney(project.budgetType === "hourly" ? hourlyPrice * (estimatedHours || 1) : hourlyPrice);
 
 const createSchema = z.object({
   projectId: z.string().min(1),
+  kind: z.enum(["work", "supervisor"]).optional().default("work"),
+  roleId: z.string().optional(),
   coverLetter: z.string().trim().min(20, "Cover letter must be at least 20 characters").max(5000),
-  hourlyPrice: z.coerce.number().positive("Price must be greater than 0"),
+  hourlyPrice: z.coerce.number().positive("Price must be greater than 0").optional(),
   estimatedHours: z.coerce.number().min(0).optional().default(1),
   attachments: z.array(z.object({ fileName: z.string(), fileType: z.string().optional(), url: z.string(), size: z.number().optional() })).optional(),
 });
@@ -24,28 +43,44 @@ export const createProposal = asyncHandler(async (req, res) => {
   assertId(data.projectId, "Project");
   const project = await Project.findById(data.projectId);
   if (!project) throw createError(404, "Project not found!");
-  if (project.status !== "open") throw createError(400, "This project is no longer accepting proposals.");
   if (project.userId.toString() === req.userId) throw createError(400, "You can't send a proposal to your own project.");
+  const seat = seatFor(project, data);
+  if (!acceptingProposals(project) || seat.filled) {
+    throw createError(400, `This ${data.kind === "supervisor" ? "supervisor seat" : project.isTeam ? "role" : "project"} is no longer accepting proposals.`);
+  }
+  const roleId = data.kind === "work" && project.isTeam ? String(seat.role._id) : null;
+  if (data.kind === "work" && project.isTeam) {
+    const taken = await Proposal.exists({ projectId: data.projectId, sellerId: req.userId, kind: "work", status: { $in: ["pending", "accepted"] } });
+    if (taken) throw createError(400, "You already applied for a role in this team. Withdraw it to apply for another one.");
+  }
+  if (data.kind === "work" && !data.hourlyPrice) throw createError(400, "Price must be greater than 0");
 
-  const existing = await Proposal.findOne({ projectId: data.projectId, sellerId: req.userId });
+  const existing = await Proposal.findOne({ projectId: data.projectId, sellerId: req.userId, kind: data.kind, roleId });
   if (existing && existing.status !== "withdrawn") {
-    throw createError(400, "You have already submitted a proposal for this project.");
+    throw createError(400, "You have already submitted this proposal.");
   }
   if (existing) await existing.deleteOne();
 
+  // The supervisor's price is the percentage the client set, not a bid
+  const supervisorFee = data.kind === "supervisor" ? project.supervisorFee : 0;
   const proposal = await Proposal.create({
     ...data,
+    roleId,
+    hourlyPrice: data.kind === "supervisor" ? supervisorFee : data.hourlyPrice,
+    estimatedHours: data.kind === "supervisor" ? 1 : data.estimatedHours,
     sellerId: req.userId,
     buyerId: project.userId.toString(),
-    totalPrice: totalFor(project, data.hourlyPrice, data.estimatedHours),
+    totalPrice: data.kind === "supervisor" ? supervisorFee : totalFor(project, data.hourlyPrice, data.estimatedHours),
   });
   await Project.updateOne({ _id: project._id }, { $inc: { proposalsCount: 1 } });
-  notify(project.userId, {
+  const notice = {
     type: "proposal",
-    title: "New proposal received",
-    message: `A freelancer sent a proposal for "${project.title}".`,
-    link: `/project/${project._id}`,
-  });
+    title: data.kind === "supervisor" ? "New supervisor application" : "New proposal received",
+    message: `A freelancer applied${project.isTeam || data.kind === "supervisor" ? ` as ${seat.label}` : ""} for "${project.title}".`,
+    link: `/manageprojects/${project._id}`,
+  };
+  notify(project.userId, notice);
+  if (project.supervisor?.userId && project.supervisor.userId !== req.userId) notify(project.supervisor.userId, notice);
   res.status(201).json(proposal);
 });
 
@@ -61,10 +96,15 @@ export const updateProposal = asyncHandler(async (req, res) => {
   const proposal = await load(req.params.id);
   if (proposal.sellerId !== req.userId) throw createError(403, "You can update only your proposal!");
   if (proposal.status !== "pending") throw createError(400, "Only pending proposals can be edited.");
-  const data = validate(createSchema.partial().omit({ projectId: true }), req.body);
-  Object.assign(proposal, data);
+  const data = validate(createSchema.partial().omit({ projectId: true, kind: true, roleId: true }), req.body);
   const project = await Project.findById(proposal.projectId);
-  if (project) proposal.totalPrice = totalFor(project, proposal.hourlyPrice, proposal.estimatedHours);
+  if (proposal.kind === "supervisor") {
+    proposal.coverLetter = data.coverLetter ?? proposal.coverLetter;
+    if (data.attachments) proposal.attachments = data.attachments;
+  } else {
+    Object.assign(proposal, data);
+    if (project) proposal.totalPrice = totalFor(project, proposal.hourlyPrice, proposal.estimatedHours);
+  }
   await proposal.save();
   res.json(proposal);
 });
@@ -103,26 +143,51 @@ export const acceptProposal = asyncHandler(async (req, res) => {
   if (proposal.buyerId !== req.userId) throw createError(403, "Only the project owner can hire.");
   if (proposal.status !== "pending") throw createError(400, `This proposal is already ${proposal.status}.`);
   const project = await Project.findById(proposal.projectId);
-  if (!project || project.status !== "open") throw createError(400, "This project is not open anymore.");
+  if (!project || !acceptingProposals(project)) throw createError(400, "This project is not open anymore.");
+  const seat = seatFor(project, proposal);
+  if (seat.filled) throw createError(400, `${seat.label} is already hired for this project.`);
 
-  // Cancel previous unpaid attempts for this project
+  const price =
+    proposal.kind === "supervisor"
+      ? project.supervisorFee
+      : proposal.totalPrice || totalFor(project, proposal.hourlyPrice, proposal.estimatedHours);
+
+  // Budget control: the client never commits more than the budget they set
+  const budget = await budgetSummary(project);
+  if (budget) {
+    const available = budget.remaining + (proposal.kind === "supervisor" ? budget.reserved : 0);
+    if (price > available) {
+      throw createError(
+        400,
+        `This hire (${price} DZD) exceeds the ${available} DZD left in your budget. Raise the budget or negotiate the price.`
+      );
+    }
+  }
+
+  // Cancel previous unpaid attempts for the same seat
+  const sameSeat = await Proposal.find({ projectId: String(project._id), kind: proposal.kind, roleId: proposal.roleId }).select("_id").lean();
   await Order.updateMany(
-    { projectId: String(project._id), status: "pending_payment" },
+    { projectId: String(project._id), proposalId: { $in: sameSeat.map((p) => String(p._id)) }, status: "pending_payment" },
     { status: "cancelled", cancelledAt: new Date() }
   );
 
-  const price = proposal.totalPrice || totalFor(project, proposal.hourlyPrice, proposal.estimatedHours);
+  const tierTitle =
+    proposal.kind === "supervisor"
+      ? `Project supervision (${project.supervisor.feePercent}% of ${project.budget} DZD)`
+      : project.budgetType === "hourly"
+        ? `${proposal.estimatedHours} h × ${proposal.hourlyPrice} DZD`
+        : "Fixed price";
   const order = await Order.create({
     type: "project",
     buyerId: req.userId,
     sellerId: proposal.sellerId,
     projectId: String(project._id),
     proposalId: String(proposal._id),
-    title: project.title,
+    title: project.isTeam || proposal.kind === "supervisor" ? `${project.title} – ${seat.label}` : project.title,
     price,
     ...calcFees(price),
     paymentMethod: req.body.provider || "chargily",
-    tier: { title: project.budgetType === "hourly" ? `${proposal.estimatedHours} h × ${proposal.hourlyPrice} DZD` : "Fixed price", price },
+    tier: { title: tierTitle, price },
   });
   const { payment, redirectUrl } = await startPayment({
     buyerId: req.userId,
@@ -150,10 +215,11 @@ export const getProposals = asyncHandler(async (req, res) => {
   const filter = {};
   if (q.projectId) {
     assertId(q.projectId, "Project");
-    const project = await Project.findById(q.projectId).select("userId");
+    const project = await Project.findById(q.projectId).select("userId supervisor");
     if (!project) throw createError(404, "Project not found!");
     filter.projectId = q.projectId;
-    if (project.userId.toString() !== req.userId && !req.isAdmin) filter.sellerId = req.userId;
+    const canSeeAll = project.userId.toString() === req.userId || project.supervisor?.userId === req.userId || req.isAdmin;
+    if (!canSeeAll) filter.sellerId = req.userId;
   } else if (q.buyerId === req.userId || q.role === "client") {
     filter.buyerId = req.userId;
   } else {
@@ -164,8 +230,30 @@ export const getProposals = asyncHandler(async (req, res) => {
   const proposals = await Proposal.find(filter).sort({ createdAt: -1 }).limit(200);
   let out = await attachUsers(proposals, { field: "sellerId", as: "freelancer" });
   const projectIds = [...new Set(out.map((p) => p.projectId))];
-  const projects = await Project.find({ _id: { $in: projectIds } }).select("title status budgetType category").lean();
+  const projects = await Project.find({ _id: { $in: projectIds } }).select("title status budgetType category isTeam roles supervisor budget").lean();
   const byId = new Map(projects.map((p) => [String(p._id), p]));
   out = out.map((p) => ({ ...p, project: byId.get(p.projectId) || null }));
   res.status(200).json(out);
+});
+
+// POST /proposals/:id/recommend { note, recommended } – the hired supervisor advises the client
+export const recommendProposal = asyncHandler(async (req, res) => {
+  const proposal = await load(req.params.id);
+  const project = await Project.findById(proposal.projectId);
+  if (!project || project.supervisor?.userId !== req.userId) throw createError(403, "Only the project supervisor can recommend proposals.");
+  if (proposal.status !== "pending") throw createError(400, `This proposal is already ${proposal.status}.`);
+  const on = req.body.recommended !== false;
+  proposal.recommendation = on
+    ? { by: req.userId, note: String(req.body.note || "").trim().slice(0, 500), at: new Date() }
+    : { by: null, note: "", at: null };
+  await proposal.save();
+  if (on) {
+    notify(project.userId, {
+      type: "proposal",
+      title: "Your supervisor recommends a freelancer",
+      message: `A proposal for "${project.title}" was recommended${proposal.recommendation.note ? `: “${proposal.recommendation.note}”` : "."}`,
+      link: `/manageprojects/${project._id}`,
+    });
+  }
+  res.json(proposal);
 });

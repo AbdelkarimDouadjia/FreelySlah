@@ -1,4 +1,4 @@
-import ListingLayout, { FilterGroup, RangeFilter, SelectFilter } from "../../components/ListingLayout.jsx";
+import ListingLayout, { FilterGroup, LocationFilter, RangeFilter, SelectFilter } from "../../components/ListingLayout.jsx";
 import GigCard from "../../components/cards/GigCard.jsx";
 import useList from "../../hooks/useList";
 import useQueryParams from "../../hooks/useQueryParams";
@@ -16,6 +16,7 @@ const FindService = () => {
     min: q.min,
     max: q.max,
     sort: q.sort,
+    location: q.location,
     page,
     limit: LIMIT,
   });
@@ -55,10 +56,13 @@ const FindService = () => {
               <SelectFilter value={q.subCategory} onChange={(subCategory) => setQ({ subCategory })} options={CATEGORIES[q.category]} />
             </FilterGroup>
           )}
+          <FilterGroup label="Seller location">
+            <LocationFilter value={q.location} onChange={(location) => setQ({ location })} />
+          </FilterGroup>
           <FilterGroup label="Budget (starting price)">
             <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />
           </FilterGroup>
-          <button type="button" className="text-sm text-gray-500 underline" onClick={() => setQ({ category: "", subCategory: "", min: "", max: "", search: "" })}>
+          <button type="button" className="text-sm text-gray-500 underline" onClick={() => setQ({ category: "", subCategory: "", min: "", max: "", search: "", location: "" })}>
             Clear filters
           </button>
         </>

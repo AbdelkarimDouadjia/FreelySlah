@@ -2,6 +2,8 @@ import PropTypes from "prop-types";
 import { useState } from "react";
 import { GoSearch } from "react-icons/go";
 import { Container, EmptyState, ErrorState, Pagination, Spinner } from "./ui";
+import { useAuth } from "../context/AuthContext.jsx";
+import { WILAYAS } from "../constants/catalog";
 
 /** Shared page shell for searchable listings: title, search box, filters sidebar, results grid, pagination. */
 const ListingLayout = ({
@@ -139,3 +141,25 @@ export const RangeFilter = ({ min, max, onApply, unit = "DA" }) => {
 RangeFilter.propTypes = { min: PropTypes.string, max: PropTypes.string, onApply: PropTypes.func, unit: PropTypes.string };
 
 export default ListingLayout;
+
+/** Wilaya filter with a one-click "Near me" based on the user's profile. */
+export const LocationFilter = ({ value, onChange }) => {
+  const { currentUser } = useAuth();
+  const home = currentUser?.state || currentUser?.city;
+  const mine = home && WILAYAS.find((w) => w.toLowerCase() === String(home).toLowerCase());
+  return (
+    <div className="space-y-2">
+      {mine && (
+        <button
+          type="button"
+          onClick={() => onChange(value === mine ? "" : mine)}
+          className={`w-full text-left text-sm px-3 py-2 rounded-lg border ${value === mine ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
+        >
+          📍 Near me ({mine})
+        </button>
+      )}
+      <SelectFilter value={value} onChange={onChange} options={WILAYAS} placeholder="All Algeria" />
+    </div>
+  );
+};
+LocationFilter.propTypes = { value: PropTypes.string, onChange: PropTypes.func };

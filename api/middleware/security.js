@@ -66,3 +66,13 @@ export const strictLimiter = rateLimit({
   skip,
   handler,
 });
+
+// AI calls cost money: a few per user per hour is plenty while writing a project
+export const aiLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip,
+  handler,
+});

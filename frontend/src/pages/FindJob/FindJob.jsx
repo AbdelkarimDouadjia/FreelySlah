@@ -9,6 +9,7 @@ import useQueryParams from "../../hooks/useQueryParams";
 import { CATEGORIES, WILAYAS } from "../../constants/catalog";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { EmptyState } from "../../components/ui";
 
 const LIMIT = 20;
 
@@ -43,7 +44,16 @@ const FindJob = () => {
   const [q, setQ] = useQueryParams();
   const page = Number(q.page) || 1;
   const saved = useSavedProjects();
+  // Freelancers can switch to the projects the platform matched with their skills
+  const matchesView = saved.enabled && q.view === "matches";
+  const matches = useQuery({
+    queryKey: ["recommended-projects"],
+    queryFn: async () => (await newRequest.get("/projects/recommended")).data,
+    enabled: matchesView,
+  });
   const list = useList("projects", "/projects", {
+    team: q.type === "team" ? "true" : undefined,
+    supervisor: q.type === "supervisor" ? "true" : undefined,
     search: q.search,
     category: q.category,
     budgetType: q.budgetType,
@@ -56,21 +66,56 @@ const FindJob = () => {
     limit: LIMIT,
   });
 
+  const items = matchesView ? matches.data || [] : list.items;
+  const viewToggle = saved.enabled && (
+    <div className="flex rounded-full border overflow-hidden text-sm">
+      {[
+        ["", "All projects"],
+        ["matches", "Best matches for you"],
+      ].map(([v, label]) => (
+        <button
+          key={label}
+          type="button"
+          onClick={() => setQ({ view: v || undefined })}
+          className={`px-4 py-1.5 ${(q.view || "") === v ? "bg-[#1F4B3F] text-white" : "bg-white"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <ListingLayout
       title="Find work"
       subtitle="Browse open projects posted by clients and send your proposal."
       search={q.search}
-      onSearch={(search) => setQ({ search })}
+      onSearch={(search) => setQ({ search, view: undefined })}
       searchPlaceholder="Search projects by keyword or skill"
-      query={list}
-      total={list.total}
-      page={page}
-      pages={list.pages}
+      query={matchesView ? matches : list}
+      total={matchesView ? items.length : list.total}
+      page={matchesView ? 1 : page}
+      pages={matchesView ? 1 : list.pages}
       onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
       grid="grid-cols-1"
+      sort={viewToggle}
+      empty={
+        matchesView ? (
+          <EmptyState title="No matches yet" text="Add skills to your profile and publish services: we match projects with what you do." />
+        ) : undefined
+      }
       filters={
         <>
+          <FilterGroup label="Project type">
+            <SelectFilter
+              value={q.type}
+              onChange={(type) => setQ({ type })}
+              options={[
+                { value: "team", label: "Team projects" },
+                { value: "supervisor", label: "Supervisor wanted" },
+              ]}
+            />
+          </FilterGroup>
           <FilterGroup label="Category">
             <SelectFilter value={q.category} onChange={(category) => setQ({ category })} options={Object.keys(CATEGORIES)} />
           </FilterGroup>
@@ -107,7 +152,7 @@ const FindJob = () => {
         </>
       }
     >
-      {list.items.map((p) => (
+      {items.map((p) => (
         <ProjectCard
           key={p._id}
           project={p}

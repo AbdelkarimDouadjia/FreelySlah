@@ -11,6 +11,7 @@ import Project from "../models/project.model.js";
 import Proposal from "../models/proposal.model.js";
 import Transaction from "../models/transaction.model.js";
 import { notify } from "./notify.js";
+import { syncTeamChat } from "./teamChat.js";
 import { chargily, stripe, assertProvider, resultUrls } from "./payments/index.js";
 
 export const calcFees = (price) => {
@@ -78,6 +79,43 @@ export const startPayment = async ({ buyerId, orders, provider, description, for
   }
 };
 
+/**
+ * A project is completed when every hired seat delivered: all its paid orders are completed and,
+ * for a team, every role is filled.
+ */
+const maybeCompleteProject = async (projectId) => {
+  const project = await Project.findById(projectId);
+  if (!project) return;
+  const open = await Order.exists({ type: "project", projectId: String(projectId), status: { $in: ["active", "delivered", "disputed"] } });
+  const unfilled = project.isTeam ? project.roles.some((r) => !r.freelancerId) : !project.hiredFreelancerId;
+  if (!open && !unfilled) {
+    project.status = "completed";
+    await project.save();
+  }
+};
+
+/** A refunded hire frees its seat again so the client can hire someone else. */
+const releaseSeat = async (order) => {
+  const project = await Project.findById(order.projectId);
+  if (!project) return;
+  const id = String(order._id);
+  if (project.supervisor?.orderId === id) {
+    project.supervisor.userId = null;
+    project.supervisor.orderId = null;
+  }
+  for (const r of project.roles) {
+    if (r.orderId === id) {
+      r.freelancerId = null;
+      r.orderId = null;
+    }
+  }
+  if (!project.isTeam && project.hiredFreelancerId === order.sellerId) project.hiredFreelancerId = null;
+  const stillActive = await Order.exists({ type: "project", projectId: String(project._id), status: { $in: ["active", "delivered", "disputed", "completed"] } });
+  project.status = stillActive ? "in_progress" : "open";
+  await project.save();
+  await syncTeamChat(project);
+};
+
 /** Side effects that happen once an order is paid (or accepted as cash on delivery). */
 const applyOrderStart = async (order) => {
   if (order.type === "product") {
@@ -92,15 +130,33 @@ const applyOrderStart = async (order) => {
       { status: "accepted", orderId: String(order._id) },
       { new: true }
     );
-    await Project.updateOne(
-      { _id: order.projectId },
-      { status: "in_progress", hiredFreelancerId: order.sellerId }
-    );
-    // Other pending proposals are declined
+    const project = await Project.findById(order.projectId);
+    if (!project || !proposal) return;
+
+    // Fill the seat this proposal was for: supervisor, a team role, or the single freelancer
+    let competitors = { kind: proposal.kind };
+    if (proposal.kind === "supervisor") {
+      project.supervisor.userId = order.sellerId;
+      project.supervisor.orderId = String(order._id);
+    } else if (project.isTeam && proposal.roleId) {
+      const role = project.roles.id(proposal.roleId);
+      if (role) {
+        role.freelancerId = order.sellerId;
+        role.orderId = String(order._id);
+      }
+      competitors = { kind: "work", roleId: proposal.roleId };
+    } else {
+      project.hiredFreelancerId = order.sellerId;
+    }
+    project.status = "in_progress";
+    await project.save();
+
+    // Other pending proposals for the same seat are declined
     const others = await Proposal.find({
       projectId: order.projectId,
       _id: { $ne: order.proposalId },
       status: "pending",
+      ...competitors,
     });
     for (const p of others) {
       p.status = "rejected";
@@ -108,18 +164,24 @@ const applyOrderStart = async (order) => {
       notify(p.sellerId, {
         type: "proposal",
         title: "Proposal not selected",
-        message: `The client hired another freelancer for "${order.title}".`,
+        message: `The client hired someone else for "${order.title}".`,
         link: `/project/${order.projectId}`,
       });
     }
-    if (proposal) {
-      notify(proposal.sellerId, {
-        type: "proposal",
-        title: "You're hired! 🎉",
-        message: `Your proposal for "${order.title}" was accepted and funded.`,
-        link: orderLink(order),
-      });
+    // A freelancer hired for one role can't be hired for another
+    if (project.isTeam && proposal.kind === "work") {
+      await Proposal.updateMany(
+        { projectId: order.projectId, sellerId: order.sellerId, kind: "work", status: "pending" },
+        { status: "withdrawn" }
+      );
     }
+    await syncTeamChat(project);
+    notify(proposal.sellerId, {
+      type: "proposal",
+      title: "You're hired! 🎉",
+      message: `Your proposal for "${order.title}" was accepted and funded.`,
+      link: orderLink(order),
+    });
   }
 };
 
@@ -237,9 +299,7 @@ export const completeOrder = async (order, { by = "buyer" } = {}) => {
   await order.save();
 
   if (order.type === "gig" && order.gigId) await Gig.updateOne({ _id: order.gigId }, { $inc: { sales: 1 } });
-  if (order.type === "project" && order.projectId) {
-    await Project.updateOne({ _id: order.projectId }, { status: "completed" });
-  }
+  if (order.type === "project" && order.projectId) await maybeCompleteProject(order.projectId);
 
   notify(order.sellerId, {
     type: "order",
@@ -282,9 +342,7 @@ export const refundOrder = async (order, { by = "admin", reason = "" } = {}) => 
       await Product.updateOne({ _id: item.productId }, { $inc: { stock: item.qty, sales: -item.qty } });
     }
   }
-  if (order.type === "project" && order.projectId) {
-    await Project.updateOne({ _id: order.projectId }, { status: "open", hiredFreelancerId: null });
-  }
+  if (order.type === "project" && order.projectId) await releaseSeat(order);
 
   // Automatic refund for Stripe when the payment covered only this order
   if (wasHeld && order.paymentMethod === "stripe" && order.paymentId) {

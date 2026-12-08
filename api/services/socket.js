@@ -1,6 +1,7 @@
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import env from "../config/env.js";
+import Conversation from "../models/conversation.model.js";
 import User from "../models/user.model.js";
 import { COOKIE_NAME } from "../middleware/jwt.js";
 
@@ -45,8 +46,12 @@ export const initSocket = (httpServer) => {
       io.emit("presence", { userId: uid, online: true });
     }
 
-    socket.on("typing", ({ conversationId, to } = {}) => {
-      if (to) io.to(`user:${to}`).emit("typing", { conversationId, from: uid });
+    // Only members of a conversation can signal typing, and every other member sees it
+    socket.on("typing", async ({ conversationId } = {}) => {
+      if (typeof conversationId !== "string") return;
+      const conv = await Conversation.findOne({ id: conversationId }).select("participants").lean().catch(() => null);
+      if (!conv?.participants?.includes(uid)) return;
+      conv.participants.filter((p) => p !== uid).forEach((p) => io.to(`user:${p}`).emit("typing", { conversationId, from: uid }));
     });
 
     socket.on("disconnect", async () => {

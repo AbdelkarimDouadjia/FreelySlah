@@ -1,8 +1,7 @@
-import ListingLayout, { FilterGroup, RangeFilter, SelectFilter } from "../../components/ListingLayout.jsx";
+import ListingLayout, { FilterGroup, RangeFilter, SelectFilter, LocationFilter } from "../../components/ListingLayout.jsx";
 import TalentCard from "../../components/cards/TalentCard.jsx";
 import useList from "../../hooks/useList";
 import useQueryParams from "../../hooks/useQueryParams";
-import { WILAYAS } from "../../constants/catalog";
 
 const LIMIT = 24;
 
@@ -61,7 +60,7 @@ const FindTalent = () => {
             />
           </FilterGroup>
           <FilterGroup label="Wilaya / city">
-            <SelectFilter value={q.city} onChange={(city) => setQ({ city })} options={WILAYAS} />
+            <LocationFilter value={q.city} onChange={(city) => setQ({ city })} />
           </FilterGroup>
           <FilterGroup label="Max hourly rate">
             <RangeFilter key={q.maxRate} max={q.maxRate} onApply={(_, maxRate) => setQ({ maxRate })} />

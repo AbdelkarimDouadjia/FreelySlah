@@ -69,6 +69,10 @@ const env = {
   MAIL_FROM: process.env.MAIL_FROM || "FreelySlah <no-reply@freelyslah.com>",
   CONTACT_INBOX: process.env.CONTACT_INBOX || "",
 
+  // AI recommendations (Claude). Without a key a built-in keyword planner is used.
+  ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || "",
+  ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL || "claude-opus-5-5",
+
   // Google sign-in (Firebase Auth) – the Firebase project id used to verify ID tokens
   FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID || "",
 };

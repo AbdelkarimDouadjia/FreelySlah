@@ -44,6 +44,8 @@ const GigSchema = new Schema(
     sales: { type: Number, default: 0 },
     views: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true, index: true },
+    // Seller's wilaya (copied from the profile) so clients can find services near them
+    location: { type: String, default: "", index: true },
     // Denormalised for filtering/sorting
     startingPrice: { type: Number, default: 0, index: true },
     deliveryDays: { type: Number, default: 0 },

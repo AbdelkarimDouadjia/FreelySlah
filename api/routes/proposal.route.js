@@ -7,6 +7,7 @@ import {
   getProposals,
   acceptProposal,
   rejectProposal,
+  recommendProposal,
 } from "../controllers/proposal.controller.js";
 import { verifyToken } from "../middleware/jwt.js";
 
@@ -19,5 +20,6 @@ router.put("/:id", verifyToken, updateProposal);
 router.delete("/:id", verifyToken, deleteProposal);
 router.post("/:id/accept", verifyToken, acceptProposal);
 router.post("/:id/reject", verifyToken, rejectProposal);
+router.post("/:id/recommend", verifyToken, recommendProposal);
 
 export default router;
