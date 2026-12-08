@@ -684,6 +684,121 @@ const Risks = ({ ws, refresh }) => {
 };
 Risks.propTypes = { ws: PropTypes.object.isRequired, refresh: PropTypes.func.isRequired };
 
+// ---------- supervisor reports ----------
+
+const HEALTH = {
+  on_track: { label: "On track", cls: "bg-green-100 text-green-800" },
+  at_risk: { label: "At risk", cls: "bg-yellow-100 text-yellow-800" },
+  off_track: { label: "Off track", cls: "bg-red-100 text-red-800" },
+};
+const emptyReport = { health: "on_track", progressPercent: 0, summary: "", done: "", next: "", blockers: "", recommendations: "" };
+
+const Reports = ({ ws, refresh }) => {
+  const pid = ws.project._id;
+  const [busy, act] = useAct(refresh);
+  const [form, setForm] = useState(null);
+  const write = ws.permissions.includes("report.write");
+  const ack = ws.permissions.includes("report.ack");
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const send = (e) => {
+    e.preventDefault();
+    act(async () => {
+      await newRequest.post(`/workspace/${pid}/reports`, form);
+      setForm(null);
+    }, "Report sent to the client");
+  };
+  const acknowledge = (r) => {
+    const note = window.prompt("Reply to the supervisor (optional):", "");
+    if (note === null) return;
+    act(() => newRequest.post(`/workspace/${pid}/reports/${r._id}/ack`, { note }), "Report acknowledged");
+  };
+  return (
+    <div>
+      <p className="text-sm text-gray-500 mb-4">
+        Status reports from the independent supervisor the client hired. The supervisor advises; the client decides.
+      </p>
+      {write && !form && (
+        <button className="btn-primary mb-4" onClick={() => setForm({ ...emptyReport, progressPercent: ws.progress.total ? Math.round((ws.progress.done / ws.progress.total) * 100) : 0 })}>
+          Write a status report
+        </button>
+      )}
+      {form && (
+        <Card className="mb-6">
+          <form onSubmit={send} className="space-y-3">
+            <div className="flex flex-wrap gap-3">
+              <label className="text-sm">
+                Health
+                <select className="input block" name="health" value={form.health} onChange={set("health")}>
+                  {Object.entries(HEALTH).map(([k, v]) => (
+                    <option key={k} value={k}>{v.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm">
+                Progress %
+                <input className="input block w-24" type="number" min="0" max="100" name="progressPercent" value={form.progressPercent} onChange={set("progressPercent")} />
+              </label>
+            </div>
+            {[
+              ["summary", "Summary of the period (required)"],
+              ["done", "Done"],
+              ["next", "Next"],
+              ["blockers", "Blockers"],
+              ["recommendations", "Recommendations to the client"],
+            ].map(([k, label]) => (
+              <label key={k} className="block text-sm">
+                {label}
+                <textarea className="form-input" rows={k === "summary" ? 3 : 2} name={k} value={form[k]} onChange={set(k)} required={k === "summary"} minLength={k === "summary" ? 20 : undefined} />
+              </label>
+            ))}
+            <div className="flex gap-2">
+              <button className="btn-primary" disabled={busy}>Send report</button>
+              <button type="button" className="btn-outline" onClick={() => setForm(null)}>Cancel</button>
+            </div>
+          </form>
+        </Card>
+      )}
+      {!ws.reports?.length ? (
+        <EmptyState title="No reports yet" text={ws.hasSupervisor === false ? "This project has no supervisor." : "The supervisor's status reports appear here."} />
+      ) : (
+        <ol className="space-y-4">
+          {ws.reports.map((r) => (
+            <li key={r._id} data-testid="report">
+              <Card>
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className={`px-2 py-0.5 rounded-full text-xs ${HEALTH[r.health].cls}`}>{HEALTH[r.health].label}</span>
+                  <span className="text-sm text-gray-500">{r.progressPercent}% done · {formatDateTime(r.createdAt)}</span>
+                </div>
+                <p className="text-sm whitespace-pre-line">{r.summary}</p>
+                {["done", "next", "blockers", "recommendations"].map(
+                  (k) =>
+                    r[k] && (
+                      <p key={k} className="text-sm mt-2 whitespace-pre-line">
+                        <b className="capitalize">{k}:</b> {r[k]}
+                      </p>
+                    )
+                )}
+                {r.acknowledgedAt ? (
+                  <p className="text-xs text-green-700 mt-3">
+                    ✓ Read by the client {formatDateTime(r.acknowledgedAt)}{r.clientNote ? `: “${r.clientNote}”` : ""}
+                  </p>
+                ) : (
+                  ack && (
+                    <button className="btn-outline !py-1.5 mt-3" disabled={busy} onClick={() => acknowledge(r)}>
+                      Acknowledge
+                    </button>
+                  )
+                )}
+              </Card>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+};
+Reports.propTypes = { ws: PropTypes.object.isRequired, refresh: PropTypes.func.isRequired };
+
 // ---------- activity ----------
 
 const ActivityLog = ({ ws }) => {
@@ -787,6 +902,9 @@ const Workspace = () => {
           { value: "documents", label: "Documents", count: ws.documents.length },
           { value: "scope", label: "Scope changes", count: ws.scopeChanges.filter((s) => s.status === "proposed").length },
           { value: "risks", label: "Risks", count: ws.risks.filter((r) => r.status !== "closed").length },
+          ...(ws.reports?.length || ws.permissions.includes("report.write")
+            ? [{ value: "reports", label: "Supervisor reports", count: (ws.reports || []).filter((r) => !r.acknowledgedAt).length }]
+            : []),
           { value: "activity", label: "Activity" },
         ]}
       />
@@ -794,6 +912,7 @@ const Workspace = () => {
       {tab === "documents" && <Documents ws={ws} refresh={refresh} />}
       {tab === "scope" && <Scope ws={ws} refresh={refresh} />}
       {tab === "risks" && <Risks ws={ws} refresh={refresh} />}
+      {tab === "reports" && <Reports ws={ws} refresh={refresh} />}
       {tab === "activity" && <ActivityLog ws={ws} />}
     </Container>
   );

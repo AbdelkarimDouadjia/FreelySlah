@@ -63,7 +63,7 @@ Severity: C = critical, H = high, M = medium. These were the external review's f
 | 10 | Webhooks didn't check amount, currency or reference | H | yes | **Fixed** | `paymentMismatch()` puts a mismatched payment in `review` status (admin notified, nothing activated). Event ids are stored (`WebhookEvent`, unique index) so replays are ignored. |
 | 11 | MongoDB had no authentication in production compose | H | yes | **Fixed** | Root user and password, keyfile, replica set, no published port. Verified that unauthenticated commands are refused. |
 | 12 | Role budgets weren't enforced individually | H | yes | **Fixed (policy: hard limit)** | A hire above the role budget is refused; the client edits the role split explicitly. |
-| 13 | The supervisor can only recommend | H | n/a | **Open** | Backlog P1 below. |
+| 13 | The supervisor can only recommend | H | n/a | **Fixed** | Supervisor marketplace: profiles, advice, reports, conflict rules, reputation ([SUPERVISION.md](../SUPERVISION.md)). |
 | 14 | AI is one LLM call plus a keyword fallback, with no evaluation | H | n/a | **Open** | [AI_EVALUATION.md](../AI_EVALUATION.md). No evaluation exists yet, and none is claimed. |
 | 15 | Matching is a hand-weighted keyword score | M | n/a | **Open** | Backlog P2. |
 | 16 | Location means a wilaya filter, not distance | M | n/a | **Open** | Backlog P2. |
@@ -92,10 +92,10 @@ Severity: C = critical, H = high, M = medium. These were the external review's f
 
 **P1: private beta**
 1. Email verification, and a password policy and lockout review.
-2. Upgrade React Router, Swiper and Firebase; replace react-quill.
-3. Milestones: split a hire into funded milestones, each released on its own.
-4. Supervisor workflow: progress reports, deliverable review (approve or request changes), per-project permissions, conflict-of-interest rule (a supervisor can't also be hired for a role on the same project; *already enforced only for duplicate work proposals*).
-5. CI (GitHub Actions): API tests against a replica-set Mongo, lint, build.
+2. **Done** (React Router 7, Firebase 13, react-quill-new; Swiper removed). Upgrade React Router, Swiper and Firebase; replace react-quill.
+3. **Done** ([MILESTONES.md](../MILESTONES.md)). Milestones: split a hire into funded milestones, each released on its own.
+4. **Done** ([SUPERVISION.md](../SUPERVISION.md)). Supervisor workflow: progress reports, deliverable review (approve or request changes), per-project permissions, conflict-of-interest rule (a supervisor can't also be hired for a role on the same project; *already enforced only for duplicate work proposals*).
+5. **Done.** CI (GitHub Actions): API tests against a replica-set Mongo, lint, build.
 6. Admin views: payments in `review`, the `needsRefund` queue, and reconciliation drift.
 
 **P2: public non-financial beta**

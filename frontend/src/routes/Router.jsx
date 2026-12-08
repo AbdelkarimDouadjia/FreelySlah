@@ -37,6 +37,9 @@ const ManageServices = lazy(() => import("../pages/ManageServices/ManageServices
 const ManageProjects = lazy(() => import("../pages/ManageProjects/ManageProjects.jsx"));
 const ProjectProposals = lazy(() => import("../pages/ManageProjects/ProjectProposals.jsx"));
 const Workspace = lazy(() => import("../pages/Workspace/Workspace.jsx"));
+const SupervisorSettings = lazy(() => import("../pages/Settings/components/SupervisorProfile.jsx"));
+const FindSupervisor = lazy(() => import("../pages/Supervisors/FindSupervisor.jsx"));
+const SupervisorPage = lazy(() => import("../pages/Supervisors/SupervisorPage.jsx"));
 const SavedProjects = lazy(() => import("../pages/SavedProjects/SavedProjects.jsx"));
 const Proposals = lazy(() => import("../pages/Proposals/Proposals.jsx"));
 const ShopCart = lazy(() => import("../pages/Shop/ShopCart/ShopCart.jsx"));
@@ -68,6 +71,8 @@ const router = createBrowserRouter([
       { path: "/findservice", element: <FindService /> },
       { path: "/findjob", element: <FindJob /> },
       { path: "/findtalent", element: <FindTalent /> },
+      { path: "/supervisors", element: <FindSupervisor /> },
+      { path: "/supervisors/:id", element: <SupervisorPage /> },
       { path: "/findproduct", element: <FindProduct /> },
       { path: "/service/:id", element: <Service /> },
       { path: "/project/:id", element: <Project /> },
@@ -108,6 +113,7 @@ const router = createBrowserRouter([
               { path: "billing-payments", element: <BillingPayments /> },
               { path: "get-paid", element: <GetPaid /> },
               { path: "password-security", element: <PasswordSecurity /> },
+              { path: "supervisor", element: <SupervisorSettings /> },
             ],
           },
           {

@@ -231,7 +231,12 @@ export const getOrder = asyncHandler(async (req, res) => {
   const { order, role } = await loadOrder(req, { allow: ["buyer", "seller", "admin", "supervisor"] });
   const payment =
     order.paymentId && role !== "supervisor" ? await Payment.findById(order.paymentId).select("provider status amount paidAt chargedAmount chargedCurrency") : null;
-  res.json({ ...(await withParties(order)), payment, myRole: role });
+  const view = await withParties(order);
+  if (role === "supervisor") {
+    // the supervisor advises on the work; the freelancer's earning and the payout are not theirs to see
+    for (const k of ["platformFee", "sellerEarning", "payout", "paymentId", "refund"]) delete view[k];
+  }
+  res.json({ ...view, payment, myRole: role });
 });
 
 // POST /orders/:id/advice { recommendation, note } – the project supervisor advises the client on a

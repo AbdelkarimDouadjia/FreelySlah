@@ -12,6 +12,7 @@ export const getNavigation = (user) => {
         children: [
           { name: "Find services", path: "/findservice" },
           { name: "Find talent", path: "/findtalent" },
+          { name: "Find a supervisor", path: "/supervisors" },
           { name: "Find projects", path: "/findjob" },
           { name: "Shop products", path: "/findproduct" },
         ],
@@ -57,6 +58,7 @@ export const getNavigation = (user) => {
         { name: "Post a project", path: "/createproject" },
         { name: "My projects", path: "/manageprojects" },
         { name: "Find talent", path: "/findtalent" },
+        { name: "Find a supervisor", path: "/supervisors" },
         { name: "Find services", path: "/findservice" },
       ],
     },

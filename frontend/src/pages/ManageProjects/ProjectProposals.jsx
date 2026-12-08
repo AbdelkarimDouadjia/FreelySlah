@@ -199,14 +199,23 @@ const ProjectProposals = () => {
     }
   };
 
-  const recommend = async (proposal, on) => {
-    const note = on ? window.prompt("Why do you recommend this freelancer? (optional)", "") : "";
+  const recommend = async (proposal, on, declaration = "") => {
+    const note = on && !declaration ? window.prompt("Why do you recommend this freelancer? (optional)", "") : proposal._note || "";
     if (note === null) return;
     try {
-      await newRequest.post(`/proposals/${proposal._id}/recommend`, { recommended: on, note });
+      await newRequest.post(`/proposals/${proposal._id}/recommend`, { recommended: on, note, declaration });
       toast.success(on ? "Recommendation sent to the client" : "Recommendation removed");
       refresh();
     } catch (err) {
+      const d = err?.details;
+      if (d?.code === "CONFLICT_DECLARATION_REQUIRED") {
+        const text = window.prompt(
+          `You have a prior relationship with this freelancer: ${d.relationships.join("; ")}.\n\nDescribe it for the client (it is shown next to your recommendation):`,
+          ""
+        );
+        if (text) return recommend({ ...proposal, _note: note }, on, text);
+        return;
+      }
       toast.error(getErrorMessage(err));
     }
   };
@@ -274,8 +283,24 @@ const ProjectProposals = () => {
           {list.map((x) => (
             <Card key={x._id} className={x.recommendation?.by ? "!border-[#5BBB7B]" : ""}>
               {x.recommendation?.by && (
-                <p className="text-sm text-green-800 bg-green-50 rounded-lg px-3 py-2 mb-4">
+                <div className="text-sm text-green-800 bg-green-50 rounded-lg px-3 py-2 mb-4">
                   ★ Recommended by the supervisor{x.recommendation.note ? `: “${x.recommendation.note}”` : ""}
+                  {x.recommendation.declaration && (
+                    <p className="text-orange-800 mt-1">Declared tie: “{x.recommendation.declaration}”</p>
+                  )}
+                </div>
+              )}
+              {x.relationships?.length > 0 && (
+                <p className="text-sm text-orange-800 bg-orange-50 rounded-lg px-3 py-2 mb-4" data-testid="relationships">
+                  ⚠ Prior relationship {x.relationships.join("; ")}
+                </p>
+              )}
+              {x.kind === "supervisor" && (
+                <p className="text-sm bg-gray-50 rounded-lg px-3 py-2 mb-4">
+                  Conflict-of-interest declaration: {x.conflictDeclaration ? `“${x.conflictDeclaration}”` : "none given"} ·{" "}
+                  <Link to={`/supervisors/${x.sellerId}`} className="underline">
+                    supervisor profile and track record
+                  </Link>
                 </p>
               )}
               <div className="flex flex-wrap items-start justify-between gap-4">
