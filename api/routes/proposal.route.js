@@ -5,15 +5,19 @@ import {
   updateProposal,
   getProposal,
   getProposals,
+  acceptProposal,
+  rejectProposal,
 } from "../controllers/proposal.controller.js";
 import { verifyToken } from "../middleware/jwt.js";
 
 const router = express.Router();
 
 router.post("/", verifyToken, createProposal);
-router.delete("/:id", verifyToken, deleteProposal);
+router.get("/", verifyToken, getProposals);
+router.get("/single/:id", verifyToken, getProposal);
 router.put("/:id", verifyToken, updateProposal);
-router.get("/single/:id", getProposal);
-router.get("/", getProposals);
+router.delete("/:id", verifyToken, deleteProposal);
+router.post("/:id/accept", verifyToken, acceptProposal);
+router.post("/:id/reject", verifyToken, rejectProposal);
 
 export default router;

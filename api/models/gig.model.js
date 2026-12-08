@@ -1,140 +1,64 @@
 import mongoose from "mongoose";
 const { Schema } = mongoose;
 
+const tierSchema = new Schema(
+  {
+    title: String,
+    description: String,
+    deliveryDays: Number,
+    revisions: Number,
+    images: Number,
+    pages: Number,
+    options: {
+      sourceFiles: Boolean,
+      tableOfContents: Boolean,
+      socialMediaKit: Boolean,
+    },
+    price: { type: Number, min: 0 },
+  },
+  { _id: false }
+);
+
 const GigSchema = new Schema(
   {
-    userId: {
-      type: String,
-      required: true,
-    },
-    title: {
-      type: String,
-      required: true,
-    } /*
-    desc: {
-      type: String,
-      required: true,
-    },*/,
-    totalStars: {
-      type: Number,
-      default: 0,
-    },
-    starNumber: {
-      type: Number,
-      default: 0,
-    } /*
-    cat: {
-      type: String,
-      required: true,
-    },
-    price: {
-      type: Number,
-      required: true,
-    },
-    cover: {
-      type: String,
-      required: true,
-    },
-    images: {
-      type: [String],
-      required: false,
-    },*/,
-    stars: {
-      type: [String],
-      required: false,
-    },
-
-    serviceSearchTags: {
-      type: [String],
-      required: false,
-    },
-    coverImage: {
-      type: Number,
-      required: false,
-    },
-    serviceDescription: {
-      type: String,
-      required: true,
-    },
-    maxProjects: {
-      type: Number,
-      required: true,
-    },
-
+    userId: { type: String, required: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 200 },
+    totalStars: { type: Number, default: 0 },
+    starNumber: { type: Number, default: 0 },
+    stars: { type: [String], required: false },
+    serviceSearchTags: { type: [String], default: [] },
+    coverImage: { type: Number, default: 0 }, // index in serviceImages
+    serviceDescription: { type: String, required: true },
+    maxProjects: { type: Number, default: 1 },
     serviceRequirement: {
-      type: [
-        {
-          text: String,
-          typeR: String,
-          mandatory: Boolean,
-          choices: [String],
-        },
-      ],
-      required: false,
+      type: [{ text: String, typeR: String, mandatory: Boolean, choices: [String] }],
+      default: [],
     },
-
     pricingTiers: {
-      type: [
-        {
-          title: String,
-          description: String,
-          deliveryDays: Number,
-          revisions: Number,
-          images: Number,
-          pages: Number,
-          options: {
-            sourceFiles: Boolean,
-            tableOfContents: Boolean,
-            socialMediaKit: Boolean,
-          },
-          price: Number,
-        },
-      ],
-      required: true,
+      type: [tierSchema],
+      validate: [(v) => Array.isArray(v) && v.length > 0, "At least one pricing tier is required"],
     },
-
-    serviceImages: {
-      type: [String],
-      required: true,
-    },
-
-    category: {
-      type: String,
-      required: true,
-    },
-    subCategory: {
-      type: String,
-      required: true,
-    },
-
-    /*shortTitle: {
-      type: String,
-      required: true,
-    },
-    shortDesc: {
-      type: String,
-      required: true,
-    },
-    deliveryTime: {
-      type: Number,
-      required: true,
-    },
-    revisionNumber: {
-      type: Number,
-      required: true,
-    },
-    features: {
-      type: [String],
-      required: false,
-    },*/
-    sales: {
-      type: Number,
-      default: 0,
-    },
+    serviceImages: { type: [String], default: [] },
+    category: { type: String, required: true, index: true },
+    subCategory: { type: String, default: "" },
+    sales: { type: Number, default: 0 },
+    views: { type: Number, default: 0 },
+    isActive: { type: Boolean, default: true, index: true },
+    // Denormalised for filtering/sorting
+    startingPrice: { type: Number, default: 0, index: true },
+    deliveryDays: { type: Number, default: 0 },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
+
+GigSchema.index({ title: "text", serviceDescription: "text", serviceSearchTags: "text" });
+
+GigSchema.pre("save", function denormalise(next) {
+  const prices = (this.pricingTiers || []).map((t) => Number(t.price)).filter((p) => p > 0);
+  this.startingPrice = prices.length ? Math.min(...prices) : 0;
+  const days = (this.pricingTiers || []).map((t) => Number(t.deliveryDays)).filter((d) => d > 0);
+  this.deliveryDays = days.length ? Math.min(...days) : 0;
+  next();
+});
 
 export default mongoose.model("Gig", GigSchema);

@@ -1,12 +1,30 @@
 import express from "express";
 import { verifyToken } from "../middleware/jwt.js";
-import { getOrders, intent, confirm } from "../controllers/order.controller.js";
+import {
+  checkout,
+  getOrders,
+  getOrder,
+  getOrderStats,
+  updateProgress,
+  deliverOrder,
+  confirmOrder,
+  requestRevision,
+  openDispute,
+  cancelOrder,
+} from "../controllers/order.controller.js";
 
 const router = express.Router();
 
-// router.post("/:gigId", verifyToken, createOrder);
-router.get("/", verifyToken, getOrders);
-router.post("/create-payment-intent/:id", verifyToken, intent);
-router.put("/", verifyToken, confirm);
+router.use(verifyToken);
+router.post("/checkout", checkout);
+router.get("/", getOrders);
+router.get("/stats", getOrderStats);
+router.get("/:id", getOrder);
+router.put("/:id/progress", updateProgress);
+router.post("/:id/deliver", deliverOrder);
+router.post("/:id/complete", confirmOrder);
+router.post("/:id/revision", requestRevision);
+router.post("/:id/dispute", openDispute);
+router.post("/:id/cancel", cancelOrder);
 
 export default router;

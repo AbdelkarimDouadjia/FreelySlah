@@ -13,17 +13,17 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 /*const gigImages = [
-  "/src/assets/images/listings/s0.jpg",
-  "/src/assets/images/listings/s1.jpg",
-  "/src/assets/images/listings/s2.jpg",
-  "/src/assets/images/listings/s3.jpg",
-  "/src/assets/images/listings/s4.jpg",
-  "/src/assets/images/listings/s5.jpg",
-  "/src/assets/images/listings/s6.jpg",
-  "/src/assets/images/listings/s7.jpg",
-  "/src/assets/images/listings/s8.jpg",
-  "/src/assets/images/listings/s9.jpg",
-  "/src/assets/images/listings/s10.jpg",
+  "/static/images/listings/s0.jpg",
+  "/static/images/listings/s1.jpg",
+  "/static/images/listings/s2.jpg",
+  "/static/images/listings/s3.jpg",
+  "/static/images/listings/s4.jpg",
+  "/static/images/listings/s5.jpg",
+  "/static/images/listings/s6.jpg",
+  "/static/images/listings/s7.jpg",
+  "/static/images/listings/s8.jpg",
+  "/static/images/listings/s9.jpg",
+  "/static/images/listings/s10.jpg",
 ];*/
 
 const ServiceDetailSlider = (props) => {

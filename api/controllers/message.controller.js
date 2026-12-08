@@ -1,37 +1,85 @@
-import createError from "../utils/createError.js";
+import { z } from "zod";
 import Message from "../models/message.model.js";
 import Conversation from "../models/conversation.model.js";
+import User from "../models/user.model.js";
+import createError from "../utils/createError.js";
+import { asyncHandler, assertId, validate } from "../utils/helpers.js";
+import { emitToUser } from "../services/socket.js";
+import { notify } from "../services/notify.js";
+import { findOrCreate } from "./conversation.controller.js";
 
-export const createMessage = async (req, res, next) => {
-  const newMessage = new Message({
-    conversationId: req.body.conversationId,
+const schema = z
+  .object({
+    conversationId: z.string().optional(),
+    to: z.string().optional(),
+    desc: z.string().trim().max(5000).optional().default(""),
+    attachments: z
+      .array(z.object({ fileName: z.string(), fileType: z.string().optional(), url: z.string().url(), size: z.number().optional() }))
+      .max(10)
+      .optional()
+      .default([]),
+  })
+  .refine((d) => d.desc || d.attachments.length, { message: "Message can't be empty" })
+  .refine((d) => d.conversationId || d.to, { message: "conversationId or to is required" });
+
+// POST /messages { conversationId | to, desc, attachments }
+export const createMessage = asyncHandler(async (req, res) => {
+  const data = validate(schema, req.body);
+  let conv;
+  if (data.conversationId) {
+    conv = await Conversation.findOne({ id: data.conversationId });
+    if (!conv || !conv.participants.includes(req.userId)) throw createError(404, "Conversation not found!");
+  } else {
+    assertId(data.to, "User");
+    if (data.to === req.userId) throw createError(400, "You can't message yourself.");
+    if (!(await User.exists({ _id: data.to }))) throw createError(404, "User not found");
+    conv = await findOrCreate(req.userId, data.to);
+  }
+
+  const message = await Message.create({
+    conversationId: conv.id,
     userId: req.userId,
-    desc: req.body.desc,
+    desc: data.desc,
+    attachments: data.attachments,
   });
-  try {
-    const savedMessage = await newMessage.save();
-    await Conversation.findOneAndUpdate(
-      { id: req.body.conversationId },
-      {
-        $set: {
-          readBySeller: req.isSeller,
-          readByBuyer: !req.isSeller,
-          lastMessage: req.body.desc,
-        },
-      },
-      { new: true }
-    );
 
-    res.status(201).send(savedMessage);
-  } catch (err) {
-    next(err);
+  const other = conv.participants.find((p) => p !== req.userId);
+  const preview = data.desc || `📎 ${data.attachments.length} attachment(s)`;
+  conv.lastMessage = preview.slice(0, 200);
+  conv.lastMessageAt = new Date();
+  conv.lastSenderId = req.userId;
+  conv.unread.set(other, (conv.unread.get(other) || 0) + 1);
+  conv.unread.set(req.userId, 0);
+  conv.hiddenFor = [];
+  if (conv.buyerId === other) conv.readByBuyer = false;
+  if (conv.sellerId === other) conv.readBySeller = false;
+  await conv.save();
+
+  emitToUser(other, "message:new", { message, conversationId: conv.id });
+  emitToUser(req.userId, "message:new", { message, conversationId: conv.id });
+  // Only notify when it is the first unread message, to avoid flooding the bell
+  if (conv.unread.get(other) === 1) {
+    const sender = await User.findById(req.userId).select("fname displayName username");
+    notify(other, {
+      type: "message",
+      title: `New message from ${sender?.displayName || sender?.fname || sender?.username || "a user"}`,
+      message: preview.slice(0, 120),
+      link: `/message?c=${conv.id}`,
+    });
   }
-};
-export const getMessages = async (req, res, next) => {
-  try {
-    const messages = await Message.find({ conversationId: req.params.id });
-    res.status(200).send(messages);
-  } catch (err) {
-    next(err);
-  }
-};
+  res.status(201).json(message);
+});
+
+// GET /messages/:id  (conversation id)
+export const getMessages = asyncHandler(async (req, res) => {
+  const conv = await Conversation.findOne({ id: req.params.id });
+  if (!conv || !conv.participants.includes(req.userId)) throw createError(404, "Conversation not found!");
+  const before = req.query.before ? new Date(req.query.before) : null;
+  const messages = await Message.find({
+    conversationId: conv.id,
+    ...(before && !Number.isNaN(before.getTime()) ? { createdAt: { $lt: before } } : {}),
+  })
+    .sort({ createdAt: -1 })
+    .limit(Math.min(Number(req.query.limit) || 100, 300));
+  res.status(200).json(messages.reverse());
+});

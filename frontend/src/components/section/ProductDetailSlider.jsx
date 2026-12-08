@@ -9,16 +9,16 @@ import { FreeMode, Navigation, Thumbs } from "swiper/modules";
 import { FaArrowLeftLong, FaArrowRightLong } from "react-icons/fa6";
 
 const productImages = [
-  "/src/assets/images/listingsP/p0.jpg",
-  "/src/assets/images/listingsP/p1.jpg",
-  "/src/assets/images/listingsP/p2.jpg",
-  "/src/assets/images/listingsP/p3.jpg",
-  "/src/assets/images/listingsP/p4.jpg",
-  "/src/assets/images/listingsP/p0.jpg",
-  "/src/assets/images/listingsP/p1.jpg",
-  "/src/assets/images/listingsP/p2.jpg",
-  "/src/assets/images/listingsP/p3.jpg",
-  "/src/assets/images/listingsP/p4.jpg",
+  "/static/images/listingsP/p0.jpg",
+  "/static/images/listingsP/p1.jpg",
+  "/static/images/listingsP/p2.jpg",
+  "/static/images/listingsP/p3.jpg",
+  "/static/images/listingsP/p4.jpg",
+  "/static/images/listingsP/p0.jpg",
+  "/static/images/listingsP/p1.jpg",
+  "/static/images/listingsP/p2.jpg",
+  "/static/images/listingsP/p3.jpg",
+  "/static/images/listingsP/p4.jpg",
 ];
 
 const ProductDetailSlider = () => {

@@ -1,48 +1,99 @@
 import mongoose from "mongoose";
 const { Schema } = mongoose;
 
+export const ORDER_STATUSES = [
+  "pending_payment", // created, waiting for online payment
+  "active", // paid (funds held in escrow) or COD accepted – work / shipping in progress
+  "delivered", // seller delivered / shipped, waiting for buyer confirmation
+  "completed", // buyer confirmed, funds released
+  "disputed", // buyer opened a dispute, admin must resolve
+  "cancelled", // never paid or cancelled before work started
+  "refunded", // dispute resolved in buyer's favour
+];
+
+const fileSchema = new Schema({ fileName: String, fileType: String, url: String, size: Number }, { _id: false });
+
 const OrderSchema = new Schema(
   {
-    gigId: {
+    type: { type: String, enum: ["gig", "project", "product"], default: "gig", index: true },
+    buyerId: { type: String, required: true, index: true },
+    sellerId: { type: String, required: true, index: true },
+
+    // gig orders
+    gigId: { type: String, index: true },
+    tier: { title: String, deliveryDays: Number, revisions: Number, price: Number },
+    requirementsAnswers: [{ question: String, answer: String }],
+    // project orders
+    projectId: { type: String, index: true },
+    proposalId: String,
+    // product orders
+    items: [
+      {
+        productId: String,
+        title: String,
+        image: String,
+        price: Number,
+        qty: { type: Number, min: 1 },
+      },
+    ],
+    shippingFee: { type: Number, default: 0 },
+    shippingAddress: {
+      fullName: String,
+      phone: String,
+      email: String,
+      address: String,
+      city: String,
+      state: String,
+      country: String,
+      zipCode: String,
+      notes: String,
+    },
+
+    title: { type: String, required: true },
+    img: String,
+    price: { type: Number, required: true, min: 0 }, // total paid by buyer (DZD)
+    currency: { type: String, default: "DZD" },
+    platformFee: { type: Number, default: 0 },
+    sellerEarning: { type: Number, default: 0 },
+
+    status: { type: String, enum: ORDER_STATUSES, default: "pending_payment", index: true },
+    paymentMethod: { type: String, enum: ["chargily", "stripe", "cod", "mock"], required: true },
+    paymentStatus: {
       type: String,
-      required: true,
+      enum: ["unpaid", "held", "released", "refunded", "cod_pending", "cod_collected"],
+      default: "unpaid",
     },
-    img: {
-      type: String,
-      required: false,
+    paymentId: { type: String, index: true },
+    // legacy fields kept for backwards compatibility
+    payment_intent: String,
+    isCompleted: { type: Boolean, default: false },
+
+    progress: { type: Number, default: 0, min: 0, max: 100 },
+    progressNote: String,
+    deliveries: [
+      {
+        message: String,
+        files: [fileSchema],
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
+    dueDate: Date,
+    paidAt: Date,
+    deliveredAt: Date,
+    completedAt: Date,
+    cancelledAt: Date,
+    dispute: {
+      reason: String,
+      openedBy: String,
+      openedAt: Date,
+      resolution: String,
+      resolvedAt: Date,
+      resolvedBy: String,
     },
-    title: {
-      type: String,
-      required: true,
-    },
-    price: {
-      type: Number,
-      required: true,
-    },
-    sellerId: {
-      type: String,
-      required: true,
-    },
-    buyerId: {
-      type: String,
-      required: true,
-    },
-    isCompleted: {
-      type: Boolean,
-      default: false,
-    },
-    payment_intent: {
-      type: String,
-      required: true,
-    },
-    status: {
-      type: String,
-      default: "progress",
-    },
+    invoiceNumber: { type: String, index: true },
+    reviewed: { type: Boolean, default: false },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
 export default mongoose.model("Order", OrderSchema);

@@ -1,226 +1,151 @@
 import mongoose from "mongoose";
 const { Schema } = mongoose;
 
+const opt = (type = String) => ({ type, required: false });
+
+const educationSchema = new Schema(
+  {
+    school: opt(),
+    degree: opt(),
+    fieldOfStudy: opt(),
+    startYear: opt(),
+    endYear: opt(),
+    description: opt(),
+  },
+  { _id: true }
+);
+
+const workSchema = new Schema(
+  { title: opt(), company: opt(), startYear: opt(), endYear: opt(), description: opt() },
+  { _id: true }
+);
+
+const portfolioSchema = new Schema(
+  {
+    title: { type: String, required: true },
+    role: opt(),
+    description: { type: String, default: "" },
+    images: [{ type: String }],
+    coverImage: { type: String, default: "" },
+  },
+  { _id: true }
+);
+
+const profileSchema = new Schema(
+  {
+    userEducation: [educationSchema],
+    userSkills: [{ skill: opt() }],
+    workExperience: [workSchema],
+    userLanguages: [{ language: opt(), proficiency: opt() }],
+    userProjects: [portfolioSchema],
+  },
+  { _id: true }
+);
+
 const userSchema = new Schema(
   {
-    username: {
-      type: String,
-      required: true,
-      unique: true,
+    username: { type: String, required: true, unique: true, trim: true },
+    isOnline: { type: Boolean, default: false },
+    lastSeenAt: Date,
+    displayName: opt(),
+    fname: { type: String, required: true, trim: true },
+    lname: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true, select: true },
+    authProvider: { type: String, enum: ["local", "google"], default: "local" },
+    hasPassword: { type: Boolean, default: true },
+    dob: opt(),
+    gender: opt(),
+    img: opt(),
+    country: { type: String, default: "Algeria" },
+    city: opt(),
+    state: opt(),
+    address: opt(),
+    zipCode: opt(),
+    timezone: opt(),
+    phone: opt(),
+    desc: opt(),
+    userIdType: opt(),
+    userIdNumber: opt(),
+    userIssuedD: opt(),
+    userExpiredD: opt(),
+    isIdVerified: { type: Boolean, default: false },
+    userOccupation: opt(),
+
+    // Freelancer settings
+    isSeller: { type: Boolean, default: false },
+    freelancerType: { type: String, default: "" }, // "service" | "product"
+    profileTitle: opt(),
+    hourlyRateFrom: opt(Number),
+    hourlyRateTo: opt(Number),
+    availability: opt(),
+    experienceLevel: { type: String, default: "" }, // entry | intermediate | expert
+    linkedAccounts: {
+      github: opt(),
+      stackoverflow: opt(),
+      dribbble: opt(),
+      twitter: opt(),
+      linkedin: opt(),
     },
-    isOnline: {
-      type: Boolean,
-      default: false,
-    },
-    displayName: {
-      type: String,
-      required: false,
-    },
-    fname: {
-      type: String,
-      required: true,
-    },
-    lname: {
-      type: String,
-      required: true,
-    },
-    email: {
-      type: String,
-      required: true,
-      unique: true,
-    },
-    password: {
-      type: String,
-      required: true,
-    },
-    dob: {
-      type: String,
-      required: false,
-    },
-    gender: {
-      type: String,
-      required: false,
-    },
-    img: {
-      type: String,
-      required: false,
-    },
-    country: {
-      type: String,
-      required: true,
-    },
-    city: {
-      type: String,
-      required: false,
-    },
-    state: {
-      type: String,
-      required: false,
-    },
-    phone: {
-      type: String,
-      required: false,
-    },
-    desc: {
-      type: String,
-      required: false,
-    },
-    userIdType: {
-      type: String,
-      required: false,
-    },
-    userIdNumber: {
-      type: String,
-      required: false,
-    },
-    userIssuedD: {
-      type: String,
-      required: false,
-    },
-    userExpiredD: {
-      type: String,
-      required: false,
-    },
-    userOccupation: {
-      type: String,
-      required: false,
-    },
-    isSeller: {
-      type: Boolean,
-      default: false,
-    },
-    freelancerType: {
-      type: String,
-      required: false,
-    },
-    userProfile: [
-      {
-        userEducation: [
-          {
-            school: {
-              type: String,
-              required: false,
-            },
-            degree: {
-              type: String,
-              required: false,
-            },
-            fieldOfStudy: {
-              type: String,
-              required: false,
-            },
-            startYear: {
-              type: String,
-              required: false,
-            },
-            endYear: {
-              type: String,
-              required: false,
-            },
-            description: {
-              type: String,
-              required: false,
-            },
-          },
-        ],
-        userSkills: [
-          {
-            skill: {
-              type: String,
-              required: false,
-            },
-          },
-        ],
-        workExperience: [
-          {
-            title: {
-              type: String,
-              required: false,
-            },
-            company: {
-              type: String,
-              required: false,
-            },
-            startYear: {
-              type: String,
-              required: false,
-            },
-            endYear: {
-              type: String,
-              required: false,
-            },
-            description: {
-              type: String,
-              required: false,
-            },
-          },
-        ],
-        userLanguages: [
-          {
-            language: {
-              type: String,
-              required: false,
-            },
-            proficiency: {
-              type: String,
-              required: false,
-            },
-          },
-        ],
-        userProjects: [
-          {
-            title: {
-              type: String,
-              required: true,
-            },
-            role: {
-              type: String,
-              required: false,
-            },
-            description: {
-              type: String,
-              required: true,
-            },
-            images: [
-              {
-                type: String,
-                required: true,
-              },
-            ],
-            coverImage: {
-              type: String,
-              required: true,
-            },
-          },
-        ],
-      },
-    ],
+    userProfile: [profileSchema],
     userStore: {
-      storeImg: {
-        type: String,
-        required: false,
-      },
-      storeName: {
-        type: String,
-        required: false,
-      },
-      storeLocation: {
-        type: String,
-        required: false,
-      },
-      storeCat: {
-        type: String,
-        required: false,
-      },
-      storeDesc: {
-        type: String,
-        required: false,
-      },
+      storeImg: opt(),
+      storeName: opt(),
+      storeLocation: opt(),
+      storeCat: opt(),
+      storeDesc: opt(),
+      storePhone: opt(),
+      deliveryTime: opt(),
     },
+
+    // Platform state
+    role: { type: String, enum: ["user", "admin"], default: "user", index: true },
+    isSuspended: { type: Boolean, default: false, index: true },
+    suspendedReason: opt(),
+    profileCompleted: { type: Boolean, default: false },
+    savedProjects: [{ type: Schema.Types.ObjectId, ref: "Project" }],
+
+    // Ratings received as a seller
+    ratingSum: { type: Number, default: 0 },
+    ratingCount: { type: Number, default: 0 },
+
+    // Wallet (DZD)
+    balance: { type: Number, default: 0 },
+    pendingBalance: { type: Number, default: 0 },
+    totalEarned: { type: Number, default: 0 },
+    payoutMethod: {
+      method: { type: String, enum: ["", "ccp", "baridimob", "bank"], default: "" },
+      accountName: opt(),
+      accountNumber: opt(),
+    },
+
+    resetPasswordTokenHash: { type: String, select: false },
+    resetPasswordExpires: { type: Date, select: false },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
+
+userSchema.index({ isSeller: 1, createdAt: -1 });
+userSchema.index({ fname: "text", lname: "text", username: "text", displayName: "text", userOccupation: "text", desc: "text" });
+
+const SECRET_FIELDS = ["password", "resetPasswordTokenHash", "resetPasswordExpires", "__v"];
+userSchema.set("toJSON", {
+  transform: (doc, ret) => {
+    for (const f of SECRET_FIELDS) delete ret[f];
+    return ret;
+  },
+});
+
+userSchema.virtual("rating").get(function rating() {
+  return this.ratingCount ? Math.round((this.ratingSum / this.ratingCount) * 10) / 10 : 0;
+});
+
+/** Fields safe to show to other users. */
+export const PUBLIC_USER_FIELDS =
+  "username displayName fname lname img country city state desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified createdAt role";
+
+/** Minimal card used when embedding a user in lists (gigs, products, projects…). */
+export const USER_CARD_FIELDS =
+  "username displayName fname lname img country city isSeller freelancerType userOccupation isOnline ratingSum ratingCount userStore.storeName";
 
 export default mongoose.model("User", userSchema);

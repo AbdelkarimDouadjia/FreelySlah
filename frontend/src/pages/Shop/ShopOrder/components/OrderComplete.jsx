@@ -10,7 +10,7 @@ export default function OrderComplete() {
                 <div className="icon bgc-thm4 rounded-[50%] text-[30px] h-[80px] w-[80px] leading-[80px] mx-auto mt-0 mb-[20px] bg-[#ffede8] ">
                   <span className="fa fa-check text-[#5bbb7b]" />
                   {/* <img
-                    src="/src/assets/complete.gif"
+                    src="/static/complete.gif"
                     alt="complete"
                     style={{ width: "100%", height: "auto" }}
                     className=" inline-block align-middle  "

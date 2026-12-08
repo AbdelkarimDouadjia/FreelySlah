@@ -1,60 +1,92 @@
-import createError from "../utils/createError.js";
 import Conversation from "../models/conversation.model.js";
+import Message from "../models/message.model.js";
+import User, { USER_CARD_FIELDS } from "../models/user.model.js";
+import createError from "../utils/createError.js";
+import { asyncHandler, assertId } from "../utils/helpers.js";
 
-export const createConversation = async (req, res, next) => {
-  const newConversation = new Conversation({
-    id: req.isSeller ? req.userId + req.body.to : req.body.to + req.userId,
-    sellerId: req.isSeller ? req.userId : req.body.to,
-    buyerId: req.isSeller ? req.body.to : req.userId,
-    readBySeller: req.isSeller,
-    readByBuyer: !req.isSeller,
+const withOtherUser = async (conversations, me) => {
+  const list = Array.isArray(conversations) ? conversations : [conversations];
+  const otherIds = list.map((c) => c.participants.find((p) => p !== me) || me);
+  const users = await User.find({ _id: { $in: otherIds } }).select(USER_CARD_FIELDS + " lastSeenAt").lean();
+  const byId = new Map(users.map((u) => [String(u._id), u]));
+  const out = list.map((c, i) => {
+    const obj = c.toObject ? c.toObject({ flattenMaps: true }) : c;
+    return { ...obj, otherUser: byId.get(otherIds[i]) || null, unreadCount: obj.unread?.[me] || 0 };
   });
-
-  try {
-    const savedConversation = await newConversation.save();
-    res.status(201).send(savedConversation);
-  } catch (err) {
-    next(err);
-  }
+  return Array.isArray(conversations) ? out : out[0];
 };
 
-export const updateConversation = async (req, res, next) => {
-  try {
-    const updatedConversation = await Conversation.findOneAndUpdate(
-      { id: req.params.id },
-      {
-        $set: {
-          // readBySeller: true,
-          // readByBuyer: true,
-          ...(req.isSeller ? { readBySeller: true } : { readByBuyer: true }),
-        },
-      },
-      { new: true }
-    );
-
-    res.status(200).send(updatedConversation);
-  } catch (err) {
-    next(err);
+export const findOrCreate = async (me, other) => {
+  const id = Conversation.idFor(me, other);
+  let conv = await Conversation.findOne({ id });
+  if (!conv) {
+    conv = await Conversation.create({
+      id,
+      participants: [String(me), String(other)],
+      buyerId: String(me),
+      sellerId: String(other),
+    });
+  } else if (conv.hiddenFor.includes(String(me))) {
+    conv.hiddenFor = conv.hiddenFor.filter((u) => u !== String(me));
+    await conv.save();
   }
+  return conv;
 };
 
-export const getSingleConversation = async (req, res, next) => {
-  try {
-    const conversation = await Conversation.findOne({ id: req.params.id });
-    if (!conversation) return next(createError(404, "Not found!"));
-    res.status(200).send(conversation);
-  } catch (err) {
-    next(err);
-  }
+// POST /conversations { to }
+export const createConversation = asyncHandler(async (req, res) => {
+  const to = String(req.body.to || "");
+  assertId(to, "User");
+  if (to === req.userId) throw createError(400, "You can't message yourself.");
+  if (!(await User.exists({ _id: to }))) throw createError(404, "User not found");
+  const conv = await findOrCreate(req.userId, to);
+  res.status(201).json(await withOtherUser(conv, req.userId));
+});
+
+// GET /conversations
+export const getConversations = asyncHandler(async (req, res) => {
+  const list = await Conversation.find({ participants: req.userId, hiddenFor: { $ne: req.userId } })
+    .sort({ lastMessageAt: -1 })
+    .limit(200);
+  res.status(200).json(await withOtherUser(list, req.userId));
+});
+
+const loadOwn = async (req) => {
+  const conv = await Conversation.findOne({ id: req.params.id });
+  if (!conv || !conv.participants.includes(req.userId)) throw createError(404, "Conversation not found!");
+  return conv;
 };
 
-export const getConversations = async (req, res, next) => {
-  try {
-    const conversations = await Conversation.find(
-      req.isSeller ? { sellerId: req.userId } : { buyerId: req.userId }
-    ).sort({ updatedAt: -1 });
-    res.status(200).send(conversations);
-  } catch (err) {
-    next(err);
+export const getSingleConversation = asyncHandler(async (req, res) => {
+  res.status(200).json(await withOtherUser(await loadOwn(req), req.userId));
+});
+
+// PUT /conversations/:id – mark as read
+export const updateConversation = asyncHandler(async (req, res) => {
+  const conv = await loadOwn(req);
+  conv.unread.set(req.userId, 0);
+  if (conv.buyerId === req.userId) conv.readByBuyer = true;
+  if (conv.sellerId === req.userId) conv.readBySeller = true;
+  await conv.save();
+  res.status(200).json(await withOtherUser(conv, req.userId));
+});
+
+// DELETE /conversations/:id – hide for me (deleted for good when both hid it)
+export const deleteConversation = asyncHandler(async (req, res) => {
+  const conv = await loadOwn(req);
+  if (!conv.hiddenFor.includes(req.userId)) conv.hiddenFor.push(req.userId);
+  if (conv.participants.every((p) => conv.hiddenFor.includes(p))) {
+    await Message.deleteMany({ conversationId: conv.id });
+    await conv.deleteOne();
+  } else {
+    conv.unread.set(req.userId, 0);
+    await conv.save();
   }
-};
+  res.json({ message: "Conversation deleted" });
+});
+
+export const getUnreadTotal = asyncHandler(async (req, res) => {
+  const list = await Conversation.find({ participants: req.userId, hiddenFor: { $ne: req.userId } }).select("unread");
+  const total = list.reduce((s, c) => s + (c.unread?.get(req.userId) || 0), 0);
+  res.json({ total });
+});

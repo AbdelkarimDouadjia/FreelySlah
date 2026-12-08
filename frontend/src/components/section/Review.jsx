@@ -21,7 +21,7 @@ const Review = ({ review }) => {
           <img
             height={60}
             width={60}
-            src={data.img || "/src/assets/images/avatar/Image (3).jpg"}
+            src={data.img || "/static/images/avatar/Image (3).jpg"}
             className="text-transparent align-middle "
             alt="comments-2.png"
           />

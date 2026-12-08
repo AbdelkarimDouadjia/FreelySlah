@@ -16,7 +16,7 @@ const Header = () => {
                       <img
                         width={133}
                         height={40}
-                        src="/src/assets/images/header-logo-dark2.svg"
+                        src="/static/images/header-logo-dark2.svg"
                         alt="Header Logo"
                       />
                     </Link>
