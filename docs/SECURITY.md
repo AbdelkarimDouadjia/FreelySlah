@@ -19,17 +19,15 @@ This file records the controls that are actually in the code, and the gaps that 
 | Payments | Signed webhooks, replay protection, amount, currency and reference checks, idempotent state changes, ledger with unique keys | [PAYMENTS.md](PAYMENTS.md) |
 | Production config | Refuses to start without a strong `JWT_KEY`, with mock payments on, or without transaction support | `config/env.js`, `server.js` |
 | Database | MongoDB with a password and a keyfile, no published port, reachable only on the compose network | `docker-compose.yml` |
-| Demo data | Seeding refused in production; resetting a production DB refused | `scripts/seed.js` |
-| Dependencies | API `npm audit`: 0. Frontend: the non-breaking fixes were applied; the rest is listed below | — |
+| Demo data | Seeding in production only with `DEMO_MODE=true`, which can't be combined with live payments; resetting a production DB refused | `scripts/seed.js`, `config/env.js` |
+| Live payments | Off until `LIVE_PAYMENTS_APPROVED=true` and the provider is listed in `LIVE_PAYMENT_PROVIDERS`; a live key alone enables nothing | `services/payments/index.js` |
+| CI | GitHub Actions with a read-only token and no secrets; audits fail the build on high-severity advisories | `.github/workflows/ci.yml` |
+| Dependencies | API `npm audit`: 0. Frontend: 0 high or critical after React Router 7, Firebase 13, `react-quill-new` (Quill 2), Swiper removed; overrides for `@grpc/grpc-js` and `ws`. 2 low quill advisories remain upstream | `frontend/package.json` |
 
 ## Known gaps (open)
 
 | Gap | Risk | Plan |
 |---|---|---|
-| `react-router-dom` 6: open-redirect advisories in `<Link>` and `useNavigate` with crafted paths | High | Upgrade to 7.x and re-run the browser tests. **Mitigated:** the only user-controlled navigation (`?next=` after login) now goes through `safeNextPath`, which rejects `//host`, `/\host` and control characters (checked in a browser on 2026-12-08). Before this fix, `?next=//evil.com` was accepted. |
-| `swiper` 11: prototype pollution | High (exploitable only with attacker-controlled options) | Upgrade to 14.x |
-| `react-quill` / quill 1.x: XSS | Medium (server-side HTML sanitising mitigates it) | Replace with a maintained editor |
-| `firebase` 10: bundled undici/grpc advisories, which mostly affect Node use rather than the browser | Medium | Upgrade to the current major version |
 | No email verification | High (fake accounts, spam) | Backlog P1 |
 | No account lockout or 2FA for admins | High | Backlog P1: TOTP for admins at least |
 | Uploads trust the client's MIME type; no virus scan | Medium | Check magic bytes; use Cloudinary moderation or ClamAV |

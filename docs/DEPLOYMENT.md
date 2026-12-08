@@ -25,7 +25,9 @@ Fill in `.env`:
 - `FRONTEND_URL`, `API_PUBLIC_URL`, `DOMAIN`.
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 - Payment keys: start with Chargily **test** keys. See [PAYMENTS.md](PAYMENTS.md).
-- Keep `ENABLE_MOCK_PAYMENTS=false`. The API refuses to start otherwise.
+- Keep `ENABLE_MOCK_PAYMENTS=false`. The API refuses to start otherwise (unless `DEMO_MODE=true`).
+- **Release gate.** Live (real-money) payments stay off until both `LIVE_PAYMENTS_APPROVED=true` and the provider is listed in `LIVE_PAYMENT_PROVIDERS` (for example `chargily`). A live API key alone enables nothing. Set these only after the legal and payment-model questions in [REMAINING_BLOCKERS.md](REMAINING_BLOCKERS.md) are settled. Withdrawals in production need the same approval.
+- `DEMO_MODE=true` is for a public demo with seeded data only. It can't be combined with live payments: the API refuses to start.
 
 `.env` is git-ignored. Never commit it.
 

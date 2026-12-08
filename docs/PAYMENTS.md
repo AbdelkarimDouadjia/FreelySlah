@@ -55,7 +55,7 @@ The buyer is told "refund on its way" while it's pending, and "refunded" only on
 
 ## Commission
 
-`PLATFORM_FEE_PERCENT` (default 10) is taken from each order: `platformFee = round(price × p / 100)` and `sellerEarning = price − platformFee`, in whole dinars. For team projects, the supervisor seat is a separate order paid from the client's budget (`feePercent` of the budget, 1–30 %), and the platform fee applies to it as well.
+`PLATFORM_FEE_PERCENT` (default 10) is taken from each order: `platformFee = round(price × p / 100)` and `sellerEarning = price − platformFee`, in whole dinars. For team projects, the optional supervisor (an independent intermediary hired by the client, not FreelySlah) is paid through a separate order from the client's budget (`feePercent` of the budget, 1–30 %). The supervision fee and the platform commission are different things. The commission is a configurable business choice (`PLATFORM_FEE_PERCENT`, `0` to disable) and is currently deducted from every payee's earnings, the supervisor's included, so the client pays only the agreed amounts.
 
 ## Webhook URLs
 

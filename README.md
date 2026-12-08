@@ -12,7 +12,7 @@ Stack: MongoDB · Express · React (Vite, Tailwind, React Query) · Node.js · S
 | Services | Create, edit and pause gigs with 3 pricing tiers and a gallery, search and filters, checkout |
 | Projects | Clients post projects with attachments; freelancers send proposals; the client hires a freelancer and pays into escrow |
 | Team projects | One budget split into roles (for example designer, developer, marketer); each role is hired and paid separately; the platform blocks hires that go over the budget; the team gets a group chat |
-| Supervisor | The client can reserve a percentage of the budget (1–30 %) for an experienced supervisor, who sees every proposal, recommends candidates and joins the team chat |
+| Supervisor (intermediary) | The client can hire an optional, independent, experienced supervisor (not FreelySlah) and reserve a percentage of the budget (1–30 %) for the supervision fee. The supervisor sees every proposal, recommends candidates and joins the team chat |
 | Matching | New projects notify the best-matching freelancers (skills, categories, rating, wilaya); clients see recommended freelancers and invite them; freelancers get a "Best matches for you" feed |
 | AI recommendations | From a title and description, Claude suggests the category, the skills, whether a team is needed, the roles with a budget split, and whether a supervisor is worth it (a keyword planner is used when no API key is set) |
 | Near me | Services, products and talent can be filtered by wilaya, with a one-click "Near me" filter |

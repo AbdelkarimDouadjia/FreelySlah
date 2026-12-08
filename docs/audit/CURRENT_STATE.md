@@ -1,5 +1,7 @@
 # FreelySlah: current state audit
 
+> The latest baseline (round 3: crash safety, reconciliation, CI, dependency upgrades) is in [BASELINE.md](BASELINE.md). This file keeps the round-1 findings.
+
 Date: 2026-12-08 · Branch `claude/amazing-pascal-8rvoex` · Baseline commit `722bec7`, fixes in `aaa7bd5` and later.
 
 This audit was done independently of earlier completion reports. Every "confirmed" finding below was reproduced with an automated test before it was fixed. Every "fixed" finding has a test that now passes. Nothing here is a production-readiness score.
@@ -73,13 +75,13 @@ Severity: C = critical, H = high, M = medium. These were the external review's f
 
 | Finding | Sev | Status |
 |---|---|---|
-| Frontend dependencies with advisories that need major upgrades: `react-router-dom` 6 → 7 (open redirect), `swiper` 11 → 14 (prototype pollution), `react-quill` (quill XSS), `firebase` 10 (bundled undici/grpc advisories) | H | **Open**, backlog P1. The non-breaking fixes (`npm audit fix`) were applied. API: `npm audit` reports 0. |
+| Frontend dependencies with advisories that need major upgrades: `react-router-dom` 6 → 7 (open redirect), `swiper` 11 → 14 (prototype pollution), `react-quill` (quill XSS), `firebase` 10 (bundled undici/grpc advisories) | H | **Fixed in `00896cb`**: React Router 7, Firebase 13, `react-quill-new`, Swiper removed. 2 low advisories remain (quill). |
 | Login `?next=` accepted `//evil.com` and `/\evil.com` (open redirect after login) | H | **Fixed**: `safeNextPath` in `utils/format.js`, used by Login and GuestOnly; checked in a browser. |
 | No email verification at signup | H | **Open**, backlog P1. |
 | No milestones: one order per hire, paid in full up front | H | **Open**, backlog P1. |
 | Backups: none existed | H | **Fixed**: `deploy/backup.sh` (gzip archive, optional GPG encryption, retention). Restore tested. |
-| Seed script could load demo accounts into production | M | **Fixed**: refused when `NODE_ENV=production` unless `ALLOW_DEMO_SEED=true`. The `--reset` guard already existed and was verified. |
-| No CI pipeline | M | **Open**, backlog P1. |
+| Seed script could load demo accounts into production | M | **Fixed**: in production only with `DEMO_MODE=true`, which can't be combined with live payments (round 3; the `ALLOW_DEMO_SEED` override was removed). |
+| No CI pipeline | M | **Fixed in `00896cb`**: `.github/workflows/ci.yml`. |
 | No structured logging or error tracking (Sentry) | M | **Open**, backlog P2. |
 
 ## Remediation backlog (prioritised)
