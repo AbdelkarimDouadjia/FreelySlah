@@ -9,6 +9,7 @@ import RichText from "../../components/RichText.jsx";
 import SellerCard from "../../components/SellerCard.jsx";
 import ReviewsList from "../../components/ReviewsList.jsx";
 import GigCard from "../../components/cards/GigCard.jsx";
+import { LocalServiceInfo } from "../../components/ServiceBadges.jsx";
 import { Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import useList from "../../hooks/useList";
@@ -47,9 +48,9 @@ const Service = () => {
         <nav className="text-sm text-gray-500 mb-4">
           <Link to="/findservice" className="hover:text-[#5BBB7B]">{tr("Services")}</Link> /{" "}
           <Link to={`/findservice?category=${encodeURIComponent(gig.category)}`} className="hover:text-[#5BBB7B]">
-            {gig.category}
+            {tr(gig.category)}
           </Link>
-          {gig.subCategory && <> / {gig.subCategory}</>}
+          {gig.subCategory && <> / {tr(gig.subCategory)}</>}
         </nav>
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
@@ -63,6 +64,7 @@ const Service = () => {
                 {!gig.isActive && <span className="text-red-600">{tr("Paused")}</span>}
               </div>
             </div>
+            <LocalServiceInfo gig={gig} seller={seller} />
             <Gallery images={gig.serviceImages} alt={gig.title} />
             <section>
               <h2 className="text-xl font-semibold mb-3">{tr("About this service")}</h2>

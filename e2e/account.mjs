@@ -97,8 +97,9 @@ await step("log in again with password and authenticator code", async () => {
 });
 
 await step("report a service", async () => {
-  await page.goto(`${BASE}/findservice`);
-  await page.locator('a[href^="/service/"]').first().click();
+  // A fixed demo service that no other browser test uses (the admin step hides it)
+  await page.goto(`${BASE}/findservice?search=${encodeURIComponent("digital illustrations")}`);
+  await page.locator('a[href^="/service/"]', { hasText: "illustrations" }).first().click();
   await page.getByRole("button", { name: /Report/ }).click();
   await page.getByLabel("Reason").selectOption("off_platform_payment");
   await page.locator("textarea").last().fill("E2E: the seller asked me to pay by BaridiMob outside the site.");

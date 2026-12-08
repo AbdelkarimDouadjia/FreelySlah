@@ -451,6 +451,59 @@ const Reports = () => {
   );
 };
 
+const Credentials = () => {
+  const qc = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("pending");
+  const q = useAdminList("credentials", "/admin/credentials", { page, status });
+  const review = (r, s) => {
+    const note = window.prompt(s === "rejected" ? t("Why is it not accepted? (sent to the professional)") : t("Optional note (what you checked)"), "");
+    if (note === null) return;
+    run(() => newRequest.put(`/admin/credentials/${r.userId}/${r.credential._id}`, { status: s, note }), t("Credential reviewed"), qc);
+  };
+  return (
+    <>
+      <p className="text-sm text-gray-600 mb-3">
+        {t("Check the document against the issuer before verifying. Verifying shows a badge on the professional's services for the trades listed.")}
+      </p>
+      <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+        <option value="pending">{t("Waiting for review")}</option>
+        <option value="verified">{t("Verified")}</option>
+        <option value="rejected">{t("Not accepted")}</option>
+      </select>
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          ["Professional", (r) => (
+            <span>
+              <Link to={`/profile/${r.userId}`} className="text-[#0E9F6E] hover:underline">{userName(r.user)}</Link>
+              <span className="block text-xs text-gray-500">{r.user.email} · {r.user.state || "—"} {r.user.isIdVerified ? `· ${t("ID verified")}` : ""}</span>
+            </span>
+          )],
+          ["Credential", (r) => (
+            <span>
+              <b>{r.credential.title}</b> <span className="text-xs text-gray-500">({r.credential.kind})</span>
+              <span className="block text-xs">{r.credential.issuer}{r.credential.year ? ` · ${r.credential.year}` : ""}{r.credential.number ? ` · ${t("No.")} ${r.credential.number}` : ""}</span>
+              {r.credential.documentUrl && <a href={r.credential.documentUrl} target="_blank" rel="noreferrer" className="text-xs text-[#0E9F6E] underline">{t("Open document")}</a>}
+            </span>
+          )],
+          ["Trades", (r) => <span className="text-xs">{(r.credential.trades || []).map((x) => t(x)).join(", ") || "—"}</span>],
+          ["Sent", (r) => <span className="text-xs">{formatDateTime(r.credential.createdAt)}{r.credential.note ? <span className="block text-gray-500">{r.credential.note}</span> : null}</span>],
+          ["", (r) =>
+            r.credential.status === "pending" ? (
+              <span className="flex flex-col gap-1 whitespace-nowrap text-sm">
+                <button className="text-start text-green-700 hover:underline" data-testid="verify-credential" onClick={() => review(r, "verified")}>{t("Verify")}</button>
+                <button className="text-start text-red-600 hover:underline" onClick={() => review(r, "rejected")}>{t("Reject")}</button>
+              </span>
+            ) : null],
+        ]}
+      />
+    </>
+  );
+};
+
 const AuditLog = () => {
   const [page, setPage] = useState(1);
   const [action, setAction] = useState("");
@@ -622,6 +675,7 @@ const SECTIONS = [
   { value: "withdrawals", label: "Withdrawals", el: <Withdrawals /> },
   { value: "reconciliation", label: "Reconciliation", el: <Reconciliation /> },
   { value: "reports", label: "Reports", el: <Reports /> },
+  { value: "credentials", label: "Credentials", el: <Credentials /> },
   { value: "audit", label: "Audit log", el: <AuditLog /> },
   { value: "gigs", label: "Services", el: <Listings kind="gigs" /> },
   { value: "products", label: "Products", el: <Listings kind="products" /> },

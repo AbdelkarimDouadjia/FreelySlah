@@ -38,6 +38,13 @@ export const CORE = [
   "pages/Home/Testimonials.jsx",
   "components/cards/GigCard.jsx",
   "components/cards/ProductCard.jsx",
+  "components/Distance.jsx",
+  "components/ServiceBadges.jsx",
+  "components/ServiceWhere.jsx",
+  "pages/FindService/FindService.jsx",
+  "pages/Service/Service.jsx",
+  "pages/Profile/PublicProfile.jsx",
+  "pages/Settings/components/Credentials.jsx",
 ];
 
 const files = [];

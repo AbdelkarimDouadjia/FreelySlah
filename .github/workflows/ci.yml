@@ -159,6 +159,11 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
+      - name: Local professions test (on-site search, travel radius, credentials verified by an admin)
+        run: node e2e/local.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
       - name: Reconciliation after the browser tests
         run: node api/scripts/reconcile.js
       - name: Keep logs and screenshots on failure

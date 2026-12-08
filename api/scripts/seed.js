@@ -37,6 +37,15 @@ const people = [
   { fname: "Omar", lname: "Kaci", city: "Constantine", img: "/images/service7.png", occupation: "Video Editor", type: "service", skills: ["Premiere Pro", "After Effects"] },
   { fname: "Ahmed", lname: "Zerrouki", city: "Aïn Defla", img: "/images/service2.png", occupation: "Bag store owner", type: "product", store: "Ahmed Bags" },
   { fname: "Yasmine", lname: "Belkacem", city: "Tizi Ouzou", img: "/images/service4.png", occupation: "Fashion designer", type: "product", store: "Yasmine Wear" },
+  // Local professions (on-site work)
+  { fname: "Karim", lname: "Boudiaf", city: "Algiers", img: "/images/service2.png", occupation: "Plumber", type: "service", skills: ["Plumbing", "Water Heaters"], edu: "Vocational training certificate (CFPA)", field: "Plumbing and sanitary installations" },
+  {
+    fname: "Nadia", lname: "Hamidi", city: "Blida", img: "/images/service5.png", occupation: "Electrician", type: "service", skills: ["Electrical Installation", "Home Wiring"],
+    edu: "Vocational training certificate (CFPA)", field: "Building electricity",
+    credential: { kind: "certificate", title: "Building electrician certificate (demo)", issuer: "Vocational training centre (demo)", year: 2019, trades: ["Electrical"] },
+  },
+  { fname: "Fatima", lname: "Saidi", city: "Aïn Defla", img: "/images/service6.png", occupation: "Tailor, traditional dress", type: "service", skills: ["Tailoring", "Sewing"], edu: "Vocational training certificate (CFPA)", field: "Sewing and dressmaking" },
+  { fname: "Rachid", lname: "Mebarki", city: "Médéa", img: "/images/service7.png", occupation: "Mover", type: "service", skills: ["Moving", "Furniture Transport"], edu: "Driving licence C", field: "Heavy goods transport" },
 ];
 
 const gigs = [
@@ -48,6 +57,27 @@ const gigs = [
   { who: 2, title: "I will translate your documents between Arabic, French and English", category: "Writing & Translation", sub: "Translation", img: "/images/product/6.jpg", prices: [1500, 4000, 8000], tags: ["translation"] },
   { who: 3, title: "I will edit your YouTube videos professionally", category: "Video & Animation", sub: "Video Editing", img: "/images/product/7.jpg", prices: [3500, 8000, 16000], tags: ["youtube", "editing"] },
   { who: 3, title: "I will create a 2D motion graphics explainer video", category: "Video & Animation", sub: "Motion Graphics", img: "/images/product/8.jpg", prices: [8000, 18000, 35000], tags: ["motion", "explainer"] },
+  // Local trades: the first tier is a paid visit and estimate, the work itself is quoted on site
+  {
+    who: 6, title: "I will fix leaks and install water heaters at your home", category: "Construction & Crafts", sub: "Plumbing", img: "/images/product/1.jpg",
+    prices: [2000, 6000, 15000], tiers: ["Visit and estimate", "Repair", "Installation"], tags: ["plombier", "fuite", "chauffe-eau", "سباك"],
+    mode: "onsite", radius: 60, quote: true,
+  },
+  {
+    who: 7, title: "I will install or repair the electrical wiring of your home", category: "Construction & Crafts", sub: "Electrical", img: "/images/product/2.jpg",
+    prices: [2500, 8000, 30000], tiers: ["Visit and estimate", "Repair", "Full installation"], tags: ["electricien", "tableau electrique", "كهربائي"],
+    mode: "onsite", radius: 80, quote: true,
+  },
+  {
+    who: 8, title: "I will sew a traditional karakou or caftan to your measurements", category: "Construction & Crafts", sub: "Tailoring", img: "/images/product/3.jpg",
+    prices: [6000, 15000, 35000], tiers: ["Alterations", "Gandoura", "Karakou or caftan"], tags: ["couture", "karakou", "caftan", "خياطة"],
+    mode: "both", radius: 30,
+  },
+  {
+    who: 9, title: "I will move your furniture within or between wilayas", category: "Home & Local Services", sub: "Moving", img: "/images/product/4.jpg",
+    prices: [5000, 12000, 30000], tiers: ["Small move", "Apartment (F3)", "Between wilayas"], tags: ["demenagement", "déménageur", "ترحيل"],
+    mode: "onsite", radius: 300, quote: true,
+  },
 ];
 
 const products = [
@@ -121,6 +151,10 @@ const run = async () => {
         hourlyRateTo: 2500 + i * 300,
         availability: "More than 30 hrs/week",
         experienceLevel: ["entry", "intermediate", "expert"][i % 3],
+        ...(p.credential && {
+          credentials: [{ ...p.credential, status: "verified", reviewedBy: "seed", reviewedAt: new Date() }],
+          verifiedTrades: p.credential.trades,
+        }),
         userProfile: [
           {
             userSkills: (p.skills || []).map((skill) => ({ skill })),
@@ -129,7 +163,11 @@ const run = async () => {
               { language: "French", proficiency: "Fluent" },
               { language: "English", proficiency: "Conversational" },
             ],
-            userEducation: [{ school: "Université Djilali Bounaama", degree: "Bachelor", fieldOfStudy: "Computer Science", startYear: "2021", endYear: "2024" }],
+            userEducation: [
+              p.edu
+                ? { school: "Training centre", degree: p.edu, fieldOfStudy: p.field, startYear: "2015", endYear: "2017" }
+                : { school: "Université Djilali Bounaama", degree: "Bachelor", fieldOfStudy: "Computer Science", startYear: "2021", endYear: "2024" },
+            ],
             workExperience: [],
             userProjects: [],
           },
@@ -172,7 +210,11 @@ const run = async () => {
         coverImage: 0,
         maxProjects: 5,
         serviceRequirement: [{ text: "Describe your project and share any references", typeR: "Free text", mandatory: true, choices: [] }],
-        pricingTiers: [tier("Basic", b, 3, 1), tier("Standard", s, 5, 2), tier("Premium", p, 7, 4)],
+        pricingTiers: g.tiers
+          ? [tier(g.tiers[0], b, 1, 0), tier(g.tiers[1], s, 2, 1), tier(g.tiers[2], p, 5, 1)]
+          : [tier("Basic", b, 3, 1), tier("Standard", s, 5, 2), tier("Premium", p, 7, 4)],
+        location: sellers[g.who].state,
+        ...(g.mode && { serviceMode: g.mode, serviceRadiusKm: g.radius, priceOnQuote: Boolean(g.quote) }),
       })
     );
   }

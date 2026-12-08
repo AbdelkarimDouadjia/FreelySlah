@@ -46,6 +46,13 @@ const GigSchema = new Schema(
     isActive: { type: Boolean, default: true, index: true },
     // Seller's wilaya (copied from the profile) so clients can find services near them
     location: { type: String, default: "", index: true },
+    // Where the work happens. remote: delivered online; onsite: at the client's place (or the client
+    // comes to the workshop); both. On-site services travel up to serviceRadiusKm from their wilaya
+    // capital (0 = their own wilaya only).
+    serviceMode: { type: String, enum: ["remote", "onsite", "both"], default: "remote", index: true },
+    serviceRadiusKm: { type: Number, min: 0, max: 1000, default: 50 },
+    // On-site work is often priced after seeing it: the listed price is then a visit/estimate fee.
+    priceOnQuote: { type: Boolean, default: false },
     // Denormalised for filtering/sorting
     startingPrice: { type: Number, default: 0, index: true },
     deliveryDays: { type: Number, default: 0 },

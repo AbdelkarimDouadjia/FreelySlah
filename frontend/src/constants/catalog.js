@@ -10,8 +10,21 @@ export const CATEGORIES = {
   Business: ["Virtual Assistant", "Market Research", "Business Plans", "Accounting", "Legal Consulting"],
   "Education & Tutoring": ["Languages", "Mathematics", "Programming Lessons", "Exam Preparation"],
   Lifestyle: ["Fitness", "Cooking", "Photography", "Gaming"],
-  "Construction & Crafts": ["Building", "Plumbing", "Electrical", "Carpentry", "Tailoring"],
+  "Construction & Crafts": [
+    "Building", "Plumbing", "Electrical", "Carpentry", "Tailoring", "Painting", "Tiling",
+    "Welding & Ironwork", "Aluminium & Glazing", "Air Conditioning", "Gas & Heating",
+  ],
+  "Home & Local Services": ["Cleaning", "Moving", "Appliance Repair", "Car Mechanics", "Hairdressing & Beauty", "Events & Catering", "Gardening"],
 };
+
+// Local professions: the work usually happens at the client's place (or the client comes to a
+// workshop), so services in these categories default to on-site with a travel radius.
+export const ON_SITE_CATEGORIES = ["Construction & Crafts", "Home & Local Services"];
+
+// Trades where clients should look for a licence, approval or certificate (safety-critical
+// installations, structural work). The platform records and verifies documents the
+// professional declares; it does not decide what the law requires; see docs/LOCAL_PROFESSIONS.md.
+export const CREDENTIAL_ADVISED = ["Electrical", "Gas & Heating", "Building", "Air Conditioning"];
 
 export const PRODUCT_CATEGORIES = [
   "Electronics",

@@ -17,7 +17,7 @@ import { distanceStage, parseNear, wilayaIn } from "../config/geo.js";
  * @param select      optional projection for the final load
  * @returns null when q has no usable `near`, else { docs, total, origin, radius }
  */
-export async function findNear(Model, filter, q, { fields, sort, skip, limit, select }) {
+export async function findNear(Model, filter, q, { fields, sort, skip, limit, select, after = [] }) {
   const near = parseNear(q);
   if (!near) return null;
   const fieldList = [].concat(fields);
@@ -34,17 +34,13 @@ export async function findNear(Model, filter, q, { fields, sort, skip, limit, se
   const byDistance = !q.sort || q.sort === "distance";
   const order = byDistance ? { _geoUnknown: 1, distanceKm: 1, ...sort, _id: 1 } : { ...sort, _id: 1 };
 
-  const [rows, total] = await Promise.all([
-    Model.aggregate([
-      { $match: match },
-      ...distanceStage(near.origin, fieldList),
-      { $sort: order },
-      { $skip: skip },
-      { $limit: limit },
-      { $project: { _id: 1, distanceKm: 1 } },
-    ]),
-    Model.countDocuments(match),
+  // `after`: extra stages that need distanceKm (e.g. "within the seller's travel radius")
+  const head = [{ $match: match }, ...distanceStage(near.origin, fieldList), ...after];
+  const [rows, counted] = await Promise.all([
+    Model.aggregate([...head, { $sort: order }, { $skip: skip }, { $limit: limit }, { $project: { _id: 1, distanceKm: 1 } }]),
+    after.length ? Model.aggregate([...head, { $count: "n" }]) : Model.countDocuments(match),
   ]);
+  const total = typeof counted === "number" ? counted : counted[0]?.n || 0;
 
   const ids = rows.map((r) => r._id);
   const query = Model.find({ _id: { $in: ids } });
