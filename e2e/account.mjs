@@ -96,5 +96,50 @@ await step("log in again with password and authenticator code", async () => {
   await page.waitForURL((u) => !/\/login/.test(u.pathname));
 });
 
+await step("report a service", async () => {
+  await page.goto(`${BASE}/findservice`);
+  await page.locator('a[href^="/service/"]').first().click();
+  await page.getByRole("button", { name: /Report/ }).click();
+  await page.getByLabel("Reason").selectOption("off_platform_payment");
+  await page.locator("textarea").last().fill("E2E: the seller asked me to pay by BaridiMob outside the site.");
+  await page.getByRole("button", { name: "Send report" }).click();
+  await page.getByText(/Our team will review your report/).waitFor();
+});
+
+const ADMIN = { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD };
+if (ADMIN.email && ADMIN.password) {
+  await step("an admin hides the reported service; the decision is in the audit log", async () => {
+    const admin = await (await browser.newContext()).newPage();
+    admin.setDefaultTimeout(15000);
+    admin.on("dialog", (d) => d.accept("E2E moderation: off-platform payment request"));
+    await admin.goto(`${BASE}/login`);
+    await admin.locator('input[name="email"]').fill(ADMIN.email);
+    await admin.locator('input[name="password"]').fill(ADMIN.password);
+    await admin.locator('input[name="password"]').press("Enter");
+    await admin.waitForURL((u) => !/\/login/.test(u.pathname));
+    await admin.goto(`${BASE}/admin?tab=reports`);
+    const row = admin.locator("tr", { hasText: "E2E: the seller asked me" });
+    await row.getByRole("button", { name: "Hide content" }).click();
+    await admin.getByText("Report handled").waitFor();
+    await admin.goto(`${BASE}/admin?tab=audit`);
+    await admin.getByText("PUT /api/admin/reports/:id").first().waitFor();
+  });
+} else {
+  results.push("  skip admin moderation (set ADMIN_EMAIL and ADMIN_PASSWORD)");
+}
+
+await step("download my data and delete the account", async () => {
+  await page.goto(`${BASE}/settings/password-security`);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download my data" }).click()]);
+  if (!/freelyslah-data-.*\.json$/.test(download.suggestedFilename())) throw new Error(`unexpected file ${download.suggestedFilename()}`);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete my account" }).first().click();
+  await page.locator('.fixed input[type="password"]').fill(PASSWORD);
+  await page.locator(".fixed").getByRole("button", { name: "Delete my account" }).click();
+  await page.waitForURL(`${BASE}/`);
+  const res = await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: EMAIL, password: PASSWORD }) });
+  if (res.status !== 400) throw new Error(`deleted account could still log in (${res.status})`);
+});
+
 await browser.close();
 console.log(`Account security test against ${BASE}\n${results.join("\n")}`);

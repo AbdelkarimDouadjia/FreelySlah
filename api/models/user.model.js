@@ -150,6 +150,7 @@ const userSchema = new Schema(
     },
     // Account deletion keeps financial records but removes personal data
     deletedAt: Date,
+    deletedBy: String, // "self" or the admin's id
   },
   { timestamps: true }
 );

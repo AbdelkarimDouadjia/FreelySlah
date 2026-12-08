@@ -29,6 +29,10 @@ This file records the controls that are actually in the code, and the gaps that 
 | Sessions | Every JWT carries the account's token version. A password change or reset, an email change, turning 2FA on or off, or "log out everywhere" ends every older session (HTTP and socket) | `middleware/jwt.js`, `services/socket.js` |
 | Two-factor authentication | TOTP (RFC 6238, checked against the RFC test vectors), ±1 step, a code can't be reused, 8 hashed single-use recovery codes. **Admins need a 2FA session in production** (`ADMIN_MFA_REQUIRED`) | `services/totp.js`, `requireAdmin` |
 | Development mail | Mail capture at `/api/dev/mail`, never mounted in production; production refuses to start without SMTP while verification is on | `services/mailer.js`, `config/env.js` |
+| Admin audit trail | Every state-changing admin request (refused ones too) is recorded with the admin, route, target, result, IP and whether the session used 2FA; secrets are redacted; the collection refuses updates and deletes at the application level. Admin → Audit log | `middleware/audit.js`, `models/adminAudit.model.js` |
+| Account deletion | Anonymisation: name, contact details, profile, payout details and listings go; orders, payments and the ledger stay without personal data (accounting). Refused while orders, refunds, withdrawals or a wallet balance are open | `services/accounts.js` |
+| Data export | `GET /users/me/export`: profile, listings, orders, messages sent, ledger, withdrawals, reports (Settings → Password & security) | `services/accounts.js` |
+| Moderation | Users report services, products, projects, profiles, reviews and messages (a message only by a member of its conversation); one open report per person and target; moderators hide content or suspend the owner, which closes every report on that target and tells each reporter | `controllers/report.controller.js`, Admin → Reports |
 | Dependencies | API `npm audit`: 0. Frontend: 0 high or critical after React Router 7, Firebase 13, `react-quill-new` (Quill 2), Swiper removed; overrides for `@grpc/grpc-js` and `ws`. 2 low quill advisories remain upstream | `frontend/package.json` |
 
 ## Known gaps (open)
@@ -36,9 +40,7 @@ This file records the controls that are actually in the code, and the gaps that 
 | Gap | Risk | Plan |
 |---|---|---|
 | Uploads trust the client's MIME type; no virus scan | Medium | Check magic bytes; use Cloudinary moderation or ClamAV |
-| No audit log of admin actions (refunds, payouts, suspensions) beyond fields on the records | Medium | Append-only admin audit collection |
 | No structured logs or error tracking | Medium | Sentry plus JSON logs |
-| Data retention and account deletion policy not written | Medium (privacy) | Privacy notice plus a deletion flow |
 
 ## Reporting
 

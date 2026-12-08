@@ -32,7 +32,7 @@ export const createMessage = asyncHandler(async (req, res) => {
   } else {
     assertId(data.to, "User");
     if (data.to === req.userId) throw createError(400, "You can't message yourself.");
-    if (!(await User.exists({ _id: data.to }))) throw createError(404, "User not found");
+    if (!(await User.exists({ _id: data.to, deletedAt: null }))) throw createError(404, "User not found");
     conv = await findOrCreate(req.userId, data.to);
   }
 

@@ -1,3 +1,4 @@
+import ReportButton from "../../components/ReportButton.jsx";
 import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -53,6 +54,7 @@ const Service = () => {
           <div className="lg:col-span-2 space-y-8">
             <div>
               <h1 className="text-2xl md:text-3xl font-semibold text-[#222]">{gig.title}</h1>
+<ReportButton targetType="gig" targetId={id} ownerId={gig.userId} className="mt-1" />
               <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-500">
                 <Stars value={rating(gig.totalStars, gig.starNumber)} count={gig.starNumber || 0} />
                 <span>{gig.sales || 0} orders</span>

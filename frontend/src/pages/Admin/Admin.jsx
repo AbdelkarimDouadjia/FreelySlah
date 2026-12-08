@@ -386,6 +386,95 @@ const Withdrawals = () => {
   );
 };
 
+const TARGET_LINKS = {
+  gig: (id) => `/service/${id}`,
+  product: (id) => `/product/${id}`,
+  project: (id) => `/project/${id}`,
+  user: (id) => `/profile/${id}`,
+};
+
+const Reports = () => {
+  const qc = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("open");
+  const q = useAdminList("reports", "/admin/reports", { page, status });
+  const decide = (r, s, action) => {
+    const resolution = window.prompt(s === "dismissed" ? "Why is no action needed? (internal note)" : "What was done, and why? (internal note)", "");
+    if (resolution === null) return;
+    run(() => newRequest.put(`/admin/reports/${r._id}`, { status: s, action, resolution }), "Report handled", qc);
+  };
+  return (
+    <>
+      <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+        <option value="open">Open</option>
+        <option value="actioned">Actioned</option>
+        <option value="dismissed">Dismissed</option>
+        <option value="">All</option>
+      </select>
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          ["Reported", (r) => {
+            const link = TARGET_LINKS[r.targetType]?.(r.targetId);
+            return (
+              <span>
+                {link ? <Link to={link} className="text-[#0E9F6E] hover:underline">{r.targetType}</Link> : r.targetType}
+                {r.openReports > 1 && <span className="ml-2 text-xs bg-red-50 text-red-700 rounded px-1.5">{r.openReports} open reports</span>}
+                <span className="block text-xs text-gray-500">Owner: {userName(r.owner)} {r.owner?.isSuspended ? "(suspended)" : ""}</span>
+              </span>
+            );
+          }],
+          ["Reason", (r) => (
+            <span>
+              {r.reason.replace(/_/g, " ")}
+              {r.details && <span className="block text-xs text-gray-500 max-w-xs whitespace-pre-wrap">{r.details}</span>}
+            </span>
+          )],
+          ["By", (r) => <span className="text-xs">{userName(r.reporter)}<br />{formatDateTime(r.createdAt)}</span>],
+          ["Status", (r) => <span className="text-xs">{r.status}{r.action && r.action !== "none" ? ` · ${r.action.replace(/_/g, " ")}` : ""}{r.resolution ? <span className="block text-gray-500">{r.resolution}</span> : null}</span>],
+          ["", (r) =>
+            r.status === "open" ? (
+              <span className="flex flex-col gap-1 whitespace-nowrap text-sm">
+                {["gig", "product", "project"].includes(r.targetType) && (
+                  <button className="text-left text-amber-700 hover:underline" onClick={() => decide(r, "actioned", "hide_content")}>Hide content</button>
+                )}
+                <button className="text-left text-red-600 hover:underline" onClick={() => decide(r, "actioned", "suspend_user")}>Suspend user</button>
+                <button className="text-left text-gray-600 hover:underline" onClick={() => decide(r, "dismissed", "none")}>Dismiss</button>
+              </span>
+            ) : null],
+        ]}
+      />
+    </>
+  );
+};
+
+const AuditLog = () => {
+  const [page, setPage] = useState(1);
+  const [action, setAction] = useState("");
+  const q = useAdminList("audit", "/admin/audit", { page, action });
+  return (
+    <>
+      <p className="text-sm text-gray-600 mb-3">Every change made by an administrator, including refused attempts. Entries can&apos;t be edited or deleted.</p>
+      <input className="form-input !w-72 mb-4" placeholder="Filter by action (e.g. withdrawals)" value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} />
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          ["When", (e) => <span className="text-xs whitespace-nowrap">{formatDateTime(e.createdAt)}</span>],
+          ["Admin", (e) => <span className="text-xs">{e.actor?.email || e.actorId}{e.mfa ? " · 2FA" : ""}</span>],
+          ["Action", (e) => <code className="text-xs">{e.action}</code>],
+          ["Target", (e) => <span className="text-xs">{e.targetType} {e.targetId}</span>],
+          ["Result", (e) => <span className={`text-xs ${e.status >= 400 ? "text-red-600" : "text-green-700"}`}>{e.status}</span>],
+          ["Details", (e) => <code className="text-xs block max-w-sm whitespace-pre-wrap break-all">{JSON.stringify(e.body)}</code>],
+        ]}
+      />
+    </>
+  );
+};
+
 const Listings = ({ kind }) => {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
@@ -531,6 +620,8 @@ const SECTIONS = [
   { value: "orders", label: "Orders & disputes", el: <Orders /> },
   { value: "withdrawals", label: "Withdrawals", el: <Withdrawals /> },
   { value: "reconciliation", label: "Reconciliation", el: <Reconciliation /> },
+  { value: "reports", label: "Reports", el: <Reports /> },
+  { value: "audit", label: "Audit log", el: <AuditLog /> },
   { value: "gigs", label: "Services", el: <Listings kind="gigs" /> },
   { value: "products", label: "Products", el: <Listings kind="products" /> },
   { value: "projects", label: "Projects", el: <Listings kind="projects" /> },
