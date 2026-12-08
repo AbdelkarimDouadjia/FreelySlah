@@ -1,4 +1,5 @@
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import jwt from "jsonwebtoken";
 import env from "../config/env.js";
 
 /**
@@ -40,9 +41,28 @@ const skip = () => env.isTest;
 const handler = (req, res) =>
   res.status(429).json({ message: "Too many requests, please slow down and try again shortly." });
 
+/**
+ * Rate-limit signed-in users per account and everyone else per IP address. Algerian mobile
+ * carriers put many customers behind one address (carrier-grade NAT), so a per-IP budget
+ * alone would throttle unrelated people together.
+ */
+export const userOrIp = (req) => {
+  const token = req.cookies?.accessToken;
+  if (token) {
+    try {
+      const p = jwt.verify(token, env.JWT_KEY);
+      if (p?.id && !p.purpose) return `user:${p.id}`;
+    } catch {
+      // invalid or expired: fall back to the address
+    }
+  }
+  return `ip:${ipKeyGenerator(req.ip)}`;
+};
+
 export const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: 300,
+  limit: env.API_RATE_LIMIT,
+  keyGenerator: userOrIp,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   skip,

@@ -55,6 +55,8 @@ const env = {
   // Login, signup and two-factor attempts per IP per 15 minutes. Raise only for test runs
   // where many accounts sign in from one address.
   AUTH_RATE_LIMIT: num(process.env.AUTH_RATE_LIMIT, 30),
+  // API requests per minute, per signed-in account (or per IP address for visitors)
+  API_RATE_LIMIT: num(process.env.API_RATE_LIMIT, 300),
   // Simulated payments for local development & demos. Never enable in real production.
   ENABLE_MOCK_PAYMENTS: bool(process.env.ENABLE_MOCK_PAYMENTS, !isProd),
   // Commercial release gate. Live provider keys alone never enable real payments or payouts:

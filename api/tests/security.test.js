@@ -248,3 +248,13 @@ test("the development mail capture is available outside production", async () =>
   assert.equal(r.status, 200);
   assert.match(r.body[0].subject, /Verify/);
 });
+
+test("rate limits count per signed-in account, per IP address for visitors", async () => {
+  const { userOrIp } = await import("../middleware/security.js");
+  const { signToken } = await import("../middleware/jwt.js");
+  const token = signToken({ _id: "64b000000000000000000001", tokenVersion: 0 });
+  assert.equal(userOrIp({ cookies: { accessToken: token }, ip: "41.100.1.1" }), "user:64b000000000000000000001");
+  // two visitors behind the same carrier address share a budget; a forged token doesn't help
+  assert.equal(userOrIp({ cookies: {}, ip: "41.100.1.1" }), userOrIp({ cookies: { accessToken: `${token}x` }, ip: "41.100.1.1" }));
+  assert.match(userOrIp({ cookies: {}, ip: "41.100.1.1" }), /^ip:/);
+});
