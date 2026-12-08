@@ -1,3 +1,4 @@
+import ReportButton from "../../components/ReportButton.jsx";
 import { useContext, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -160,6 +161,7 @@ const Project = () => {
                   {project.subCategory && ` · ${project.subCategory}`} · posted {timeAgo(project.createdAt)}
                 </p>
                 <h1 className="text-2xl md:text-3xl font-semibold mt-1">{project.title}</h1>
+<ReportButton targetType="project" targetId={id} ownerId={String(project.userId)} />
               </div>
               {saved.enabled && !isOwner && (
                 <button className="text-2xl text-[#5BBB7B]" onClick={() => saved.toggle(project._id)} title="Save">

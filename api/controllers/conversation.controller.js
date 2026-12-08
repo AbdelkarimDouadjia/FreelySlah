@@ -45,7 +45,7 @@ export const createConversation = asyncHandler(async (req, res) => {
   const to = String(req.body.to || "");
   assertId(to, "User");
   if (to === req.userId) throw createError(400, "You can't message yourself.");
-  if (!(await User.exists({ _id: to }))) throw createError(404, "User not found");
+  if (!(await User.exists({ _id: to, deletedAt: null }))) throw createError(404, "User not found");
   const conv = await findOrCreate(req.userId, to);
   res.status(201).json(await withOtherUser(conv, req.userId));
 });

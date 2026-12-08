@@ -29,6 +29,7 @@ import contactRoute from "./routes/contact.route.js";
 import uploadRoute from "./routes/upload.route.js";
 import walletRoute from "./routes/wallet.route.js";
 import adminRoute from "./routes/admin.route.js";
+import reportRoute from "./routes/report.route.js";
 import metaRoute from "./routes/meta.route.js";
 import { webhookRouter } from "./routes/payment.route.js";
 import aiRoute from "./routes/ai.route.js";
@@ -93,6 +94,7 @@ export const createApp = () => {
   app.use("/api/uploads", uploadRoute);
   app.use("/api/wallet", walletRoute);
   app.use("/api/admin", adminRoute);
+  app.use("/api/reports", reportRoute);
   app.use("/api/meta", metaRoute);
   app.use("/api/ai", aiRoute);
 

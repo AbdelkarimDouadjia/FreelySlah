@@ -4,6 +4,9 @@ import Product from "../models/product.model.js";
 import Project from "../models/project.model.js";
 import Order from "../models/order.model.js";
 import createError from "../utils/createError.js";
+import bcrypt from "bcryptjs";
+import { deleteAccount, deletionBlockers, exportAccount } from "../services/accounts.js";
+import { clearAuthCookie } from "../middleware/jwt.js";
 import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
 
 // Fields a user may change on their own profile
@@ -69,7 +72,7 @@ const isSelfOrAdmin = (req, id) => req.userId === String(id) || req.isAdmin;
 export const getUsers = asyncHandler(async (req, res) => {
   const q = req.query;
   const { limit, skip } = paginate(q, { defLimit: 24 });
-  const filter = { isSuspended: { $ne: true }, role: { $ne: "admin" } };
+  const filter = { isSuspended: { $ne: true }, role: { $ne: "admin" }, deletedAt: null };
   if (q.isSeller !== "all") filter.isSeller = q.isSeller === "false" ? false : true;
   if (q.freelancerType) filter.freelancerType = q.freelancerType;
   if (q.country) filter.country = new RegExp(`^${escapeRegex(q.country)}$`, "i");
@@ -106,10 +109,11 @@ export const getUsers = asyncHandler(async (req, res) => {
 // GET /users/:id – public profile (full private data for self/admin)
 export const getUser = asyncHandler(async (req, res) => {
   assertId(req.params.id, "User");
-  const query = User.findById(req.params.id);
+  // Deleted accounts are gone for everyone but admins
+  const query = User.findOne({ _id: req.params.id, ...(!req.isAdmin && { deletedAt: null }) });
   if (!isSelfOrAdmin(req, req.params.id)) query.select(PUBLIC_USER_FIELDS);
   const user = await query;
-  if (!user || (user.isSuspended && !req.isAdmin)) throw createError(404, "User not found");
+  if (!user || ((user.isSuspended || user.deletedAt) && !req.isAdmin)) throw createError(404, "User not found");
   res.json(user);
 });
 
@@ -144,27 +148,35 @@ export const switchMode = asyncHandler(async (req, res) => {
   res.json(user);
 });
 
-// DELETE /users/:id
-export const deleteUser = asyncHandler(async (req, res) => {
-  const id = req.params.id;
-  assertId(id, "User");
-  if (!isSelfOrAdmin(req, id)) throw createError(403, "Not Authorized!");
+// GET /users/me/deletion-check: what (if anything) prevents deleting the account
+export const deletionCheck = asyncHandler(async (req, res) => {
+  res.json({ blockers: await deletionBlockers(req.userId) });
+});
 
-  const openOrders = await Order.countDocuments({
-    $or: [{ buyerId: id }, { sellerId: id }],
-    status: { $in: ["active", "delivered", "disputed"] },
-  });
-  if (openOrders && !req.isAdmin) {
-    throw createError(400, "You have orders in progress. Complete or cancel them before deleting your account.");
+// DELETE /users/me  { password } (or { confirm: "DELETE" } for accounts without a password)
+// DELETE /users/:id  the same, or an admin
+export const deleteUser = asyncHandler(async (req, res) => {
+  const id = req.params.id === "me" || !req.params.id ? req.userId : req.params.id;
+  assertId(id, "User");
+  const self = req.userId === String(id);
+  if (!self && !req.isAdmin) throw createError(403, "Not Authorized!");
+  if (self) {
+    const me = await User.findById(id);
+    if (me.role === "admin") throw createError(400, "An administrator account must be removed by another administrator.");
+    const ok =
+      me.hasPassword === false ? req.body?.confirm === "DELETE" : bcrypt.compareSync(String(req.body?.password || ""), me.password);
+    if (!ok) throw createError(400, me.hasPassword === false ? 'Type DELETE to confirm.' : "Your password is incorrect.");
   }
-  await Promise.all([
-    Gig.deleteMany({ userId: id }),
-    Product.deleteMany({ userId: id }),
-    Project.updateMany({ userId: id, status: "open" }, { status: "closed" }),
-    User.findByIdAndDelete(id),
-  ]);
-  if (req.userId === id) res.clearCookie("accessToken");
-  res.json({ message: "User deleted" });
+  await deleteAccount(id, { by: self ? "self" : req.userId });
+  if (self) clearAuthCookie(res);
+  res.json({ message: "The account was deleted. Personal data was removed; order and payment records are kept for accounting." });
+});
+
+// GET /users/me/export: download everything we hold about the user
+export const exportMe = asyncHandler(async (req, res) => {
+  const data = await exportAccount(req.userId);
+  res.set("Content-Disposition", `attachment; filename="freelyslah-data-${req.userId}.json"`);
+  res.json(data);
 });
 
 // Saved projects (freelancer bookmarks)

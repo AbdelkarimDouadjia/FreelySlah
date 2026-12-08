@@ -9,7 +9,7 @@ import Gig from "../models/gig.model.js";
 import Product from "../models/product.model.js";
 import Project from "../models/project.model.js";
 import Proposal from "../models/proposal.model.js";
-import { notify } from "./notify.js";
+import { notify, notifyAdmins } from "./notify.js";
 import { withTransaction } from "./db.js";
 import { postEntry } from "./ledger.js";
 import { syncTeamChat } from "./teamChat.js";
@@ -373,10 +373,6 @@ const activateCod = async (payment) => {
   await runEffects(effects);
 };
 
-const notifyAdmins = async (n) => {
-  const admins = await User.find({ role: "admin" }).select("_id");
-  admins.forEach((a) => notify(a._id, { type: "system", ...n }));
-};
 
 /**
  * Check what the provider reports against what we asked for. Provider-funded payments must report

@@ -1,3 +1,4 @@
+import ReportButton from "../../components/ReportButton.jsx";
 import { useContext } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -45,6 +46,7 @@ const PublicProfile = () => {
               {u.isOnline && <span className="absolute bottom-2 right-2 w-4 h-4 bg-green-500 border-2 border-white rounded-full" />}
             </div>
             <h1 className="text-2xl font-semibold mt-4">{userName(u)}</h1>
+<ReportButton targetType="user" targetId={id} ownerId={id} className="mt-1" />
             <p className="text-gray-500">{u.profileTitle || u.userOccupation || (u.isSeller ? "Freelancer" : "Client")}</p>
             <div className="mt-2">
               <Stars value={rating(u.ratingSum, u.ratingCount)} count={u.ratingCount || 0} />

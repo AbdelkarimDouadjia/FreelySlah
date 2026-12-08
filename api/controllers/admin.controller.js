@@ -9,6 +9,9 @@ import Payment from "../models/payment.model.js";
 import Withdrawal from "../models/withdrawal.model.js";
 import Contact from "../models/contact.model.js";
 import { assertPassword } from "../services/passwordPolicy.js";
+import { deleteAccount } from "../services/accounts.js";
+import AdminAudit from "../models/adminAudit.model.js";
+import Report, { REPORT_STATUSES } from "../models/report.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, roundMoney, validate } from "../utils/helpers.js";
 import { completeOrder, refundOrder, settleRefund } from "../services/orders.js";
@@ -146,13 +149,8 @@ export const updateUser = asyncHandler(async (req, res) => {
 export const deleteUser = asyncHandler(async (req, res) => {
   assertId(req.params.id, "User");
   if (req.params.id === req.userId) throw createError(400, "You can't delete your own admin account here.");
-  await Promise.all([
-    Gig.deleteMany({ userId: req.params.id }),
-    Product.deleteMany({ userId: req.params.id }),
-    Project.updateMany({ userId: req.params.id, status: "open" }, { status: "closed" }),
-    User.findByIdAndDelete(req.params.id),
-  ]);
-  res.json({ message: "User deleted" });
+  await deleteAccount(req.params.id, { by: req.userId });
+  res.json({ message: "User deleted (anonymised; financial records kept)." });
 });
 
 // ----- Orders & disputes -----
@@ -322,4 +320,85 @@ export const setProjectStatus = asyncHandler(async (req, res) => {
   const p = await Project.findOneAndUpdate({ _id: req.params.id, status: { $in: ["open", "closed"] } }, { status }, { new: true });
   if (!p) throw createError(400, "Only open/closed projects can be changed.");
   res.json(p);
+});
+
+// ----- Audit log -----
+export const listAudit = asyncHandler(async (req, res) => {
+  const { limit, skip } = paginate(req.query, { defLimit: 50 });
+  const filter = {};
+  if (req.query.actorId) filter.actorId = String(req.query.actorId);
+  if (req.query.targetId) filter.targetId = String(req.query.targetId);
+  if (req.query.action) filter.action = new RegExp(escapeRegex(String(req.query.action)), "i");
+  const [items, total] = await Promise.all([
+    AdminAudit.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    AdminAudit.countDocuments(filter),
+  ]);
+  const actors = await User.find({ _id: { $in: [...new Set(items.map((i) => i.actorId))] } }).select("email fname lname").lean();
+  const byId = Object.fromEntries(actors.map((a) => [String(a._id), a]));
+  res.set("X-Total-Count", String(total));
+  res.json(items.map((i) => ({ ...i, actor: byId[i.actorId] || null })));
+});
+
+// ----- Moderation reports -----
+export const listReports = asyncHandler(async (req, res) => {
+  const { limit, skip } = paginate(req.query, { defLimit: 50 });
+  const filter = REPORT_STATUSES.includes(req.query.status) ? { status: req.query.status } : {};
+  const [items, total] = await Promise.all([
+    Report.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    Report.countDocuments(filter),
+  ]);
+  const ids = [...new Set(items.flatMap((r) => [r.reporterId, r.targetOwnerId]).filter(Boolean))];
+  const users = await User.find({ _id: { $in: ids } }).select("email fname lname username isSuspended").lean();
+  const byId = Object.fromEntries(users.map((u) => [String(u._id), u]));
+  // How many open reports each target has (repeat offenders stand out)
+  const counts = await Report.aggregate([
+    { $match: { status: "open", targetId: { $in: items.map((r) => r.targetId) } } },
+    { $group: { _id: "$targetId", n: { $sum: 1 } } },
+  ]);
+  const openByTarget = Object.fromEntries(counts.map((c) => [c._id, c.n]));
+  res.set("X-Total-Count", String(total));
+  res.json(
+    items.map((r) => ({ ...r, reporter: byId[r.reporterId] || null, owner: byId[r.targetOwnerId] || null, openReports: openByTarget[r.targetId] || 0 }))
+  );
+});
+
+const handleSchema = z.object({
+  status: z.enum(["actioned", "dismissed"]),
+  action: z.enum(["none", "hide_content", "suspend_user"]).optional().default("none"),
+  resolution: z.string().trim().max(1000).optional().default(""),
+});
+
+export const handleReport = asyncHandler(async (req, res) => {
+  assertId(req.params.id, "Report");
+  const data = validate(handleSchema, req.body);
+  const report = await Report.findById(req.params.id);
+  if (!report) throw createError(404, "Report not found");
+  if (report.status !== "open") throw createError(409, "This report was already handled.");
+  if (data.action === "hide_content") {
+    const models = { gig: Gig, product: Product };
+    if (models[report.targetType]) await models[report.targetType].updateOne({ _id: report.targetId }, { isActive: false });
+    else if (report.targetType === "project") await Project.updateOne({ _id: report.targetId }, { status: "closed" });
+    else throw createError(400, "This kind of content can't be hidden from here; suspend the user instead.");
+  }
+  if (data.action === "suspend_user") {
+    if (!report.targetOwnerId) throw createError(400, "No user to suspend for this report.");
+    if (report.targetOwnerId === req.userId) throw createError(400, "You can't suspend yourself.");
+    await User.updateOne({ _id: report.targetOwnerId, role: { $ne: "admin" } }, { isSuspended: true, suspendedReason: data.resolution || `Report: ${report.reason}` });
+  }
+  // Close every open report on the same target with the same decision, and tell each reporter
+  const reporters = await Report.distinct("reporterId", { targetType: report.targetType, targetId: report.targetId, status: "open" });
+  await Report.updateMany(
+    { targetType: report.targetType, targetId: report.targetId, status: "open" },
+    { status: data.status, action: data.action, resolution: data.resolution, handledBy: req.userId, handledAt: new Date() }
+  );
+  await Promise.all(
+    reporters.map((id) =>
+      notify(id, {
+        type: "system",
+        title: "Your report was reviewed",
+        message: data.status === "actioned" ? "Thank you. We took action." : "Thank you. We reviewed it and took no action this time.",
+      })
+    )
+  );
+  res.json(await Report.findById(report._id));
 });

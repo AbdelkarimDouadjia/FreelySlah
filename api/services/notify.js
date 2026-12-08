@@ -16,3 +16,10 @@ export const notify = async (userId, { type = "info", title, message = "", link 
     return null;
   }
 };
+
+/** Tell every administrator (in-app). */
+export const notifyAdmins = async (n) => {
+  const { default: User } = await import("../models/user.model.js");
+  const admins = await User.find({ role: "admin", deletedAt: null }).select("_id");
+  await Promise.all(admins.map((a) => notify(a._id, { type: "system", ...n })));
+};

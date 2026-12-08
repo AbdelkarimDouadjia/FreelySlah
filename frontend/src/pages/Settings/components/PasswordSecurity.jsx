@@ -26,6 +26,20 @@ const PasswordSecurity = () => {
     }
   };
 
+  const downloadData = async () => {
+    try {
+      const { data } = await newRequest.get("/users/me/export");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `freelyslah-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
   return (
     <div className="p-6 space-y-6">
       <h2 className="text-3xl tracking-tighter font-medium">Password & security</h2>
@@ -106,6 +120,28 @@ const PasswordSecurity = () => {
         </div>
       </Card>
 
+      <Card>
+        <h3 className="text-lg font-semibold mb-1">Your data</h3>
+        <p className="text-sm text-gray-600 mb-4">
+          Download a copy of everything FreelySlah holds about you, or delete your account. Deleting removes your name, contact details,
+          profile and listings. Orders and payment records are kept without your personal details, because the law requires them for
+          accounting.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <button className="btn-outline" onClick={downloadData}>
+            Download my data
+          </button>
+          {currentUser.role !== "admin" && (
+            <button className="text-red-600 hover:underline text-sm" onClick={() => setModal("delete")}>
+              Delete my account
+            </button>
+          )}
+        </div>
+      </Card>
+
+      <Modal open={modal === "delete"} onClose={close} title="Delete your account">
+        {modal === "delete" && <DeleteAccount hasPassword={currentUser.hasPassword !== false} onDeleted={() => { updateUser(null); navigate("/", { replace: true }); }} />}
+      </Modal>
       <Modal open={modal === "password"} onClose={close} title="Change password">
         <PasswordForm hasPassword={currentUser.hasPassword !== false} onDone={async () => { await refreshUser(); close(); }} />
       </Modal>
@@ -119,6 +155,53 @@ const PasswordSecurity = () => {
         <MfaDisable onDone={async () => { await refreshUser(); close(); }} />
       </Modal>
     </div>
+  );
+};
+
+const DeleteAccount = ({ hasPassword, onDeleted }) => {
+  const [blockers, setBlockers] = useState(null);
+  const [secret, setSecret] = useState("");
+  useEffect(() => {
+    newRequest
+      .get("/users/me/deletion-check")
+      .then(({ data }) => setBlockers(data.blockers))
+      .catch(() => setBlockers([]));
+  }, []);
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!window.confirm("This can't be undone. Delete your account?")) return;
+    try {
+      const { data } = await newRequest.delete("/users/me", { data: hasPassword ? { password: secret } : { confirm: secret } });
+      toast.success(data.message);
+      onDeleted();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+  if (blockers === null) return <p className="text-sm text-gray-500">Checking your account…</p>;
+  if (blockers.length) {
+    return (
+      <div>
+        <p className="text-sm text-gray-700 mb-2">Your account can&apos;t be deleted yet:</p>
+        <ul className="list-disc pl-5 text-sm text-amber-800 space-y-1">
+          {blockers.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={submit}>
+      <p className="text-sm text-gray-600 mb-4">
+        Your profile, services, products and open projects disappear and you are logged out everywhere. You can sign up again later with the
+        same email address.
+      </p>
+      <Field label={hasPassword ? "Your password" : "Type DELETE to confirm"}>
+        <input type={hasPassword ? "password" : "text"} className="form-input" value={secret} onChange={(e) => setSecret(e.target.value)} />
+      </Field>
+      <button className="w-full rounded-md py-2 bg-red-600 text-white font-semibold">Delete my account</button>
+    </form>
   );
 };
 

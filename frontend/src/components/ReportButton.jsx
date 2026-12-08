@@ -1,0 +1,90 @@
+import { useContext, useState } from "react";
+import PropTypes from "prop-types";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { AuthContext } from "../context/AuthContext";
+import newRequest, { getErrorMessage } from "../utils/newRequest";
+import { Field, Modal } from "./ui";
+
+const REASONS = [
+  ["scam_or_fraud", "Scam or fraud"],
+  ["off_platform_payment", "Asks to pay outside FreelySlah"],
+  ["spam", "Spam"],
+  ["inappropriate", "Inappropriate content"],
+  ["harassment", "Harassment or abuse"],
+  ["prohibited_item", "Prohibited item or service"],
+  ["intellectual_property", "Copies someone else's work"],
+  ["fake_review", "Fake review"],
+  ["other", "Something else"],
+];
+
+/** "Report" link that opens a small form; moderators see it in Admin → Reports. */
+const ReportButton = ({ targetType, targetId, ownerId, className = "" }) => {
+  const { currentUser } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [details, setDetails] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (currentUser && ownerId && String(currentUser._id) === String(ownerId)) return null;
+
+  const start = () => {
+    if (!currentUser) return navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+    return setOpen(true);
+  };
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!reason) return toast.error("Choose a reason.");
+    setBusy(true);
+    try {
+      const { data } = await newRequest.post("/reports", { targetType, targetId, reason, details });
+      toast.success(data.message);
+      setOpen(false);
+      setReason("");
+      setDetails("");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+    return undefined;
+  };
+
+  return (
+    <>
+      <button type="button" onClick={start} className={`text-xs text-gray-500 hover:text-red-600 hover:underline ${className}`}>
+        ⚑ Report
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Report this">
+        <form onSubmit={submit}>
+          <p className="text-sm text-gray-600 mb-4">Our team reviews every report. The person you report is not told who reported them.</p>
+          <Field label="Reason">
+            <select className="form-input" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason">
+              <option value="">Choose…</option>
+              {REASONS.filter(([v]) => v !== "fake_review" || targetType === "review").map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Details (optional)" hint="What happened? Links or message excerpts help.">
+            <textarea className="form-input" rows={4} maxLength={1000} value={details} onChange={(e) => setDetails(e.target.value)} />
+          </Field>
+          <button className="btn-primary w-full" disabled={busy}>
+            Send report
+          </button>
+        </form>
+      </Modal>
+    </>
+  );
+};
+ReportButton.propTypes = {
+  targetType: PropTypes.oneOf(["user", "gig", "product", "project", "review", "message"]).isRequired,
+  targetId: PropTypes.string.isRequired,
+  ownerId: PropTypes.string,
+  className: PropTypes.string,
+};
+
+export default ReportButton;
