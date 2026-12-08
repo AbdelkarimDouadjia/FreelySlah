@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import env from "../config/env.js";
 import User from "../models/user.model.js";
+import { passwordProblem } from "../services/passwordPolicy.js";
 
 /**
  * Create (or promote) the platform administrator from ADMIN_EMAIL / ADMIN_PASSWORD.
@@ -18,6 +19,8 @@ export const ensureAdmin = async () => {
     }
     return admin;
   }
+  const weak = passwordProblem(env.ADMIN_PASSWORD, { email });
+  if (weak) throw new Error(`ADMIN_PASSWORD: ${weak}`);
   admin = await User.create({
     username: "admin",
     fname: "Platform",
@@ -28,6 +31,9 @@ export const ensureAdmin = async () => {
     country: "Algeria",
     role: "admin",
     profileCompleted: true,
+    // Created by the operator from server configuration, not by self-signup
+    emailVerified: true,
+    emailVerifiedAt: new Date(),
   });
   console.log(`[admin] created admin account ${email}`);
   return admin;

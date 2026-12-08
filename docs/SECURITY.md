@@ -22,14 +22,19 @@ This file records the controls that are actually in the code, and the gaps that 
 | Demo data | Seeding in production only with `DEMO_MODE=true`, which can't be combined with live payments; resetting a production DB refused | `scripts/seed.js`, `config/env.js` |
 | Live payments | Off until `LIVE_PAYMENTS_APPROVED=true` and the provider is listed in `LIVE_PAYMENT_PROVIDERS`; a live key alone enables nothing | `services/payments/index.js` |
 | CI | GitHub Actions with a read-only token and no secrets; audits fail the build on high-severity advisories | `.github/workflows/ci.yml` |
+| Email verification | Hashed, single-use tokens (24 h; 1 h for an email change); resend cooldown 60 s and 5 per hour; ordering, posting projects and services, proposals, reviews and withdrawals need a verified address; a password reset also proves the address | `auth.controller.js`, `requireVerified` |
+| Email change | Needs the password; nothing changes until the link sent to the new address is opened; the old address is told about the request and the change; every session ends afterwards; the profile endpoint can't change the email | `changeEmail`, `verifyEmail` |
+| Password policy | NIST SP 800-63B style: 10+ characters, blocklist of common passwords (also with digits appended), no name or email inside, no composition rules | `services/passwordPolicy.js` |
+| Lockout | 8 wrong passwords or 2FA codes lock the account for 15 minutes, on top of the per-IP rate limits; a password reset unlocks it | `login`, `mfaLogin` |
+| Sessions | Every JWT carries the account's token version. A password change or reset, an email change, turning 2FA on or off, or "log out everywhere" ends every older session (HTTP and socket) | `middleware/jwt.js`, `services/socket.js` |
+| Two-factor authentication | TOTP (RFC 6238, checked against the RFC test vectors), ±1 step, a code can't be reused, 8 hashed single-use recovery codes. **Admins need a 2FA session in production** (`ADMIN_MFA_REQUIRED`) | `services/totp.js`, `requireAdmin` |
+| Development mail | Mail capture at `/api/dev/mail`, never mounted in production; production refuses to start without SMTP while verification is on | `services/mailer.js`, `config/env.js` |
 | Dependencies | API `npm audit`: 0. Frontend: 0 high or critical after React Router 7, Firebase 13, `react-quill-new` (Quill 2), Swiper removed; overrides for `@grpc/grpc-js` and `ws`. 2 low quill advisories remain upstream | `frontend/package.json` |
 
 ## Known gaps (open)
 
 | Gap | Risk | Plan |
 |---|---|---|
-| No email verification | High (fake accounts, spam) | Backlog P1 |
-| No account lockout or 2FA for admins | High | Backlog P1: TOTP for admins at least |
 | Uploads trust the client's MIME type; no virus scan | Medium | Check magic bytes; use Cloudinary moderation or ClamAV |
 | No audit log of admin actions (refunds, payouts, suspensions) beyond fields on the records | Medium | Append-only admin audit collection |
 | No structured logs or error tracking | Medium | Sentry plus JSON logs |

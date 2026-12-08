@@ -50,7 +50,6 @@ export const normaliseUserInput = (input) => {
   for (const [k, v] of Object.entries(data)) if (typeof v === "string") data[k] = cleanString(v).trim?.() ?? v;
   if (data.isSeller !== undefined) data.isSeller = data.isSeller === true || data.isSeller === "true";
   if (data.isOnline !== undefined) data.isOnline = data.isOnline === true || data.isOnline === "true";
-  if (data.email) data.email = String(data.email).toLowerCase();
   if (data.freelancerType && !["service", "product"].includes(data.freelancerType)) data.freelancerType = "";
   if (data.userStore && typeof data.userStore === "object") {
     for (const [k, v] of Object.entries(data.userStore)) data.userStore[k] = cleanString(v);
@@ -128,10 +127,6 @@ export const updateUser = asyncHandler(async (req, res) => {
   if (data.username) {
     const taken = await User.exists({ username: data.username, _id: { $ne: id } });
     if (taken) throw createError(409, "This username is already taken.");
-  }
-  if (data.email) {
-    const taken = await User.exists({ email: data.email, _id: { $ne: id } });
-    if (taken) throw createError(409, "This email is already in use.");
   }
   const user = await User.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true });
   if (!user) throw createError(404, "User not found");

@@ -310,17 +310,22 @@ test("inventory: concurrent checkouts can't oversell, failed payments put stock 
 });
 
 test("production refuses unsafe settings", () => {
-  const saved = { isProd: env.isProd, mock: env.ENABLE_MOCK_PAYMENTS, jwt: env.JWT_KEY, mongo: process.env.MONGO };
+  const saved = { isProd: env.isProd, mock: env.ENABLE_MOCK_PAYMENTS, jwt: env.JWT_KEY, mongo: process.env.MONGO, smtp: env.SMTP_HOST };
   try {
     env.isProd = true;
     env.JWT_KEY = "x".repeat(40);
     process.env.MONGO = "mongodb://user:pass@mongo:27017/freelyslah?replicaSet=rs0";
+    env.SMTP_HOST = "smtp.example.com";
     env.ENABLE_MOCK_PAYMENTS = true;
     assert.throws(() => assertProductionConfig(), /ENABLE_MOCK_PAYMENTS/);
     env.ENABLE_MOCK_PAYMENTS = false;
     assert.doesNotThrow(() => assertProductionConfig());
+    // Email verification is on by default, so production needs a mail server
+    env.SMTP_HOST = "";
+    assert.throws(() => assertProductionConfig(), /SMTP_HOST/);
   } finally {
     env.isProd = saved.isProd;
+    env.SMTP_HOST = saved.smtp;
     env.ENABLE_MOCK_PAYMENTS = saved.mock;
     env.JWT_KEY = saved.jwt;
     if (saved.mongo === undefined) delete process.env.MONGO;

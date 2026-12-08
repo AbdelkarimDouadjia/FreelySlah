@@ -76,6 +76,16 @@ const env = {
   SMTP_PASS: process.env.SMTP_PASS || "",
   MAIL_FROM: process.env.MAIL_FROM || "FreelySlah <no-reply@freelyslah.com>",
   CONTACT_INBOX: process.env.CONTACT_INBOX || "",
+  // Keep sent mail in memory and list it at GET /api/dev/mail. Never in production.
+  MAIL_CAPTURE: !isProd && bool(process.env.MAIL_CAPTURE, true),
+
+  // Account security
+  // Ordering, posting, proposals and withdrawals need a verified email address.
+  EMAIL_VERIFICATION_REQUIRED: bool(process.env.EMAIL_VERIFICATION_REQUIRED, true),
+  // Admin routes need a session that passed TOTP two-factor authentication.
+  ADMIN_MFA_REQUIRED: bool(process.env.ADMIN_MFA_REQUIRED, isProd),
+  LOGIN_MAX_FAILURES: num(process.env.LOGIN_MAX_FAILURES, 8),
+  LOGIN_LOCK_MINUTES: num(process.env.LOGIN_LOCK_MINUTES, 15),
 
   // AI recommendations (Claude). Without a key a built-in keyword planner is used.
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || "",
@@ -92,6 +102,9 @@ export const assertProductionConfig = () => {
   if (!process.env.MONGO && !process.env.MONGO_URI) missing.push("MONGO");
   if (env.DEMO_MODE && env.LIVE_PAYMENTS_APPROVED) {
     missing.push("DEMO_MODE and LIVE_PAYMENTS_APPROVED can't both be on (demo data must never meet real money)");
+  }
+  if (env.EMAIL_VERIFICATION_REQUIRED && !env.SMTP_HOST) {
+    missing.push("SMTP_HOST (email verification and password reset need a mail server; set EMAIL_VERIFICATION_REQUIRED=false only for a closed demo)");
   }
   if (env.ENABLE_MOCK_PAYMENTS && !env.DEMO_MODE) {
     missing.push("ENABLE_MOCK_PAYMENTS must be off in production unless DEMO_MODE=true (test payments would mark orders paid without money)");

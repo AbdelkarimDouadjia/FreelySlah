@@ -1,5 +1,5 @@
 import express from "express";
-import { verifyToken } from "../middleware/jwt.js";
+import { verifyToken, requireVerified } from "../middleware/jwt.js";
 import {
   checkout,
   getOrders,
@@ -16,7 +16,7 @@ import {
 const router = express.Router();
 
 router.use(verifyToken);
-router.post("/checkout", checkout);
+router.post("/checkout", requireVerified, checkout);
 router.get("/", getOrders);
 router.get("/stats", getOrderStats);
 router.get("/:id", getOrder);

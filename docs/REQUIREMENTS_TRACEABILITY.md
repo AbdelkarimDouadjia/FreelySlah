@@ -25,7 +25,7 @@ Status: ✅ done and tested · 🟡 partial · ❌ missing.
 | R12 | Messaging and notifications | ✅ | socket.io, conversations (private and group), notifications | Message, Notifications | `marketplace.test.js`, e2e collaboration | no moderation tools for messages |
 | R13 | Reviews and ratings after purchase | ✅ | `review.model`, `REVIEWS_REQUIRE_PURCHASE` | order page, gig and product pages | `marketplace.test.js` | no fake-review detection |
 | R14 | Administration | 🟡 | `/api/admin/*` (users, orders, disputes, refunds, withdrawals, content, news, contact, reconciliation) | Admin panel | smoke (admin login), `financial.test.js` (manual refund) | reconciliation view with exception queue added; no audit log screen, no MFA |
-| R15 | Accounts: signup, login, Google, password reset, buyer/seller modes | 🟡 | `/api/auth/*` | Login, Signup, BecomeSeller | `auth.test.js` | **no email verification** |
+| R15 | Accounts: signup, login, Google, password reset, buyer/seller modes, **email verification**, security | ✅ | `/api/auth/*` (verify-email, resend, change-email, mfa/*, logout-all), password policy, lockout, token versions | Login (2FA step), Signup, VerifyEmail, Settings → Password & security, verify banner | `auth.test.js`, `security.test.js`, `e2e/account.mjs` | no account deletion or data export yet |
 | R16 | Traditional professionals (tailors, craftsmen, builders…) as well as digital freelancers (thesis) | 🟡 | categories, `freelancerType` service or product | onboarding wizard | — | no categories for on-site work with a visit, no checks for regulated professions |
 | R17 | Arabic, French and English | ❌ | — | English only | — | backlog P2 |
 

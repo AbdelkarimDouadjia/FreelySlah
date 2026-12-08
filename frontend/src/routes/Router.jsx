@@ -7,6 +7,7 @@ const Login = lazy(() => import("../pages/Login/Login.jsx"));
 const Signup = lazy(() => import("../pages/Signup/Signup.jsx"));
 const ForgotPassword = lazy(() => import("../pages/Auth/ForgotPassword.jsx"));
 const ResetPassword = lazy(() => import("../pages/Auth/ResetPassword.jsx"));
+const VerifyEmail = lazy(() => import("../pages/Auth/VerifyEmail.jsx"));
 const Welcome = lazy(() => import("../pages/MultipStep/StepForm1.jsx"));
 const HomeClient = lazy(() => import("../pages/HomeClient/HomeClient.jsx"));
 const HomeFreelancer = lazy(() => import("../pages/HomeFreelancer/HomeFreelancer.jsx"));
@@ -143,6 +144,7 @@ const router = createBrowserRouter([
         ],
       },
       { path: "/reset-password", element: <ResetPassword /> },
+      { path: "/verify-email", element: <VerifyEmail /> },
       { element: <RequireAuth />, children: [{ path: "/welcome", element: <Welcome /> }, { path: "/invoice/:id", element: <Invoice /> }] },
     ],
   },

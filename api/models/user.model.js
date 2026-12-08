@@ -121,6 +121,35 @@ const userSchema = new Schema(
 
     resetPasswordTokenHash: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
+
+    // Account security
+    emailVerified: { type: Boolean, default: false },
+    emailVerifiedAt: Date,
+    // One outstanding email token at a time (verify the address, or confirm a change to pendingEmail).
+    // Only the SHA-256 hash is stored; using it clears it (single use).
+    emailToken: {
+      hash: { type: String, select: false },
+      purpose: { type: String, enum: ["verify", "change"], select: false },
+      expires: { type: Date, select: false },
+    },
+    pendingEmail: { type: String, lowercase: true, trim: true },
+    // Resend limit: timestamps of recent verification emails (kept for one hour)
+    emailSends: { type: [Date], select: false, default: undefined },
+    // Bumped on password change/reset, email change and "log out everywhere": older JWTs stop working
+    tokenVersion: { type: Number, default: 0 },
+    failedLogins: { type: Number, default: 0, select: false },
+    lockedUntil: { type: Date, select: false },
+    // TOTP two-factor authentication (required for admins in production)
+    mfa: {
+      enabled: { type: Boolean, default: false },
+      secret: { type: String, select: false },
+      pendingSecret: { type: String, select: false },
+      lastStep: { type: Number, select: false },
+      recoveryHashes: { type: [String], select: false, default: undefined },
+      enabledAt: Date,
+    },
+    // Account deletion keeps financial records but removes personal data
+    deletedAt: Date,
   },
   { timestamps: true }
 );
@@ -128,10 +157,21 @@ const userSchema = new Schema(
 userSchema.index({ isSeller: 1, createdAt: -1 });
 userSchema.index({ fname: "text", lname: "text", username: "text", displayName: "text", userOccupation: "text", desc: "text" });
 
-const SECRET_FIELDS = ["password", "resetPasswordTokenHash", "resetPasswordExpires", "__v"];
+const SECRET_FIELDS = [
+  "password",
+  "resetPasswordTokenHash",
+  "resetPasswordExpires",
+  "emailToken",
+  "emailSends",
+  "failedLogins",
+  "lockedUntil",
+  "tokenVersion",
+  "__v",
+];
 userSchema.set("toJSON", {
   transform: (doc, ret) => {
     for (const f of SECRET_FIELDS) delete ret[f];
+    if (ret.mfa) ret.mfa = { enabled: !!ret.mfa.enabled, enabledAt: ret.mfa.enabledAt };
     return ret;
   },
 });

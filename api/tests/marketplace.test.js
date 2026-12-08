@@ -276,11 +276,11 @@ test("notifications, news, contact, admin moderation", async () => {
 
   const stats = (await admin.agent.get("/api/admin/stats")).body;
   assert.ok(stats.users >= 1);
-  const created = await admin.agent.post("/api/admin/users").send({ fname: "New", lname: "User", email: "new@test.dz", password: "password123" });
+  const created = await admin.agent.post("/api/admin/users").send({ fname: "New", lname: "User", email: "new@test.dz", password: "a sturdy passphrase" });
   assert.equal(created.status, 201);
   const susp = await admin.agent.put(`/api/admin/users/${created.body._id}`).send({ isSuspended: true, suspendedReason: "spam" });
   assert.equal(susp.body.isSuspended, true);
-  assert.equal((await request(app).post("/api/auth/login").send({ email: "new@test.dz", password: "password123" })).status, 403);
+  assert.equal((await request(app).post("/api/auth/login").send({ email: "new@test.dz", password: "a sturdy passphrase" })).status, 403);
   assert.equal((await admin.agent.put(`/api/admin/users/${admin.user._id}`).send({ isSuspended: true })).status, 400);
   assert.equal((await admin.agent.delete(`/api/admin/users/${created.body._id}`)).status, 200);
 });

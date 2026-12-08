@@ -8,6 +8,7 @@ import Order from "../models/order.model.js";
 import Payment from "../models/payment.model.js";
 import Withdrawal from "../models/withdrawal.model.js";
 import Contact from "../models/contact.model.js";
+import { assertPassword } from "../services/passwordPolicy.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, roundMoney, validate } from "../utils/helpers.js";
 import { completeOrder, refundOrder, settleRefund } from "../services/orders.js";
@@ -96,7 +97,7 @@ const createSchema = z.object({
   fname: z.string().trim().min(1),
   lname: z.string().trim().min(1),
   email: z.string().trim().toLowerCase().email(),
-  password: z.string().min(8),
+  password: z.string().max(128),
   role: z.enum(["user", "admin"]).optional().default("user"),
   isSeller: z.boolean().optional().default(false),
   country: z.string().optional().default("Algeria"),
@@ -104,6 +105,7 @@ const createSchema = z.object({
 
 export const createUser = asyncHandler(async (req, res) => {
   const data = validate(createSchema, req.body);
+  assertPassword(data.password, data);
   if (await User.exists({ email: data.email })) throw createError(409, "Email already in use.");
   const base = `${data.fname}${data.lname}`.toLowerCase().replace(/[^a-z0-9]/g, "") || "user";
   const user = await User.create({

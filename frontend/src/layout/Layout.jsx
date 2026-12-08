@@ -1,5 +1,5 @@
 import { Suspense, useContext, useEffect } from "react";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { safeNextPath } from "../utils/format";
 import NavbarF from "../components/NavbarF/NavbarF";
@@ -14,11 +14,26 @@ const ScrollTop = () => {
   return null;
 };
 
+/** Reminds a logged-in user to verify their address; ordering and posting need it. */
+const VerifyBanner = () => {
+  const { currentUser } = useContext(AuthContext);
+  if (!currentUser || currentUser.emailVerified !== false || currentUser.role === "admin") return null;
+  return (
+    <div className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm px-4 py-2 text-center" role="status">
+      Please verify your email address ({currentUser.email}) to order, post projects or send proposals.{" "}
+      <Link to="/settings/password-security" className="underline font-medium">
+        Resend the link
+      </Link>
+    </div>
+  );
+};
+
 export function SiteLayout({ footer = true }) {
   return (
     <>
       <ScrollTop />
       <NavbarF />
+      <VerifyBanner />
       <main className="min-h-[70vh] bg-[#FAFAFA]">
         <Suspense fallback={<Spinner full />}>
           <Outlet />

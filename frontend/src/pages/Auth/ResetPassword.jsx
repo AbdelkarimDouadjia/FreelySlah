@@ -17,7 +17,7 @@ const ResetPassword = () => {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (password.length < 8) return toast.error("Password must be at least 8 characters.");
+    if (password.length < 10) return toast.error("Password must be at least 10 characters.");
     if (password !== confirm) return toast.error("Passwords do not match.");
     setLoading(true);
     try {
@@ -49,7 +49,7 @@ const ResetPassword = () => {
         <input
           type="password"
           className="form-input mb-3"
-          placeholder="New password (8+ characters)"
+          placeholder="New password (10+ characters)"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
