@@ -1,0 +1,74 @@
+# Deployment (one VPS with Docker)
+
+Tested on 2026-12-08: the production compose stack starts from a clean volume. MongoDB runs with authentication and a replica set, a transaction succeeds, the API reports itself healthy, and backup and restore were verified.
+
+## 1. Server
+
+- Any VPS with 2 vCPU and 4 GB RAM (for example a Hetzner CX22), running Ubuntu 24.04.
+- Install Docker Engine and the compose plugin.
+- Point your domain's A record at the server.
+- Open ports 80 and 443 only.
+
+## 2. Configure
+
+```bash
+git clone https://github.com/AbdelkarimDouadjia/FreelySlah.git /opt/freelyslah
+```
+
+```bash
+cd /opt/freelyslah && cp .env.example .env && chmod 600 .env
+```
+
+Fill in `.env`:
+- `JWT_KEY`: generate with `openssl rand -hex 48`.
+- `MONGO_ROOT_PASSWORD`: generate with `openssl rand -hex 24`.
+- `FRONTEND_URL`, `API_PUBLIC_URL`, `DOMAIN`.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+- Payment keys: start with Chargily **test** keys. See [PAYMENTS.md](PAYMENTS.md).
+- Keep `ENABLE_MOCK_PAYMENTS=false`. The API refuses to start otherwise.
+
+`.env` is git-ignored. Never commit it.
+
+## 3. Start
+
+```bash
+docker compose --profile tls up -d --build
+```
+
+```bash
+docker compose ps
+```
+
+The first start initialises the replica set; this takes about 30 seconds. Check that it worked:
+
+```bash
+curl -s https://your-domain/api/health
+```
+
+## Upgrading an existing server whose database was created without a password
+
+Before this release, MongoDB ran without authentication or a replica set. Setting a password on an existing data volume does not create the user. To migrate:
+1. Run `docker compose exec mongo mongodump --archive --gzip > before-auth.archive.gz` (with the old stack still running).
+2. Run `docker compose down`, then `docker volume rm freelyslah_mongo-data`.
+3. Set `MONGO_ROOT_USER` and `MONGO_ROOT_PASSWORD` in `.env`, then run `docker compose up -d`.
+4. Run `FORCE=yes deploy/backup.sh restore before-auth.archive.gz`, then `docker compose exec api node scripts/reconcile.js`.
+
+Balances from before this release have no ledger entries. The reconcile script reports them as drift. Post one opening `adjustment` entry per affected user before going live (ask for a one-off script if needed).
+
+## Updating
+
+```bash
+git pull && docker compose --profile tls up -d --build
+```
+
+Take a backup first (see [OPERATIONS.md](OPERATIONS.md)). To roll back, check out the previous commit and run the same command. If data was migrated, restore the backup taken before the update.
+
+## Using MongoDB Atlas instead
+
+Set `MONGO=mongodb+srv://…` in `.env`. Atlas clusters are replica sets, so transactions work. You can then remove the `mongo` service.
+
+## Not done yet
+
+- No CI or CD pipeline. Builds and tests are run by hand.
+- No staging environment. Use a second VPS or a second compose project name, with Chargily test keys.
+- No external uptime monitoring or error tracking.

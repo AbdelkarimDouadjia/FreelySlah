@@ -7,7 +7,7 @@ import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../../utils/newRequest.js";
 import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import { homePath } from "../../utils/format.js";
+import { homePath, safeNextPath } from "../../utils/format.js";
 
 export const Login = () => {
   const { updateUser } = useContext(AuthContext);
@@ -20,8 +20,8 @@ export const Login = () => {
   const afterLogin = (user) => {
     updateUser(user);
     toast.success(`Welcome back${user.fname ? `, ${user.fname}` : ""}!`);
-    const next = params.get("next");
-    if (next && next.startsWith("/")) navigate(next, { replace: true });
+    const next = safeNextPath(params.get("next"));
+    if (next) navigate(next, { replace: true });
     else if (!user.profileCompleted && user.role !== "admin") navigate("/welcome", { replace: true });
     else navigate(homePath(user), { replace: true });
   };

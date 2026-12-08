@@ -28,3 +28,4 @@ dist-ssr
 
 # runtime uploads (local storage fallback)
 api/uploads/
+backups/
