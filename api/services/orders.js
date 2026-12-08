@@ -13,6 +13,8 @@ import { notify, notifyAdmins } from "./notify.js";
 import { withTransaction } from "./db.js";
 import { postEntry } from "./ledger.js";
 import { syncTeamChat } from "./teamChat.js";
+import Contract from "../models/contract.model.js";
+import { contractUse, hasOpenContracts, onMilestoneOrderCancelled, onMilestoneOrderRefunded, settleContract } from "./contractHooks.js";
 import { chargily, stripe, assertProvider, resultUrls } from "./payments/index.js";
 
 export const calcFees = (price) => {
@@ -116,6 +118,7 @@ export const cancelPendingOrders = async (orderIds, session = null) => {
       { new: true, session: s }
     );
     if (order?.type === "product") await releaseStock(order, s);
+    if (order?.contractId) await onMilestoneOrderCancelled(order, s);
     return order;
   };
   const cancelled = [];
@@ -133,7 +136,9 @@ export const cancelPendingOrders = async (orderIds, session = null) => {
 export const maybeCompleteProject = async (projectId) => {
   const project = await Project.findById(projectId);
   if (!project) return;
-  const open = await Order.exists({ type: "project", projectId: String(projectId), status: { $in: ["active", "delivered", "disputed"] } });
+  const open =
+    (await Order.exists({ type: "project", projectId: String(projectId), status: { $in: ["active", "delivered", "disputed"] } })) ||
+    (await hasOpenContracts(projectId));
   const unfilled =
     (project.isTeam ? project.roles.some((r) => !r.freelancerId) : !project.hiredFreelancerId) ||
     (project.supervisor?.enabled && !project.supervisor?.userId);
@@ -184,6 +189,31 @@ const seatOf = (order, proposal) =>
 const startProjectHire = async (order, session, effects) => {
   const project = await Project.findOneAndUpdate({ _id: order.projectId }, { $inc: { hireSeq: 1 } }, { new: true, session });
   if (!project) return "the project no longer exists";
+
+  // Milestone funding: only the first payment of a contract starts the hire
+  let contract = null;
+  if (order.contractId) {
+    contract = await Contract.findById(order.contractId).session(session);
+    if (!contract) return "the contract no longer exists";
+    const m = contract.milestones.id(order.milestoneId);
+    if (!m || m.cancelled) return "this milestone was cancelled";
+    if (String(m.orderId) !== String(order._id)) return "this milestone was funded by another payment";
+    if (contract.status === "active") {
+      effects.push(() =>
+        notify(contract.freelancerId, {
+          type: "order",
+          title: "Milestone funded",
+          message: `"${m.title}" (${order.price} DZD) is funded. You can start working on it.`,
+          link: orderLink(order),
+        })
+      );
+      return null;
+    }
+    if (contract.status !== "pending") return `the contract is ${contract.status}`;
+  }
+  // What this hire commits: the whole agreed contract, or the single order
+  const hirePrice = contract ? contract.amount : order.price;
+
   const proposal = order.proposalId ? await Proposal.findById(order.proposalId).session(session) : null;
   const seat = seatOf(order, proposal);
   const role = seat.kind === "work" && project.isTeam ? project.roles.id(seat.roleId) : null;
@@ -194,18 +224,25 @@ const startProjectHire = async (order, session, effects) => {
   } else if (project.isTeam) {
     if (!role) return "the role no longer exists";
     if (role.freelancerId) return `the ${role.title} role was already filled`;
-    if (role.budget && order.price > role.budget) return `the ${role.title} role budget is ${role.budget} DZD`;
+    if (role.budget && hirePrice > role.budget) return `the ${role.title} role budget is ${role.budget} DZD`;
   } else if (project.hiredFreelancerId) {
     return "a freelancer was already hired";
   }
   if (project.budget) {
-    const others = await Order.find({ type: "project", projectId: String(project._id), status: { $in: COMMITTED }, _id: { $ne: order._id } })
+    const others = await Order.find({
+      type: "project",
+      projectId: String(project._id),
+      status: { $in: COMMITTED },
+      _id: { $ne: order._id },
+      contractId: null,
+    })
       .select("price")
       .session(session)
       .lean();
-    const committed = others.reduce((sum, o) => sum + o.price, 0);
+    const contracts = await contractUse(project._id, session, { excludeContractId: contract?._id });
+    const committed = others.reduce((sum, o) => sum + o.price, 0) + contracts.committed;
     const supervisorHeld = project.supervisor?.enabled && !project.supervisor.userId && seat.kind !== "supervisor" ? project.supervisorFee || 0 : 0;
-    if (committed + supervisorHeld + order.price > project.budget) {
+    if (committed + supervisorHeld + hirePrice > project.budget) {
       return `the project budget (${project.budget} DZD) is already committed`;
     }
   }
@@ -221,6 +258,12 @@ const startProjectHire = async (order, session, effects) => {
   }
   project.status = "in_progress";
   await project.save({ session });
+  if (contract) {
+    contract.status = "active";
+    contract.startedAt = new Date();
+    contract.rev += 1;
+    await contract.save({ session });
+  }
 
   if (proposal) {
     proposal.status = "accepted";
@@ -305,6 +348,7 @@ const applyPayment = async (payment, session, { cod = false } = {}) => {
       if (blocked) {
         await queueRefund(order._id, { provider: payment.provider, price: order.price, reason: `Paid, but ${blocked}` }, session);
         await Order.updateOne({ _id: order._id }, { status: "cancelled" }, { session }); // was pending_payment
+        if (order.contractId) await onMilestoneOrderCancelled(order, session);
         refunds += 1;
         continue;
       }
@@ -316,7 +360,7 @@ const applyPayment = async (payment, session, { cod = false } = {}) => {
     order.status = "active";
     order.paymentStatus = cod ? "cod_pending" : "held";
     if (!cod) order.paidAt = new Date();
-    order.dueDate = new Date(Date.now() + days * 86400000);
+    if (!(order.contractId && order.dueDate)) order.dueDate = new Date(Date.now() + days * 86400000);
     order.invoiceNumber = order.invoiceNumber || newInvoiceNumber();
     order.reservedUntil = undefined;
     await order.save({ session });
@@ -570,6 +614,7 @@ export const completeOrder = async (order, { by = "buyer" } = {}) => {
       claimed.paymentStatus = "cod_collected";
     }
     await claimed.save({ session });
+    if (claimed.contractId) await settleContract(claimed.contractId, session);
     return claimed;
   });
   if (!done) {
@@ -633,7 +678,9 @@ export const refundOrder = async (order, { by = "admin", reason = "" } = {}) => 
         await Product.updateOne({ _id: item.productId }, { $inc: { stock: item.qty, sales: -item.qty } }, { session });
       }
     }
-    if (claimed.type === "project" && claimed.projectId) await releaseSeat(claimed, session);
+    // A refunded milestone doesn't free the seat: the contract continues until someone ends it
+    if (claimed.contractId) await onMilestoneOrderRefunded(claimed, session);
+    else if (claimed.type === "project" && claimed.projectId) await releaseSeat(claimed, session);
     return claimed;
   });
   if (!decided) {

@@ -5,6 +5,7 @@ import Payment from "../models/payment.model.js";
 import Order from "../models/order.model.js";
 import Transaction from "../models/transaction.model.js";
 import Withdrawal from "../models/withdrawal.model.js";
+import Contract from "../models/contract.model.js";
 import { reconcileWallets } from "./ledger.js";
 
 const STARTED = ["active", "delivered", "completed", "disputed", "refund_pending", "refunded"];
@@ -71,7 +72,26 @@ export const reconcilePayments = async ({ stalePendingMinutes = 120 } = {}) => {
     if (w.status !== "rejected" && back) add("withdrawal_reversed_but_open", w._id, `status ${w.status} but ${back} DZD returned`, "critical");
   }
 
-  // 5. Wallet balances vs ledger
+  // 5. Milestone contracts: the agreed amount is the sum of live milestones, each funding
+  // order matches its milestone, and no milestone has two live funding orders.
+  const contracts = await Contract.find({ status: { $in: ["pending", "active", "completed", "ended"] } }).lean();
+  const cOrders = await Order.find({ contractId: { $in: contracts.map((c) => String(c._id)) } })
+    .select("contractId milestoneId price status paymentStatus")
+    .lean();
+  for (const c of contracts) {
+    const live = c.milestones.filter((m) => !m.cancelled);
+    const sum = live.reduce((s, m) => s + m.amount, 0);
+    if (sum !== c.amount) add("contract_amount_mismatch", c._id, `contract ${c.amount} DZD, milestones ${sum} DZD`);
+    const mine = cOrders.filter((o) => o.contractId === String(c._id));
+    for (const m of c.milestones) {
+      const funded = mine.filter((o) => o.milestoneId === String(m._id) && !(o.status === "cancelled" && o.paymentStatus === "unpaid"));
+      const kept = funded.filter((o) => !["refund_pending", "refunded"].includes(o.paymentStatus) && o.status !== "cancelled");
+      if (kept.length > 1) add("milestone_funded_twice", c._id, `milestone "${m.title}" has ${kept.length} live funding orders`, "critical");
+      for (const o of kept) if (o.price !== m.amount) add("milestone_amount_mismatch", o._id, `order ${o.price} DZD, milestone ${m.amount} DZD`);
+    }
+  }
+
+  // 6. Wallet balances vs ledger
   for (const d of await reconcileWallets()) add("wallet_drift", d.userId, `balance ${d.balance} ≠ ledger ${d.ledger}`, "critical");
 
   // Totals for the admin overview (whole DZD)

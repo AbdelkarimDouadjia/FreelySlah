@@ -10,6 +10,8 @@ import Payment from "../models/payment.model.js";
 import { calcFees, closePayment, reservationEnd, startPayment } from "../services/orders.js";
 import { withTransaction } from "../services/db.js";
 import { budgetSummary } from "../services/projectBudget.js";
+import Contract from "../models/contract.model.js";
+import { createContractHire, validatePlan } from "../services/contracts.js";
 
 /** Which seat a proposal targets on a project, and whether it is still free. */
 const seatFor = (project, { kind, roleId }) => {
@@ -158,6 +160,10 @@ export const acceptProposal = asyncHandler(async (req, res) => {
     }
   }
 
+  // Optional milestone plan: [{ title, amount, dueDate, scope, deliverable }] adding up to the price.
+  // Only the first milestone is funded now; the rest are funded one by one later.
+  const plan = Array.isArray(req.body.milestones) && req.body.milestones.length ? req.body.milestones : null;
+
   // Budget check and order creation in one transaction. Bumping project.hireSeq makes two
   // simultaneous hires on the same project conflict, so the second one is retried and sees the
   // first one's reservation.
@@ -171,7 +177,13 @@ export const acceptProposal = asyncHandler(async (req, res) => {
       proposalId: { $in: seatProposalIds },
       status: "pending_payment",
     }).session(session);
-    if (inFlight) throw createError(409, `A payment for the ${seat.label} seat is already in progress. Finish or cancel it first.`);
+    const pendingContract = await Contract.exists({
+      projectId: String(project._id),
+      "seat.kind": proposal.kind || "work",
+      "seat.roleId": proposal.roleId || null,
+      status: "pending",
+    }).session(session);
+    if (inFlight || pendingContract) throw createError(409, `A payment for the ${seat.label} seat is already in progress. Finish or cancel it first.`);
 
     const price = roundMoney(
       proposal.kind === "supervisor"
@@ -195,6 +207,24 @@ export const acceptProposal = asyncHandler(async (req, res) => {
           `This hire (${price} DZD) exceeds the ${available} DZD left in your budget. Raise the budget or negotiate the price.`
         );
       }
+    }
+
+    if (plan) {
+      if (proposal.kind === "supervisor") throw createError(400, "The supervision fee is paid in one go; milestones are for work seats.");
+      const { order: first } = await createContractHire(
+        {
+          project,
+          proposal,
+          seat: { kind: proposal.kind || "work", roleId: proposal.roleId || null },
+          price,
+          plan: validatePlan(plan, price),
+          buyerId: req.userId,
+          provider: req.body.provider || "chargily",
+          title: project.isTeam ? `${project.title} – ${seat.label}` : project.title,
+        },
+        session
+      );
+      return first;
     }
 
     const tierTitle =
