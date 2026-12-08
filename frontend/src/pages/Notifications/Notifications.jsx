@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useSocket } from "../../context/SocketContext.jsx";
 import { Container, EmptyState, PageHeader } from "../../components/ui";
 import { timeAgo } from "../../utils/format";
+import { t } from "../../i18n";
 
 const ICON = { order: "📦", proposal: "📝", message: "💬", review: "⭐", payment: "💳", system: "⚙️", news: "📰", withdrawal: "🏦" };
 
@@ -11,25 +12,25 @@ const Notifications = () => {
   return (
     <Container className="py-10 max-w-3xl">
       <PageHeader
-        title="Notifications"
-        subtitle={unread ? `${unread} unread` : "You're all caught up."}
+        title={t("Notifications")}
+        subtitle={unread ? `${unread} unread` : t("You're all caught up.")}
         actions={
           notifications.length > 0 && (
             <>
-              {unread > 0 && <button className="btn-outline" onClick={markAllRead}>Mark all read</button>}
-              <button className="btn-outline" onClick={clearAll}>Clear all</button>
+              {unread > 0 && <button className="btn-outline" onClick={markAllRead}>{t("Mark all read")}</button>}
+              <button className="btn-outline" onClick={clearAll}>{t("Clear all")}</button>
             </>
           )
         }
       />
       {notifications.length === 0 ? (
-        <EmptyState title="No notifications" text="Order updates, proposals and messages will appear here." />
+        <EmptyState title={t("No notifications")} text={t("Order updates, proposals and messages will appear here.")} />
       ) : (
         <ul className="bg-white border border-[#E9E9E9] rounded-2xl divide-y">
           {notifications.map((n) => (
             <li key={n._id}>
               <button
-                className={`w-full text-left flex gap-4 p-4 hover:bg-gray-50 ${n.read ? "" : "bg-green-50"}`}
+                className={`w-full text-start flex gap-4 p-4 hover:bg-gray-50 ${n.read ? "" : "bg-green-50"}`}
                 onClick={async () => {
                   await markRead(n._id).catch(() => {});
                   if (n.link) navigate(n.link);

@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { Stars } from "./ui";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { avatar, formatDate, userName } from "../utils/format";
+import { t } from "../i18n";
 
 /** Reviews for a gig/product (`itemId`) or for a seller (`sellerId`). */
 const ReviewsList = ({ itemId, sellerId, title = "Reviews" }) => {
@@ -30,14 +31,14 @@ const ReviewsList = ({ itemId, sellerId, title = "Reviews" }) => {
         <h2 className="text-xl font-semibold">{title}</h2>
         {list.length > 0 && (
           <span className="flex items-center gap-2 text-sm text-gray-500">
-            <Stars value={avg} /> {avg.toFixed(1)} · {list.length} review{list.length > 1 ? "s" : ""}
+            <Stars value={avg} /> {avg.toFixed(1)} · {list.length} {t("review")}{list.length > 1 ? "s" : ""}
           </span>
         )}
       </div>
       {isLoading ? (
-        <p className="text-sm text-gray-500">Loading reviews…</p>
+        <p className="text-sm text-gray-500">{t("Loading reviews…")}</p>
       ) : list.length === 0 ? (
-        <p className="text-sm text-gray-500">No reviews yet.</p>
+        <p className="text-sm text-gray-500">{t("No reviews yet.")}</p>
       ) : (
         <ul className="space-y-5">
           {list.map((r) => (
@@ -56,7 +57,7 @@ const ReviewsList = ({ itemId, sellerId, title = "Reviews" }) => {
               </div>
               <p className="text-sm text-[#444] mt-2 whitespace-pre-line">{r.desc}</p>
               <button type="button" onClick={() => helpful(r._id)} className="text-xs text-gray-500 mt-2 hover:text-[#5BBB7B]">
-                👍 Helpful ({r.helpful?.length ?? r.helpfulCount ?? 0})
+                {t("👍 Helpful (")}{r.helpful?.length ?? r.helpfulCount ?? 0})
               </button>
             </li>
           ))}

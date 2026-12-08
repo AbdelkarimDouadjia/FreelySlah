@@ -33,7 +33,7 @@
 
 .total-reviews {
   font-size: 0.9rem;
-  margin-left: 10px;
+  margin-inline-start: 10px;
 }
 
 .card-price {
@@ -54,7 +54,7 @@
 .sidebar-label-container {
   display: block;
   position: relative;
-  padding-left: 35px;
+  padding-inline-start: 35px;
   margin-bottom: 12px;
   cursor: pointer;
   -webkit-user-select: none;
@@ -72,7 +72,7 @@
 .checkmark {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   height: 20px;
   width: 20px;
   background-color: #eee;
@@ -108,7 +108,7 @@
 
 .sidebar-label-container .checkmark:after {
   top: 6.4px;
-  left: 6.4px;
+  inset-inline-start: 6.4px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -498,7 +498,7 @@ input:checked+.slider:before {
 
 @media (min-width: 1200px) {
   .offset-xl-2 {
-    margin-left: 16.66666667%;
+    margin-inline-start: 16.66666667%;
   }
 }
 
@@ -560,7 +560,7 @@ input:checked+.slider:before {
 
 @media (min-width: 992px) {
   .ms-lg-auto {
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
   }
 }
 

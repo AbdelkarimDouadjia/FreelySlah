@@ -19,24 +19,26 @@ import { toast } from "react-toastify";
 import PropTypes from "prop-types";
 import Navigation, { getNavigation } from "./Navigation.jsx";
 import useStickyMenu from "./useStickyMenu.js";
+import LanguageSwitcher from "../LanguageSwitcher.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useSocket } from "../../context/SocketContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { avatar, homePath, timeAgo, userName } from "../../utils/format";
+import { t as tr } from "../../i18n";
 
 const SEARCH_TARGETS = {
-  Services: { path: "/findservice", icon: <IoBriefcaseOutline className="mr-2" /> },
-  Talent: { path: "/findtalent", icon: <GoPeople className="mr-2" /> },
-  Projects: { path: "/findjob", icon: <IoBriefcaseOutline className="mr-2" /> },
-  Products: { path: "/findproduct", icon: <BsBoxSeam className="mr-2" /> },
+  Services: { path: "/findservice", icon: <IoBriefcaseOutline className="me-2" /> },
+  Talent: { path: "/findtalent", icon: <GoPeople className="me-2" /> },
+  Projects: { path: "/findjob", icon: <IoBriefcaseOutline className="me-2" /> },
+  Products: { path: "/findproduct", icon: <BsBoxSeam className="me-2" /> },
 };
 
 const Logo = ({ to }) => (
-  <Link className="cursor-pointer text-[#222] pr-2 flex items-center" to={to}>
+  <Link className="cursor-pointer text-[#222] pe-2 flex items-center" to={to}>
     <span className="text-xl font-bold text-[#022C22] playfair-display-regular relative">
-      freely{" "}
-      <span className="!text-base z-10 relative text-[#022C22] -ml-[2px] dancing-script-regular bg-[#BEF264]">Slah</span>
+      {tr("freely")}{" "}
+      <span className="!text-base z-10 relative text-[#022C22] -ms-[2px] dancing-script-regular bg-[#BEF264]">{tr("Slah")}</span>
     </span>
   </Link>
 );
@@ -84,7 +86,7 @@ function NavbarF() {
       const res = await newRequest.put("/users/me/mode", { isSeller: !currentUser.isSeller });
       updateUser(res.data);
       setOpenDropdown(null);
-      toast.success(res.data.isSeller ? "Switched to selling" : "Switched to buying");
+      toast.success(res.data.isSeller ? tr("Switched to selling") : tr("Switched to buying"));
       navigate(homePath(res.data));
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -99,57 +101,57 @@ function NavbarF() {
 
   const userMenu = currentUser
     ? [
-        { to: `/profile/${currentUser._id}`, icon: <BiUser className="mr-4 text-xl" />, label: "My profile" },
+        { to: `/profile/${currentUser._id}`, icon: <BiUser className="me-4 text-xl" />, label: tr("My profile") },
         currentUser.isSeller
-          ? { to: "/manageservices", icon: <IoBriefcaseOutline className="mr-4 text-lg" />, label: "Manage services" }
-          : { to: "/manageprojects", icon: <IoBriefcaseOutline className="mr-4 text-lg" />, label: "Manage projects" },
-        { to: "/orders", icon: <IoBagCheckOutline className="mr-4 text-lg" />, label: "Orders" },
-        { to: "/message", icon: <IoChatbubbleOutline className="mr-4 text-lg" />, label: "Messages" },
-        currentUser.isSeller && { to: "/wallet", icon: <IoWalletOutline className="mr-4 text-lg" />, label: "Earnings" },
+          ? { to: "/manageservices", icon: <IoBriefcaseOutline className="me-4 text-lg" />, label: tr("Manage services") }
+          : { to: "/manageprojects", icon: <IoBriefcaseOutline className="me-4 text-lg" />, label: tr("Manage projects") },
+        { to: "/orders", icon: <IoBagCheckOutline className="me-4 text-lg" />, label: tr("Orders") },
+        { to: "/message", icon: <IoChatbubbleOutline className="me-4 text-lg" />, label: tr("Messages") },
+        currentUser.isSeller && { to: "/wallet", icon: <IoWalletOutline className="me-4 text-lg" />, label: tr("Earnings") },
         currentUser.role === "admin" && {
           to: "/admin",
-          icon: <IoShieldCheckmarkOutline className="mr-4 text-lg" />,
-          label: "Admin panel",
+          icon: <IoShieldCheckmarkOutline className="me-4 text-lg" />,
+          label: tr("Admin panel"),
         },
-        { to: "/settings", icon: <IoSettingsOutline className="mr-4 text-lg" />, label: "Settings" },
+        { to: "/settings", icon: <IoSettingsOutline className="me-4 text-lg" />, label: tr("Settings") },
       ].filter(Boolean)
     : [];
 
   const iconBtn =
     "relative mx-[8px] text-[#6B7177] hover:text-[#1DBF73] py-[12px] dropdown flex items-center";
   const badge =
-    "absolute top-0 -right-2 min-w-[18px] h-[18px] px-1 bg-[#EB5A46] text-white rounded-full text-center text-[11px] leading-[18px]";
+    "absolute top-0 -end-2 min-w-[18px] h-[18px] px-1 bg-[#EB5A46] text-white rounded-full text-center text-[11px] leading-[18px]";
 
   const rightIcons = currentUser && (
     <>
-      <Link to="/message" className={iconBtn} title="Messages">
+      <Link to="/message" className={iconBtn} title={tr("Messages")}>
         <IoChatbubbleOutline className="text-xl" />
         {unreadMessages > 0 && <span className={badge}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
       </Link>
       <div className="relative dropdown">
-        <button onClick={() => toggle("notifications")} className={iconBtn} title="Notifications">
+        <button onClick={() => toggle("notifications")} className={iconBtn} title={tr("Notifications")}>
           <RiNotification3Line className="text-xl" />
           {unread > 0 && <span className={badge}>{unread > 99 ? "99+" : unread}</span>}
         </button>
         {openDropdown === "notifications" && (
-          <div className="absolute right-0 mt-1 w-[340px] max-w-[90vw] bg-white border border-gray-300 rounded-lg shadow-lg z-50 text-base text-[#333]">
+          <div className="absolute end-0 mt-1 w-[340px] max-w-[90vw] bg-white border border-gray-300 rounded-lg shadow-lg z-50 text-base text-[#333]">
             <div className="p-3 border-b border-gray-200 flex justify-between items-center">
-              <h3 className="text-lg font-semibold">Notifications</h3>
+              <h3 className="text-lg font-semibold">{tr("Notifications")}</h3>
               <div className="flex gap-3 text-sm">
                 {unread > 0 && (
                   <button onClick={markAllRead} className="text-[#1DBF73] hover:text-[#159e63]">
-                    Mark all read
+                    {tr("Mark all read")}
                   </button>
                 )}
                 {notifications.length > 0 && (
                   <button onClick={clearAll} className="text-gray-500 hover:text-red-500">
-                    Clear
+                    {tr("Clear")}
                   </button>
                 )}
               </div>
             </div>
             <ul className="max-h-[380px] overflow-y-auto">
-              {notifications.length === 0 && <li className="p-6 text-center text-gray-500 text-sm">You&apos;re all caught up.</li>}
+              {notifications.length === 0 && <li className="p-6 text-center text-gray-500 text-sm">{tr("You're all caught up.")}</li>}
               {notifications.map((n) => (
                 <li
                   key={n._id}
@@ -167,7 +169,7 @@ function NavbarF() {
               onClick={() => setOpenDropdown(null)}
               className="block text-center text-sm py-2 text-[#1DBF73] hover:bg-gray-50"
             >
-              See all notifications
+              {tr("See all notifications")}
             </Link>
           </div>
         )}
@@ -176,7 +178,7 @@ function NavbarF() {
   );
 
   const cartIcon = (!currentUser || !currentUser.isSeller) && (
-    <Link to="/shopcart" className={iconBtn} title="Cart">
+    <Link to="/shopcart" className={iconBtn} title={tr("Cart")}>
       <BsCart3 className="text-xl" />
       {cart.count > 0 && <span className={badge}>{cart.count}</span>}
     </Link>
@@ -193,33 +195,34 @@ function NavbarF() {
         <nav className="w-full px-4 mx-auto flex items-center justify-between">
           <div className="flex items-center">
             <Logo to={homePath(currentUser)} />
-            <div className="home1_style ml-4 border-l border-[#E9E9E9] pl-2">
+            <div className="home1_style ms-4 border-s border-[#E9E9E9] ps-2">
               <Navigation user={currentUser} />
             </div>
           </div>
           <div className="flex items-center">
+            <LanguageSwitcher className="me-3" />
             <form
               onSubmit={submitSearch}
-              className="hidden xl:flex items-center border border-gray-300 rounded-3xl mr-4 bg-white"
+              className="hidden xl:flex items-center border border-gray-300 rounded-3xl me-4 bg-white"
             >
               <GoSearch className="text-[#222] text-[18px] mx-3" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search"
+                placeholder={tr("Search")}
                 className="outline-none bg-transparent w-[180px] 2xl:w-[260px] text-[#333] py-[6px]"
               />
-              <div className="relative dropdown border-l border-[#E9E9E9]">
+              <div className="relative dropdown border-s border-[#E9E9E9]">
                 <button
                   type="button"
                   onClick={() => toggle("searchFilter")}
                   className="flex items-center px-3 py-1 text-[#333] whitespace-nowrap"
                 >
-                  {searchTarget} <IoIosArrowDown className="ml-1" />
+                  {tr(searchTarget)} <IoIosArrowDown className="ms-1" />
                 </button>
                 {openDropdown === "searchFilter" && (
-                  <ul className="absolute right-0 mt-1 w-[160px] bg-white border border-gray-300 rounded-lg shadow-lg z-50 text-[#333]">
+                  <ul className="absolute end-0 mt-1 w-[160px] bg-white border border-gray-300 rounded-lg shadow-lg z-50 text-[#333]">
                     {Object.entries(SEARCH_TARGETS).map(([name, t]) => (
                       <li
                         key={name}
@@ -230,7 +233,7 @@ function NavbarF() {
                         }}
                       >
                         {t.icon}
-                        {name}
+                        {tr(name)}
                       </li>
                     ))}
                   </ul>
@@ -240,7 +243,7 @@ function NavbarF() {
 
             {currentUser && !currentUser.isSeller && !currentUser.freelancerType && (
               <Link className="mx-[12px] text-[#222] font-medium" to="/become-seller">
-                Become a Seller
+                {tr("Become a Seller")}
               </Link>
             )}
             {cartIcon}
@@ -248,21 +251,21 @@ function NavbarF() {
             {!currentUser && (
               <>
                 <Link className="mx-[12px] text-[#222] font-medium" to="/login">
-                  Sign in
+                  {tr("Sign in")}
                 </Link>
                 <Link
                   className="text-[15px] py-[6px] px-[25px] rounded font-medium bg-[#5BBB7B] border-2 border-[#5BBB7B] text-white hover:bg-[#1F4B3F] hover:border-[#1F4B3F]"
                   to="/signup"
                 >
-                  Join
+                  {tr("Join")}
                 </Link>
               </>
             )}
 
             {currentUser && (
-              <div className="relative dropdown ml-3">
+              <div className="relative dropdown ms-3">
                 <button
-                  className="flex items-center gap-2 hover:bg-[#F9F9F9] rounded-full p-1 pr-3 border border-[#E9E9E9] text-[#222]"
+                  className="flex items-center gap-2 hover:bg-[#F9F9F9] rounded-full p-1 pe-3 border border-[#E9E9E9] text-[#222]"
                   onClick={() => toggle("user")}
                 >
                   <img className="w-8 h-8 rounded-full object-cover" src={avatar(currentUser)} alt="" />
@@ -270,13 +273,13 @@ function NavbarF() {
                   <IoIosArrowDown className={`${openDropdown === "user" ? "rotate-180" : ""} transition-all`} />
                 </button>
                 {openDropdown === "user" && (
-                  <div className="absolute top-[50px] right-0 bg-white rounded-lg border border-gray-300 flex flex-col w-[260px] z-50 shadow-md">
+                  <div className="absolute top-[50px] end-0 bg-white rounded-lg border border-gray-300 flex flex-col w-[260px] z-50 shadow-md">
                     <div className="flex items-center gap-3 p-4 border-b border-gray-200">
                       <img className="w-12 h-12 rounded-full object-cover" src={avatar(currentUser)} alt="" />
                       <div className="flex flex-col overflow-hidden">
                         <p className="font-medium text-gray-800 truncate text-lg">{userName(currentUser)}</p>
                         <p className="text-sm text-gray-500 truncate">{currentUser.email}</p>
-                        <p className="text-xs text-[#1DBF73]">{currentUser.isSeller ? "Selling mode" : "Buying mode"}</p>
+                        <p className="text-xs text-[#1DBF73]">{currentUser.isSeller ? tr("Selling mode") : tr("Buying mode")}</p>
                       </div>
                     </div>
                     <div className="py-2">
@@ -293,19 +296,19 @@ function NavbarF() {
                       ))}
                       {currentUser.role !== "admin" && (
                         <button
-                          className="px-4 py-2.5 hover:bg-gray-100 flex items-center text-black text-base w-full text-left border-t border-gray-200"
+                          className="px-4 py-2.5 hover:bg-gray-100 flex items-center text-black text-base w-full text-start border-t border-gray-200"
                           onClick={switchMode}
                         >
-                          <IoSwapHorizontalOutline className="mr-4 text-lg" />
-                          <span>{currentUser.isSeller ? "Switch to buying" : "Switch to selling"}</span>
+                          <IoSwapHorizontalOutline className="me-4 text-lg" />
+                          <span>{currentUser.isSeller ? tr("Switch to buying") : tr("Switch to selling")}</span>
                         </button>
                       )}
                       <button
-                        className="px-4 py-2.5 hover:bg-gray-100 flex items-center text-black text-base w-full text-left"
+                        className="px-4 py-2.5 hover:bg-gray-100 flex items-center text-black text-base w-full text-start"
                         onClick={handleLogout}
                       >
-                        <IoLogOutOutline className="mr-4 text-lg" />
-                        <span>Log out</span>
+                        <IoLogOutOutline className="me-4 text-lg" />
+                        <span>{tr("Log out")}</span>
                       </button>
                     </div>
                   </div>
@@ -333,7 +336,7 @@ function NavbarF() {
               </Link>
             </>
           )}
-          <button className="ml-3 text-2xl text-[#222]" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+          <button className="ms-3 text-2xl text-[#222]" onClick={() => setMobileOpen(true)} aria-label={tr("Open menu")}>
             <BiMenu />
           </button>
         </div>
@@ -341,7 +344,7 @@ function NavbarF() {
       {mobileOpen && (
         <div className="fixed inset-0 z-[200] min-[993px]:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute right-0 top-0 h-full w-[300px] max-w-[85vw] bg-white shadow-xl overflow-y-auto">
+          <aside className="absolute end-0 top-0 h-full w-[300px] max-w-[85vw] bg-white shadow-xl overflow-y-auto">
             <div className="flex items-center justify-between p-4 border-b">
               {currentUser ? (
                 <div className="flex items-center gap-3 overflow-hidden">
@@ -349,17 +352,20 @@ function NavbarF() {
                   <span className="font-medium truncate">{userName(currentUser)}</span>
                 </div>
               ) : (
-                <span className="font-semibold">Menu</span>
+                <span className="font-semibold">{tr("Menu")}</span>
               )}
-              <button onClick={() => setMobileOpen(false)} className="text-2xl" aria-label="Close menu">
+              <button onClick={() => setMobileOpen(false)} className="text-2xl" aria-label={tr("Close menu")}>
                 <BiX />
               </button>
+            </div>
+            <div className="px-4 pt-3">
+              <LanguageSwitcher className="w-full" />
             </div>
             <form onSubmit={(e) => { submitSearch(e); setMobileOpen(false); }} className="p-4 flex gap-2">
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search services"
+                placeholder={tr("Search services")}
                 className="border rounded px-3 py-2 w-full"
               />
             </form>
@@ -390,20 +396,20 @@ function NavbarF() {
                       </Link>
                     ))}
                     {currentUser.role !== "admin" && (
-                      <button onClick={() => { switchMode(); setMobileOpen(false); }} className="flex items-center px-3 py-2 w-full text-left">
-                        <IoSwapHorizontalOutline className="mr-4 text-lg" />
-                        {currentUser.isSeller ? "Switch to buying" : "Switch to selling"}
+                      <button onClick={() => { switchMode(); setMobileOpen(false); }} className="flex items-center px-3 py-2 w-full text-start">
+                        <IoSwapHorizontalOutline className="me-4 text-lg" />
+                        {currentUser.isSeller ? tr("Switch to buying") : tr("Switch to selling")}
                       </button>
                     )}
-                    <button onClick={() => { handleLogout(); setMobileOpen(false); }} className="flex items-center px-3 py-2 w-full text-left">
-                      <IoLogOutOutline className="mr-4 text-lg" />
-                      Log out
+                    <button onClick={() => { handleLogout(); setMobileOpen(false); }} className="flex items-center px-3 py-2 w-full text-start">
+                      <IoLogOutOutline className="me-4 text-lg" />
+                      {tr("Log out")}
                     </button>
                   </>
                 ) : (
                   <>
-                    <Link to="/login" className="block px-3 py-2 text-[#222]">Sign in</Link>
-                    <Link to="/signup" className="block px-3 py-2 text-[#1DBF73] font-medium">Join FreelySlah</Link>
+                    <Link to="/login" className="block px-3 py-2 text-[#222]">{tr("Sign in")}</Link>
+                    <Link to="/signup" className="block px-3 py-2 text-[#1DBF73] font-medium">{tr("Join FreelySlah")}</Link>
                   </>
                 )}
               </div>

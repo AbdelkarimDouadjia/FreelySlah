@@ -1,16 +1,17 @@
 import PropTypes from "prop-types";
 import { EmptyState, ErrorState, Spinner } from "./ui";
+import { t } from "../i18n";
 
 /** Simple responsive table for "manage my …" pages. columns: [{ key, label, render, className }] */
 const ManageTable = ({ query, rows, columns, empty }) => {
   if (query.isLoading) return <Spinner />;
   if (query.isError) return <ErrorState error={query.error} onRetry={query.refetch} />;
-  if (!rows.length) return empty || <EmptyState title="Nothing here yet" />;
+  if (!rows.length) return empty || <EmptyState title={t("Nothing here yet")} />;
   return (
     <div className="bg-white border border-[#E9E9E9] rounded-2xl overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-left text-gray-500 border-b">
+          <tr className="text-start text-gray-500 border-b">
             {columns.map((c) => (
               <th key={c.key} className={`px-4 py-3 font-medium whitespace-nowrap ${c.className || ""}`}>
                 {c.label}

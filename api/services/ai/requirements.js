@@ -16,11 +16,11 @@ const dzd = (n, locale = "en") => {
 };
 
 /** Facts read from the brief and the client's answers; deterministic, shared by every provider. */
-export const readFacts = ({ title = "", description = "", budget = null, answers = [] }) => {
+export const readFacts = ({ title = "", description = "", budget = null, answers = [], uiLanguage = null }) => {
   const answered = new Map(answers.filter((a) => a?.id && String(a.answer || "").trim()).map((a) => [a.id, String(a.answer).trim()]));
   const answerText = [...answered.values()].join("\n");
   const text = `${title}\n${description}\n${answerText}`;
-  const lang = detectLanguage(`${title} ${description}`);
+  const lang = detectLanguage(`${title} ${description}`, uiLanguage);
   const concepts = findConcepts(text);
 
   // Budget: the form's field, else an answer, else an unambiguous amount in the text

@@ -220,7 +220,8 @@ const EN = ["the", "and", "for", "with", "is", "i", "we", "my", "of", "to", "a",
 const darijaLatinWord = /^(?=.*[a-z])(?=.*[379])[a-z0-9']+$/; // "n7eb", "3andi", "wa9t"
 
 /** { language: "en" | "fr" | "ar" | "darija", script: "latn" | "arab" } */
-export const detectLanguage = (text = "") => {
+/** hint: the interface language, used when the text gives no signal (too short, only names or numbers). */
+export const detectLanguage = (text = "", hint = null) => {
   const raw = String(text);
   const arabic = (raw.match(/[؀-ۿ]/g) || []).length;
   const latin = (raw.match(/[A-Za-zÀ-ÿ]/g) || []).length;
@@ -235,6 +236,8 @@ export const detectLanguage = (text = "") => {
   const fr = words.filter((w) => FR.includes(w)).length;
   const en = words.filter((w) => EN.includes(w)).length;
   if (darija >= 2 && darija >= Math.min(fr, en)) return { language: "darija", script: "latn" };
+  if (!fr && !en && !darija && ["fr", "en"].includes(hint)) return { language: hint, script: "latn", guessed: true };
+  if (!fr && !en && !darija && !latin && hint === "ar") return { language: "ar", script: "arab", guessed: true };
   return { language: fr > en ? "fr" : "en", script: "latn" };
 };
 

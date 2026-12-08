@@ -3,6 +3,7 @@ import { Container, EmptyState, ErrorState, PageHeader, Pagination, Spinner } fr
 import useList from "../../hooks/useList";
 import useQueryParams from "../../hooks/useQueryParams";
 import { formatDate } from "../../utils/format";
+import { t } from "../../i18n";
 
 const strip = (html = "") => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
@@ -12,13 +13,13 @@ const News = () => {
   const list = useList("news", "/news", { page, limit: 12 });
   return (
     <Container className="py-10">
-      <PageHeader title="News & announcements" subtitle="Platform updates from the FreelySlah team." />
+      <PageHeader title={t("News & announcements")} subtitle={t("Platform updates from the FreelySlah team.")} />
       {list.isLoading ? (
         <Spinner />
       ) : list.isError ? (
         <ErrorState error={list.error} />
       ) : list.items.length === 0 ? (
-        <EmptyState title="No news yet" />
+        <EmptyState title={t("No news yet")} />
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {list.items.map((n) => (

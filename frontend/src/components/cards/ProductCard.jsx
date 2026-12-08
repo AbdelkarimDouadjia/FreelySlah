@@ -4,6 +4,7 @@ import { BsCartPlus } from "react-icons/bs";
 import { Stars } from "../ui";
 import { formatDZD, rating } from "../../utils/format";
 import { useCart } from "../../context/CartContext.jsx";
+import { t } from "../../i18n";
 
 const ProductCard = ({ product, showCart = true }) => {
   const { addToCart } = useCart();
@@ -16,7 +17,7 @@ const ProductCard = ({ product, showCart = true }) => {
           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
         />
         {product.stock < 1 && (
-          <span className="absolute top-3 left-3 bg-black/70 text-white text-xs px-2 py-1 rounded">Out of stock</span>
+          <span className="absolute top-3 start-3 bg-black/70 text-white text-xs px-2 py-1 rounded">{t("Out of stock")}</span>
         )}
       </Link>
       <div className="p-4 flex flex-col flex-1">
@@ -35,7 +36,7 @@ const ProductCard = ({ product, showCart = true }) => {
               disabled={product.stock < 1}
               onClick={() => addToCart(product)}
               className="p-2 rounded-full border border-[#E9E9E9] hover:bg-[#5BBB7B] hover:text-white disabled:opacity-40"
-              title="Add to cart"
+              title={t("Add to cart")}
             >
               <BsCartPlus />
             </button>

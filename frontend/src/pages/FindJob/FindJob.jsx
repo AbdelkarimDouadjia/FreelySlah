@@ -10,6 +10,7 @@ import { CATEGORIES, WILAYAS } from "../../constants/catalog";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { EmptyState } from "../../components/ui";
+import { t } from "../../i18n";
 
 const LIMIT = 20;
 
@@ -26,10 +27,10 @@ export const useSavedProjects = () => {
     try {
       if (ids.has(projectId)) {
         await newRequest.delete(`/users/me/saved-projects/${projectId}`);
-        toast.info("Removed from saved projects");
+        toast.info(t("Removed from saved projects"));
       } else {
         await newRequest.post(`/users/me/saved-projects/${projectId}`);
-        toast.success("Project saved");
+        toast.success(t("Project saved"));
       }
       qc.invalidateQueries({ queryKey: ["saved-ids"] });
       qc.invalidateQueries({ queryKey: ["saved-projects"] });
@@ -87,8 +88,8 @@ const FindJob = () => {
 
   return (
     <ListingLayout
-      title="Find work"
-      subtitle="Browse open projects posted by clients and send your proposal."
+      title={t("Find work")}
+      subtitle={t("Browse open projects posted by clients and send your proposal.")}
       search={q.search}
       onSearch={(search) => setQ({ search, view: undefined })}
       searchPlaceholder="Search projects by keyword or skill"
@@ -101,52 +102,52 @@ const FindJob = () => {
       sort={viewToggle}
       empty={
         matchesView ? (
-          <EmptyState title="No matches yet" text="Add skills to your profile and publish services: we match projects with what you do." />
+          <EmptyState title={t("No matches yet")} text={t("Add skills to your profile and publish services: we match projects with what you do.")} />
         ) : undefined
       }
       filters={
         <>
-          <FilterGroup label="Project type">
+          <FilterGroup label={t("Project type")}>
             <SelectFilter
               value={q.type}
               onChange={(type) => setQ({ type })}
               options={[
-                { value: "team", label: "Team projects" },
-                { value: "supervisor", label: "Supervisor wanted" },
+                { value: "team", label: t("Team projects") },
+                { value: "supervisor", label: t("Supervisor wanted") },
               ]}
             />
           </FilterGroup>
-          <FilterGroup label="Category">
+          <FilterGroup label={t("Category")}>
             <SelectFilter value={q.category} onChange={(category) => setQ({ category })} options={Object.keys(CATEGORIES)} />
           </FilterGroup>
-          <FilterGroup label="Budget type">
+          <FilterGroup label={t("Budget type")}>
             <SelectFilter
               value={q.budgetType}
               onChange={(budgetType) => setQ({ budgetType })}
               options={[
-                { value: "fixed", label: "Fixed price" },
-                { value: "hourly", label: "Hourly" },
+                { value: "fixed", label: t("Fixed price") },
+                { value: "hourly", label: t("Hourly") },
               ]}
             />
           </FilterGroup>
-          <FilterGroup label="Budget">
+          <FilterGroup label={t("Budget")}>
             <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />
           </FilterGroup>
-          <FilterGroup label="Experience level">
+          <FilterGroup label={t("Experience level")}>
             <SelectFilter
               value={q.scopeLevel}
               onChange={(scopeLevel) => setQ({ scopeLevel })}
               options={["Entry level", "Intermediate level", "Expert level"]}
             />
           </FilterGroup>
-          <FilterGroup label="Duration">
+          <FilterGroup label={t("Duration")}>
             <SelectFilter
               value={q.scopeDuration}
               onChange={(scopeDuration) => setQ({ scopeDuration })}
               options={["1 to 3 months", "3 to 6 months", "More than 6 months"]}
             />
           </FilterGroup>
-          <FilterGroup label="Location">
+          <FilterGroup label={t("Location")}>
             <SelectFilter value={q.location} onChange={(location) => setQ({ location })} options={WILAYAS} />
           </FilterGroup>
         </>
@@ -162,7 +163,7 @@ const FindJob = () => {
                 type="button"
                 onClick={() => saved.toggle(p._id)}
                 className="text-xl text-[#5BBB7B] shrink-0"
-                title={saved.isSaved(p._id) ? "Unsave" : "Save"}
+                title={saved.isSaved(p._id) ? t("Unsave") : t("Save")}
               >
                 {saved.isSaved(p._id) ? <BsBookmarkFill /> : <BsBookmark />}
               </button>

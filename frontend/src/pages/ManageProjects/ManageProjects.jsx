@@ -8,6 +8,7 @@ import { Container, EmptyState, PageHeader, StatusBadge } from "../../components
 import useList from "../../hooks/useList";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { budgetLabel, formatDate } from "../../utils/format";
+import { t } from "../../i18n";
 
 const PROJECT_STATUS = {
   open: { label: "Open", color: "bg-green-100 text-green-800" },
@@ -36,7 +37,7 @@ const ManageProjects = () => {
     if (!window.confirm(`Delete "${p.title}"?`)) return;
     try {
       await newRequest.delete(`/projects/${p._id}`);
-      toast.success("Project deleted");
+      toast.success(t("Project deleted"));
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -45,21 +46,21 @@ const ManageProjects = () => {
 
   return (
     <Container className="py-10">
-      <PageHeader title="My projects" actions={<Link to="/createproject" className="btn-primary">+ Post a project</Link>} />
+      <PageHeader title={t("My projects")} actions={<Link to="/createproject" className="btn-primary">{t("+ Post a project")}</Link>} />
       <ManageTable
         query={list}
         rows={list.items}
         empty={
           <EmptyState
-            title="No projects yet"
-            text="Post a project and receive proposals from freelancers."
-            action={<Link to="/createproject" className="btn-primary">Post a project</Link>}
+            title={t("No projects yet")}
+            text={t("Post a project and receive proposals from freelancers.")}
+            action={<Link to="/createproject" className="btn-primary">{t("Post a project")}</Link>}
           />
         }
         columns={[
           {
             key: "title",
-            label: "Project",
+            label: t("Project"),
             render: (p) => (
               <Link to={`/manageprojects/${p._id}`} className="font-medium hover:text-[#5BBB7B] block min-w-[220px]">
                 {p.title}
@@ -67,29 +68,29 @@ const ManageProjects = () => {
               </Link>
             ),
           },
-          { key: "budget", label: "Budget", render: (p) => budgetLabel(p) },
+          { key: "budget", label: t("Budget"), render: (p) => budgetLabel(p) },
           {
             key: "proposals",
-            label: "Proposals",
+            label: t("Proposals"),
             render: (p) => (
               <Link to={`/manageprojects/${p._id}`} className="text-[#0E9F6E] underline">
                 {p.proposalsCount || 0}
               </Link>
             ),
           },
-          { key: "created", label: "Posted", render: (p) => formatDate(p.createdAt) },
-          { key: "status", label: "Status", render: (p) => <StatusBadge status={p.status} map={PROJECT_STATUS} /> },
+          { key: "created", label: t("Posted"), render: (p) => formatDate(p.createdAt) },
+          { key: "status", label: t("Status"), render: (p) => <StatusBadge status={p.status} map={PROJECT_STATUS} /> },
           {
             key: "actions",
             label: "",
-            className: "text-right whitespace-nowrap",
+            className: "text-end whitespace-nowrap",
             render: (p) => (
               <span className="flex gap-3 justify-end">
-                {p.status === "open" && <Link to={`/updateproject/${p._id}`} className="text-[#0E9F6E] hover:underline">Edit</Link>}
-                {p.status === "open" && <button onClick={() => setStatus(p, "closed")} className="hover:underline">Close</button>}
-                {p.status === "closed" && <button onClick={() => setStatus(p, "open")} className="hover:underline">Reopen</button>}
+                {p.status === "open" && <Link to={`/updateproject/${p._id}`} className="text-[#0E9F6E] hover:underline">{t("Edit")}</Link>}
+                {p.status === "open" && <button onClick={() => setStatus(p, "closed")} className="hover:underline">{t("Close")}</button>}
+                {p.status === "closed" && <button onClick={() => setStatus(p, "open")} className="hover:underline">{t("Reopen")}</button>}
                 {["open", "closed"].includes(p.status) && (
-                  <button onClick={() => remove(p)} className="text-red-600 hover:underline">Delete</button>
+                  <button onClick={() => remove(p)} className="text-red-600 hover:underline">{t("Delete")}</button>
                 )}
               </span>
             ),

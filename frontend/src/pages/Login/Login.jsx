@@ -8,6 +8,7 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest.js";
 import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { homePath, safeNextPath } from "../../utils/format.js";
+import { t } from "../../i18n";
 
 export const Login = () => {
   const { updateUser } = useContext(AuthContext);
@@ -27,7 +28,7 @@ export const Login = () => {
       return;
     }
     updateUser(user);
-    toast.success(`Welcome back${user.fname ? `, ${user.fname}` : ""}!`);
+    toast.success(user.fname ? t("Welcome back, {{name}}!", { name: user.fname }) : t("Welcome back!"));
     const next = safeNextPath(params.get("next"));
     if (next) navigate(next, { replace: true });
     else if (!user.profileCompleted && user.role !== "admin") navigate("/welcome", { replace: true });
@@ -41,7 +42,7 @@ export const Login = () => {
       const res = await newRequest.post("/auth/login", { email, password }, { skipAuthRedirect: true });
       afterLogin(res.data);
     } catch (err) {
-      toast.error(getErrorMessage(err) || "Could not log in");
+      toast.error(getErrorMessage(err) || t("Could not log in"));
     } finally {
       setLoading(false);
     }
@@ -67,7 +68,7 @@ export const Login = () => {
       afterLogin(await signInWithGoogle());
     } catch (err) {
       if (err?.code === "auth/popup-closed-by-user") return;
-      toast.error(getErrorMessage(err) || "Could not log in with Google");
+      toast.error(getErrorMessage(err) || t("Could not log in with Google"));
     }
   };
 
@@ -121,12 +122,12 @@ export const Login = () => {
       {mfa && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <form onSubmit={submitCode} className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
-            <h2 className="text-lg font-semibold mb-1">Two-factor authentication</h2>
+            <h2 className="text-lg font-semibold mb-1">{t("Two-factor authentication")}</h2>
             <p className="text-sm text-gray-600 mb-4">
-              Enter the 6-digit code from your authenticator app, or one of your recovery codes.
+              {t("Enter the 6-digit code from your authenticator app, or one of your recovery codes.")}
             </p>
             <label htmlFor="mfa-code" className="text-xs text-[#344054]">
-              Authentication code
+              {t("Authentication code")}
             </label>
             <input
               id="mfa-code"
@@ -140,14 +141,14 @@ export const Login = () => {
             />
             <div className="flex gap-2 mt-4">
               <button type="button" onClick={() => setMfa(null)} className="flex-1 border rounded-md py-2 text-sm">
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={loading || code.trim().length < 6}
                 className="flex-1 text-white !bg-[#0E9F6E] rounded-md py-2 text-sm font-semibold disabled:opacity-60"
               >
-                Verify
+                {t("Verify")}
               </button>
             </div>
           </form>
@@ -161,20 +162,20 @@ export const Login = () => {
             <a href="/">
               <img
                 src="/static/images/home/Logo.PNG"
-                alt="FreelySlah"
+                alt={t("FreelySlah")}
                 className="max-w-[80px]"
               />
             </a>
           </div>
           <div>
-            <span className="text-[#8a8a8a] font-normal mr-2 text-sm hidden sm:inline">
-              Are you new?
+            <span className="text-[#8a8a8a] font-normal me-2 text-sm hidden sm:inline">
+              {t("Are you new?")}
             </span>
             <a
               className="cursor-pointer text-sm font-semibold text-[#6941c6]"
               href="/signup"
             >
-              Get an invite
+              {t("Get an invite")}
             </a>
           </div>
         </div>
@@ -184,7 +185,7 @@ export const Login = () => {
         <div className="flex-1 w-full pt-6 px-5 pb-12 flex items-center">
           <div className="w-full">
             <h4 className="max-w-[450px] mx-auto text-[#333] text-2xl font-normal mb-6">
-              Sign into your account
+              {t("Sign into your account")}
             </h4>
             <form onSubmit={handleSubmit}>
               {/* <!-- Email Input --> */}
@@ -193,14 +194,14 @@ export const Login = () => {
                   htmlFor="email"
                   className="text-[#344054] text-xs font-normal mb-1 inline-block"
                 >
-                  Email
+                  {t("Email")}
                 </label>
                 <input
                   type="text"
                   id="email"
                   name="email"
                   className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
-                  placeholder="your@email.com"
+                  placeholder={t("your@email.com")}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
@@ -210,7 +211,7 @@ export const Login = () => {
                   htmlFor="password"
                   className="text-[#344054] text-xs font-normal mb-1 inline-block"
                 >
-                  Password
+                  {t("Password")}
                 </label>
                 <div className="relative">
                   <input
@@ -218,11 +219,11 @@ export const Login = () => {
                     id="password"
                     name="password"
                     className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3] "
-                    placeholder="Password"
+                    placeholder={t("Password")}
                     onChange={(e) => setPassword(e.target.value)}
                   />
                   <div
-                    className="absolute top-0 right-0 bottom-0 flex items-center justify-center w-8 cursor-pointer"
+                    className="absolute top-0 end-0 bottom-0 flex items-center justify-center w-8 cursor-pointer"
                     onClick={handleShow}
                   >
                     {show ? (
@@ -270,9 +271,9 @@ export const Login = () => {
                   />
                   <label
                     htmlFor="remember"
-                    className="text-gray-600 ml-2 text-xs"
+                    className="text-gray-600 ms-2 text-xs"
                   >
-                    Remember Me
+                    {t("Remember Me")}
                   </label>
                 </div>
 
@@ -282,7 +283,7 @@ export const Login = () => {
                     href="/forgot-password"
                     className="hover:underline text-xs text-[#6941C6]"
                   >
-                    Forgot Password?
+                    {t("Forgot Password?")}
                   </a>
                 </div>
               </div>
@@ -294,7 +295,7 @@ export const Login = () => {
                   disabled={loading}
                   className="text-white !bg-[#0E9F6E]  hover:!bg-[#046c4e] font-semibold rounded-md py-2 px-4 w-full tracking-[0.05em] disabled:opacity-60"
                 >
-                  {loading ? "Logging in…" : "Login"}
+                  {loading ? t("Logging in…") : t("Login")}
                 </button>
                 
               </div>
@@ -304,7 +305,7 @@ export const Login = () => {
 
             <div className="mt-10 grid grid-cols-3 items-center text-gray-500 max-w-[450px] mx-auto">
               <hr className="outline-gray-400" />
-              <p className="text-center text-sm">Or continue with</p>
+              <p className="text-center text-sm">{t("Or continue with")}</p>
               <hr className="outline-gray-400" />
             </div>
 
@@ -317,12 +318,12 @@ export const Login = () => {
               >
                 {/* <!-- google logo svg --> */}
                 <svg
-                  className="mr-3"
+                  className="me-3"
                   viewBox="0 0 48 48"
                   width="20px"
                   height="25px"
                 >
-                  <title>Google Logo</title>
+                  <title>{t("Google Logo")}</title>
                   <clipPath id="g">
                     <path d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z" />
                   </clipPath>
@@ -333,7 +334,7 @@ export const Login = () => {
                     <path fill="#4285F4" d="M48 48L17 24l-4-3 35-10z" />
                   </g>
                 </svg>
-                Login with Google
+                {t("Login with Google")}
               </button>
             </div>
           </div>
@@ -342,7 +343,7 @@ export const Login = () => {
 
       {/* <!-- Right: Image --> */}
       <div
-        className="w-2/5 h-screen hidden border-l-2 border-[#f0f0f0] relative lg:flex lg:flex-col lg:justify-between  bg-[#F7F6FB]"
+        className="w-2/5 h-screen hidden border-s-2 border-[#f0f0f0] relative lg:flex lg:flex-col lg:justify-between  bg-[#F7F6FB]"
         // style={{ background: "linear-gradient(45deg, #F7F6FB, #F7F6FB)" }}
       >
         {/* <img
@@ -360,18 +361,16 @@ export const Login = () => {
             <div className="w-5/6 h-80 mt-5 mb-8 m-auto">
               <img
                 src="/static/pic1.png"
-                alt="image"
+                alt={t("image")}
                 className="w-full h-full m-auto"
               />
             </div>
             <div className="text-center">
               <h3 className="text-lg font-semibold mb-2">
-                Unleash Your Potential
+                {t("Unleash Your Potential")}
               </h3>
               <p className="text-gray-600 text-sm">
-                FreelySlah is a leading freelancing platform that connects
-                skilled professionals with clients worldwide, empowering you to
-                unlock your full potential and grow your career.
+                {t("FreelySlah is a leading freelancing platform that connects skilled professionals with clients worldwide, empowering you to unlock your full potential and grow your career.")}
               </p>
             </div>
           </div>
@@ -379,18 +378,16 @@ export const Login = () => {
             <div className="w-9/12 h-80 mt-5 mb-8 m-auto pt-14">
               <img
                 src="/static/pic2.png"
-                alt="image"
+                alt={t("image")}
                 className="w-full m-auto"
               />
             </div>
             <div className="text-center">
               <h3 className="text-lg font-semibold mb-2">
-                Explore Global Opportunities
+                {t("Explore Global Opportunities")}
               </h3>
               <p className="text-gray-600 text-sm">
-                With FreelySlah, you can access a wide range of freelance
-                projects from clients around the globe, expanding your horizons
-                and allowing you to showcase your talents on a global stages
+                {t("With FreelySlah, you can access a wide range of freelance projects from clients around the globe, expanding your horizons and allowing you to showcase your talents on a global stages")}
               </p>
             </div>
           </div>
@@ -398,18 +395,16 @@ export const Login = () => {
             <div className="w-9/12 h-80 mt-5 mb-8 m-auto">
               <img
                 src="/static/secure.png"
-                alt="image"
+                alt={t("image")}
                 className=" h-full m-auto"
               />
             </div>
             <div className="text-center">
               <h3 className="text-lg font-semibold mb-2">
-                Flexible and Secure
+                {t("Flexible and Secure")}
               </h3>
               <p className="text-gray-600 text-sm">
-                Our platform provides a flexible and secure environment,
-                ensuring seamless collaboration, transparent communication, and
-                secure payments for both freelancers and clients.
+                {t("Our platform provides a flexible and secure environment, ensuring seamless collaboration, transparent communication, and secure payments for both freelancers and clients.")}
               </p>
             </div>
           </div>

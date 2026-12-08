@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { StatusBadge } from "./ui";
 import { avatar, formatDate, formatDZD, userName } from "../utils/format";
+import { t } from "../i18n";
 
 /** One line in an orders list. `role` is the viewer's role in the order. */
 const OrderRow = ({ order, viewerId }) => {
@@ -25,11 +26,11 @@ const OrderRow = ({ order, viewerId }) => {
         {other && (
           <p className="text-xs text-gray-500 mt-1 flex items-center gap-1.5">
             <img src={avatar(other)} alt="" className="w-4 h-4 rounded-full" />
-            {isSeller ? "Buyer" : "Seller"}: {userName(other)}
+            {isSeller ? t("Buyer") : t("Seller")}: {userName(other)}
           </p>
         )}
       </div>
-      <div className="text-right shrink-0">
+      <div className="text-end shrink-0">
         <p className="font-semibold text-[#222]">{formatDZD(isSeller ? order.sellerEarning : order.price)}</p>
         <div className="mt-1">
           <StatusBadge status={order.status} />

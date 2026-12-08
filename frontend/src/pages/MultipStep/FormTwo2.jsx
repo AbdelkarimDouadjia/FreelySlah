@@ -6,6 +6,7 @@ import { Country, State, City } from "country-state-city";
 import { toast } from "react-toastify";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
+import { t } from "../../i18n";
 
 const FormTwo2 = () => {
   const myContext = useContext(AppContext);
@@ -53,21 +54,21 @@ const FormTwo2 = () => {
 
   const next = () => {
     if (!updateContext.userDOB) {
-      toast.error("Please enter your Date of Birth");
+      toast.error(t("Please enter your Date of Birth"));
     } else if (
       !updateContext.userPhone ||
       updateContext.userPhone.length < 10
     ) {
-      toast.error("Please enter your phone number correctly");
+      toast.error(t("Please enter your phone number correctly"));
     } else if (!updateContext.city) {
-      toast.error("Please enter your City");
+      toast.error(t("Please enter your City"));
     } else if (!updateContext.state) {
-      toast.error("Please enter your State");
+      toast.error(t("Please enter your State"));
       // add the state name rather than the state isoCode
     } else if (!updateContext.userGender) {
-      toast.error("Please enter your gender");
+      toast.error(t("Please enter your gender"));
     } else if (!updateContext.userOccupation) {
-      toast.error("Please enter your Occupation");
+      toast.error(t("Please enter your Occupation"));
     } else {
       updateContext.setState(getStateName(updateContext.state, userCountry));
       updateContext.setStep(updateContext.currentPage + 1);
@@ -79,27 +80,27 @@ const FormTwo2 = () => {
       <div className="scroll flex flex-col items-center justify-center gap-3 bg-[#F9F9F9] min-h-[84vh]">
         <div className="px-4 md-b:max-w-[700px] text-center">
           <h2 className="text-lg md-b:text-xl font-bold !text-[#333]">
-            Personal Details Requested: Tell Us About Yourself
+            {t("Personal Details Requested: Tell Us About Yourself")}
           </h2>
           <h4 className="text-xs text-[#00000099]">
-            You can always change them later.
+            {t("You can always change them later.")}
           </h4>
           <form className="form flex flex-col items-center w-full gap-5 mt-5 max-w-[450px] mx-auto">
-            <div className="flex justify-between flex-wrap w-full text-left">
+            <div className="flex justify-between flex-wrap w-full text-start">
               {/* Date of Birth */}
               <div className="w-[44%] mx-auto mt-1 leading-normal">
                 <label
                   className="mb-2 text-xs font-medium text-gray-900 dark:text-[#333]"
                   htmlFor="dob"
                 >
-                  Date of Birth
+                  {t("Date of Birth")}
                 </label>
                 <input
                   className="block p-4 w-full input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
                   type="date"
                   name="dob"
                   id="dob"
-                  placeholder="Date of Birth"
+                  placeholder={t("Date of Birth")}
                   required
                   onChange={(e) => updateContext.setDOB(e.target.value)}
                 />
@@ -109,7 +110,7 @@ const FormTwo2 = () => {
                   className="mb-2 text-xs font-medium text-gray-900 dark:text-[#333]"
                   htmlFor="phone"
                 >
-                  Mobile Number
+                  {t("Mobile Number")}
                 </label>
                 <PhoneInput
                   country={"dz"}
@@ -120,14 +121,14 @@ const FormTwo2 = () => {
                 />
               </div>
             </div>
-            <div className="flex justify-between flex-wrap w-full text-left">
+            <div className="flex justify-between flex-wrap w-full text-start">
               {/* State Input */}
               <div className="w-[44%] mx-auto mt-1 leading-normal">
                 <label
                   htmlFor="state"
                   className="text-[#344054] text-xs font-normal mb-1 inline-block"
                 >
-                  State
+                  {t("State")}
                 </label>
                 <select
                   id="state"
@@ -139,7 +140,7 @@ const FormTwo2 = () => {
                   className="block w-full input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
                   disabled={!userCountry}
                 >
-                  <option value="">Select State</option>
+                  <option value="">{t("Select State")}</option>
                   {statesData.map((state) => (
                     <option key={state.isoCode} value={state.isoCode}>
                       {state.name}
@@ -153,7 +154,7 @@ const FormTwo2 = () => {
                   htmlFor="city"
                   className="text-[#344054] text-xs font-normal mb-1 inline-block"
                 >
-                  City
+                  {t("City")}
                 </label>
                 <select
                   id="city"
@@ -162,7 +163,7 @@ const FormTwo2 = () => {
                   className="block w-full input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
                   disabled={!state}
                 >
-                  <option value="">Select City</option>
+                  <option value="">{t("Select City")}</option>
                   {citiesData.map((city) => (
                     <option key={city.name} value={city.name}>
                       {city.name}
@@ -171,14 +172,14 @@ const FormTwo2 = () => {
                 </select>
               </div>
             </div>
-            <div className="flex justify-between flex-wrap w-full text-left">
+            <div className="flex justify-between flex-wrap w-full text-start">
               {/* Gender */}
               <div className="w-[44%] mx-auto mt-1 leading-normal">
                 <label
                   className="mb-2 text-xs font-medium text-gray-900 dark:text-[#333]"
                   htmlFor="gender"
                 >
-                  Gender
+                  {t("Gender")}
                 </label>
                 <select
                   className="block w-full input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
@@ -186,9 +187,9 @@ const FormTwo2 = () => {
                   id="gender"
                   onChange={(e) => updateContext.setGender(e.target.value)}
                 >
-                  <option selected>Select</option>
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
+                  <option selected>{t("Select")}</option>
+                  <option value="Male">{t("Male")}</option>
+                  <option value="Female">{t("Female")}</option>
                 </select>
               </div>
               {/* Occupation */}
@@ -197,14 +198,14 @@ const FormTwo2 = () => {
                   className="mb-2 text-xs font-medium text-gray-900 dark:text-[#333]"
                   htmlFor="occupation"
                 >
-                  Occupation
+                  {t("Occupation")}
                 </label>
                 <input
                   className="block p-4 w-full input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
                   type="text"
                   name="occupation"
                   id="occupation"
-                  placeholder="e.g. Software Developer"
+                  placeholder={t("e.g. Software Developer")}
                   required
                   onChange={(e) => updateContext.setOccupation(e.target.value)}
                 />
@@ -218,14 +219,14 @@ const FormTwo2 = () => {
                   updateContext.setStep(updateContext.currentPage - 1)
                 }
               >
-                Previous
+                {t("Previous")}
               </button>
               <button
                 className="border ud-btn btn-thm btn-white mt-3 w-fit font-semibold px-5 py-[5px] text-lg border-[#1DBF73] !bg-[#0E9F6E] hover:!bg-[#046c4e] text-white rounded-md"
                 type="button"
                 onClick={next}
               >
-                Next
+                {t("Next")}
               </button>
             </div>
           </form>

@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD, formatDateTime } from "../../utils/format";
+import { t as tr } from "../../i18n";
 
 const W_STATUS = {
   pending: { label: "Pending", color: "bg-yellow-100 text-yellow-800" },
@@ -29,7 +30,7 @@ const Wallet = () => {
     setBusy(true);
     try {
       await newRequest.post("/wallet/withdrawals", { amount: Number(amount) });
-      toast.success("Withdrawal requested. It will be processed within 3 business days.");
+      toast.success(tr("Withdrawal requested. It will be processed within 3 business days."));
       setAmount("");
       qc.invalidateQueries({ queryKey: ["wallet"] });
     } catch (err) {
@@ -41,7 +42,7 @@ const Wallet = () => {
 
   return (
     <Container className="py-10">
-      <PageHeader title="Earnings" subtitle="Money is added to your balance when the buyer accepts your delivery." />
+      <PageHeader title={tr("Earnings")} subtitle={tr("Money is added to your balance when the buyer accepts your delivery.")} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
           ["Available balance", data.balance, "text-[#0E9F6E]"],
@@ -62,13 +63,13 @@ const Wallet = () => {
             value={tab}
             onChange={setTab}
             tabs={[
-              { value: "transactions", label: "Transactions" },
-              { value: "withdrawals", label: "Withdrawals" },
+              { value: "transactions", label: tr("Transactions") },
+              { value: "withdrawals", label: tr("Withdrawals") },
             ]}
           />
           {tab === "transactions" ? (
             data.transactions.length === 0 ? (
-              <EmptyState title="No transactions yet" text="Completed orders will appear here." />
+              <EmptyState title={tr("No transactions yet")} text={tr("Completed orders will appear here.")} />
             ) : (
               <ul className="bg-white border border-[#E9E9E9] rounded-2xl divide-y">
                 {data.transactions.map((t) => (
@@ -85,7 +86,7 @@ const Wallet = () => {
               </ul>
             )
           ) : data.withdrawals.length === 0 ? (
-            <EmptyState title="No withdrawals yet" />
+            <EmptyState title={tr("No withdrawals yet")} />
           ) : (
             <ul className="bg-white border border-[#E9E9E9] rounded-2xl divide-y">
               {data.withdrawals.map((w) => (
@@ -102,8 +103,8 @@ const Wallet = () => {
         </div>
         <aside className="space-y-6">
           <Card>
-            <h2 className="font-semibold mb-1">Withdraw</h2>
-            <p className="text-xs text-gray-500 mb-4">Minimum {formatDZD(data.minWithdrawal)}.</p>
+            <h2 className="font-semibold mb-1">{tr("Withdraw")}</h2>
+            <p className="text-xs text-gray-500 mb-4">{tr("Minimum")} {formatDZD(data.minWithdrawal)}.</p>
             {hasPayout ? (
               <form onSubmit={withdraw}>
                 <input
@@ -112,23 +113,23 @@ const Wallet = () => {
                   min={data.minWithdrawal}
                   max={data.balance}
                   required
-                  placeholder="Amount (DA)"
+                  placeholder={tr("Amount (DA)")}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                 />
                 <button className="btn-primary w-full mt-3" disabled={busy || data.balance < data.minWithdrawal}>
-                  Request withdrawal
+                  {tr("Request withdrawal")}
                 </button>
                 <p className="text-xs text-gray-500 mt-3">
-                  To: {PAYOUT_LABELS[data.payoutMethod.method]} · {data.payoutMethod.accountName} · ****
+                  {tr("To:")} {PAYOUT_LABELS[data.payoutMethod.method]} · {data.payoutMethod.accountName} · ****
                   {String(data.payoutMethod.accountNumber || "").slice(-4)}
                 </p>
               </form>
             ) : (
-              <p className="text-sm">Add a payout method first.</p>
+              <p className="text-sm">{tr("Add a payout method first.")}</p>
             )}
             <Link to="/settings/get-paid" className="text-sm text-[#0E9F6E] underline mt-3 inline-block">
-              {hasPayout ? "Change payout method" : "Add payout method"}
+              {hasPayout ? tr("Change payout method") : tr("Add payout method")}
             </Link>
           </Card>
         </aside>

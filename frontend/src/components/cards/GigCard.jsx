@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { Stars } from "../ui";
 import { avatar, formatDZD, rating, userName } from "../../utils/format";
+import { t } from "../../i18n";
 
 const GigCard = ({ gig }) => {
   const img = gig.serviceImages?.[gig.coverImage || 0] || gig.serviceImages?.[0] || "/static/images/listings/g-1.jpg";
@@ -33,7 +34,7 @@ const GigCard = ({ gig }) => {
             <span />
           )}
           <span className="text-sm whitespace-nowrap">
-            <span className="text-gray-500">From </span>
+            <span className="text-gray-500">{t("From")} </span>
             <b className="text-[#222]">{formatDZD(gig.startingPrice)}</b>
           </span>
         </div>

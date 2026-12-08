@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { FaStar } from "react-icons/fa";
 import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
+import { t } from "../i18n";
 
 const ReviewForm = ({ itemId, itemType = "gig", onDone }) => {
   const [star, setStar] = useState(5);
@@ -15,7 +16,7 @@ const ReviewForm = ({ itemId, itemType = "gig", onDone }) => {
     setSaving(true);
     try {
       await newRequest.post("/reviews", { gigId: itemId, itemType, star, desc });
-      toast.success("Thanks for your review!");
+      toast.success(t("Thanks for your review!"));
       setDesc("");
       onDone?.();
     } catch (err) {
@@ -43,14 +44,14 @@ const ReviewForm = ({ itemId, itemType = "gig", onDone }) => {
       </div>
       <textarea
         className="form-input min-h-[100px]"
-        placeholder="Share your experience with this seller…"
+        placeholder={t("Share your experience with this seller…")}
         value={desc}
         onChange={(e) => setDesc(e.target.value)}
         required
         minLength={3}
       />
       <button className="btn-primary mt-3" disabled={saving}>
-        {saving ? "Sending…" : "Publish review"}
+        {saving ? t("Sending…") : t("Publish review")}
       </button>
     </form>
   );

@@ -10,6 +10,7 @@ import { BackLink, Card, Container, EmptyState, ErrorState, Field, Modal, Spinne
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
+import { t as tr } from "../../i18n";
 
 const COLUMNS = [
   ["todo", "To do"],
@@ -92,19 +93,19 @@ const TaskForm = ({ ws, task, onDone }) => {
   const others = ws.tasks.filter((t) => t._id !== task?._id && t.status !== "cancelled");
   return (
     <div>
-      <Field label="Title">
+      <Field label={tr("Title")}>
         <input className="input" value={f.title} onChange={set("title")} name="title" />
       </Field>
-      <Field label="Description">
+      <Field label={tr("Description")}>
         <textarea className="input" rows={3} value={f.description} onChange={set("description")} />
       </Field>
-      <Field label="Acceptance criteria" hint="One per line. The reviewer checks these before approving.">
+      <Field label={tr("Acceptance criteria")} hint={tr("One per line. The reviewer checks these before approving.")}>
         <textarea className="input" rows={3} value={f.criteria} onChange={set("criteria")} />
       </Field>
       <div className="grid sm:grid-cols-3 gap-3">
-        <Field label="Assignee">
+        <Field label={tr("Assignee")}>
           <select className="input" value={f.assigneeId} onChange={set("assigneeId")} name="assignee">
-            {manager && <option value="">Nobody yet</option>}
+            {manager && <option value="">{tr("Nobody yet")}</option>}
             {assignable.map((m) => (
               <option key={m._id} value={m._id}>
                 {userName(m)} ({m.workspaceRole})
@@ -112,21 +113,21 @@ const TaskForm = ({ ws, task, onDone }) => {
             ))}
           </select>
         </Field>
-        <Field label="Priority">
+        <Field label={tr("Priority")}>
           <select className="input" value={f.priority} onChange={set("priority")}>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
+            <option value="low">{tr("Low")}</option>
+            <option value="medium">{tr("Medium")}</option>
+            <option value="high">{tr("High")}</option>
           </select>
         </Field>
-        <Field label="Due date">
+        <Field label={tr("Due date")}>
           <input className="input" type="date" value={f.dueDate} onChange={set("dueDate")} />
         </Field>
       </div>
       {ws.milestones.length > 0 && (
-        <Field label="Part of milestone">
+        <Field label={tr("Part of milestone")}>
           <select className="input" value={f.milestone} onChange={set("milestone")}>
-            <option value="">None</option>
+            <option value="">{tr("None")}</option>
             {ws.milestones.map((m) => (
               <option key={m.milestoneId} value={`${m.contractId}:${m.milestoneId}`}>
                 {m.title}
@@ -136,7 +137,7 @@ const TaskForm = ({ ws, task, onDone }) => {
         </Field>
       )}
       {others.length > 0 && (
-        <Field label="Can start after" hint="The task can't start or be submitted until these are done.">
+        <Field label={tr("Can start after")} hint={tr("The task can't start or be submitted until these are done.")}>
           <div className="max-h-32 overflow-y-auto border rounded-lg p-2 space-y-1">
             {others.map((t) => (
               <label key={t._id} className="flex items-center gap-2 text-sm">
@@ -152,7 +153,7 @@ const TaskForm = ({ ws, task, onDone }) => {
         </Field>
       )}
       <button className="btn-primary w-full" disabled={busy || f.title.trim().length < 2} onClick={save}>
-        {task ? "Save task" : "Create task"}
+        {task ? tr("Save task") : tr("Create task")}
       </button>
     </div>
   );
@@ -174,7 +175,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
   const waitingFor = task.dependsOn.map((d) => byId[d]).filter((d) => d && !["done", "cancelled"].includes(d.status));
 
   const move = (to) => {
-    const reason = to === "blocked" ? window.prompt("What blocks this task?") : "";
+    const reason = to === "blocked" ? window.prompt(tr("What blocks this task?")) : "";
     if (reason === null) return;
     act(() => newRequest.post(`/workspace/${pid}/tasks/${task._id}/move`, { to, reason }), `Moved to ${TASK_STATUS[to].label}`);
   };
@@ -187,7 +188,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
       setLink("");
     }, "Submitted for review");
   const review = (decision) => {
-    if (decision === "changes" && note.trim().length < 3) return toast.error("Explain what should change.");
+    if (decision === "changes" && note.trim().length < 3) return toast.error(tr("Explain what should change."));
     act(() => newRequest.post(`/workspace/${pid}/tasks/${task._id}/review`, { decision, note }), decision === "approve" ? "Approved" : "Changes requested").then(() => setNote(""));
   };
 
@@ -195,26 +196,26 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
     <div className="space-y-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={task.status} map={TASK_STATUS} />
-        <span className={PRIORITY[task.priority]}>{task.priority} priority</span>
-        {task.dueDate && <span className="text-gray-500">· due {formatDate(task.dueDate)}</span>}
-        {task.revisionCount > 0 && <span className="text-gray-500">· {task.revisionCount} revision(s)</span>}
+        <span className={PRIORITY[task.priority]}>{task.priority} {tr("priority")}</span>
+        {task.dueDate && <span className="text-gray-500">{tr("· due")} {formatDate(task.dueDate)}</span>}
+        {task.revisionCount > 0 && <span className="text-gray-500">· {task.revisionCount} {tr("revision(s)")}</span>}
       </div>
       <p>
-        Assignee: <b>{task.assigneeId ? userName(member(task.assigneeId)) || "former member" : "nobody yet"}</b>
+        {tr("Assignee:")} <b>{task.assigneeId ? userName(member(task.assigneeId)) || tr("former member") : tr("nobody yet")}</b>
       </p>
       {task.description && <p className="whitespace-pre-line text-gray-700">{task.description}</p>}
-      {task.blockedReason && <p className="text-red-700 bg-red-50 rounded p-2">Blocked: {task.blockedReason}</p>}
+      {task.blockedReason && <p className="text-red-700 bg-red-50 rounded p-2">{tr("Blocked:")} {task.blockedReason}</p>}
       {task.acceptanceCriteria.length > 0 && (
         <div>
-          <p className="font-medium">Acceptance criteria</p>
-          <ul className="list-disc ml-5">{task.acceptanceCriteria.map((c) => <li key={c}>{c}</li>)}</ul>
+          <p className="font-medium">{tr("Acceptance criteria")}</p>
+          <ul className="list-disc ms-5">{task.acceptanceCriteria.map((c) => <li key={c}>{c}</li>)}</ul>
         </div>
       )}
       {task.dependsOn.length > 0 && (
         <p>
-          Can start after:{" "}
+          {tr("Can start after:")}{" "}
           {task.dependsOn.map((d) => byId[d]).filter(Boolean).map((d) => (
-            <span key={d._id} className={`mr-2 ${["done", "cancelled"].includes(d.status) ? "line-through text-gray-400" : "font-medium"}`}>
+            <span key={d._id} className={`me-2 ${["done", "cancelled"].includes(d.status) ? "line-through text-gray-400" : "font-medium"}`}>
               {d.title}
             </span>
           ))}
@@ -222,12 +223,12 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
       )}
       {task.submissions.length > 0 && (
         <div>
-          <p className="font-medium mb-1">Submissions</p>
+          <p className="font-medium mb-1">{tr("Submissions")}</p>
           <ol className="space-y-2">
             {task.submissions.map((s, i) => (
               <li key={i} className="border rounded-lg p-2">
                 <p className="text-xs text-gray-500">
-                  #{i + 1} by {userName(member(s.by)) || "former member"} · {formatDateTime(s.at)}
+                  #{i + 1} {tr("by")} {userName(member(s.by)) || tr("former member")} · {formatDateTime(s.at)}
                 </p>
                 {s.note && <p className="whitespace-pre-line">{s.note}</p>}
                 {[...s.files.map((f) => [f.url, `📎 ${f.fileName}`]), ...s.links.map((l) => [l, `🔗 ${l}`])].map(([url, label]) => (
@@ -237,7 +238,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
                 ))}
                 {s.review?.decision && (
                   <p className={`mt-1 ${s.review.decision === "approved" ? "text-green-700" : "text-orange-700"}`}>
-                    {s.review.decision === "approved" ? "✓ Approved" : "↺ Changes requested"} by {userName(member(s.review.by)) || "reviewer"}
+                    {s.review.decision === "approved" ? tr("✓ Approved") : tr("↺ Changes requested")} {tr("by")} {userName(member(s.review.by)) || tr("reviewer")}
                     {s.review.note ? `: ${s.review.note}` : ""}
                   </p>
                 )}
@@ -249,16 +250,16 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
 
       {mine && ["todo", "in_progress"].includes(task.status) && (
         <div className="border-t pt-3 space-y-2">
-          <p className="font-medium">Submit your work</p>
+          <p className="font-medium">{tr("Submit your work")}</p>
           {waitingFor.length > 0 ? (
-            <p className="text-orange-700">Waiting for: {waitingFor.map((d) => d.title).join(", ")}</p>
+            <p className="text-orange-700">{tr("Waiting for:")} {waitingFor.map((d) => d.title).join(", ")}</p>
           ) : (
             <>
-              <textarea className="input" rows={3} placeholder="What did you do?" value={note} onChange={(e) => setNote(e.target.value)} name="submission" />
-              <input className="input" placeholder="Link (optional)" value={link} onChange={(e) => setLink(e.target.value)} />
+              <textarea className="input" rows={3} placeholder={tr("What did you do?")} value={note} onChange={(e) => setNote(e.target.value)} name="submission" />
+              <input className="input" placeholder={tr("Link (optional)")} value={link} onChange={(e) => setLink(e.target.value)} />
               <input type="file" multiple onChange={(e) => setFiles(Array.from(e.target.files))} />
               <button className="btn-primary w-full" disabled={busy} onClick={submit}>
-                Submit for review
+                {tr("Submit for review")}
               </button>
             </>
           )}
@@ -266,14 +267,14 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
       )}
       {reviewer && task.status === "review" && task.submissions.at(-1)?.by !== currentUser._id && (
         <div className="border-t pt-3 space-y-2">
-          <p className="font-medium">Review</p>
-          <textarea className="input" rows={2} placeholder="Feedback (required to ask for changes)" value={note} onChange={(e) => setNote(e.target.value)} name="review" />
+          <p className="font-medium">{tr("Review")}</p>
+          <textarea className="input" rows={2} placeholder={tr("Feedback (required to ask for changes)")} value={note} onChange={(e) => setNote(e.target.value)} name="review" />
           <div className="flex gap-2">
             <button className="btn-primary flex-1" disabled={busy} onClick={() => review("approve")}>
-              Approve
+              {tr("Approve")}
             </button>
             <button className="btn-outline flex-1" disabled={busy} onClick={() => review("changes")}>
-              Ask for changes
+              {tr("Ask for changes")}
             </button>
           </div>
         </div>
@@ -281,32 +282,32 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
       <div className="flex flex-wrap gap-2 border-t pt-3">
         {(mine || manager) && task.status === "todo" && (
           <button className="btn-outline !py-1" disabled={busy || waitingFor.length > 0} onClick={() => move("in_progress")}>
-            Start
+            {tr("Start")}
           </button>
         )}
         {(mine || manager) && ["todo", "in_progress"].includes(task.status) && (
           <button className="btn-outline !py-1" disabled={busy} onClick={() => move("blocked")}>
-            Mark blocked
+            {tr("Mark blocked")}
           </button>
         )}
         {(mine || manager) && task.status === "blocked" && (
           <button className="btn-outline !py-1" disabled={busy} onClick={() => move("todo")}>
-            Unblock
+            {tr("Unblock")}
           </button>
         )}
         {manager && task.status === "done" && (
           <button className="btn-outline !py-1" disabled={busy} onClick={() => move("in_progress")}>
-            Reopen
+            {tr("Reopen")}
           </button>
         )}
         {(manager || task.createdBy === currentUser._id || mine) && !["done", "cancelled"].includes(task.status) && (
           <button className="btn-outline !py-1" onClick={onEdit}>
-            Edit
+            {tr("Edit")}
           </button>
         )}
         {manager && !["done", "cancelled"].includes(task.status) && (
           <button className="btn-outline !py-1 !text-red-600" disabled={busy} onClick={() => move("cancelled")}>
-            Cancel task
+            {tr("Cancel task")}
           </button>
         )}
       </div>
@@ -329,18 +330,18 @@ const Board = ({ ws, refresh }) => {
     <div>
       <div className="flex justify-between items-center mb-4">
         <p className="text-sm text-gray-500">
-          {ws.progress.done} of {ws.progress.total} tasks done
+          {ws.progress.done} {tr("of")} {ws.progress.total} {tr("tasks done")}
           {ws.progress.blocked > 0 && ` · ${ws.progress.blocked} blocked`}
-          {ws.progress.overdue > 0 && <span className="text-red-600"> · {ws.progress.overdue} overdue</span>}
+          {ws.progress.overdue > 0 && <span className="text-red-600"> · {ws.progress.overdue} {tr("overdue")}</span>}
         </p>
         {ws.permissions.includes("task.create") && (
           <button className="btn-primary" onClick={() => setEditing("new")} data-testid="new-task">
-            New task
+            {tr("New task")}
           </button>
         )}
       </div>
       {ws.tasks.length === 0 ? (
-        <EmptyState title="No tasks yet" text="Break the project into tasks, assign them and link them to milestones." />
+        <EmptyState title={tr("No tasks yet")} text={tr("Break the project into tasks, assign them and link them to milestones.")} />
       ) : (
         <div className="grid md:grid-cols-4 gap-4">
           {COLUMNS.map(([status, label]) => (
@@ -352,14 +353,14 @@ const Board = ({ ws, refresh }) => {
                 {cards(status).map((t) => {
                   const a = member(t.assigneeId);
                   return (
-                    <button key={t._id} onClick={() => setOpenId(t._id)} className="w-full text-left bg-white border rounded-lg p-3 hover:border-[#5BBB7B]">
+                    <button key={t._id} onClick={() => setOpenId(t._id)} className="w-full text-start bg-white border rounded-lg p-3 hover:border-[#5BBB7B]">
                       <p className="text-sm font-medium">{t.title}</p>
                       <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
                         <span className={PRIORITY[t.priority]}>{t.priority}</span>
-                        {t.status === "blocked" && <span className="text-red-600">blocked</span>}
-                        {t.dependsOn.length > 0 && <span title="Has dependencies">⛓ {t.dependsOn.length}</span>}
+                        {t.status === "blocked" && <span className="text-red-600">{tr("blocked")}</span>}
+                        {t.dependsOn.length > 0 && <span title={tr("Has dependencies")}>⛓ {t.dependsOn.length}</span>}
                         {t.dueDate && <span>{formatDate(t.dueDate, { month: "short", day: "numeric" })}</span>}
-                        {a ? <img src={avatar(a)} alt={userName(a)} title={userName(a)} className="w-6 h-6 rounded-full" /> : <span>unassigned</span>}
+                        {a ? <img src={avatar(a)} alt={userName(a)} title={userName(a)} className="w-6 h-6 rounded-full" /> : <span>{tr("unassigned")}</span>}
                       </div>
                     </button>
                   );
@@ -372,7 +373,7 @@ const Board = ({ ws, refresh }) => {
       <Modal open={!!open && !editing} onClose={() => setOpenId(null)} title={open?.title} width="max-w-2xl">
         {open && <TaskDetail ws={ws} task={open} refresh={refresh} onEdit={() => setEditing(open)} />}
       </Modal>
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing === "new" ? "New task" : "Edit task"} width="max-w-2xl">
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing === "new" ? tr("New task") : tr("Edit task")} width="max-w-2xl">
         {editing && <TaskForm ws={ws} task={editing === "new" ? null : editing} onDone={close} />}
       </Modal>
     </div>
@@ -400,7 +401,7 @@ const Documents = ({ ws, refresh }) => {
     }, "Document added");
   const newVersion = (doc, f) =>
     act(async () => {
-      const note = window.prompt("What changed in this version?", "") ?? "";
+      const note = window.prompt(tr("What changed in this version?"), "") ?? "";
       const [up] = await uploadMany([f], "projects");
       await newRequest.post(`/workspace/${pid}/documents/${doc._id}/versions`, { file: up, note });
     }, "New version uploaded");
@@ -408,7 +409,7 @@ const Documents = ({ ws, refresh }) => {
     <div className="space-y-4">
       {can && (
         <Card className="flex flex-wrap gap-2 items-end">
-          <input className="input flex-1 min-w-[180px]" placeholder="Document title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input className="input flex-1 min-w-[180px]" placeholder={tr("Document title")} value={title} onChange={(e) => setTitle(e.target.value)} />
           <select className="input !w-auto" value={kind} onChange={(e) => setKind(e.target.value)}>
             {["brief", "spec", "design", "contract", "report", "deliverable", "other"].map((k) => (
               <option key={k}>{k}</option>
@@ -416,12 +417,12 @@ const Documents = ({ ws, refresh }) => {
           </select>
           <input type="file" onChange={(e) => setFile(e.target.files[0] || null)} />
           <button className="btn-primary" disabled={busy || !file || title.trim().length < 2} onClick={add}>
-            Add
+            {tr("Add")}
           </button>
         </Card>
       )}
       {ws.documents.length === 0 ? (
-        <EmptyState title="No documents yet" text="Share the brief, specs, designs and reports here. Every upload keeps its history." />
+        <EmptyState title={tr("No documents yet")} text={tr("Share the brief, specs, designs and reports here. Every upload keeps its history.")} />
       ) : (
         ws.documents.map((d) => {
           const latest = d.versions.at(-1);
@@ -439,12 +440,12 @@ const Documents = ({ ws, refresh }) => {
                 {can && (
                   <div className="flex gap-2 items-center text-sm">
                     <label className="btn-outline !py-1 cursor-pointer">
-                      New version
+                      {tr("New version")}
                       <input type="file" className="hidden" onChange={(e) => e.target.files[0] && newVersion(d, e.target.files[0])} />
                     </label>
                     {(d.createdBy === currentUser._id || ws.role === "client") && (
                       <button className="text-gray-500 underline" onClick={() => act(() => newRequest.post(`/workspace/${pid}/documents/${d._id}/archive`), "Archived")}>
-                        Archive
+                        {tr("Archive")}
                       </button>
                     )}
                   </div>
@@ -452,7 +453,7 @@ const Documents = ({ ws, refresh }) => {
               </div>
               {d.versions.length > 1 && (
                 <details className="mt-2 text-sm">
-                  <summary className="cursor-pointer text-gray-500">History</summary>
+                  <summary className="cursor-pointer text-gray-500">{tr("History")}</summary>
                   <ol className="mt-1 space-y-1">
                     {d.versions
                       .map((v, i) => (
@@ -461,7 +462,7 @@ const Documents = ({ ws, refresh }) => {
                           <a href={v.file.url} target="_blank" rel="noreferrer" className="underline">
                             {v.file.fileName}
                           </a>{" "}
-                          · {userName(member(v.by)) || "former member"} · {formatDateTime(v.at)}
+                          · {userName(member(v.by)) || tr("former member")} · {formatDateTime(v.at)}
                           {v.note && ` · ${v.note}`}
                         </li>
                       ))
@@ -497,7 +498,7 @@ const Scope = ({ ws, refresh }) => {
     act(() => newRequest.post(`/workspace/${pid}/scope/${sc._id}/decide`, { decision, note }), "Done");
   };
   const advise = (sc, recommendation) => {
-    const note = window.prompt("Your advice to the client (optional)", "");
+    const note = window.prompt(tr("Your advice to the client (optional)"), "");
     if (note === null) return;
     act(() => newRequest.post(`/workspace/${pid}/scope/${sc._id}/advise`, { recommendation, note }), "Advice sent to the client");
   };
@@ -505,23 +506,23 @@ const Scope = ({ ws, refresh }) => {
     <div className="space-y-4">
       {ws.permissions.includes("scope.propose") && (
         <Card>
-          <p className="font-medium mb-3">Propose a scope change</p>
-          <input className="input mb-2" placeholder="What should change?" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} name="scope-title" />
-          <textarea className="input mb-2" rows={2} placeholder="Details" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+          <p className="font-medium mb-3">{tr("Propose a scope change")}</p>
+          <input className="input mb-2" placeholder={tr("What should change?")} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} name="scope-title" />
+          <textarea className="input mb-2" rows={2} placeholder={tr("Details")} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
           <div className="grid grid-cols-2 gap-2 mb-3">
-            <input className="input" type="number" placeholder="Extra cost (DZD)" value={f.costImpact} onChange={(e) => setF({ ...f, costImpact: e.target.value })} />
-            <input className="input" type="number" placeholder="Extra days" value={f.daysImpact} onChange={(e) => setF({ ...f, daysImpact: e.target.value })} />
+            <input className="input" type="number" placeholder={tr("Extra cost (DZD)")} value={f.costImpact} onChange={(e) => setF({ ...f, costImpact: e.target.value })} />
+            <input className="input" type="number" placeholder={tr("Extra days")} value={f.daysImpact} onChange={(e) => setF({ ...f, daysImpact: e.target.value })} />
           </div>
           <button className="btn-primary" disabled={busy || f.title.trim().length < 3} onClick={propose}>
-            Propose
+            {tr("Propose")}
           </button>
           <p className="text-xs text-gray-500 mt-2">
-            Approving a change doesn&apos;t move money: extra cost is agreed through a milestone change on the contract or a new hire, within the budget.
+            {tr("Approving a change doesn't move money: extra cost is agreed through a milestone change on the contract or a new hire, within the budget.")}
           </p>
         </Card>
       )}
       {ws.scopeChanges.length === 0 ? (
-        <EmptyState title="No scope changes" />
+        <EmptyState title={tr("No scope changes")} />
       ) : (
         ws.scopeChanges.map((sc) => (
           <Card key={sc._id}>
@@ -529,7 +530,7 @@ const Scope = ({ ws, refresh }) => {
               <div>
                 <p className="font-medium">{sc.title}</p>
                 <p className="text-xs text-gray-500">
-                  by {userName(member(sc.proposedBy)) || "former member"} · {timeAgo(sc.createdAt)}
+                  {tr("by")} {userName(member(sc.proposedBy)) || tr("former member")} · {timeAgo(sc.createdAt)}
                   {sc.costImpact ? ` · ${sc.costImpact > 0 ? "+" : ""}${formatDZD(sc.costImpact)}` : ""}
                   {sc.daysImpact ? ` · ${sc.daysImpact > 0 ? "+" : ""}${sc.daysImpact} days` : ""}
                 </p>
@@ -539,36 +540,36 @@ const Scope = ({ ws, refresh }) => {
             {sc.description && <p className="text-sm mt-2 whitespace-pre-line">{sc.description}</p>}
             {sc.supervisorAdvice?.recommendation && (
               <p className="text-sm mt-2 bg-green-50 rounded p-2">
-                Supervisor recommends to <b>{sc.supervisorAdvice.recommendation}</b>
+                {tr("Supervisor recommends to")} <b>{sc.supervisorAdvice.recommendation}</b>
                 {sc.supervisorAdvice.note ? `: “${sc.supervisorAdvice.note}”` : ""}
               </p>
             )}
-            {sc.decisionNote && <p className="text-sm mt-2 text-gray-600">Decision note: {sc.decisionNote}</p>}
+            {sc.decisionNote && <p className="text-sm mt-2 text-gray-600">{tr("Decision note:")} {sc.decisionNote}</p>}
             {sc.status === "proposed" && (
               <div className="flex flex-wrap gap-2 mt-3">
                 {ws.permissions.includes("scope.decide") && (
                   <>
                     <button className="btn-primary !py-1" disabled={busy} onClick={() => decide(sc, "approve")}>
-                      Approve
+                      {tr("Approve")}
                     </button>
                     <button className="btn-outline !py-1" disabled={busy} onClick={() => decide(sc, "reject")}>
-                      Reject
+                      {tr("Reject")}
                     </button>
                   </>
                 )}
                 {ws.permissions.includes("scope.advise") && (
                   <>
                     <button className="btn-outline !py-1" disabled={busy} onClick={() => advise(sc, "approve")}>
-                      Advise approval
+                      {tr("Advise approval")}
                     </button>
                     <button className="btn-outline !py-1" disabled={busy} onClick={() => advise(sc, "reject")}>
-                      Advise rejection
+                      {tr("Advise rejection")}
                     </button>
                   </>
                 )}
                 {sc.proposedBy === currentUser._id && (
                   <button className="text-sm text-gray-500 underline" disabled={busy} onClick={() => decide(sc, "withdraw")}>
-                    Withdraw
+                    {tr("Withdraw")}
                   </button>
                 )}
               </div>
@@ -600,21 +601,21 @@ const Risks = ({ ws, refresh }) => {
     <div className="space-y-4">
       {ws.permissions.includes("risk.write") && (
         <Card>
-          <p className="font-medium mb-3">Raise a risk</p>
-          <input className="input mb-2" placeholder="What could go wrong?" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} name="risk-title" />
+          <p className="font-medium mb-3">{tr("Raise a risk")}</p>
+          <input className="input mb-2" placeholder={tr("What could go wrong?")} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} name="risk-title" />
           <div className="grid sm:grid-cols-3 gap-2 mb-2 text-sm">
             <label>
-              Likelihood (1–5)
+              {tr("Likelihood (1–5)")}
               <input className="input" type="number" min="1" max="5" value={f.likelihood} onChange={(e) => setF({ ...f, likelihood: Number(e.target.value) })} />
             </label>
             <label>
-              Impact (1–5)
+              {tr("Impact (1–5)")}
               <input className="input" type="number" min="1" max="5" value={f.impact} onChange={(e) => setF({ ...f, impact: Number(e.target.value) })} />
             </label>
             <label>
-              Owner
+              {tr("Owner")}
               <select className="input" value={f.ownerId} onChange={(e) => setF({ ...f, ownerId: e.target.value })}>
-                <option value="">Nobody yet</option>
+                <option value="">{tr("Nobody yet")}</option>
                 {ws.members.map((m) => (
                   <option key={m._id} value={m._id}>
                     {userName(m)}
@@ -623,24 +624,24 @@ const Risks = ({ ws, refresh }) => {
               </select>
             </label>
           </div>
-          <textarea className="input mb-3" rows={2} placeholder="Mitigation plan" value={f.mitigation} onChange={(e) => setF({ ...f, mitigation: e.target.value })} />
+          <textarea className="input mb-3" rows={2} placeholder={tr("Mitigation plan")} value={f.mitigation} onChange={(e) => setF({ ...f, mitigation: e.target.value })} />
           <button className="btn-primary" disabled={busy || f.title.trim().length < 3} onClick={raise}>
-            Raise risk
+            {tr("Raise risk")}
           </button>
         </Card>
       )}
       {ws.risks.length === 0 ? (
-        <EmptyState title="No risks recorded" />
+        <EmptyState title={tr("No risks recorded")} />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-gray-500">
+            <thead className="text-start text-gray-500">
               <tr>
-                <th className="py-2">Risk</th>
-                <th>Score</th>
-                <th>Owner</th>
-                <th>Mitigation</th>
-                <th>Status</th>
+                <th className="py-2">{tr("Risk")}</th>
+                <th>{tr("Score")}</th>
+                <th>{tr("Owner")}</th>
+                <th>{tr("Mitigation")}</th>
+                <th>{tr("Status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -664,9 +665,9 @@ const Risks = ({ ws, refresh }) => {
                           disabled={busy}
                           onChange={(e) => act(() => newRequest.patch(`/workspace/${pid}/risks/${r._id}`, { status: e.target.value }), "Risk updated")}
                         >
-                          <option value="open">Open</option>
-                          <option value="mitigating">Mitigating</option>
-                          <option value="closed">Closed</option>
+                          <option value="open">{tr("Open")}</option>
+                          <option value="mitigating">{tr("Mitigating")}</option>
+                          <option value="closed">{tr("Closed")}</option>
                         </select>
                       ) : (
                         <StatusBadge status={r.status} map={RISK_STATUS} />
@@ -708,18 +709,18 @@ const Reports = ({ ws, refresh }) => {
     }, "Report sent to the client");
   };
   const acknowledge = (r) => {
-    const note = window.prompt("Reply to the supervisor (optional):", "");
+    const note = window.prompt(tr("Reply to the supervisor (optional):"), "");
     if (note === null) return;
     act(() => newRequest.post(`/workspace/${pid}/reports/${r._id}/ack`, { note }), "Report acknowledged");
   };
   return (
     <div>
       <p className="text-sm text-gray-500 mb-4">
-        Status reports from the independent supervisor the client hired. The supervisor advises; the client decides.
+        {tr("Status reports from the independent supervisor the client hired. The supervisor advises; the client decides.")}
       </p>
       {write && !form && (
         <button className="btn-primary mb-4" onClick={() => setForm({ ...emptyReport, progressPercent: ws.progress.total ? Math.round((ws.progress.done / ws.progress.total) * 100) : 0 })}>
-          Write a status report
+          {tr("Write a status report")}
         </button>
       )}
       {form && (
@@ -727,7 +728,7 @@ const Reports = ({ ws, refresh }) => {
           <form onSubmit={send} className="space-y-3">
             <div className="flex flex-wrap gap-3">
               <label className="text-sm">
-                Health
+                {tr("Health")}
                 <select className="input block" name="health" value={form.health} onChange={set("health")}>
                   {Object.entries(HEALTH).map(([k, v]) => (
                     <option key={k} value={k}>{v.label}</option>
@@ -735,7 +736,7 @@ const Reports = ({ ws, refresh }) => {
                 </select>
               </label>
               <label className="text-sm">
-                Progress %
+                {tr("Progress %")}
                 <input className="input block w-24" type="number" min="0" max="100" name="progressPercent" value={form.progressPercent} onChange={set("progressPercent")} />
               </label>
             </div>
@@ -752,14 +753,14 @@ const Reports = ({ ws, refresh }) => {
               </label>
             ))}
             <div className="flex gap-2">
-              <button className="btn-primary" disabled={busy}>Send report</button>
-              <button type="button" className="btn-outline" onClick={() => setForm(null)}>Cancel</button>
+              <button className="btn-primary" disabled={busy}>{tr("Send report")}</button>
+              <button type="button" className="btn-outline" onClick={() => setForm(null)}>{tr("Cancel")}</button>
             </div>
           </form>
         </Card>
       )}
       {!ws.reports?.length ? (
-        <EmptyState title="No reports yet" text={ws.hasSupervisor === false ? "This project has no supervisor." : "The supervisor's status reports appear here."} />
+        <EmptyState title={tr("No reports yet")} text={ws.hasSupervisor === false ? tr("This project has no supervisor.") : tr("The supervisor's status reports appear here.")} />
       ) : (
         <ol className="space-y-4">
           {ws.reports.map((r) => (
@@ -767,7 +768,7 @@ const Reports = ({ ws, refresh }) => {
               <Card>
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   <span className={`px-2 py-0.5 rounded-full text-xs ${HEALTH[r.health].cls}`}>{HEALTH[r.health].label}</span>
-                  <span className="text-sm text-gray-500">{r.progressPercent}% done · {formatDateTime(r.createdAt)}</span>
+                  <span className="text-sm text-gray-500">{r.progressPercent}{tr("% done ·")} {formatDateTime(r.createdAt)}</span>
                 </div>
                 <p className="text-sm whitespace-pre-line">{r.summary}</p>
                 {["done", "next", "blockers", "recommendations"].map(
@@ -780,12 +781,12 @@ const Reports = ({ ws, refresh }) => {
                 )}
                 {r.acknowledgedAt ? (
                   <p className="text-xs text-green-700 mt-3">
-                    ✓ Read by the client {formatDateTime(r.acknowledgedAt)}{r.clientNote ? `: “${r.clientNote}”` : ""}
+                    {tr("✓ Read by the client")} {formatDateTime(r.acknowledgedAt)}{r.clientNote ? `: “${r.clientNote}”` : ""}
                   </p>
                 ) : (
                   ack && (
                     <button className="btn-outline !py-1.5 mt-3" disabled={busy} onClick={() => acknowledge(r)}>
-                      Acknowledge
+                      {tr("Acknowledge")}
                     </button>
                   )
                 )}
@@ -809,14 +810,14 @@ const ActivityLog = ({ ws }) => {
   });
   const member = (id) => ws.members.find((m) => m._id === id);
   if (isLoading) return <Spinner />;
-  if (!data?.length) return <EmptyState title="Nothing yet" />;
+  if (!data?.length) return <EmptyState title={tr("Nothing yet")} />;
   return (
     <ol className="space-y-3">
       {data.map((a) => (
         <li key={a._id} className="flex gap-3 text-sm">
           <span className="text-gray-400 w-32 shrink-0">{formatDateTime(a.createdAt)}</span>
           <span>
-            <b>{a.actorId ? userName(member(a.actorId)) || "Former member" : "FreelySlah"}</b> {a.message}
+            <b>{a.actorId ? userName(member(a.actorId)) || tr("Former member") : tr("FreelySlah")}</b> {a.message}
           </span>
         </li>
       ))}
@@ -848,21 +849,21 @@ const Workspace = () => {
   const p = ws.progress;
   const canAccept = ws.permissions.includes("accept") && !ws.project.acceptance?.at && p.total > 0 && p.done === p.total;
   const accept = () => {
-    const note = window.prompt("Accept the delivered project? A short note for the team (optional):", "");
+    const note = window.prompt(tr("Accept the delivered project? A short note for the team (optional):"), "");
     if (note === null) return;
     act(() => newRequest.post(`/workspace/${id}/accept`, { note }), "Project accepted");
   };
   return (
     <Container className="py-10">
-      <BackLink to={`/project/${id}`}>Project</BackLink>
+      <BackLink to={`/project/${id}`}>{tr("Project")}</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold">{ws.project.title}</h1>
           <p className="text-gray-500 mt-1">
-            Workspace · you are the {ws.role === "member" ? "freelancer" : ws.role}
-            {ws.role === "admin" && " (read-only)"}
+            {tr("Workspace · you are the")} {ws.role === "member" ? tr("freelancer") : ws.role}
+            {ws.role === "admin" && tr(" (read-only)")}
           </p>
-          <div className="flex -space-x-2 mt-3">
+          <div className="flex -space-x-2 rtl:space-x-reverse mt-3">
             {ws.members.map((m) => (
               <img key={m._id} src={avatar(m)} alt={userName(m)} title={`${userName(m)} · ${m.workspaceRole}`} className="w-8 h-8 rounded-full border-2 border-white" />
             ))}
@@ -871,12 +872,12 @@ const Workspace = () => {
         <div className="flex flex-wrap gap-2">
           {ws.project.hasTeamChat && (
             <Link to={`/message?c=project_${id}`} className="btn-outline">
-              Team chat
+              {tr("Team chat")}
             </Link>
           )}
           {canAccept && (
             <button className="btn-primary" disabled={busy} onClick={accept}>
-              Accept the project
+              {tr("Accept the project")}
             </button>
           )}
         </div>
@@ -884,7 +885,7 @@ const Workspace = () => {
       {ws.project.acceptance?.at && (
         <Card className="mb-6 !bg-green-50 !border-green-200">
           <p className="text-sm">
-            ✓ The client accepted this project on {formatDate(ws.project.acceptance.at)}
+            {tr("✓ The client accepted this project on")} {formatDate(ws.project.acceptance.at)}
             {ws.project.acceptance.note ? `: “${ws.project.acceptance.note}”` : "."}
           </p>
         </Card>
@@ -898,14 +899,14 @@ const Workspace = () => {
         value={tab}
         onChange={(t) => setParams({ tab: t }, { replace: true })}
         tabs={[
-          { value: "board", label: "Tasks", count: p.total },
-          { value: "documents", label: "Documents", count: ws.documents.length },
-          { value: "scope", label: "Scope changes", count: ws.scopeChanges.filter((s) => s.status === "proposed").length },
-          { value: "risks", label: "Risks", count: ws.risks.filter((r) => r.status !== "closed").length },
+          { value: "board", label: tr("Tasks"), count: p.total },
+          { value: "documents", label: tr("Documents"), count: ws.documents.length },
+          { value: "scope", label: tr("Scope changes"), count: ws.scopeChanges.filter((s) => s.status === "proposed").length },
+          { value: "risks", label: tr("Risks"), count: ws.risks.filter((r) => r.status !== "closed").length },
           ...(ws.reports?.length || ws.permissions.includes("report.write")
-            ? [{ value: "reports", label: "Supervisor reports", count: (ws.reports || []).filter((r) => !r.acknowledgedAt).length }]
+            ? [{ value: "reports", label: tr("Supervisor reports"), count: (ws.reports || []).filter((r) => !r.acknowledgedAt).length }]
             : []),
-          { value: "activity", label: "Activity" },
+          { value: "activity", label: tr("Activity") },
         ]}
       />
       {tab === "board" && <Board ws={ws} refresh={refresh} />}

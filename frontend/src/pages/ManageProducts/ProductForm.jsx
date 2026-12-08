@@ -6,6 +6,7 @@ import { BackLink, Card, Container, Field, Spinner } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { PRODUCT_CATEGORIES, WILAYAS } from "../../constants/catalog";
+import { t } from "../../i18n";
 
 const EMPTY = {
   title: "",
@@ -44,7 +45,7 @@ const ProductForm = () => {
 
   const addImages = async (files) => {
     if (!files.length) return;
-    if (form.images.length + files.length > 8) return toast.error("You can add up to 8 images.");
+    if (form.images.length + files.length > 8) return toast.error(t("You can add up to 8 images."));
     setUploading(true);
     try {
       const up = await uploadMany(files, "products");
@@ -59,7 +60,7 @@ const ProductForm = () => {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!form.images.length) return toast.error("Add at least one image.");
+    if (!form.images.length) return toast.error(t("Add at least one image."));
     setSaving(true);
     const body = {
       title: form.title,
@@ -88,46 +89,46 @@ const ProductForm = () => {
 
   return (
     <Container className="py-10 max-w-3xl">
-      <BackLink to="/manageproducts">My products</BackLink>
-      <h1 className="text-3xl font-semibold mb-6">{id ? "Edit product" : "Add a product"}</h1>
+      <BackLink to="/manageproducts">{t("My products")}</BackLink>
+      <h1 className="text-3xl font-semibold mb-6">{id ? t("Edit product") : t("Add a product")}</h1>
       <form onSubmit={submit} className="space-y-6">
         <Card>
-          <Field label="Title">
+          <Field label={t("Title")}>
             <input className="form-input" required maxLength={200} value={form.title} onChange={set("title")} />
           </Field>
-          <Field label="Description">
+          <Field label={t("Description")}>
             <textarea className="form-input min-h-[160px]" required value={form.description} onChange={set("description")} />
           </Field>
           <div className="grid sm:grid-cols-2 gap-x-4">
-            <Field label="Category">
+            <Field label={t("Category")}>
               <select className="form-input" required value={form.category} onChange={set("category")}>
-                <option value="">Choose…</option>
+                <option value="">{t("Choose…")}</option>
                 {PRODUCT_CATEGORIES.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
             </Field>
-            <Field label="Condition">
+            <Field label={t("Condition")}>
               <select className="form-input" value={form.condition} onChange={set("condition")}>
-                <option value="new">New</option>
-                <option value="used">Used</option>
-                <option value="handmade">Handmade</option>
+                <option value="new">{t("New")}</option>
+                <option value="used">{t("Used")}</option>
+                <option value="handmade">{t("Handmade")}</option>
               </select>
             </Field>
           </div>
         </Card>
         <Card>
-          <h2 className="font-semibold mb-4">Photos</h2>
+          <h2 className="font-semibold mb-4">{t("Photos")}</h2>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
             {form.images.map((src, i) => (
               <div key={src} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100">
                 <img src={src} alt="" className="w-full h-full object-cover" />
-                {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] bg-black/60 text-white px-1.5 rounded">Cover</span>}
+                {i === 0 && <span className="absolute bottom-1 start-1 text-[10px] bg-black/60 text-white px-1.5 rounded">{t("Cover")}</span>}
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, images: form.images.filter((x) => x !== src) })}
-                  className="absolute top-1 right-1 bg-white/90 rounded-full w-6 h-6 text-sm"
-                  aria-label="Remove image"
+                  className="absolute top-1 end-1 bg-white/90 rounded-full w-6 h-6 text-sm"
+                  aria-label={t("Remove image")}
                 >
                   ×
                 </button>
@@ -135,30 +136,30 @@ const ProductForm = () => {
             ))}
             {form.images.length < 8 && (
               <label className="aspect-square rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center text-sm text-gray-500 cursor-pointer hover:border-[#5BBB7B]">
-                {uploading ? "Uploading…" : "+ Add"}
+                {uploading ? t("Uploading…") : t("+ Add")}
                 <input type="file" accept="image/*" multiple hidden onChange={(e) => addImages(Array.from(e.target.files))} />
               </label>
             )}
           </div>
         </Card>
         <Card>
-          <h2 className="font-semibold mb-4">Price & delivery</h2>
+          <h2 className="font-semibold mb-4">{t("Price & delivery")}</h2>
           <div className="grid sm:grid-cols-3 gap-x-4">
-            <Field label="Price (DA)">
+            <Field label={t("Price (DA)")}>
               <input className="form-input" type="number" min="1" required value={form.price} onChange={set("price")} />
             </Field>
-            <Field label="Stock">
+            <Field label={t("Stock")}>
               <input className="form-input" type="number" min="0" required value={form.stock} onChange={set("stock")} />
             </Field>
-            <Field label="Shipping fee (DA)" hint="0 = free shipping">
+            <Field label={t("Shipping fee (DA)")} hint={t("0 = free shipping")}>
               <input className="form-input" type="number" min="0" value={form.shippingFee} onChange={set("shippingFee")} />
             </Field>
-            <Field label="Ships within (days)">
+            <Field label={t("Ships within (days)")}>
               <input className="form-input" type="number" min="1" value={form.deliveryDays} onChange={set("deliveryDays")} />
             </Field>
-            <Field label="Ships from (wilaya)">
+            <Field label={t("Ships from (wilaya)")}>
               <select className="form-input" value={form.location} onChange={set("location")}>
-                <option value="">Choose…</option>
+                <option value="">{t("Choose…")}</option>
                 {WILAYAS.map((w) => (
                   <option key={w}>{w}</option>
                 ))}
@@ -167,9 +168,9 @@ const ProductForm = () => {
           </div>
         </Card>
         <div className="flex justify-end gap-3">
-          <button type="button" className="btn-outline" onClick={() => navigate(-1)}>Cancel</button>
+          <button type="button" className="btn-outline" onClick={() => navigate(-1)}>{t("Cancel")}</button>
           <button className="btn-primary" disabled={saving || uploading}>
-            {saving ? "Saving…" : id ? "Save changes" : "Publish product"}
+            {saving ? t("Saving…") : id ? t("Save changes") : t("Publish product")}
           </button>
         </div>
       </form>

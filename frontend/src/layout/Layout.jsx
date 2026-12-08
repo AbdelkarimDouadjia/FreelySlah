@@ -5,6 +5,7 @@ import { safeNextPath } from "../utils/format";
 import NavbarF from "../components/NavbarF/NavbarF";
 import Footer from "../components/section/Footer.jsx";
 import { Spinner } from "../components/ui";
+import { t } from "../i18n";
 
 const ScrollTop = () => {
   const { pathname } = useLocation();
@@ -20,9 +21,9 @@ const VerifyBanner = () => {
   if (!currentUser || currentUser.emailVerified !== false || currentUser.role === "admin") return null;
   return (
     <div className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm px-4 py-2 text-center" role="status">
-      Please verify your email address ({currentUser.email}) to order, post projects or send proposals.{" "}
+      {t("Please verify your email address (")}{currentUser.email}{t(") to order, post projects or send proposals.")}{" "}
       <Link to="/settings/password-security" className="underline font-medium">
-        Resend the link
+        {t("Resend the link")}
       </Link>
     </div>
   );

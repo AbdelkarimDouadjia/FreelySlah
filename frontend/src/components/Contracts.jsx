@@ -10,6 +10,7 @@ import PaymentMethods, { goToPayment } from "./PaymentMethods.jsx";
 import { Card, Modal, StatusBadge } from "./ui";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { formatDate, formatDZD, userName } from "../utils/format";
+import { t } from "../i18n";
 
 export const MILESTONE_STATE = {
   draft: { label: "Not funded", color: "bg-gray-100 text-gray-700" },
@@ -51,7 +52,7 @@ export const MilestoneEditor = ({ value, onChange, total }) => {
             className="input col-span-3"
             type="number"
             min="100"
-            placeholder="DZD"
+            placeholder={t("DZD")}
             value={m.amount}
             onChange={(e) => set(i, "amount", e.target.value)}
             data-testid="milestone-amount"
@@ -62,7 +63,7 @@ export const MilestoneEditor = ({ value, onChange, total }) => {
             className="col-span-1 text-gray-400 hover:text-red-600"
             onClick={() => onChange(value.filter((_, j) => j !== i))}
             disabled={value.length === 1}
-            aria-label="Remove milestone"
+            aria-label={t("Remove milestone")}
           >
             ✕
           </button>
@@ -70,11 +71,11 @@ export const MilestoneEditor = ({ value, onChange, total }) => {
       ))}
       <div className="flex justify-between items-center text-sm">
         <button type="button" className="text-[#0E9F6E] underline" onClick={() => onChange([...value, { title: "", amount: "", dueDate: "" }])}>
-          + Add milestone
+          {t("+ Add milestone")}
         </button>
         {total != null && (
           <span className={sum === total ? "text-green-700" : "text-red-600"}>
-            {formatDZD(sum)} of {formatDZD(total)}
+            {formatDZD(sum)} {t("of")} {formatDZD(total)}
           </span>
         )}
       </div>
@@ -103,7 +104,7 @@ const ChangeForm = ({ contract, onDone }) => {
     setBusy(true);
     try {
       await newRequest.post(`/contracts/${contract._id}/amendments`, { note, add: cleanPlan(add), cancel, edit });
-      toast.success("Change sent. The other party has to accept it.");
+      toast.success(t("Change sent. The other party has to accept it."));
       onDone();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -115,7 +116,7 @@ const ChangeForm = ({ contract, onDone }) => {
     <div className="space-y-4">
       {drafts.length > 0 && (
         <div>
-          <p className="text-sm font-medium mb-2">Unfunded milestones</p>
+          <p className="text-sm font-medium mb-2">{t("Unfunded milestones")}</p>
           {drafts.map((m) => (
             <div key={m._id} className="flex items-center gap-2 mb-2 text-sm">
               <span className="flex-1">{m.title}</span>
@@ -132,28 +133,28 @@ const ChangeForm = ({ contract, onDone }) => {
                   checked={cancel.includes(m._id)}
                   onChange={(e) => setCancel(e.target.checked ? [...cancel, m._id] : cancel.filter((x) => x !== m._id))}
                 />
-                Cancel
+                {t("Cancel")}
               </label>
             </div>
           ))}
         </div>
       )}
       <div>
-        <p className="text-sm font-medium mb-2">New milestones</p>
+        <p className="text-sm font-medium mb-2">{t("New milestones")}</p>
         {add.length ? (
           <MilestoneEditor value={add} onChange={setAdd} />
         ) : (
           <button type="button" className="text-sm text-[#0E9F6E] underline" onClick={() => setAdd([{ title: "", amount: "", dueDate: "" }])}>
-            + Add a milestone
+            {t("+ Add a milestone")}
           </button>
         )}
       </div>
-      <textarea className="input" rows={2} placeholder="Why this change?" value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea className="input" rows={2} placeholder={t("Why this change?")} value={note} onChange={(e) => setNote(e.target.value)} />
       <p className="text-sm">
-        Contract total: {formatDZD(contract.amount)} → <b>{formatDZD(after)}</b>
+        {t("Contract total:")} {formatDZD(contract.amount)} → <b>{formatDZD(after)}</b>
       </p>
       <button className="btn-primary w-full" disabled={busy || (!add.length && !cancel.length && !edit.length)} onClick={submit}>
-        Propose this change
+        {t("Propose this change")}
       </button>
     </div>
   );
@@ -193,7 +194,7 @@ const ContractCard = ({ contract, refresh }) => {
     }
   };
   const decide = (decision) => {
-    const reason = decision === "reject" ? window.prompt("Why do you decline this change? (optional)", "") : "";
+    const reason = decision === "reject" ? window.prompt(t("Why do you decline this change? (optional)"), "") : "";
     if (reason === null) return;
     act(() => newRequest.post(`/contracts/${contract._id}/amendments/${a._id}/${decision}`, { reason }), `Change ${decision === "accept" ? "accepted" : decision === "reject" ? "declined" : "withdrawn"}`);
   };
@@ -206,7 +207,7 @@ const ContractCard = ({ contract, refresh }) => {
     act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel`, { reason }), role === "freelancer" ? "Milestone cancelled and refunded" : "Request sent");
   };
   const end = () => {
-    const reason = window.prompt("End this contract? Paid milestones stay paid; unfunded ones are cancelled and the seat opens again. Reason:", "");
+    const reason = window.prompt(t("End this contract? Paid milestones stay paid; unfunded ones are cancelled and the seat opens again. Reason:"), "");
     if (reason === null) return;
     act(() => newRequest.post(`/contracts/${contract._id}/end`, { reason }), "Contract ended");
   };
@@ -218,7 +219,7 @@ const ContractCard = ({ contract, refresh }) => {
         <div>
           <h3 className="font-semibold">{contract.title}</h3>
           <p className="text-sm text-gray-500">
-            {role === "freelancer" ? "Your contract" : `With ${userName(contract.freelancer)}`} · {formatDZD(contract.amount)} in {contract.milestones.filter((m) => m.state !== "cancelled").length} milestones
+            {role === "freelancer" ? t("Your contract") : `With ${userName(contract.freelancer)}`} · {formatDZD(contract.amount)} {t("in")} {contract.milestones.filter((m) => m.state !== "cancelled").length} {t("milestones")}
           </p>
         </div>
         <StatusBadge status={contract.status} map={CONTRACT_STATE} />
@@ -230,7 +231,7 @@ const ContractCard = ({ contract, refresh }) => {
           <div className="bg-[#5BBB7B]/60" style={{ width: `${contract.amount ? (contract.totals.inEscrow / contract.amount) * 100 : 0}%` }} />
         </div>
         <p className="text-xs text-gray-500 mt-1">
-          Paid out {formatDZD(contract.totals.released)} · In escrow {formatDZD(contract.totals.inEscrow)} · Not funded {formatDZD(contract.totals.unfunded + contract.totals.awaitingFunding)}
+          {t("Paid out")} {formatDZD(contract.totals.released)} {t("· In escrow")} {formatDZD(contract.totals.inEscrow)} {t("· Not funded")} {formatDZD(contract.totals.unfunded + contract.totals.awaitingFunding)}
           {contract.totals.refunded > 0 && ` · Refunded ${formatDZD(contract.totals.refunded)}`}
         </p>
       </div>
@@ -238,23 +239,23 @@ const ContractCard = ({ contract, refresh }) => {
       {a && (
         <div className="rounded-lg bg-yellow-50 border border-yellow-200 p-3 text-sm" data-testid="amendment">
           <p className="font-medium">
-            Proposed change{a.note ? `: ${a.note}` : ""} ({formatDZD(a.amountBefore)} → {formatDZD(a.amountAfter)})
+            {t("Proposed change")}{a.note ? `: ${a.note}` : ""} ({formatDZD(a.amountBefore)} → {formatDZD(a.amountAfter)})
           </p>
-          <ul className="list-disc ml-5 mt-1 text-gray-700">
-            {a.add.map((m, i) => <li key={`a${i}`}>Add “{m.title}” – {formatDZD(m.amount)}</li>)}
-            {a.edit.map((e) => <li key={`e${e.milestoneId}`}>Change “{contract.milestones.find((m) => m._id === e.milestoneId)?.title}”{e.amount ? ` to ${formatDZD(e.amount)}` : ""}</li>)}
-            {a.cancel.map((id) => <li key={`c${id}`}>Cancel “{contract.milestones.find((m) => m._id === id)?.title}”</li>)}
+          <ul className="list-disc ms-5 mt-1 text-gray-700">
+            {a.add.map((m, i) => <li key={`a${i}`}>{t("Add “")}{m.title}” – {formatDZD(m.amount)}</li>)}
+            {a.edit.map((e) => <li key={`e${e.milestoneId}`}>{t("Change “")}{contract.milestones.find((m) => m._id === e.milestoneId)?.title}”{e.amount ? ` to ${formatDZD(e.amount)}` : ""}</li>)}
+            {a.cancel.map((id) => <li key={`c${id}`}>{t("Cancel “")}{contract.milestones.find((m) => m._id === id)?.title}”</li>)}
           </ul>
           <div className="flex gap-2 mt-2">
             {a.proposedBy === (role === "client" ? contract.clientId : contract.freelancerId) ? (
-              <button className="btn-outline !py-1" disabled={busy} onClick={() => decide("withdraw")}>Withdraw</button>
+              <button className="btn-outline !py-1" disabled={busy} onClick={() => decide("withdraw")}>{t("Withdraw")}</button>
             ) : ["client", "freelancer"].includes(role) ? (
               <>
-                <button className="btn-primary !py-1" disabled={busy} onClick={() => decide("accept")}>Accept change</button>
-                <button className="btn-outline !py-1" disabled={busy} onClick={() => decide("reject")}>Decline</button>
+                <button className="btn-primary !py-1" disabled={busy} onClick={() => decide("accept")}>{t("Accept change")}</button>
+                <button className="btn-outline !py-1" disabled={busy} onClick={() => decide("reject")}>{t("Decline")}</button>
               </>
             ) : (
-              <span className="text-gray-500">Waiting for an answer.</span>
+              <span className="text-gray-500">{t("Waiting for an answer.")}</span>
             )}
           </div>
         </div>
@@ -270,46 +271,46 @@ const ContractCard = ({ contract, refresh }) => {
                 </p>
                 <p className="text-xs text-gray-500">
                   {m.deliverable && `Deliverable: ${m.deliverable} · `}
-                  {m.dueDate ? `Due ${formatDate(m.dueDate)}` : "No due date"}
-                  {m.overdue && <span className="text-red-600"> · overdue</span>}
+                  {m.dueDate ? `Due ${formatDate(m.dueDate)}` : t("No due date")}
+                  {m.overdue && <span className="text-red-600"> {t("· overdue")}</span>}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={m.state} map={MILESTONE_STATE} />
                 {role === "client" && live && m.state === "draft" && (
                   <button className="btn-primary !py-1" onClick={() => setFunding(m)} data-testid="fund-milestone">
-                    Fund
+                    {t("Fund")}
                   </button>
                 )}
                 {m.order && ["in_progress", "changes_requested", "submitted", "disputed", "released"].includes(m.state) && ["client", "freelancer", "admin"].includes(role) && (
                   <Link to={`/orders/${m.order._id}`} className="btn-outline !py-1">
-                    {role === "client" && m.state === "submitted" ? "Review work" : role === "freelancer" && ["in_progress", "changes_requested"].includes(m.state) ? "Submit work" : "Open"}
+                    {role === "client" && m.state === "submitted" ? t("Review work") : role === "freelancer" && ["in_progress", "changes_requested"].includes(m.state) ? t("Submit work") : t("Open")}
                   </Link>
                 )}
                 {["client", "freelancer"].includes(role) && m.state === "in_progress" && !(role === "client" && m.cancelRequest?.at && !m.cancelRequest.declinedAt) && (
                   <button className="text-xs text-gray-500 underline" onClick={() => cancelMilestone(m)}>
-                    {role === "freelancer" ? "Cancel & refund" : "Ask to cancel"}
+                    {role === "freelancer" ? t("Cancel & refund") : t("Ask to cancel")}
                   </button>
                 )}
               </div>
             </div>
             {m.cancelRequest?.at && !m.cancelRequest.declinedAt && m.state === "in_progress" && (
               <div className="mt-2 text-sm bg-orange-50 rounded p-2">
-                The client asked to cancel this milestone{m.cancelRequest.reason ? `: “${m.cancelRequest.reason}”` : "."}
+                {t("The client asked to cancel this milestone")}{m.cancelRequest.reason ? `: “${m.cancelRequest.reason}”` : "."}
                 {role === "freelancer" && (
-                  <span className="ml-2 inline-flex gap-2">
+                  <span className="ms-2 inline-flex gap-2">
                     <button className="btn-primary !py-0.5" disabled={busy} onClick={() => act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel-answer`, { accept: true }), "Milestone refunded")}>
-                      Accept & refund
+                      {t("Accept & refund")}
                     </button>
                     <button className="btn-outline !py-0.5" disabled={busy} onClick={() => act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel-answer`, { accept: false }), "Declined")}>
-                      Decline
+                      {t("Decline")}
                     </button>
                   </span>
                 )}
               </div>
             )}
             {m.cancelRequest?.declinedAt && m.state === "in_progress" && role === "client" && (
-              <p className="mt-2 text-xs text-gray-600">The freelancer declined to cancel. If you can&apos;t agree, open a dispute from the milestone page.</p>
+              <p className="mt-2 text-xs text-gray-600">{t("The freelancer declined to cancel. If you can't agree, open a dispute from the milestone page.")}</p>
             )}
           </li>
         ))}
@@ -319,26 +320,26 @@ const ContractCard = ({ contract, refresh }) => {
         <div className="flex flex-wrap gap-2 border-t pt-3">
           {!a && (
             <button className="btn-outline !py-1.5" onClick={() => setChanging(true)} data-testid="propose-change">
-              Propose a change
+              {t("Propose a change")}
             </button>
           )}
           <button className="btn-outline !py-1.5 !text-red-600" disabled={busy} onClick={end}>
-            End contract
+            {t("End contract")}
           </button>
         </div>
       )}
-      {contract.status === "ended" && contract.closeReason && <p className="text-xs text-gray-500">Ended: {contract.closeReason}</p>}
+      {contract.status === "ended" && contract.closeReason && <p className="text-xs text-gray-500">{t("Ended:")} {contract.closeReason}</p>}
 
       <Modal open={!!funding} onClose={() => setFunding(null)} title={`Fund “${funding?.title}”`}>
         <p className="text-sm text-gray-600 mb-4">
-          You pay <b>{formatDZD(funding?.amount)}</b> now. It stays in escrow until you accept this milestone.
+          {t("You pay")} <b>{formatDZD(funding?.amount)}</b> {t("now. It stays in escrow until you accept this milestone.")}
         </p>
         <PaymentMethods kind="services" value={provider} onChange={setProvider} />
         <button className="btn-primary w-full mt-5" disabled={busy || !provider} onClick={fund}>
-          {busy ? "Redirecting…" : `Pay ${formatDZD(funding?.amount)}`}
+          {busy ? t("Redirecting…") : `Pay ${formatDZD(funding?.amount)}`}
         </button>
       </Modal>
-      <Modal open={changing} onClose={() => setChanging(false)} title="Propose a change" width="max-w-2xl">
+      <Modal open={changing} onClose={() => setChanging(false)} title={t("Propose a change")} width="max-w-2xl">
         <ChangeForm
           contract={contract}
           onDone={() => {

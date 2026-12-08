@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { CATEGORIES } from "../../constants/catalog";
+import { t } from "../../i18n";
 
 /** Category strip linking to the services marketplace. */
 const TabSection = () => {
@@ -18,7 +19,7 @@ const TabSection = () => {
                   current === item ? "border-black" : "border-transparent hover:border-gray-400"
                 }`}
               >
-                {item || "All categories"}
+                {item || t("All categories")}
               </Link>
             </li>
           ))}

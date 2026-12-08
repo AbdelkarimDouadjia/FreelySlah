@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { toast } from "react-toastify";
+import { t } from "../i18n";
 
 export const CartContext = createContext(null);
 
@@ -28,7 +29,7 @@ export const CartProvider = ({ children }) => {
   const addToCart = (product, qty = 1) => {
     if (!product?._id) return;
     if (product.stock !== undefined && product.stock < 1) {
-      toast.error("This product is out of stock.");
+      toast.error(t("This product is out of stock."));
       return;
     }
     setItems((prev) => {
@@ -51,7 +52,7 @@ export const CartProvider = ({ children }) => {
         },
       ];
     });
-    toast.success("Added to cart", { autoClose: 1500 });
+    toast.success(t("Added to cart"), { autoClose: 1500 });
   };
 
   const updateQty = (productId, qty) =>

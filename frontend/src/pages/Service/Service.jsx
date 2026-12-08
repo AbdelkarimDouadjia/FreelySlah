@@ -14,6 +14,7 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { formatDZD, rating } from "../../utils/format";
+import { t as tr } from "../../i18n";
 
 const Service = () => {
   const { id } = useParams();
@@ -44,7 +45,7 @@ const Service = () => {
       <TabSection />
       <Container className="py-8">
         <nav className="text-sm text-gray-500 mb-4">
-          <Link to="/findservice" className="hover:text-[#5BBB7B]">Services</Link> /{" "}
+          <Link to="/findservice" className="hover:text-[#5BBB7B]">{tr("Services")}</Link> /{" "}
           <Link to={`/findservice?category=${encodeURIComponent(gig.category)}`} className="hover:text-[#5BBB7B]">
             {gig.category}
           </Link>
@@ -57,14 +58,14 @@ const Service = () => {
 <ReportButton targetType="gig" targetId={id} ownerId={gig.userId} className="mt-1" />
               <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-500">
                 <Stars value={rating(gig.totalStars, gig.starNumber)} count={gig.starNumber || 0} />
-                <span>{gig.sales || 0} orders</span>
-                <span>{gig.views || 0} views</span>
-                {!gig.isActive && <span className="text-red-600">Paused</span>}
+                <span>{gig.sales || 0} {tr("orders")}</span>
+                <span>{gig.views || 0} {tr("views")}</span>
+                {!gig.isActive && <span className="text-red-600">{tr("Paused")}</span>}
               </div>
             </div>
             <Gallery images={gig.serviceImages} alt={gig.title} />
             <section>
-              <h2 className="text-xl font-semibold mb-3">About this service</h2>
+              <h2 className="text-xl font-semibold mb-3">{tr("About this service")}</h2>
               <RichText html={gig.serviceDescription} className="text-[#444] leading-relaxed" />
               {gig.serviceSearchTags?.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-4">
@@ -78,14 +79,14 @@ const Service = () => {
             </section>
             {tiers.length > 1 && (
               <section>
-                <h2 className="text-xl font-semibold mb-3">Compare packages</h2>
+                <h2 className="text-xl font-semibold mb-3">{tr("Compare packages")}</h2>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm bg-white border border-[#E9E9E9] rounded-xl">
                     <thead>
                       <tr className="border-b">
-                        <th className="text-left p-3" />
+                        <th className="text-start p-3" />
                         {tiers.map((t, i) => (
-                          <th key={i} className="text-left p-3">
+                          <th key={i} className="text-start p-3">
                             {t.title || `Package ${i + 1}`}
                             <div className="font-semibold text-[#0E9F6E]">{formatDZD(t.price)}</div>
                           </th>
@@ -94,19 +95,19 @@ const Service = () => {
                     </thead>
                     <tbody>
                       <tr className="border-b">
-                        <td className="p-3 text-gray-500">Description</td>
+                        <td className="p-3 text-gray-500">{tr("Description")}</td>
                         {tiers.map((t, i) => (
                           <td key={i} className="p-3">{t.description}</td>
                         ))}
                       </tr>
                       <tr className="border-b">
-                        <td className="p-3 text-gray-500">Delivery</td>
+                        <td className="p-3 text-gray-500">{tr("Delivery")}</td>
                         {tiers.map((t, i) => (
-                          <td key={i} className="p-3">{t.deliveryDays} days</td>
+                          <td key={i} className="p-3">{t.deliveryDays} {tr("days")}</td>
                         ))}
                       </tr>
                       <tr>
-                        <td className="p-3 text-gray-500">Revisions</td>
+                        <td className="p-3 text-gray-500">{tr("Revisions")}</td>
                         {tiers.map((t, i) => (
                           <td key={i} className="p-3">{t.revisions ?? "—"}</td>
                         ))}
@@ -143,20 +144,20 @@ const Service = () => {
                 </div>
                 {tier.description && <p className="text-sm text-gray-600 mt-2">{tier.description}</p>}
                 <div className="flex gap-5 text-sm text-gray-600 mt-4">
-                  <span className="flex items-center gap-1.5"><FiClock /> {tier.deliveryDays} days delivery</span>
-                  {tier.revisions !== undefined && <span className="flex items-center gap-1.5"><FiRefreshCw /> {tier.revisions} revisions</span>}
+                  <span className="flex items-center gap-1.5"><FiClock /> {tier.deliveryDays} {tr("days delivery")}</span>
+                  {tier.revisions !== undefined && <span className="flex items-center gap-1.5"><FiRefreshCw /> {tier.revisions} {tr("revisions")}</span>}
                 </div>
                 {isOwner ? (
                   <Link to={`/updateservice/${gig._id}`} className="btn-outline w-full mt-5">
-                    Edit my service
+                    {tr("Edit my service")}
                   </Link>
                 ) : (
                   <button onClick={order} disabled={!gig.isActive} className="btn-primary w-full mt-5">
-                    Continue ({formatDZD(tier.price)})
+                    {tr("Continue (")}{formatDZD(tier.price)})
                   </button>
                 )}
                 <p className="text-xs text-gray-500 mt-3 text-center">
-                  🔒 Your payment is held safely until you approve the delivery.
+                  {tr("🔒 Your payment is held safely until you approve the delivery.")}
                 </p>
               </Card>
             )}
@@ -166,7 +167,7 @@ const Service = () => {
 
         {related.items.length > 0 && (
           <section className="mt-14">
-            <h2 className="text-2xl font-semibold mb-5">Related services</h2>
+            <h2 className="text-2xl font-semibold mb-5">{tr("Related services")}</h2>
             <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
               {related.items.map((g) => (
                 <GigCard key={g._id} gig={g} />

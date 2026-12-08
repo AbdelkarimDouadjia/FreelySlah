@@ -5,6 +5,7 @@ import { useCart } from "../../../context/CartContext.jsx";
 import { AuthContext } from "../../../context/AuthContext.jsx";
 import { Card, Container, EmptyState, PageHeader } from "../../../components/ui";
 import { formatDZD } from "../../../utils/format";
+import { t } from "../../../i18n";
 
 const ShopCart = () => {
   const cart = useCart();
@@ -15,14 +16,14 @@ const ShopCart = () => {
 
   return (
     <Container className="py-10">
-      <PageHeader title="Shopping cart" subtitle={`${cart.count} item${cart.count === 1 ? "" : "s"}`} />
+      <PageHeader title={t("Shopping cart")} subtitle={`${cart.count} item${cart.count === 1 ? "" : "s"}`} />
       {cart.items.length === 0 ? (
         <EmptyState
-          title="Your cart is empty"
-          text="Browse the shop and add products you like."
+          title={t("Your cart is empty")}
+          text={t("Browse the shop and add products you like.")}
           action={
             <Link to="/findproduct" className="btn-primary">
-              Go shopping
+              {t("Go shopping")}
             </Link>
           }
         />
@@ -39,37 +40,37 @@ const ShopCart = () => {
                   <p className="text-sm text-gray-500 mt-1">{formatDZD(i.price)}</p>
                 </div>
                 <div className="flex items-center border rounded-lg">
-                  <button className="px-3 py-1" onClick={() => cart.updateQty(i.productId, i.qty - 1)} aria-label="Less">
+                  <button className="px-3 py-1" onClick={() => cart.updateQty(i.productId, i.qty - 1)} aria-label={t("Less")}>
                     −
                   </button>
                   <span className="px-2 min-w-[2ch] text-center">{i.qty}</span>
-                  <button className="px-3 py-1" onClick={() => cart.updateQty(i.productId, i.qty + 1)} aria-label="More">
+                  <button className="px-3 py-1" onClick={() => cart.updateQty(i.productId, i.qty + 1)} aria-label={t("More")}>
                     +
                   </button>
                 </div>
-                <p className="w-28 text-right font-medium hidden sm:block">{formatDZD(i.price * i.qty)}</p>
-                <button onClick={() => cart.removeFromCart(i.productId)} className="text-gray-400 hover:text-red-500 text-xl" aria-label="Remove">
+                <p className="w-28 text-end font-medium hidden sm:block">{formatDZD(i.price * i.qty)}</p>
+                <button onClick={() => cart.removeFromCart(i.productId)} className="text-gray-400 hover:text-red-500 text-xl" aria-label={t("Remove")}>
                   <RiDeleteBinLine />
                 </button>
               </div>
             ))}
             <button onClick={cart.clearCart} className="text-sm text-gray-500 hover:text-red-500">
-              Empty cart
+              {t("Empty cart")}
             </button>
           </div>
           <aside>
             <Card>
-              <h2 className="font-semibold mb-4">Summary</h2>
+              <h2 className="font-semibold mb-4">{t("Summary")}</h2>
               <dl className="text-sm space-y-2">
-                <div className="flex justify-between"><dt className="text-gray-500">Subtotal</dt><dd>{formatDZD(cart.subtotal)}</dd></div>
-                <div className="flex justify-between"><dt className="text-gray-500">Shipping</dt><dd>{cart.shipping ? formatDZD(cart.shipping) : "Free"}</dd></div>
-                <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>Total</dt><dd>{formatDZD(cart.total)}</dd></div>
+                <div className="flex justify-between"><dt className="text-gray-500">{t("Subtotal")}</dt><dd>{formatDZD(cart.subtotal)}</dd></div>
+                <div className="flex justify-between"><dt className="text-gray-500">{t("Shipping")}</dt><dd>{cart.shipping ? formatDZD(cart.shipping) : t("Free")}</dd></div>
+                <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>{t("Total")}</dt><dd>{formatDZD(cart.total)}</dd></div>
               </dl>
               <button className="btn-primary w-full mt-5" onClick={checkout}>
-                Proceed to checkout
+                {t("Proceed to checkout")}
               </button>
               <Link to="/findproduct" className="block text-center text-sm text-gray-500 mt-3 hover:text-[#5BBB7B]">
-                Continue shopping
+                {t("Continue shopping")}
               </Link>
             </Card>
           </aside>

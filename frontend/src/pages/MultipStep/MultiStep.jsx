@@ -5,6 +5,7 @@ import "./MultiStep.css";
 import { toast } from "react-toastify";
 import AppContext from "./Context";
 import { useNavigate } from "react-router-dom";
+import { t } from "../../i18n";
 
 const MultiStep = () => {
   const myContext = useContext(AppContext);
@@ -39,7 +40,7 @@ const MultiStep = () => {
 
   const next = () => {
     if (updateContext.isSeller == null) {
-      toast.error("Please select an option");
+      toast.error(t("Please select an option"));
     } else {
       //   if (updateContext.isSeller === true)
       // updateContext.setStep(updateContext.currentPage + 1);
@@ -55,11 +56,11 @@ const MultiStep = () => {
             <form className=" max-[699px]:border-none  max-[699px]:p-0  ">
               <div className="!text-center ">
                 <h2 className="pb-2 my-6 text-[32px] tracking-[-1px] leading-[46px] font-bold break-words text-[#333] mb-8 ">
-                  Join as a client or freelancer
+                  {t("Join as a client or freelancer")}
                 </h2>
                 <div className="flex flex-wrap justify-center lg-b:px-4  xl-b:px-28	mb-16">
                   <div
-                    className={`custom-control w-full md-b:w-2/5 md-b:mr-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-[#0e9f6e]  focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]  ${
+                    className={`custom-control w-full md-b:w-2/5 md-b:me-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-[#0e9f6e]  focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]  ${
                       selectedValue === "client"
                         ? "bg-[#fafafa] border-2 !border-[#0e9f6e]  cursor-pointer  "
                         : ""
@@ -89,12 +90,12 @@ const MultiStep = () => {
                       {/* <MdOutlineMan className="text-[#222] text-[50px] font-normal" /> */}
                       <LuUser className="text-[#222] text-[50px] font-normal" />
                       <span className="cap-opt-1 font-semibold text-[20px] align-middle flex items-center ">
-                        I&apos;m a client, hiring for a project
+                        {t("I'm a client, hiring for a project")}
                       </span>
                     </label>
                   </div>
                   <div
-                    className={`custom-control w-full md-b:w-2/5 md-b:mr-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-[#0e9f6e]  focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3] ${
+                    className={`custom-control w-full md-b:w-2/5 md-b:me-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-[#0e9f6e]  focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3] ${
                       selectedValue === "freelancer"
                         ? "bg-[#fafafa] border-2 !border-[#0e9f6e] cursor-pointer  "
                         : ""
@@ -133,7 +134,7 @@ const MultiStep = () => {
                         <path d="M 64 40.5 C 52.2 40.5 41.500781 47.900391 37.300781 58.900391 C 36.700781 60.400391 37.5 62.200781 39 62.800781 C 40.6 63.400781 42.400391 62.599609 42.900391 61.099609 C 46.200391 52.399609 54.6 46.5 64 46.5 C 73.4 46.5 81.799609 52.399609 85.099609 61.099609 C 85.599609 62.299609 86.700391 63 87.900391 63 C 88.300391 63 88.6 62.900781 89 62.800781 C 90.5 62.200781 91.299219 60.500391 90.699219 58.900391 C 86.499219 47.900391 75.8 40.5 64 40.5 z M 17.099609 71.099609 C 14.699609 71.099609 12.400391 72.2 10.900391 74 C 9.4003906 75.8 8.7992187 78.299609 9.1992188 80.599609 L 16.699219 118.19922 C 16.899219 119.19922 17.199219 120.2 17.699219 121 L 11 121 C 9.3 121 8 122.3 8 124 C 8 125.7 9.3 127 11 127 L 117 127 C 118.7 127 120 125.7 120 124 C 120 122.3 118.7 121 117 121 L 110.19922 121 C 110.69922 120.1 110.99922 119.19922 111.19922 118.19922 L 118.69922 80.599609 C 119.19922 78.199609 118.6 75.8 117 74 C 115.4 72.2 113.20078 71.099609 110.80078 71.099609 L 17.099609 71.099609 z M 17 77 L 110.80078 77 C 111.60078 77 112.10078 77.499219 112.30078 77.699219 C 112.50078 77.999219 112.89922 78.600391 112.69922 79.400391 L 105.19922 117 C 104.69922 119.3 102.70078 121 100.30078 121 L 27.599609 121 C 25.199609 121 23.199219 119.3 22.699219 117 L 15.099609 79.400391 C 14.899609 78.600391 15.3 77.999219 15.5 77.699219 C 15.7 77.399219 16.2 77 17 77 z M 64 87.974609 C 61.175 87.974609 58.349219 89.049219 56.199219 91.199219 C 51.899219 95.499219 51.899219 102.50078 56.199219 106.80078 C 58.399219 108.90078 61.2 110 64 110 C 66.8 110 69.600781 108.90078 71.800781 106.80078 C 76.100781 102.50078 76.100781 95.499219 71.800781 91.199219 C 69.650781 89.049219 66.825 87.974609 64 87.974609 z M 64 94 C 65.2 94 66.6 94.5 67.5 95.5 C 69.4 97.4 69.4 100.59961 67.5 102.59961 C 65.6 104.59961 62.400391 104.49961 60.400391 102.59961 C 58.500391 100.59961 58.5 97.4 60.5 95.5 C 61.5 94.5 62.8 94 64 94 z"></path>
                       </svg>
                       <span className="cap-opt-1 font-semibold text-[20px] align-middle  flex items-center">
-                        I&apos;m a freelancer, looking for work
+                        {t("I'm a freelancer, looking for work")}
                       </span>
                     </label>
                   </div>
@@ -145,7 +146,7 @@ const MultiStep = () => {
                     onClick={next}
                     className="w-[200px] h-[50px] rounded-3xl font-extrabold ud-btn btn-thm btn-white relative add-joining text-[15px] py-[13px] px-[25px] xxs-b:py-[5px] xxs-b:px-[30px]  transition-all duration-500 ease-linear cursor-pointer outline-none !bg-[#5BBB7B] border-2 !border-[#5BBB7B] text-white hover:!text-white hover:!border-[#1F4B3F] "
                   >
-                    Continue
+                    {t("Continue")}
                   </button>
                 </div>
               </div>

@@ -7,6 +7,7 @@ import "react-phone-input-2/lib/style.css";
 import { AuthContext } from "../../../context/AuthContext";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { useNavigate } from "react-router-dom";
+import { t } from "../../../i18n";
 
 const ContactInfo = () => {
   const { currentUser, updateUser } = useContext(AuthContext);
@@ -119,7 +120,7 @@ const ContactInfo = () => {
       updateUser(res.data);
       setIsEditingLocation(false);
       navigate("/settings/contact-info");
-      toast.success("Location Info updated successfully");
+      toast.success(t("Location Info updated successfully"));
     } catch (err) {
       toast.error(getErrorMessage(err));
     }
@@ -168,7 +169,7 @@ const ContactInfo = () => {
       updateUser(res.data);
       setIsEditingAccount(false);
       navigate("/settings/contact-info");
-      toast.success("Information updated successfully!");
+      toast.success(t("Information updated successfully!"));
     } catch (err) {
       toast.error(getErrorMessage(err));
     }
@@ -187,7 +188,7 @@ const ContactInfo = () => {
       updateUser(res.data);
       setIsEditingPersonal(false);
       navigate("/settings/contact-info");
-      toast.success("Information updated successfully!");
+      toast.success(t("Information updated successfully!"));
     } catch (err) {
       toast.error(getErrorMessage(err));
     }
@@ -195,7 +196,7 @@ const ContactInfo = () => {
 
   const handleDeleteAccount = async () => {
     const isConfirmed = window.confirm(
-      "Are you sure you want to delete your account?"
+      t("Are you sure you want to delete your account?")
     );
     if (!isConfirmed) {
       return;
@@ -213,17 +214,17 @@ const ContactInfo = () => {
   return (
     <div className="p-4">
       <h2 className="text-3xl tracking-tighter font-medium mb-4">
-        Contact Info
+        {t("Contact Info")}
       </h2>
 
       {/* Account Edit */}
       <div className="bg-white shadow-sm border border-[#D9D9D9] rounded-2xl p-7 mb-7">
         <div className="full flex justify-between items-center mb-4">
-          <h2 className="text-2xl font-medium tracking-tighter">Account</h2>
+          <h2 className="text-2xl font-medium tracking-tighter">{t("Account")}</h2>
           <div className="flex items-center">
             {!isAccountEditing && (
               <button
-                className="text-[#209211] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] mr-2"
+                className="text-[#209211] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
                 onClick={handleEditAccountClick}
               >
                 <MdOutlineEdit />
@@ -239,7 +240,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="display-name"
               >
-                Display Name
+                {t("Display Name")}
               </label>
               <input
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -254,7 +255,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="first-name"
               >
-                First name
+                {t("First name")}
               </label>
               <input
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -269,7 +270,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="last-name"
               >
-                Last name
+                {t("Last name")}
               </label>
               <input
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -284,7 +285,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="email"
               >
-                Email
+                {t("Email")}
               </label>
               <input
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -293,49 +294,49 @@ const ContactInfo = () => {
                 name="email"
                 defaultValue={currentUser.email}
                 readOnly
-                title="Contact support to change the email of your account"
+                title={t("Contact support to change the email of your account")}
               />
             </div>
             <div className="flex items-center mt-7">
               <button
-                className="px-5 py-2 !bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e] mr-5"
+                className="px-5 py-2 !bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e] me-5"
                 type="submit"
               >
-                Update
+                {t("Update")}
               </button>
               <button
                 className="text-[#0E9F6E] font-medium hover:underline"
                 type="button"
                 onClick={handleCancelAccountClick}
               >
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </form>
         ) : (
           <div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">User ID:</p>
+              <p className="text-lg font-medium text-gray-800 me-7">{t("User ID:")}</p>
               <p className="text-lg font-medium text-gray-800">
                 {currentUser.username}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">
-                Display Name:
+              <p className="text-lg font-medium text-gray-800 me-7">
+                {t("Display Name:")}
               </p>
               <p className="text-lg font-medium text-gray-800">
                 {currentUser.displayName}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">Name:</p>
+              <p className="text-lg font-medium text-gray-800 me-7">{t("Name:")}</p>
               <p className="text-lg font-medium text-gray-800">
                 {currentUser.fname} {currentUser.lname}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">Email:</p>
+              <p className="text-lg font-medium text-gray-800 me-7">{t("Email:")}</p>
               <p className="text-lg font-medium text-gray-800">
                 {currentUser.email}
               </p>
@@ -344,7 +345,7 @@ const ContactInfo = () => {
               className="text-red-700 font-medium text-lg tracking-tighter"
               onClick={handleDeleteAccount}
             >
-              Close my account
+              {t("Close my account")}
             </button>
           </div>
         )}
@@ -354,12 +355,12 @@ const ContactInfo = () => {
       <div className="bg-white shadow-sm border border-[#D9D9D9] rounded-2xl p-7 mb-7">
         <div className="full flex justify-between items-center mb-4">
           <h2 className="text-2xl font-medium tracking-tighter">
-            Personal Details
+            {t("Personal Details")}
           </h2>
           <div className="flex items-center">
             {!isPersonalEditing && (
               <button
-                className="text-[#209211] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] mr-2"
+                className="text-[#209211] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
                 onClick={handleEditPersonalClick}
               >
                 <MdOutlineEdit />
@@ -375,7 +376,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="date-of-birth"
               >
-                Date of Birth
+                {t("Date of Birth")}
               </label>
               <input
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -390,7 +391,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="gender"
               >
-                Gender
+                {t("Gender")}
               </label>
               <select
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -398,9 +399,9 @@ const ContactInfo = () => {
                 defaultValue={currentUser.gender}
                 name="gender"
               >
-                <option value="">Select a gender</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
+                <option value="">{t("Select a gender")}</option>
+                <option value="Male">{t("Male")}</option>
+                <option value="Female">{t("Female")}</option>
               </select>
             </div>
             <div className="mb-4">
@@ -408,7 +409,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="occupation"
               >
-                Occupation
+                {t("Occupation")}
               </label>
               <input
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -420,39 +421,39 @@ const ContactInfo = () => {
             </div>
             <div className="flex items-center mt-7">
               <button
-                className="px-5 py-2 !bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e] mr-5"
+                className="px-5 py-2 !bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e] me-5"
                 type="submit"
               >
-                Update
+                {t("Update")}
               </button>
               <button
                 className="text-[#0E9F6E] font-medium hover:underline"
                 type="button"
                 onClick={handleCancelPersonalClick}
               >
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </form>
         ) : (
           <div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">
-                Date of Birth:
+              <p className="text-lg font-medium text-gray-800 me-7">
+                {t("Date of Birth:")}
               </p>
               <p className="text-lg font-medium text-gray-800">
                 {currentUser.dob}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">Gender:</p>
+              <p className="text-lg font-medium text-gray-800 me-7">{t("Gender:")}</p>
               <p className="text-lg font-medium text-gray-800">
                 {currentUser.gender}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">
-                Occupation:
+              <p className="text-lg font-medium text-gray-800 me-7">
+                {t("Occupation:")}
               </p>
               <p className="text-lg font-medium text-gray-800">
                 {currentUser.userOccupation}
@@ -468,11 +469,11 @@ const ContactInfo = () => {
         <div
           className="full flex justify-between items-center mb-4"
         >
-          <h2 className="text-2xl font-medium tracking-tighter">Location</h2>
+          <h2 className="text-2xl font-medium tracking-tighter">{t("Location")}</h2>
           <div className="flex items-center">
             {!isLocationEditing && (
               <button
-                className="text-[#209211] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] mr-2"
+                className="text-[#209211] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
                 onClick={handleEditLocationClick}
               >
                 <MdOutlineEdit />
@@ -488,7 +489,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="time-zone"
               >
-                Time Zone
+                {t("Time Zone")}
               </label>
               <input
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -502,7 +503,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="address"
               >
-                Address
+                {t("Address")}
               </label>
               <input
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -517,7 +518,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="country"
               >
-                Country
+                {t("Country")}
               </label>
               <select
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -526,7 +527,7 @@ const ContactInfo = () => {
                 onChange={(e) => setTempCountry(e.target.value)}
                 defaultValue={getCountryIsoCode(currentUser.country)}
               >
-                <option value="">Select Country</option>
+                <option value="">{t("Select Country")}</option>
                 {countriesData.map((country) => (
                   <option key={country.isoCode} value={country.isoCode}>
                     {country.name}
@@ -539,7 +540,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="state"
               >
-                State
+                {t("State")}
               </label>
               <select
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -548,7 +549,7 @@ const ContactInfo = () => {
                 onChange={(e) => setTempState(e.target.value)}
                 disabled={!tempCountry}
               >
-                <option value="">Select State</option>
+                <option value="">{t("Select State")}</option>
                 {statesData.map((state) => (
                   <option key={state.isoCode} value={state.isoCode}>
                     {state.name}
@@ -561,14 +562,14 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="city"
               >
-                City
+                {t("City")}
               </label>
               <input
                 className="w-full border p-2 rounded-lg"
                 id="city"
                 value={tempCity}
                 onChange={(e) => setTempCity(e.target.value)}
-                placeholder="City / commune"
+                placeholder={t("City / commune")}
               />
             </div>
             <div className="mb-4">
@@ -576,7 +577,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="zip-code"
               >
-                Zip Code
+                {t("Zip Code")}
               </label>
               <input
                 className="w-full border p-2 rounded-lg py-2 px-3 focus-within:border-[#3e3e3e5f] focus-within:outline-none hover:border-[#3e3e3e5f] focus:border-[#3e3e3e5f]"
@@ -591,7 +592,7 @@ const ContactInfo = () => {
                 className="block text-gray-700 text-sm font-bold mb-2"
                 htmlFor="phone"
               >
-                Phone
+                {t("Phone")}
               </label>
               <PhoneInput
                 country={"dz"}
@@ -608,64 +609,64 @@ const ContactInfo = () => {
             </div>
             <div className="flex items-center mt-7">
               <button
-                className="px-5 py-2 !bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e] mr-5"
+                className="px-5 py-2 !bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e] me-5"
                 type="submit"
               >
-                Update
+                {t("Update")}
               </button>
               <button
                 className="text-[#0E9F6E] font-medium hover:underline"
                 type="button"
                 onClick={handleCancelLocationClick}
               >
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </div>
         ) : (
           <div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">
-                Time Zone:
+              <p className="text-lg font-medium text-gray-800 me-7">
+                {t("Time Zone:")}
               </p>
               <p className="text-lg font-medium text-gray-800">
-                UTC+01:00 Algeria
+                {t("UTC+01:00 Algeria")}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">Address:</p>
+              <p className="text-lg font-medium text-gray-800 me-7">{t("Address:")}</p>
               <p className="text-lg font-medium text-gray-800">
                 {address || "N/A"}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">Country:</p>
+              <p className="text-lg font-medium text-gray-800 me-7">{t("Country:")}</p>
               <p className="text-lg font-medium text-gray-800">
                 {currentUser.country || "N/A"}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">State:</p>
+              <p className="text-lg font-medium text-gray-800 me-7">{t("State:")}</p>
               <p className="text-lg font-medium text-gray-800">
                 {currentUser.state || "N/A"}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">City:</p>
+              <p className="text-lg font-medium text-gray-800 me-7">{t("City:")}</p>
               <p className="text-lg font-medium text-gray-800">
                 {currentUser.city || "N/A"}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">
-                Zip Code:
+              <p className="text-lg font-medium text-gray-800 me-7">
+                {t("Zip Code:")}
               </p>
               <p className="text-lg font-medium text-gray-800">
                 {zipCode || "N/A"}
               </p>
             </div>
             <div className="flex items-center mb-5">
-              <p className="text-lg font-medium text-gray-800 mr-7">Phone:</p>
+              <p className="text-lg font-medium text-gray-800 me-7">{t("Phone:")}</p>
               <p className="text-lg font-medium text-gray-800">
                 +{currentUser.phone || "N/A"}
               </p>

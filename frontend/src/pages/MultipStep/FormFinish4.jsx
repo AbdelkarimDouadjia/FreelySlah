@@ -6,6 +6,7 @@ import "./styles.module.css";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { AuthContext } from "../../context/AuthContext";
 import { homePath } from "../../utils/format";
+import { t } from "../../i18n";
 
 const clean = (v) => (v === null || v === undefined || v === "" || v === "null" || v === "undefined" ? undefined : v);
 
@@ -71,7 +72,7 @@ const FormFinish = () => {
       };
       const res = await newRequest.post("/stepper/welcome", data);
       updateUser(res.data);
-      toast.success("Welcome to FreelySlah!");
+      toast.success(t("Welcome to FreelySlah!"));
       navigate(homePath(res.data), { replace: true });
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -88,24 +89,23 @@ const FormFinish = () => {
             <img
               className="done mx-auto w-40 h-40 z-20"
               src="/static/success.png"
-              alt="success"
+              alt={t("success")}
             />
             <img
               className="done mx-auto w-72 h-64 absolute z-10"
               src="/static/party.png"
-              alt="success"
+              alt={t("success")}
             />
           </div>
           <h2 className="text-lg md-b:text-xl font-bold !text-[#333] !z-30 relative">
-            Congratulation {name} ! You are all set up now 👌
+            {t("Congratulation")} {name} {t("! You are all set up now 👌")}
           </h2>
           <h4 className="text-xs text-[#00000099]">
-            You have completed your profile set up successfully, you can now
-            start using the FreelySlah ✨
+            {t("You have completed your profile set up successfully, you can now start using the FreelySlah ✨")}
           </h4>
 
           <button disabled={saving} className="disabled:opacity-60 border mt-8 w-fit font-bold px-7 py-[5px] text-lg   border-[#1DBF73] !bg-[#0E9F6E]  hover:!bg-[#046c4e] text-white rounded-md   ">
-            {saving ? "Saving…" : "Finish"}
+            {saving ? t("Saving…") : t("Finish")}
           </button>
 
         </form>

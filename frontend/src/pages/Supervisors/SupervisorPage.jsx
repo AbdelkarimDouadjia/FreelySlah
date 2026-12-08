@@ -8,6 +8,7 @@ import { BackLink, Card, Container, ErrorState, Spinner, Stars } from "../../com
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { avatar, formatDate, userName } from "../../utils/format";
 import { TrackRecord } from "./FindSupervisor.jsx";
+import { t } from "../../i18n";
 
 const Invite = ({ supervisorId }) => {
   const { currentUser } = useContext(AuthContext);
@@ -26,7 +27,7 @@ const Invite = ({ supervisorId }) => {
     setBusy(true);
     try {
       await newRequest.post(`/supervisors/${supervisorId}/invite`, { projectId });
-      toast.success("Invitation sent. They can now apply as your project's supervisor.");
+      toast.success(t("Invitation sent. They can now apply as your project's supervisor."));
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -35,11 +36,11 @@ const Invite = ({ supervisorId }) => {
   };
   return (
     <Card>
-      <p className="font-medium mb-2">Invite to supervise your project</p>
+      <p className="font-medium mb-2">{t("Invite to supervise your project")}</p>
       {list.length ? (
         <div className="flex gap-2">
           <select className="input flex-1" value={projectId} onChange={(e) => setProjectId(e.target.value)} name="invite-project">
-            <option value="">Choose a project</option>
+            <option value="">{t("Choose a project")}</option>
             {list.map((p) => (
               <option key={p._id} value={p._id}>
                 {p.title} ({p.supervisor.feePercent}%)
@@ -47,13 +48,12 @@ const Invite = ({ supervisorId }) => {
             ))}
           </select>
           <button className="btn-primary" disabled={busy || !projectId} onClick={invite}>
-            Invite
+            {t("Invite")}
           </button>
         </div>
       ) : (
         <p className="text-sm text-gray-600">
-          None of your open projects has a free supervisor seat. Turn on “Hire a supervisor” when you <Link to="/createproject" className="underline">post</Link> or edit a
-          project.
+          {t("None of your open projects has a free supervisor seat. Turn on “Hire a supervisor” when you")} <Link to="/createproject" className="underline">{t("post")}</Link> {t("or edit a project.")}
         </p>
       )}
     </Card>
@@ -72,7 +72,7 @@ const SupervisorPage = () => {
   const p = s.supervisorProfile;
   return (
     <Container className="py-10">
-      <BackLink to="/supervisors">Supervisors</BackLink>
+      <BackLink to="/supervisors">{t("Supervisors")}</BackLink>
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
           <Card>
@@ -82,7 +82,7 @@ const SupervisorPage = () => {
                 <h1 className="text-2xl font-semibold">{userName(s)}</h1>
                 <p className="text-[#222]">{p.headline}</p>
                 <p className="text-sm text-gray-500 mt-1">
-                  {p.yearsExperience} years managing projects · fee {p.minFeePercent}–{p.maxFeePercent}% of the budget ·{" "}
+                  {p.yearsExperience} {t("years managing projects · fee")} {p.minFeePercent}–{p.maxFeePercent}{t("% of the budget ·")}{" "}
                   {[s.city, s.state].filter(Boolean).join(", ") || s.country}
                 </p>
                 <div className="mt-2">
@@ -93,31 +93,31 @@ const SupervisorPage = () => {
             {p.bio && <p className="mt-4 whitespace-pre-line text-sm">{p.bio}</p>}
             <dl className="grid sm:grid-cols-2 gap-3 mt-4 text-sm">
               <div>
-                <dt className="text-gray-500">Categories</dt>
+                <dt className="text-gray-500">{t("Categories")}</dt>
                 <dd>{p.categories.join(", ")}</dd>
               </div>
               {p.skills.length > 0 && (
                 <div>
-                  <dt className="text-gray-500">Skills</dt>
+                  <dt className="text-gray-500">{t("Skills")}</dt>
                   <dd>{p.skills.join(", ")}</dd>
                 </div>
               )}
               {p.languages.length > 0 && (
                 <div>
-                  <dt className="text-gray-500">Languages</dt>
+                  <dt className="text-gray-500">{t("Languages")}</dt>
                   <dd>{p.languages.join(", ")}</dd>
                 </div>
               )}
               {p.certifications.length > 0 && (
                 <div>
-                  <dt className="text-gray-500">Certifications</dt>
+                  <dt className="text-gray-500">{t("Certifications")}</dt>
                   <dd>{p.certifications.join(", ")}</dd>
                 </div>
               )}
             </dl>
           </Card>
           <Card>
-            <h2 className="font-semibold mb-3">What clients say about their supervision</h2>
+            <h2 className="font-semibold mb-3">{t("What clients say about their supervision")}</h2>
             {s.reviews.length ? (
               <ul className="space-y-4">
                 {s.reviews.map((r) => (
@@ -133,23 +133,23 @@ const SupervisorPage = () => {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-gray-500">No reviews yet.</p>
+              <p className="text-sm text-gray-500">{t("No reviews yet.")}</p>
             )}
           </Card>
         </div>
         <aside className="space-y-4">
           <Invite supervisorId={s._id} />
           <Card>
-            <p className="font-medium mb-2">How supervision works</p>
-            <ul className="text-sm text-gray-600 list-disc ml-4 space-y-1">
-              <li>You set the fee as a percentage of your budget; it is paid into escrow like any hire.</li>
-              <li>The supervisor plans tasks, reviews deliveries and sends status reports.</li>
-              <li>They advise; you decide. Only you accept work and release payments.</li>
-              <li>Any earlier ties with your freelancers are shown to you, and must be declared.</li>
+            <p className="font-medium mb-2">{t("How supervision works")}</p>
+            <ul className="text-sm text-gray-600 list-disc ms-4 space-y-1">
+              <li>{t("You set the fee as a percentage of your budget; it is paid into escrow like any hire.")}</li>
+              <li>{t("The supervisor plans tasks, reviews deliveries and sends status reports.")}</li>
+              <li>{t("They advise; you decide. Only you accept work and release payments.")}</li>
+              <li>{t("Any earlier ties with your freelancers are shown to you, and must be declared.")}</li>
             </ul>
           </Card>
           <Link to={`/profile/${s._id}`} className="btn-outline w-full text-center block">
-            Freelancer profile
+            {t("Freelancer profile")}
           </Link>
         </aside>
       </div>

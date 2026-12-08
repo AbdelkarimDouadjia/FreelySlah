@@ -1,14 +1,15 @@
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { budgetLabel, formatDZD, timeAgo, userName } from "../../utils/format";
+import { t } from "../../i18n";
 
 const ProjectCard = ({ project, actions }) => (
   <div className="bg-white border border-[#E9E9E9] rounded-xl p-5 hover:shadow-md transition-shadow">
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
         <p className="text-xs text-gray-500">
-          Posted {timeAgo(project.createdAt)}
-          {project.client && <> · by {userName(project.client)}</>}
+          {t("Posted")} {timeAgo(project.createdAt)}
+          {project.client && <> {t("· by")} {userName(project.client)}</>}
           {project.location && <> · {project.location}</>}
         </p>
         <Link to={`/project/${project._id}`} className="block text-lg font-medium text-[#222] hover:text-[#5BBB7B] mt-1">
@@ -21,11 +22,11 @@ const ProjectCard = ({ project, actions }) => (
       <div className="flex flex-wrap gap-2 mt-2">
         {project.isTeam && (
           <span className="text-xs bg-blue-50 text-blue-800 px-2.5 py-1 rounded-full">
-            👥 Team · {project.roles?.filter((r) => !r.freelancerId).length} of {project.roles?.length} roles open
+            {t("👥 Team ·")} {project.roles?.filter((r) => !r.freelancerId).length} {t("of")} {project.roles?.length} {t("roles open")}
           </span>
         )}
         {project.supervisor?.enabled && !project.supervisor.userId && (
-          <span className="text-xs bg-amber-50 text-amber-800 px-2.5 py-1 rounded-full">🧭 Supervisor wanted · {project.supervisor.feePercent}%</span>
+          <span className="text-xs bg-amber-50 text-amber-800 px-2.5 py-1 rounded-full">{t("🧭 Supervisor wanted ·")} {project.supervisor.feePercent}%</span>
         )}
         {project.match?.reasons?.length > 0 && (
           <span className="text-xs bg-green-50 text-green-800 px-2.5 py-1 rounded-full">✓ {project.match.reasons.slice(0, 2).join(" · ")}</span>
@@ -35,7 +36,7 @@ const ProjectCard = ({ project, actions }) => (
     <p className="text-sm text-gray-500 mt-2">
       {project.isTeam && project.budget ? (
         <>
-          Team budget: <b className="text-[#222]">{formatDZD(project.budget)}</b>
+          {t("Team budget:")} <b className="text-[#222]">{formatDZD(project.budget)}</b>
         </>
       ) : (
         <>
@@ -56,7 +57,7 @@ const ProjectCard = ({ project, actions }) => (
       </div>
     )}
     <p className="text-xs text-gray-500 mt-3">
-      {project.category} · Proposals: {project.proposalsCount || 0}
+      {project.category} {t("· Proposals:")} {project.proposalsCount || 0}
     </p>
   </div>
 );

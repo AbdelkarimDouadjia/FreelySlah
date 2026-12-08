@@ -8,6 +8,7 @@ import { Card, Container, Field, PageHeader } from "../../../components/ui";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { formatDZD, userName } from "../../../utils/format";
 import { WILAYAS } from "../../../constants/catalog";
+import { t } from "../../../i18n";
 
 const ShopCheckOut = () => {
   const cart = useCart();
@@ -35,7 +36,7 @@ const ShopCheckOut = () => {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!/^[0-9+ ]{9,15}$/.test(addr.phone.trim())) return toast.error("Please enter a valid phone number.");
+    if (!/^[0-9+ ]{9,15}$/.test(addr.phone.trim())) return toast.error(t("Please enter a valid phone number."));
     setBusy(true);
     try {
       const res = await newRequest.post("/orders/checkout", {
@@ -56,24 +57,24 @@ const ShopCheckOut = () => {
 
   return (
     <Container className="py-10">
-      <PageHeader title="Checkout" subtitle={<Link to="/shopcart" className="hover:text-[#5BBB7B]">← Back to cart</Link>} />
+      <PageHeader title={t("Checkout")} subtitle={<Link to="/shopcart" className="hover:text-[#5BBB7B]">{t("← Back to cart")}</Link>} />
       <form onSubmit={submit} className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
           <Card>
-            <h2 className="font-semibold mb-4">Shipping address</h2>
+            <h2 className="font-semibold mb-4">{t("Shipping address")}</h2>
             <div className="grid sm:grid-cols-2 gap-x-4">
-              <Field label="Full name">
+              <Field label={t("Full name")}>
                 <input className="form-input" required value={addr.fullName} onChange={set("fullName")} />
               </Field>
-              <Field label="Phone">
+              <Field label={t("Phone")}>
                 <input className="form-input" required placeholder="0550 00 00 00" value={addr.phone} onChange={set("phone")} />
               </Field>
-              <Field label="Email (optional)">
+              <Field label={t("Email (optional)")}>
                 <input className="form-input" type="email" value={addr.email} onChange={set("email")} />
               </Field>
-              <Field label="Wilaya">
+              <Field label={t("Wilaya")}>
                 <select className="form-input" required value={addr.state} onChange={set("state")}>
-                  <option value="">Choose…</option>
+                  <option value="">{t("Choose…")}</option>
                   {WILAYAS.map((w, i) => (
                     <option key={w} value={w}>
                       {String(i + 1).padStart(2, "0")} – {w}
@@ -81,28 +82,28 @@ const ShopCheckOut = () => {
                   ))}
                 </select>
               </Field>
-              <Field label="City / commune">
+              <Field label={t("City / commune")}>
                 <input className="form-input" required value={addr.city} onChange={set("city")} />
               </Field>
-              <Field label="Postal code (optional)">
+              <Field label={t("Postal code (optional)")}>
                 <input className="form-input" value={addr.zipCode} onChange={set("zipCode")} />
               </Field>
             </div>
-            <Field label="Street address">
+            <Field label={t("Street address")}>
               <input className="form-input" required value={addr.address} onChange={set("address")} />
             </Field>
-            <Field label="Delivery notes (optional)">
+            <Field label={t("Delivery notes (optional)")}>
               <textarea className="form-input" value={addr.notes} onChange={set("notes")} />
             </Field>
           </Card>
           <Card>
-            <h2 className="font-semibold mb-4">Payment method</h2>
+            <h2 className="font-semibold mb-4">{t("Payment method")}</h2>
             <PaymentMethods kind="products" value={provider} onChange={setProvider} />
           </Card>
         </div>
         <aside>
           <Card className="lg:sticky lg:top-24">
-            <h2 className="font-semibold mb-4">Your order</h2>
+            <h2 className="font-semibold mb-4">{t("Your order")}</h2>
             <ul className="space-y-3 text-sm">
               {cart.items.map((i) => (
                 <li key={i.productId} className="flex justify-between gap-3">
@@ -114,14 +115,14 @@ const ShopCheckOut = () => {
               ))}
             </ul>
             <dl className="text-sm space-y-2 border-t mt-4 pt-4">
-              <div className="flex justify-between"><dt className="text-gray-500">Subtotal</dt><dd>{formatDZD(cart.subtotal)}</dd></div>
-              <div className="flex justify-between"><dt className="text-gray-500">Shipping</dt><dd>{cart.shipping ? formatDZD(cart.shipping) : "Free"}</dd></div>
-              <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>Total</dt><dd>{formatDZD(cart.total)}</dd></div>
+              <div className="flex justify-between"><dt className="text-gray-500">{t("Subtotal")}</dt><dd>{formatDZD(cart.subtotal)}</dd></div>
+              <div className="flex justify-between"><dt className="text-gray-500">{t("Shipping")}</dt><dd>{cart.shipping ? formatDZD(cart.shipping) : t("Free")}</dd></div>
+              <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>{t("Total")}</dt><dd>{formatDZD(cart.total)}</dd></div>
             </dl>
             <button className="btn-primary w-full mt-5" disabled={busy || !provider}>
-              {busy ? "Placing order…" : provider === "cod" ? "Place order" : `Pay ${formatDZD(cart.total)}`}
+              {busy ? t("Placing order…") : provider === "cod" ? t("Place order") : `Pay ${formatDZD(cart.total)}`}
             </button>
-            <p className="text-xs text-gray-500 mt-3 text-center">Items from different sellers become separate orders.</p>
+            <p className="text-xs text-gray-500 mt-3 text-center">{t("Items from different sellers become separate orders.")}</p>
           </Card>
         </aside>
       </form>

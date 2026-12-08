@@ -8,7 +8,7 @@ const RichText = ({ html, className = "" }) => {
   if (!isHtml) return <div className={`whitespace-pre-line ${className}`}>{html}</div>;
   return (
     <div
-      className={`prose max-w-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#0E9F6E] ${className}`}
+      className={`prose max-w-none [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5 [&_a]:text-[#0E9F6E] ${className}`}
       dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }}
     />
   );

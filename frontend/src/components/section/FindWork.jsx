@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { FaArrowRight } from "react-icons/fa6";
+import { t } from "../../i18n";
 
 export default function FindWork() {
   return (
@@ -18,22 +19,21 @@ export default function FindWork() {
                 style={{ height: "fit-content !important" }}
                 className="mb-[30px] text-transparent align-middle mx-auto"
                 src="/images/about1.png"
-                alt=" image "
+                alt={t(" image ")}
               />
               <h2 className="mb-[30px] text-[20px] xs-b:text-[32px] font-bold text-[#222] leading-[1.3125] mt-0">
-                Find great product
+                {t("Find great product")}
               </h2>
               <p className="text mb-[30px] text-[#222] font-normal mt-0 mx-0 leading-[1.85]">
-                Buy from the largest network of independent professionals and{" "}
-                <br className="hidden lg-b:block" /> get things done—from quick
-                turnaround.
+                {t("Buy from the largest network of independent professionals and")}{" "}
+                <br className="hidden lg-b:block" /> {t("get things done—from quick turnaround.")}
               </p>
               <Link
                 className="ud-btn rounded-[60px] bg-[#222] border border-[#222] text-white hover:border-none transition-all duration-300 ease-linear flex justify-center items-center w-fit mx-auto"
                 to="/findproduct"
               >
-                Get Started
-                <FaArrowRight className="text-base font-light ml-[10px] -rotate-45" />
+                {t("Get Started")}
+                <FaArrowRight className="text-base font-light ms-[10px] -rotate-45" />
               </Link>
             </div>
           </div>
@@ -44,22 +44,21 @@ export default function FindWork() {
                 height={180}
                 className="mb-[30px] text-transparent align-middle mx-auto"
                 src="/images/about2.png"
-                alt=" image "
+                alt={t(" image ")}
               />
               <h2 className="mb-[30px] text-[20px] xs-b:text-[32px] font-bold text-[#222] leading-[1.3125] mt-0">
-                Find talent your way
+                {t("Find talent your way")}
               </h2>
               <p className="text mb-[30px] text-[#222] font-normal mt-0 mx-0 leading-[1.85]">
-                Work with the largest network of independent professionals and{" "}
-                <br className="d-none d-lg-block" /> get things done—from quick
-                turnaround.
+                {t("Work with the largest network of independent professionals and")}{" "}
+                <br className="d-none d-lg-block" /> {t("get things done—from quick turnaround.")}
               </p>
               <Link
                 className="ud-btn rounded-[60px] bg-[#222] border border-[#222] text-white  hover:border-none transition-all duration-300 ease-linear flex justify-center items-center w-fit mx-auto"
                 to="/findtalent"
               >
-                Get Started
-                <FaArrowRight className="text-base font-light ml-[10px] -rotate-45" />
+                {t("Get Started")}
+                <FaArrowRight className="text-base font-light ms-[10px] -rotate-45" />
               </Link>
             </div>
           </div>
