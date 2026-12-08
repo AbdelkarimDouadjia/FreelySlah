@@ -225,6 +225,7 @@ const ProjectProposals = () => {
         <div className="flex gap-2">
           <Link to={`/project/${id}`} className="btn-outline">View project</Link>
           {(p.isTeam || p.supervisor?.userId) && <Link to={`/message?c=project_${id}`} className="btn-outline">Team chat</Link>}
+          {p.status !== "open" && <Link to={`/project/${id}/workspace`} className="btn-outline">Workspace</Link>}
           {isOwner && accepting && <Link to={`/updateproject/${id}`} className="btn-outline">Edit</Link>}
         </div>
       </div>

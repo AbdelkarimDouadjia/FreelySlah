@@ -1,0 +1,802 @@
+// Shared project workspace: board of tasks with dependencies and reviews, documents,
+// scope changes, risks and the activity log.
+import { useContext, useState } from "react";
+import PropTypes from "prop-types";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { AuthContext } from "../../context/AuthContext.jsx";
+import { BackLink, Card, Container, EmptyState, ErrorState, Field, Modal, Spinner, StatusBadge, Tabs } from "../../components/ui";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { uploadMany } from "../../utils/upload";
+import { avatar, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
+
+const COLUMNS = [
+  ["todo", "To do"],
+  ["in_progress", "In progress"],
+  ["review", "In review"],
+  ["done", "Done"],
+];
+const TASK_STATUS = {
+  todo: { label: "To do", color: "bg-gray-100 text-gray-700" },
+  in_progress: { label: "In progress", color: "bg-blue-100 text-blue-800" },
+  review: { label: "In review", color: "bg-purple-100 text-purple-800" },
+  done: { label: "Done", color: "bg-green-100 text-green-800" },
+  blocked: { label: "Blocked", color: "bg-red-100 text-red-700" },
+  cancelled: { label: "Cancelled", color: "bg-gray-100 text-gray-500" },
+};
+const SCOPE_STATUS = {
+  proposed: { label: "Waiting for the client", color: "bg-yellow-100 text-yellow-800" },
+  approved: { label: "Approved", color: "bg-green-100 text-green-800" },
+  rejected: { label: "Rejected", color: "bg-red-100 text-red-700" },
+  withdrawn: { label: "Withdrawn", color: "bg-gray-100 text-gray-500" },
+};
+const RISK_STATUS = {
+  open: { label: "Open", color: "bg-red-100 text-red-700" },
+  mitigating: { label: "Mitigating", color: "bg-yellow-100 text-yellow-800" },
+  closed: { label: "Closed", color: "bg-gray-100 text-gray-500" },
+};
+const PRIORITY = { high: "text-red-600", medium: "text-yellow-700", low: "text-gray-500" };
+
+const useAct = (refresh) => {
+  const [busy, setBusy] = useState(false);
+  const act = async (fn, ok) => {
+    setBusy(true);
+    try {
+      const r = await fn();
+      if (ok) toast.success(ok);
+      refresh();
+      return r;
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return [busy, act];
+};
+
+// ---------- tasks ----------
+
+const TaskForm = ({ ws, task, onDone }) => {
+  const { currentUser } = useContext(AuthContext);
+  const manager = ws.permissions.includes("task.manage");
+  const assignable = ws.members.filter((m) => m.workspaceRole !== "client" && (manager || m._id === currentUser._id));
+  const [f, setF] = useState({
+    title: task?.title || "",
+    description: task?.description || "",
+    criteria: (task?.acceptanceCriteria || []).join("\n"),
+    assigneeId: task ? task.assigneeId || "" : manager ? "" : currentUser._id,
+    dependsOn: task?.dependsOn || [],
+    priority: task?.priority || "medium",
+    dueDate: task?.dueDate ? task.dueDate.slice(0, 10) : "",
+    milestone: task?.milestoneId ? `${task.contractId}:${task.milestoneId}` : "",
+  });
+  const [busy, act] = useAct(onDone);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const save = () => {
+    const [contractId, milestoneId] = f.milestone ? f.milestone.split(":") : [];
+    const body = {
+      title: f.title,
+      description: f.description,
+      acceptanceCriteria: f.criteria.split("\n").map((s) => s.trim()).filter(Boolean),
+      assigneeId: f.assigneeId || null,
+      dependsOn: f.dependsOn,
+      priority: f.priority,
+      dueDate: f.dueDate || null,
+      milestone: f.milestone ? { contractId, milestoneId } : null,
+    };
+    act(() => (task ? newRequest.patch(`/workspace/${ws.project._id}/tasks/${task._id}`, body) : newRequest.post(`/workspace/${ws.project._id}/tasks`, body)), task ? "Task updated" : "Task created");
+  };
+  const others = ws.tasks.filter((t) => t._id !== task?._id && t.status !== "cancelled");
+  return (
+    <div>
+      <Field label="Title">
+        <input className="input" value={f.title} onChange={set("title")} name="title" />
+      </Field>
+      <Field label="Description">
+        <textarea className="input" rows={3} value={f.description} onChange={set("description")} />
+      </Field>
+      <Field label="Acceptance criteria" hint="One per line. The reviewer checks these before approving.">
+        <textarea className="input" rows={3} value={f.criteria} onChange={set("criteria")} />
+      </Field>
+      <div className="grid sm:grid-cols-3 gap-3">
+        <Field label="Assignee">
+          <select className="input" value={f.assigneeId} onChange={set("assigneeId")} name="assignee">
+            {manager && <option value="">Nobody yet</option>}
+            {assignable.map((m) => (
+              <option key={m._id} value={m._id}>
+                {userName(m)} ({m.workspaceRole})
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Priority">
+          <select className="input" value={f.priority} onChange={set("priority")}>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </Field>
+        <Field label="Due date">
+          <input className="input" type="date" value={f.dueDate} onChange={set("dueDate")} />
+        </Field>
+      </div>
+      {ws.milestones.length > 0 && (
+        <Field label="Part of milestone">
+          <select className="input" value={f.milestone} onChange={set("milestone")}>
+            <option value="">None</option>
+            {ws.milestones.map((m) => (
+              <option key={m.milestoneId} value={`${m.contractId}:${m.milestoneId}`}>
+                {m.title}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      {others.length > 0 && (
+        <Field label="Can start after" hint="The task can't start or be submitted until these are done.">
+          <div className="max-h-32 overflow-y-auto border rounded-lg p-2 space-y-1">
+            {others.map((t) => (
+              <label key={t._id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={f.dependsOn.includes(t._id)}
+                  onChange={(e) => setF({ ...f, dependsOn: e.target.checked ? [...f.dependsOn, t._id] : f.dependsOn.filter((x) => x !== t._id) })}
+                />
+                {t.title}
+              </label>
+            ))}
+          </div>
+        </Field>
+      )}
+      <button className="btn-primary w-full" disabled={busy || f.title.trim().length < 2} onClick={save}>
+        {task ? "Save task" : "Create task"}
+      </button>
+    </div>
+  );
+};
+TaskForm.propTypes = { ws: PropTypes.object.isRequired, task: PropTypes.object, onDone: PropTypes.func.isRequired };
+
+const TaskDetail = ({ ws, task, refresh, onEdit }) => {
+  const { currentUser } = useContext(AuthContext);
+  const [busy, act] = useAct(refresh);
+  const [note, setNote] = useState("");
+  const [files, setFiles] = useState([]);
+  const [link, setLink] = useState("");
+  const pid = ws.project._id;
+  const mine = task.assigneeId === currentUser._id;
+  const manager = ws.permissions.includes("task.manage");
+  const reviewer = ws.permissions.includes("task.review");
+  const byId = Object.fromEntries(ws.tasks.map((t) => [t._id, t]));
+  const member = (id) => ws.members.find((m) => m._id === id);
+  const waitingFor = task.dependsOn.map((d) => byId[d]).filter((d) => d && !["done", "cancelled"].includes(d.status));
+
+  const move = (to) => {
+    const reason = to === "blocked" ? window.prompt("What blocks this task?") : "";
+    if (reason === null) return;
+    act(() => newRequest.post(`/workspace/${pid}/tasks/${task._id}/move`, { to, reason }), `Moved to ${TASK_STATUS[to].label}`);
+  };
+  const submit = () =>
+    act(async () => {
+      const uploaded = files.length ? await uploadMany(files, "deliveries") : [];
+      await newRequest.post(`/workspace/${pid}/tasks/${task._id}/submit`, { note, files: uploaded, links: link ? [link] : [] });
+      setNote("");
+      setFiles([]);
+      setLink("");
+    }, "Submitted for review");
+  const review = (decision) => {
+    if (decision === "changes" && note.trim().length < 3) return toast.error("Explain what should change.");
+    act(() => newRequest.post(`/workspace/${pid}/tasks/${task._id}/review`, { decision, note }), decision === "approve" ? "Approved" : "Changes requested").then(() => setNote(""));
+  };
+
+  return (
+    <div className="space-y-4 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={task.status} map={TASK_STATUS} />
+        <span className={PRIORITY[task.priority]}>{task.priority} priority</span>
+        {task.dueDate && <span className="text-gray-500">· due {formatDate(task.dueDate)}</span>}
+        {task.revisionCount > 0 && <span className="text-gray-500">· {task.revisionCount} revision(s)</span>}
+      </div>
+      <p>
+        Assignee: <b>{task.assigneeId ? userName(member(task.assigneeId)) || "former member" : "nobody yet"}</b>
+      </p>
+      {task.description && <p className="whitespace-pre-line text-gray-700">{task.description}</p>}
+      {task.blockedReason && <p className="text-red-700 bg-red-50 rounded p-2">Blocked: {task.blockedReason}</p>}
+      {task.acceptanceCriteria.length > 0 && (
+        <div>
+          <p className="font-medium">Acceptance criteria</p>
+          <ul className="list-disc ml-5">{task.acceptanceCriteria.map((c) => <li key={c}>{c}</li>)}</ul>
+        </div>
+      )}
+      {task.dependsOn.length > 0 && (
+        <p>
+          Can start after:{" "}
+          {task.dependsOn.map((d) => byId[d]).filter(Boolean).map((d) => (
+            <span key={d._id} className={`mr-2 ${["done", "cancelled"].includes(d.status) ? "line-through text-gray-400" : "font-medium"}`}>
+              {d.title}
+            </span>
+          ))}
+        </p>
+      )}
+      {task.submissions.length > 0 && (
+        <div>
+          <p className="font-medium mb-1">Submissions</p>
+          <ol className="space-y-2">
+            {task.submissions.map((s, i) => (
+              <li key={i} className="border rounded-lg p-2">
+                <p className="text-xs text-gray-500">
+                  #{i + 1} by {userName(member(s.by)) || "former member"} · {formatDateTime(s.at)}
+                </p>
+                {s.note && <p className="whitespace-pre-line">{s.note}</p>}
+                {[...s.files.map((f) => [f.url, `📎 ${f.fileName}`]), ...s.links.map((l) => [l, `🔗 ${l}`])].map(([url, label]) => (
+                  <a key={url} href={url} target="_blank" rel="noreferrer" className="block text-[#0E9F6E] underline truncate">
+                    {label}
+                  </a>
+                ))}
+                {s.review?.decision && (
+                  <p className={`mt-1 ${s.review.decision === "approved" ? "text-green-700" : "text-orange-700"}`}>
+                    {s.review.decision === "approved" ? "✓ Approved" : "↺ Changes requested"} by {userName(member(s.review.by)) || "reviewer"}
+                    {s.review.note ? `: ${s.review.note}` : ""}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {mine && ["todo", "in_progress"].includes(task.status) && (
+        <div className="border-t pt-3 space-y-2">
+          <p className="font-medium">Submit your work</p>
+          {waitingFor.length > 0 ? (
+            <p className="text-orange-700">Waiting for: {waitingFor.map((d) => d.title).join(", ")}</p>
+          ) : (
+            <>
+              <textarea className="input" rows={3} placeholder="What did you do?" value={note} onChange={(e) => setNote(e.target.value)} name="submission" />
+              <input className="input" placeholder="Link (optional)" value={link} onChange={(e) => setLink(e.target.value)} />
+              <input type="file" multiple onChange={(e) => setFiles(Array.from(e.target.files))} />
+              <button className="btn-primary w-full" disabled={busy} onClick={submit}>
+                Submit for review
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {reviewer && task.status === "review" && task.submissions.at(-1)?.by !== currentUser._id && (
+        <div className="border-t pt-3 space-y-2">
+          <p className="font-medium">Review</p>
+          <textarea className="input" rows={2} placeholder="Feedback (required to ask for changes)" value={note} onChange={(e) => setNote(e.target.value)} name="review" />
+          <div className="flex gap-2">
+            <button className="btn-primary flex-1" disabled={busy} onClick={() => review("approve")}>
+              Approve
+            </button>
+            <button className="btn-outline flex-1" disabled={busy} onClick={() => review("changes")}>
+              Ask for changes
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2 border-t pt-3">
+        {(mine || manager) && task.status === "todo" && (
+          <button className="btn-outline !py-1" disabled={busy || waitingFor.length > 0} onClick={() => move("in_progress")}>
+            Start
+          </button>
+        )}
+        {(mine || manager) && ["todo", "in_progress"].includes(task.status) && (
+          <button className="btn-outline !py-1" disabled={busy} onClick={() => move("blocked")}>
+            Mark blocked
+          </button>
+        )}
+        {(mine || manager) && task.status === "blocked" && (
+          <button className="btn-outline !py-1" disabled={busy} onClick={() => move("todo")}>
+            Unblock
+          </button>
+        )}
+        {manager && task.status === "done" && (
+          <button className="btn-outline !py-1" disabled={busy} onClick={() => move("in_progress")}>
+            Reopen
+          </button>
+        )}
+        {(manager || task.createdBy === currentUser._id || mine) && !["done", "cancelled"].includes(task.status) && (
+          <button className="btn-outline !py-1" onClick={onEdit}>
+            Edit
+          </button>
+        )}
+        {manager && !["done", "cancelled"].includes(task.status) && (
+          <button className="btn-outline !py-1 !text-red-600" disabled={busy} onClick={() => move("cancelled")}>
+            Cancel task
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+TaskDetail.propTypes = { ws: PropTypes.object.isRequired, task: PropTypes.object.isRequired, refresh: PropTypes.func.isRequired, onEdit: PropTypes.func.isRequired };
+
+const Board = ({ ws, refresh }) => {
+  const [openId, setOpenId] = useState(null);
+  const [editing, setEditing] = useState(null); // task, or "new"
+  const open = ws.tasks.find((t) => t._id === openId);
+  const member = (id) => ws.members.find((m) => m._id === id);
+  const cards = (status) => ws.tasks.filter((t) => (status === "todo" ? ["todo", "blocked"].includes(t.status) : t.status === status));
+  const close = () => {
+    setEditing(null);
+    refresh();
+  };
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <p className="text-sm text-gray-500">
+          {ws.progress.done} of {ws.progress.total} tasks done
+          {ws.progress.blocked > 0 && ` · ${ws.progress.blocked} blocked`}
+          {ws.progress.overdue > 0 && <span className="text-red-600"> · {ws.progress.overdue} overdue</span>}
+        </p>
+        {ws.permissions.includes("task.create") && (
+          <button className="btn-primary" onClick={() => setEditing("new")} data-testid="new-task">
+            New task
+          </button>
+        )}
+      </div>
+      {ws.tasks.length === 0 ? (
+        <EmptyState title="No tasks yet" text="Break the project into tasks, assign them and link them to milestones." />
+      ) : (
+        <div className="grid md:grid-cols-4 gap-4">
+          {COLUMNS.map(([status, label]) => (
+            <div key={status} className="bg-gray-50 rounded-xl p-3 min-h-[160px]" data-testid={`column-${status}`}>
+              <p className="text-sm font-semibold mb-3">
+                {label} <span className="text-gray-400">({cards(status).length})</span>
+              </p>
+              <div className="space-y-2">
+                {cards(status).map((t) => {
+                  const a = member(t.assigneeId);
+                  return (
+                    <button key={t._id} onClick={() => setOpenId(t._id)} className="w-full text-left bg-white border rounded-lg p-3 hover:border-[#5BBB7B]">
+                      <p className="text-sm font-medium">{t.title}</p>
+                      <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
+                        <span className={PRIORITY[t.priority]}>{t.priority}</span>
+                        {t.status === "blocked" && <span className="text-red-600">blocked</span>}
+                        {t.dependsOn.length > 0 && <span title="Has dependencies">⛓ {t.dependsOn.length}</span>}
+                        {t.dueDate && <span>{formatDate(t.dueDate, { month: "short", day: "numeric" })}</span>}
+                        {a ? <img src={avatar(a)} alt={userName(a)} title={userName(a)} className="w-6 h-6 rounded-full" /> : <span>unassigned</span>}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <Modal open={!!open && !editing} onClose={() => setOpenId(null)} title={open?.title} width="max-w-2xl">
+        {open && <TaskDetail ws={ws} task={open} refresh={refresh} onEdit={() => setEditing(open)} />}
+      </Modal>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing === "new" ? "New task" : "Edit task"} width="max-w-2xl">
+        {editing && <TaskForm ws={ws} task={editing === "new" ? null : editing} onDone={close} />}
+      </Modal>
+    </div>
+  );
+};
+Board.propTypes = { ws: PropTypes.object.isRequired, refresh: PropTypes.func.isRequired };
+
+// ---------- documents ----------
+
+const Documents = ({ ws, refresh }) => {
+  const { currentUser } = useContext(AuthContext);
+  const [busy, act] = useAct(refresh);
+  const [title, setTitle] = useState("");
+  const [kind, setKind] = useState("other");
+  const [file, setFile] = useState(null);
+  const pid = ws.project._id;
+  const can = ws.permissions.includes("doc.write");
+  const member = (id) => ws.members.find((m) => m._id === id);
+  const add = () =>
+    act(async () => {
+      const [f] = await uploadMany([file], "projects");
+      await newRequest.post(`/workspace/${pid}/documents`, { title, kind, file: f });
+      setTitle("");
+      setFile(null);
+    }, "Document added");
+  const newVersion = (doc, f) =>
+    act(async () => {
+      const note = window.prompt("What changed in this version?", "") ?? "";
+      const [up] = await uploadMany([f], "projects");
+      await newRequest.post(`/workspace/${pid}/documents/${doc._id}/versions`, { file: up, note });
+    }, "New version uploaded");
+  return (
+    <div className="space-y-4">
+      {can && (
+        <Card className="flex flex-wrap gap-2 items-end">
+          <input className="input flex-1 min-w-[180px]" placeholder="Document title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <select className="input !w-auto" value={kind} onChange={(e) => setKind(e.target.value)}>
+            {["brief", "spec", "design", "contract", "report", "deliverable", "other"].map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <input type="file" onChange={(e) => setFile(e.target.files[0] || null)} />
+          <button className="btn-primary" disabled={busy || !file || title.trim().length < 2} onClick={add}>
+            Add
+          </button>
+        </Card>
+      )}
+      {ws.documents.length === 0 ? (
+        <EmptyState title="No documents yet" text="Share the brief, specs, designs and reports here. Every upload keeps its history." />
+      ) : (
+        ws.documents.map((d) => {
+          const latest = d.versions.at(-1);
+          return (
+            <Card key={d._id}>
+              <div className="flex flex-wrap justify-between gap-2">
+                <div>
+                  <p className="font-medium">
+                    {d.title} <span className="text-xs text-gray-500">· {d.kind} · v{d.versions.length}</span>
+                  </p>
+                  <a href={latest.file.url} target="_blank" rel="noreferrer" className="text-sm text-[#0E9F6E] underline">
+                    📎 {latest.file.fileName}
+                  </a>
+                </div>
+                {can && (
+                  <div className="flex gap-2 items-center text-sm">
+                    <label className="btn-outline !py-1 cursor-pointer">
+                      New version
+                      <input type="file" className="hidden" onChange={(e) => e.target.files[0] && newVersion(d, e.target.files[0])} />
+                    </label>
+                    {(d.createdBy === currentUser._id || ws.role === "client") && (
+                      <button className="text-gray-500 underline" onClick={() => act(() => newRequest.post(`/workspace/${pid}/documents/${d._id}/archive`), "Archived")}>
+                        Archive
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              {d.versions.length > 1 && (
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer text-gray-500">History</summary>
+                  <ol className="mt-1 space-y-1">
+                    {d.versions
+                      .map((v, i) => (
+                        <li key={v._id}>
+                          v{i + 1} ·{" "}
+                          <a href={v.file.url} target="_blank" rel="noreferrer" className="underline">
+                            {v.file.fileName}
+                          </a>{" "}
+                          · {userName(member(v.by)) || "former member"} · {formatDateTime(v.at)}
+                          {v.note && ` · ${v.note}`}
+                        </li>
+                      ))
+                      .reverse()}
+                  </ol>
+                </details>
+              )}
+            </Card>
+          );
+        })
+      )}
+    </div>
+  );
+};
+Documents.propTypes = { ws: PropTypes.object.isRequired, refresh: PropTypes.func.isRequired };
+
+// ---------- scope changes ----------
+
+const Scope = ({ ws, refresh }) => {
+  const { currentUser } = useContext(AuthContext);
+  const [busy, act] = useAct(refresh);
+  const [f, setF] = useState({ title: "", description: "", costImpact: "", daysImpact: "" });
+  const pid = ws.project._id;
+  const member = (id) => ws.members.find((m) => m._id === id);
+  const propose = () =>
+    act(async () => {
+      await newRequest.post(`/workspace/${pid}/scope`, { ...f, costImpact: Number(f.costImpact) || 0, daysImpact: Number(f.daysImpact) || 0 });
+      setF({ title: "", description: "", costImpact: "", daysImpact: "" });
+    }, "Scope change proposed");
+  const decide = (sc, decision) => {
+    const note = window.prompt(`Note for this decision (optional)`, "");
+    if (note === null) return;
+    act(() => newRequest.post(`/workspace/${pid}/scope/${sc._id}/decide`, { decision, note }), "Done");
+  };
+  const advise = (sc, recommendation) => {
+    const note = window.prompt("Your advice to the client (optional)", "");
+    if (note === null) return;
+    act(() => newRequest.post(`/workspace/${pid}/scope/${sc._id}/advise`, { recommendation, note }), "Advice sent to the client");
+  };
+  return (
+    <div className="space-y-4">
+      {ws.permissions.includes("scope.propose") && (
+        <Card>
+          <p className="font-medium mb-3">Propose a scope change</p>
+          <input className="input mb-2" placeholder="What should change?" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} name="scope-title" />
+          <textarea className="input mb-2" rows={2} placeholder="Details" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            <input className="input" type="number" placeholder="Extra cost (DZD)" value={f.costImpact} onChange={(e) => setF({ ...f, costImpact: e.target.value })} />
+            <input className="input" type="number" placeholder="Extra days" value={f.daysImpact} onChange={(e) => setF({ ...f, daysImpact: e.target.value })} />
+          </div>
+          <button className="btn-primary" disabled={busy || f.title.trim().length < 3} onClick={propose}>
+            Propose
+          </button>
+          <p className="text-xs text-gray-500 mt-2">
+            Approving a change doesn&apos;t move money: extra cost is agreed through a milestone change on the contract or a new hire, within the budget.
+          </p>
+        </Card>
+      )}
+      {ws.scopeChanges.length === 0 ? (
+        <EmptyState title="No scope changes" />
+      ) : (
+        ws.scopeChanges.map((sc) => (
+          <Card key={sc._id}>
+            <div className="flex flex-wrap justify-between gap-2">
+              <div>
+                <p className="font-medium">{sc.title}</p>
+                <p className="text-xs text-gray-500">
+                  by {userName(member(sc.proposedBy)) || "former member"} · {timeAgo(sc.createdAt)}
+                  {sc.costImpact ? ` · ${sc.costImpact > 0 ? "+" : ""}${formatDZD(sc.costImpact)}` : ""}
+                  {sc.daysImpact ? ` · ${sc.daysImpact > 0 ? "+" : ""}${sc.daysImpact} days` : ""}
+                </p>
+              </div>
+              <StatusBadge status={sc.status} map={SCOPE_STATUS} />
+            </div>
+            {sc.description && <p className="text-sm mt-2 whitespace-pre-line">{sc.description}</p>}
+            {sc.supervisorAdvice?.recommendation && (
+              <p className="text-sm mt-2 bg-green-50 rounded p-2">
+                Supervisor recommends to <b>{sc.supervisorAdvice.recommendation}</b>
+                {sc.supervisorAdvice.note ? `: “${sc.supervisorAdvice.note}”` : ""}
+              </p>
+            )}
+            {sc.decisionNote && <p className="text-sm mt-2 text-gray-600">Decision note: {sc.decisionNote}</p>}
+            {sc.status === "proposed" && (
+              <div className="flex flex-wrap gap-2 mt-3">
+                {ws.permissions.includes("scope.decide") && (
+                  <>
+                    <button className="btn-primary !py-1" disabled={busy} onClick={() => decide(sc, "approve")}>
+                      Approve
+                    </button>
+                    <button className="btn-outline !py-1" disabled={busy} onClick={() => decide(sc, "reject")}>
+                      Reject
+                    </button>
+                  </>
+                )}
+                {ws.permissions.includes("scope.advise") && (
+                  <>
+                    <button className="btn-outline !py-1" disabled={busy} onClick={() => advise(sc, "approve")}>
+                      Advise approval
+                    </button>
+                    <button className="btn-outline !py-1" disabled={busy} onClick={() => advise(sc, "reject")}>
+                      Advise rejection
+                    </button>
+                  </>
+                )}
+                {sc.proposedBy === currentUser._id && (
+                  <button className="text-sm text-gray-500 underline" disabled={busy} onClick={() => decide(sc, "withdraw")}>
+                    Withdraw
+                  </button>
+                )}
+              </div>
+            )}
+          </Card>
+        ))
+      )}
+    </div>
+  );
+};
+Scope.propTypes = { ws: PropTypes.object.isRequired, refresh: PropTypes.func.isRequired };
+
+// ---------- risks ----------
+
+const Risks = ({ ws, refresh }) => {
+  const { currentUser } = useContext(AuthContext);
+  const [busy, act] = useAct(refresh);
+  const [f, setF] = useState({ title: "", likelihood: 3, impact: 3, mitigation: "", ownerId: "" });
+  const pid = ws.project._id;
+  const member = (id) => ws.members.find((m) => m._id === id);
+  const manage = ws.permissions.includes("risk.manage");
+  const raise = () =>
+    act(async () => {
+      await newRequest.post(`/workspace/${pid}/risks`, { ...f, ownerId: f.ownerId || null });
+      setF({ title: "", likelihood: 3, impact: 3, mitigation: "", ownerId: "" });
+    }, "Risk raised");
+  const scoreColor = (s) => (s >= 15 ? "bg-red-100 text-red-700" : s >= 8 ? "bg-yellow-100 text-yellow-800" : "bg-gray-100 text-gray-700");
+  return (
+    <div className="space-y-4">
+      {ws.permissions.includes("risk.write") && (
+        <Card>
+          <p className="font-medium mb-3">Raise a risk</p>
+          <input className="input mb-2" placeholder="What could go wrong?" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} name="risk-title" />
+          <div className="grid sm:grid-cols-3 gap-2 mb-2 text-sm">
+            <label>
+              Likelihood (1–5)
+              <input className="input" type="number" min="1" max="5" value={f.likelihood} onChange={(e) => setF({ ...f, likelihood: Number(e.target.value) })} />
+            </label>
+            <label>
+              Impact (1–5)
+              <input className="input" type="number" min="1" max="5" value={f.impact} onChange={(e) => setF({ ...f, impact: Number(e.target.value) })} />
+            </label>
+            <label>
+              Owner
+              <select className="input" value={f.ownerId} onChange={(e) => setF({ ...f, ownerId: e.target.value })}>
+                <option value="">Nobody yet</option>
+                {ws.members.map((m) => (
+                  <option key={m._id} value={m._id}>
+                    {userName(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <textarea className="input mb-3" rows={2} placeholder="Mitigation plan" value={f.mitigation} onChange={(e) => setF({ ...f, mitigation: e.target.value })} />
+          <button className="btn-primary" disabled={busy || f.title.trim().length < 3} onClick={raise}>
+            Raise risk
+          </button>
+        </Card>
+      )}
+      {ws.risks.length === 0 ? (
+        <EmptyState title="No risks recorded" />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-gray-500">
+              <tr>
+                <th className="py-2">Risk</th>
+                <th>Score</th>
+                <th>Owner</th>
+                <th>Mitigation</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ws.risks.map((r) => {
+                const editable = manage || [r.raisedBy, r.ownerId].includes(currentUser._id);
+                return (
+                  <tr key={r._id} className="border-t align-top">
+                    <td className="py-2 font-medium">{r.title}</td>
+                    <td>
+                      <span className={`px-2 py-0.5 rounded-full text-xs ${scoreColor(r.score)}`}>
+                        {r.score} ({r.likelihood}×{r.impact})
+                      </span>
+                    </td>
+                    <td>{r.ownerId ? userName(member(r.ownerId)) : "—"}</td>
+                    <td className="max-w-xs">{r.mitigation || "—"}</td>
+                    <td>
+                      {editable ? (
+                        <select
+                          className="input !py-1"
+                          value={r.status}
+                          disabled={busy}
+                          onChange={(e) => act(() => newRequest.patch(`/workspace/${pid}/risks/${r._id}`, { status: e.target.value }), "Risk updated")}
+                        >
+                          <option value="open">Open</option>
+                          <option value="mitigating">Mitigating</option>
+                          <option value="closed">Closed</option>
+                        </select>
+                      ) : (
+                        <StatusBadge status={r.status} map={RISK_STATUS} />
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};
+Risks.propTypes = { ws: PropTypes.object.isRequired, refresh: PropTypes.func.isRequired };
+
+// ---------- activity ----------
+
+const ActivityLog = ({ ws }) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ["workspace-activity", ws.project._id],
+    queryFn: async () => (await newRequest.get(`/workspace/${ws.project._id}/activity`)).data,
+    refetchOnMount: "always",
+  });
+  const member = (id) => ws.members.find((m) => m._id === id);
+  if (isLoading) return <Spinner />;
+  if (!data?.length) return <EmptyState title="Nothing yet" />;
+  return (
+    <ol className="space-y-3">
+      {data.map((a) => (
+        <li key={a._id} className="flex gap-3 text-sm">
+          <span className="text-gray-400 w-32 shrink-0">{formatDateTime(a.createdAt)}</span>
+          <span>
+            <b>{a.actorId ? userName(member(a.actorId)) || "Former member" : "FreelySlah"}</b> {a.message}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+};
+ActivityLog.propTypes = { ws: PropTypes.object.isRequired };
+
+// ---------- page ----------
+
+const Workspace = () => {
+  const { id } = useParams();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") || "board";
+  const qc = useQueryClient();
+  const { data: ws, isLoading, error } = useQuery({
+    queryKey: ["workspace", id],
+    queryFn: async () => (await newRequest.get(`/workspace/${id}`)).data,
+    refetchOnMount: "always",
+  });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["workspace", id] });
+    qc.invalidateQueries({ queryKey: ["workspace-activity", id] });
+  };
+  const [busy, act] = useAct(refresh);
+  if (isLoading) return <Spinner full />;
+  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+
+  const p = ws.progress;
+  const canAccept = ws.permissions.includes("accept") && !ws.project.acceptance?.at && p.total > 0 && p.done === p.total;
+  const accept = () => {
+    const note = window.prompt("Accept the delivered project? A short note for the team (optional):", "");
+    if (note === null) return;
+    act(() => newRequest.post(`/workspace/${id}/accept`, { note }), "Project accepted");
+  };
+  return (
+    <Container className="py-10">
+      <BackLink to={`/project/${id}`}>Project</BackLink>
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-semibold">{ws.project.title}</h1>
+          <p className="text-gray-500 mt-1">
+            Workspace · you are the {ws.role === "member" ? "freelancer" : ws.role}
+            {ws.role === "admin" && " (read-only)"}
+          </p>
+          <div className="flex -space-x-2 mt-3">
+            {ws.members.map((m) => (
+              <img key={m._id} src={avatar(m)} alt={userName(m)} title={`${userName(m)} · ${m.workspaceRole}`} className="w-8 h-8 rounded-full border-2 border-white" />
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {ws.project.hasTeamChat && (
+            <Link to={`/message?c=project_${id}`} className="btn-outline">
+              Team chat
+            </Link>
+          )}
+          {canAccept && (
+            <button className="btn-primary" disabled={busy} onClick={accept}>
+              Accept the project
+            </button>
+          )}
+        </div>
+      </div>
+      {ws.project.acceptance?.at && (
+        <Card className="mb-6 !bg-green-50 !border-green-200">
+          <p className="text-sm">
+            ✓ The client accepted this project on {formatDate(ws.project.acceptance.at)}
+            {ws.project.acceptance.note ? `: “${ws.project.acceptance.note}”` : "."}
+          </p>
+        </Card>
+      )}
+      <div className="h-2 rounded-full bg-gray-100 overflow-hidden flex mb-6">
+        <div className="bg-[#1F4B3F]" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
+        <div className="bg-purple-400" style={{ width: `${p.total ? (p.review / p.total) * 100 : 0}%` }} />
+        <div className="bg-blue-400" style={{ width: `${p.total ? (p.inProgress / p.total) * 100 : 0}%` }} />
+      </div>
+      <Tabs
+        value={tab}
+        onChange={(t) => setParams({ tab: t }, { replace: true })}
+        tabs={[
+          { value: "board", label: "Tasks", count: p.total },
+          { value: "documents", label: "Documents", count: ws.documents.length },
+          { value: "scope", label: "Scope changes", count: ws.scopeChanges.filter((s) => s.status === "proposed").length },
+          { value: "risks", label: "Risks", count: ws.risks.filter((r) => r.status !== "closed").length },
+          { value: "activity", label: "Activity" },
+        ]}
+      />
+      {tab === "board" && <Board ws={ws} refresh={refresh} />}
+      {tab === "documents" && <Documents ws={ws} refresh={refresh} />}
+      {tab === "scope" && <Scope ws={ws} refresh={refresh} />}
+      {tab === "risks" && <Risks ws={ws} refresh={refresh} />}
+      {tab === "activity" && <ActivityLog ws={ws} />}
+    </Container>
+  );
+};
+
+export default Workspace;

@@ -36,6 +36,7 @@ const ManageProducts = lazy(() => import("../pages/ManageProducts/ManageProducts
 const ManageServices = lazy(() => import("../pages/ManageServices/ManageServices.jsx"));
 const ManageProjects = lazy(() => import("../pages/ManageProjects/ManageProjects.jsx"));
 const ProjectProposals = lazy(() => import("../pages/ManageProjects/ProjectProposals.jsx"));
+const Workspace = lazy(() => import("../pages/Workspace/Workspace.jsx"));
 const SavedProjects = lazy(() => import("../pages/SavedProjects/SavedProjects.jsx"));
 const Proposals = lazy(() => import("../pages/Proposals/Proposals.jsx"));
 const ShopCart = lazy(() => import("../pages/Shop/ShopCart/ShopCart.jsx"));
@@ -88,6 +89,7 @@ const router = createBrowserRouter([
           { path: "/updateproject/:id", element: <ProjectForm /> },
           { path: "/manageprojects", element: <ManageProjects /> },
           { path: "/manageprojects/:id", element: <ProjectProposals /> },
+          { path: "/project/:id/workspace", element: <Workspace /> },
           { path: "/shopcheckout", element: <ShopCheckOut /> },
           { path: "/checkout/service/:id", element: <GigCheckout /> },
           { path: "/payment/result", element: <PaymentResult /> },
