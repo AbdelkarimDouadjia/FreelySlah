@@ -207,6 +207,20 @@ const loadOrder = async (req, { allow = ["buyer", "seller", "admin"] } = {}) => 
   return { order, role };
 };
 
+/**
+ * Move an order between states only if it is still in the state we read. Plain
+ * `order.save()` here let a dispute reopen an order that a concurrent request had
+ * just completed and paid out, after which a refund would pay the money twice.
+ */
+const transition = async (order, from, update, message) => {
+  const next = await Order.findOneAndUpdate({ _id: order._id, status: { $in: from } }, update, { new: true });
+  if (!next) {
+    const now = await Order.findById(order._id).select("status");
+    throw createError(409, message || `This order is now ${now?.status}. Reload the page.`);
+  }
+  return next;
+};
+
 export const getOrder = asyncHandler(async (req, res) => {
   const { order } = await loadOrder(req);
   const payment = order.paymentId ? await Payment.findById(order.paymentId).select("provider status amount paidAt chargedAmount chargedCurrency") : null;
@@ -221,16 +235,14 @@ export const updateProgress = asyncHandler(async (req, res) => {
     z.object({ progress: z.coerce.number().min(0).max(100), note: z.string().max(1000).optional() }),
     req.body
   );
-  order.progress = progress;
-  if (note !== undefined) order.progressNote = note;
-  await order.save();
+  const updated = await transition(order, ["active"], { progress, ...(note !== undefined && { progressNote: note }) });
   notify(order.buyerId, {
     type: "order",
     title: "Progress update",
     message: `"${order.title}" is now ${progress}% complete.${note ? " " + note : ""}`,
     link: `/orders/${order._id}`,
   });
-  res.json(order);
+  res.json(updated);
 });
 
 // POST /orders/:id/deliver { message, files }
@@ -244,18 +256,17 @@ export const deliverOrder = asyncHandler(async (req, res) => {
   if (order.type !== "product" && !message && !files.length) {
     throw createError(400, "Add a message or files to your delivery.");
   }
-  order.deliveries.push({ message: message || (order.type === "product" ? "Order shipped" : ""), files });
-  order.status = "delivered";
-  order.deliveredAt = new Date();
-  if (order.type !== "product") order.progress = 100;
-  await order.save();
+  const delivered = await transition(order, ["active"], {
+    $push: { deliveries: { message: message || (order.type === "product" ? "Order shipped" : ""), files, createdAt: new Date() } },
+    $set: { status: "delivered", deliveredAt: new Date(), ...(order.type !== "product" && { progress: 100 }) },
+  });
   notify(order.buyerId, {
     type: "order",
     title: order.type === "product" ? "Your order was shipped" : "Your order was delivered",
     message: `Review "${order.title}" and confirm to release the payment.`,
     link: `/orders/${order._id}`,
   });
-  res.json(order);
+  res.json(delivered);
 });
 
 // POST /orders/:id/complete – buyer accepts the delivery
@@ -272,21 +283,22 @@ export const requestRevision = asyncHandler(async (req, res) => {
   const { order } = await loadOrder(req, { allow: ["buyer"] });
   if (order.status !== "delivered") throw createError(400, "You can only request changes on a delivered order.");
   const { message } = validate(z.object({ message: z.string().trim().min(3).max(2000) }), req.body);
-  order.status = "active";
-  order.progressNote = `Revision requested: ${message}`;
-  await order.save();
+  const revised = await transition(order, ["delivered"], {
+    $set: { status: "active", progressNote: `Revision requested: ${message}`, lastRevisionAt: new Date() },
+    $inc: { revisionCount: 1 },
+  });
   notify(order.sellerId, { type: "order", title: "Revision requested", message, link: `/orders/${order._id}` });
-  res.json(order);
+  res.json(revised);
 });
 
 // POST /orders/:id/dispute { reason }
 export const openDispute = asyncHandler(async (req, res) => {
-  const { order, role } = await loadOrder(req, { allow: ["buyer", "seller"] });
+  const loaded = await loadOrder(req, { allow: ["buyer", "seller"] });
+  let { order } = loaded;
+  const { role } = loaded;
   if (!["active", "delivered"].includes(order.status)) throw createError(400, "This order can't be disputed.");
   const { reason } = validate(z.object({ reason: z.string().trim().min(10, "Please describe the problem (10+ characters)").max(3000) }), req.body);
-  order.status = "disputed";
-  order.dispute = { reason, openedBy: role, openedAt: new Date() };
-  await order.save();
+  order = await transition(order, ["active", "delivered"], { status: "disputed", dispute: { reason, openedBy: role, openedAt: new Date() } });
   const other = role === "buyer" ? order.sellerId : order.buyerId;
   notify(other, {
     type: "order",
