@@ -101,7 +101,8 @@ jobs:
           ADMIN_EMAIL=admin@ci.test ADMIN_PASSWORD="$ADMIN_PASSWORD" node scripts/createAdmin.js
       - name: Start API and web dev server
         run: |
-          (cd api && nohup node server.js > ../api.log 2>&1 &)
+          # five browser suites sign in many accounts from one IP
+          (cd api && AUTH_RATE_LIMIT=300 nohup node server.js > ../api.log 2>&1 &)
           (cd frontend && nohup npx vite --port 5173 > ../web.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://localhost:8800/api/health > /dev/null && curl -sf http://localhost:5173 > /dev/null && break; sleep 2; done
       - name: Smoke test
