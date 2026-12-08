@@ -270,6 +270,14 @@ const Project = () => {
             </Card>
           )}
 
+          {currentUser && (isOwner || isMember) && project.status !== "open" && (
+            <Card className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm">Tasks, documents, scope changes and risks are shared in the project workspace.</p>
+              <Link to={`/project/${project._id}/workspace`} className="btn-primary">
+                Open workspace
+              </Link>
+            </Card>
+          )}
           {currentUser && (isOwner || isMember) && <Contracts projectId={project._id} />}
 
           {!seats.length && !isOwner && !isMember && (

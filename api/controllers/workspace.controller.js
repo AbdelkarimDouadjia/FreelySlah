@@ -57,6 +57,7 @@ export const getWorkspace = asyncHandler(async (req, res) => {
       title: project.title,
       status: project.status,
       isTeam: project.isTeam,
+      hasTeamChat: project.isTeam || !!project.supervisor?.userId,
       roles: project.roles.map((r) => ({ _id: r._id, title: r.title, freelancerId: r.freelancerId })),
       acceptance: project.acceptance || null,
     },
