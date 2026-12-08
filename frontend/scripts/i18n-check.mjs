@@ -45,6 +45,12 @@ export const CORE = [
   "pages/Service/Service.jsx",
   "pages/Profile/PublicProfile.jsx",
   "pages/Settings/components/Credentials.jsx",
+  "components/ReviewForm.jsx",
+  "pages/Pay/Pay.jsx",
+  "pages/Pay/MockPayment.jsx",
+  "pages/Pay/PaymentResult.jsx",
+  "pages/Orders/Orders.jsx",
+  "pages/Notifications/Notifications.jsx",
 ];
 
 const files = [];

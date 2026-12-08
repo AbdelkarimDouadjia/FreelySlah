@@ -97,14 +97,14 @@ const OrderDetails = () => {
     }, order.type === "product" ? "Marked as shipped" : "Delivery sent");
 
   const saveProgress = () =>
-    act(() => newRequest.put(`/orders/${id}/progress`, { progress: progress ?? order.progress }), "Progress updated");
+    act(() => newRequest.put(`/orders/${id}/progress`, { progress: progress ?? order.progress }), N_("Progress updated"));
 
   const complete = () => {
     const msg =
       order.paymentStatus === "cod_pending"
         ? "Confirm you received the order and paid the seller?"
         : "Confirm the delivery? The payment will be released to the seller.";
-    if (window.confirm(t(msg))) act(() => newRequest.post(`/orders/${id}/complete`), "Order completed. Thank you!");
+    if (window.confirm(t(msg))) act(() => newRequest.post(`/orders/${id}/complete`), N_("Order completed. Thank you!"));
   };
 
   const reviewItem =
@@ -115,7 +115,7 @@ const OrderDetails = () => {
         : { id: order._id, type: "hire" };
 
   const advise = (recommendation) =>
-    act(() => newRequest.post(`/orders/${id}/advice`, { recommendation, note: text }), "Advice sent to the client");
+    act(() => newRequest.post(`/orders/${id}/advice`, { recommendation, note: text }), N_("Advice sent to the client"));
   const adviceOptions = { delivered: ["accept", "changes"], disputed: ["release", "refund"] }[order.status] || [];
 
   const canCancel =
@@ -455,7 +455,7 @@ const OrderDetails = () => {
         <button
           className="btn-primary w-full mt-4"
           disabled={busy || text.trim().length < 3}
-          onClick={() => act(() => newRequest.post(`/orders/${id}/revision`, { message: text }), "Revision requested")}
+          onClick={() => act(() => newRequest.post(`/orders/${id}/revision`, { message: text }), N_("Revision requested"))}
         >
           {t("Send request")}
         </button>
@@ -474,7 +474,7 @@ const OrderDetails = () => {
         <button
           className="btn-danger w-full mt-4"
           disabled={busy || text.trim().length < 10}
-          onClick={() => act(() => newRequest.post(`/orders/${id}/dispute`, { reason: text }), "Dispute opened")}
+          onClick={() => act(() => newRequest.post(`/orders/${id}/dispute`, { reason: text }), N_("Dispute opened"))}
         >
           {t("Open dispute")}
         </button>
@@ -488,7 +488,7 @@ const OrderDetails = () => {
         <button
           className="btn-danger w-full mt-4"
           disabled={busy}
-          onClick={() => act(() => newRequest.post(`/orders/${id}/cancel`, { reason: text }), "Order cancelled")}
+          onClick={() => act(() => newRequest.post(`/orders/${id}/cancel`, { reason: text }), N_("Order cancelled"))}
         >
           {t("Cancel order")}
         </button>
