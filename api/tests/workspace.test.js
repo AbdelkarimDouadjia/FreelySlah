@@ -17,7 +17,7 @@ const team = async () => {
   const client = await newUser();
   const dev = await newUser({ seller: true });
   const designer = await newUser({ seller: true });
-  const supervisor = await newUser({ seller: true });
+  const supervisor = await newUser({ supervisor: true });
   const r = await client.agent.post("/api/projects").send({
     title: "Workspace test project",
     description: "A project used to test the shared workspace end to end.",

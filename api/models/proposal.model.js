@@ -14,7 +14,13 @@ const ProposalSchema = new mongoose.Schema(
       by: { type: String, default: null },
       note: { type: String, default: "" },
       at: Date,
+      // Prior relationships between the supervisor and this freelancer, found automatically,
+      // and the supervisor's own declaration about them (required when any were found)
+      relationships: { type: [String], default: [] },
+      declaration: { type: String, default: "" },
     },
+    // A supervisor applicant's conflict-of-interest declaration, shown to the client
+    conflictDeclaration: { type: String, default: "", maxlength: 1000 },
     coverLetter: { type: String, required: true, maxlength: 5000 },
     // For hourly projects: rate per hour. For fixed projects: total bid.
     hourlyPrice: { type: Number, required: true, min: 0 },

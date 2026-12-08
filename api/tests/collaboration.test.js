@@ -29,7 +29,7 @@ test("team project: budget split, matching, supervisor, group chat, completion",
   const client = await newUser();
   const dev = await newUser({ seller: true });
   const designer = await newUser({ seller: true });
-  const supervisor = await newUser({ seller: true });
+  const supervisor = await newUser({ supervisor: true });
   const unrelated = await newUser({ seller: true });
   await withSkills(dev.user._id, ["React", "Node.js"], "Oran");
   await withSkills(designer.user._id, ["Figma"], "Algiers");
