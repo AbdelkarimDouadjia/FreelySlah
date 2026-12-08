@@ -6,12 +6,12 @@
 
 | Component | Implementation | Tested |
 |---|---|---|
-| Project planner | `services/ai.js` `planProject({title, description, budget})`. With `ANTHROPIC_API_KEY` set, it calls Claude with a zod-validated structured output and returns: category, skills, team or not, roles with a budget split, supervisor advice and tips. Without a key, or on error or refusal, a **keyword planner** produces the same shape. The response carries `source: "ai"` or `"keywords"`, so the UI never presents keyword output as AI. | Keyword path: `collaboration.test.js` and `e2e/collaboration.mjs`. Claude path: **not tested in this environment** (no key). |
+| Requirements analysis and planner | `services/ai/` ([AI_REQUIREMENTS.md](AI_REQUIREMENTS.md)). Provider interface; Claude adapter with zod-validated structured output; deterministic multilingual rules (EN/FR/AR/Darija) as fallback; `finalize` enforces the catalog, budget and question guarantees. `source: "ai"` or `"rules"`. | Rules path and the guarantees: `ai.test.js` (7), `collaboration.test.js`, `e2e/collaboration.mjs`. Claude path: only through a fake provider (no key here). |
 | Freelancer matching | `services/matching.js`. Hand-weighted score: skill overlap ×3 plus a coverage bonus; gig category +4; subcategory +2; rating; same wilaya +2; ID verified +0.5. Reasons are returned with each match. | Ranking sanity check in `collaboration.test.js` (the right freelancer comes first; an unrelated one isn't notified). |
 | Recommended projects for a freelancer | Same score, reversed; invited projects +10. | `collaboration.test.js` |
 
 Known limits:
-- Skills are matched as exact lower-case strings: "React.js" ≠ "React", and Arabic or French terms don't match English ones.
+- Matching still compares skills as exact lower-case strings. The analysis now outputs canonical skills (`canonicalSkill`), but freelancers' own skills are not normalised yet, and Arabic or French terms in profiles don't match English ones.
 - The weights are guesses.
 - Budget, availability and deadlines aren't considered when matching.
 

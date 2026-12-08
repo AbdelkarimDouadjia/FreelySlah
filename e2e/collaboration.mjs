@@ -47,7 +47,7 @@ const client = await newPage();
 const dev = await newPage();
 let projectUrl = "";
 
-await step("client posts a team project using the AI recommendations", async () => {
+await step("client posts a team project from the analysis, answering its questions", async () => {
   await login(client, CLIENT);
   await client.goto(`${BASE}/createproject`);
   await client.getByLabel("Project title").fill(TITLE);
@@ -55,7 +55,15 @@ await step("client posts a team project using the AI recommendations", async () 
     .getByLabel("Description")
     .fill("I need a website for my bakery with online orders and a new logo for the brand. Delivery in Aïn Defla.");
   await client.getByLabel("Fixed price (DZD)").fill("100000");
-  await client.getByRole("button", { name: /Recommend skills and team/ }).click();
+  await client.getByRole("button", { name: /Analyse my project/ }).click();
+  // the analysis asks for what is missing; answering refines it
+  const deadline = client.locator('input[name="answer-deadline"]');
+  await deadline.fill("Within 3 weeks");
+  await client.getByRole("button", { name: "Add my answers to the description" }).click();
+  if (!(await client.getByLabel("Description").inputValue()).includes("Within 3 weeks")) throw new Error("answer not added to the description");
+  await client.getByRole("button", { name: "Update the analysis" }).click();
+  await deadline.waitFor({ state: "detached" });
+  await client.getByText("✓ Deadline").waitFor();
   await client.getByRole("button", { name: "Build this team" }).click();
   // the suggested roles share the budget, minus the supervisor fee when one is suggested
   const roleBudgets = client.locator('input[placeholder="Budget DZD"]');

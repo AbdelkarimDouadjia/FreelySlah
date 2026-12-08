@@ -3,7 +3,7 @@ import { z } from "zod";
 import { verifyToken } from "../middleware/jwt.js";
 import { aiLimiter } from "../middleware/security.js";
 import { asyncHandler, validate } from "../utils/helpers.js";
-import { aiEnabled, planProject } from "../services/ai.js";
+import { aiEnabled, analyzeRequirements, planProject } from "../services/ai.js";
 
 const router = express.Router();
 
@@ -21,6 +21,25 @@ router.post(
   asyncHandler(async (req, res) => {
     const data = validate(schema, req.body);
     res.json(await planProject(data));
+  })
+);
+
+const analyzeSchema = schema.extend({
+  answers: z
+    .array(z.object({ id: z.string().trim().min(1).max(40), answer: z.string().trim().max(1000) }))
+    .max(20)
+    .optional()
+    .default([]),
+});
+
+// POST /api/ai/analyze – requirements analysis: needs, team, constraints, clarification questions, risks.
+// Send the client's answers back (same ids) to refine it.
+router.post(
+  "/analyze",
+  verifyToken,
+  aiLimiter,
+  asyncHandler(async (req, res) => {
+    res.json(await analyzeRequirements(validate(analyzeSchema, req.body)));
   })
 );
 
