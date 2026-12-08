@@ -23,16 +23,22 @@ export const initSocket = (httpServer) => {
     path: "/socket.io",
   });
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const token =
         parseCookies(socket.handshake.headers.cookie)[COOKIE_NAME] || socket.handshake.auth?.token;
       if (!token) return next(new Error("unauthorized"));
       const payload = jwt.verify(token, env.JWT_KEY);
+      if (payload.purpose) return next(new Error("unauthorized"));
+      // Same checks as the HTTP middleware: revoked sessions, suspended or deleted accounts
+      const user = await User.findById(payload.id).select("tokenVersion isSuspended deletedAt").lean();
+      if (!user || user.isSuspended || user.deletedAt || (payload.v || 0) !== (user.tokenVersion || 0)) {
+        return next(new Error("unauthorized"));
+      }
       socket.userId = String(payload.id);
-      next();
+      return next();
     } catch {
-      next(new Error("unauthorized"));
+      return next(new Error("unauthorized"));
     }
   });
 

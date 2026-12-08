@@ -8,6 +8,8 @@ import createError from "../utils/createError.js";
 import { asyncHandler, validate } from "../utils/helpers.js";
 import { setAuthCookie, clearAuthCookie, readToken } from "../middleware/jwt.js";
 import { sendMail, layout, escapeHtml } from "../services/mailer.js";
+import { assertPassword, MAX_LENGTH } from "../services/passwordPolicy.js";
+import * as totp from "../services/totp.js";
 import env from "../config/env.js";
 
 const slug = (s = "") =>
@@ -30,7 +32,7 @@ const registerSchema = z.object({
   fname: z.string().trim().min(1, "First name is required").max(60),
   lname: z.string().trim().min(1, "Last name is required").max(60),
   email: z.string().trim().toLowerCase().email("A valid email is required"),
-  password: z.string().min(8, "Password must be at least 8 characters").max(128),
+  password: z.string().max(MAX_LENGTH),
   country: z.string().trim().max(80).optional().default("Algeria"),
   username: z.string().trim().max(40).optional(),
   img: z.string().max(1000).optional(),
@@ -38,6 +40,7 @@ const registerSchema = z.object({
 
 export const register = asyncHandler(async (req, res) => {
   const data = validate(registerSchema, req.body);
+  assertPassword(data.password, data);
   if (await User.exists({ email: data.email })) throw createError(409, "An account with this email already exists.");
 
   const user = await User.create({
@@ -46,6 +49,7 @@ export const register = asyncHandler(async (req, res) => {
     username: await uniqueUsername(data.username || `${data.fname}${data.lname}`),
     password: bcrypt.hashSync(data.password, 10),
   });
+  await sendEmailToken(user, "verify");
 
   setAuthCookie(res, user);
   res.status(201).json(user);
@@ -56,19 +60,85 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
-export const login = asyncHandler(async (req, res) => {
-  const { email, password } = validate(loginSchema, req.body);
-  const user = await User.findOne({ email });
-  // Same message for unknown email and wrong password to avoid account enumeration
-  if (!user || !bcrypt.compareSync(password, user.password)) {
-    throw createError(400, "Wrong email or password!");
-  }
-  if (user.isSuspended) throw createError(403, "Your account has been suspended. Contact support.");
+// A short-lived token proving the password step passed; only /auth/mfa/login accepts it.
+const MFA_LOGIN_MINUTES = 5;
+const signMfaToken = (user) =>
+  jwt.sign({ id: String(user._id), purpose: "mfa", v: user.tokenVersion || 0 }, env.JWT_KEY, {
+    expiresIn: `${MFA_LOGIN_MINUTES}m`,
+  });
 
+/** Finish a login: MFA users get a challenge instead of a session. */
+const completeLogin = async (res, user, status = 200) => {
+  if (user.mfa?.enabled) {
+    return res.status(200).json({ mfaRequired: true, mfaToken: signMfaToken(user) });
+  }
   user.isOnline = true;
   await user.save();
   setAuthCookie(res, user);
-  res.status(200).json(user);
+  return res.status(status).json(user);
+};
+
+export const login = asyncHandler(async (req, res) => {
+  const { email, password } = validate(loginSchema, req.body);
+  const user = await User.findOne({ email }).select("+failedLogins +lockedUntil");
+  // Per-account lockout on top of the per-IP rate limit (slows distributed guessing)
+  if (user?.lockedUntil && user.lockedUntil > new Date()) {
+    throw createError(429, "Too many failed attempts. Try again later or reset your password.");
+  }
+  // Same message for unknown email and wrong password to avoid account enumeration
+  if (!user || user.deletedAt || !bcrypt.compareSync(password, user.password)) {
+    if (user && !user.deletedAt) {
+      const failed = (user.failedLogins || 0) + 1;
+      const lock = failed >= env.LOGIN_MAX_FAILURES;
+      await User.updateOne(
+        { _id: user._id },
+        lock
+          ? { failedLogins: 0, lockedUntil: new Date(Date.now() + env.LOGIN_LOCK_MINUTES * 60 * 1000) }
+          : { failedLogins: failed }
+      );
+    }
+    throw createError(400, "Wrong email or password!");
+  }
+  if (user.isSuspended) throw createError(403, "Your account has been suspended. Contact support.");
+  if (user.failedLogins || user.lockedUntil) {
+    await User.updateOne({ _id: user._id }, { $set: { failedLogins: 0 }, $unset: { lockedUntil: 1 } });
+  }
+  return completeLogin(res, user);
+});
+
+// POST /auth/mfa/login { mfaToken, code }  (code = 6-digit TOTP or a recovery code)
+export const mfaLogin = asyncHandler(async (req, res) => {
+  const { mfaToken, code } = validate(z.object({ mfaToken: z.string().min(10), code: z.string().trim().min(6).max(20) }), req.body);
+  let payload;
+  try {
+    payload = jwt.verify(mfaToken, env.JWT_KEY);
+  } catch {
+    throw createError(401, "This sign-in attempt has expired. Please log in again.");
+  }
+  if (payload.purpose !== "mfa") throw createError(401, "Invalid sign-in attempt.");
+  const user = await User.findById(payload.id).select("+mfa.secret +mfa.lastStep +mfa.recoveryHashes +failedLogins +lockedUntil");
+  if (!user || user.isSuspended || user.deletedAt || (payload.v || 0) !== (user.tokenVersion || 0) || !user.mfa?.enabled) {
+    throw createError(401, "Invalid sign-in attempt.");
+  }
+  if (user.lockedUntil && user.lockedUntil > new Date()) {
+    throw createError(429, "Too many failed attempts. Try again later.");
+  }
+  if (!(await consumeMfaCode(user, code))) {
+    // Wrong codes count towards the same lockout as wrong passwords
+    const failed = (user.failedLogins || 0) + 1;
+    await User.updateOne(
+      { _id: user._id },
+      failed >= env.LOGIN_MAX_FAILURES
+        ? { failedLogins: 0, lockedUntil: new Date(Date.now() + env.LOGIN_LOCK_MINUTES * 60 * 1000) }
+        : { failedLogins: failed }
+    );
+    throw createError(400, "That code is not valid. Check your authenticator app.");
+  }
+  await User.updateOne({ _id: user._id }, { $set: { failedLogins: 0 }, $unset: { lockedUntil: 1 } });
+  user.isOnline = true;
+  await user.save();
+  setAuthCookie(res, user, { mfa: true });
+  res.json(user);
 });
 
 export const logout = asyncHandler(async (req, res) => {
@@ -119,14 +189,18 @@ export const google = asyncHandler(async (req, res) => {
   const claims = await verifyFirebaseIdToken(idToken);
   const email = String(claims.email).toLowerCase();
 
+  // Google has checked the address when it says so; that counts as verification
+  const googleVerified = claims.email_verified === true;
   let user = await User.findOne({ email });
   if (user) {
+    if (user.deletedAt) throw createError(403, "This account was deleted.");
     if (user.isSuspended) throw createError(403, "Your account has been suspended. Contact support.");
-    user.isOnline = true;
     if (!user.img && claims.picture) user.img = claims.picture;
-    await user.save();
-    setAuthCookie(res, user);
-    return res.status(200).json(user);
+    if (googleVerified && !user.emailVerified) {
+      user.emailVerified = true;
+      user.emailVerifiedAt = new Date();
+    }
+    return completeLogin(res, user);
   }
 
   const name = String(claims.name || email.split("@")[0]).trim();
@@ -142,7 +216,10 @@ export const google = asyncHandler(async (req, res) => {
     img: claims.picture,
     country: country || "Algeria",
     isOnline: true,
+    emailVerified: googleVerified,
+    emailVerifiedAt: googleVerified ? new Date() : undefined,
   });
+  if (!googleVerified) await sendEmailToken(user, "verify");
   setAuthCookie(res, user);
   res.status(201).json(user);
 });
@@ -180,7 +257,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 const resetSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   token: z.string().min(10),
-  password: z.string().min(8, "Password must be at least 8 characters").max(128),
+  password: z.string().max(MAX_LENGTH),
 });
 
 export const resetPassword = asyncHandler(async (req, res) => {
@@ -191,18 +268,30 @@ export const resetPassword = asyncHandler(async (req, res) => {
     resetPasswordExpires: { $gt: new Date() },
   }).select("+resetPasswordTokenHash +resetPasswordExpires");
   if (!user) throw createError(400, "This reset link is invalid or has expired.");
+  assertPassword(password, user);
 
-  user.password = bcrypt.hashSync(password, 10);
-  user.hasPassword = true;
-  user.resetPasswordTokenHash = undefined;
-  user.resetPasswordExpires = undefined;
-  await user.save();
+  // Single use: the conditional update fails if another request used the token first
+  const done = await User.updateOne(
+    { _id: user._id, resetPasswordTokenHash: hashToken(token) },
+    {
+      $set: {
+        password: bcrypt.hashSync(password, 10),
+        hasPassword: true,
+        failedLogins: 0,
+        // The link reached this mailbox, so the address is proven
+        ...(!user.emailVerified && { emailVerified: true, emailVerifiedAt: new Date() }),
+      },
+      $unset: { resetPasswordTokenHash: 1, resetPasswordExpires: 1, lockedUntil: 1 },
+      $inc: { tokenVersion: 1 }, // log out every existing session
+    }
+  );
+  if (!done.modifiedCount) throw createError(400, "This reset link is invalid or has expired.");
   res.json({ message: "Your password has been reset. You can now log in." });
 });
 
 const changeSchema = z.object({
   currentPassword: z.string().optional(),
-  newPassword: z.string().min(8, "Password must be at least 8 characters").max(128),
+  newPassword: z.string().max(MAX_LENGTH),
 });
 
 export const changePassword = asyncHandler(async (req, res) => {
@@ -214,8 +303,210 @@ export const changePassword = asyncHandler(async (req, res) => {
       throw createError(400, "Your current password is incorrect.");
     }
   }
+  assertPassword(newPassword, user);
   user.password = bcrypt.hashSync(newPassword, 10);
   user.hasPassword = true;
+  user.tokenVersion = (user.tokenVersion || 0) + 1; // other sessions end; this one is renewed
   await user.save();
-  res.json({ message: "Password updated successfully." });
+  setAuthCookie(res, user, { mfa: !!req.auth?.mfa });
+  res.json({ message: "Password updated successfully. You were logged out on other devices." });
+});
+
+// POST /auth/logout-all: end every session, this one included
+export const logoutAll = asyncHandler(async (req, res) => {
+  await User.updateOne({ _id: req.userId }, { $inc: { tokenVersion: 1 }, isOnline: false });
+  clearAuthCookie(res);
+  res.json({ message: "You were logged out on every device." });
+});
+
+// ---------- Email verification and email change ----------
+const VERIFY_HOURS = 24;
+const CHANGE_HOURS = 1;
+const RESEND_COOLDOWN_S = 60;
+const RESEND_PER_HOUR = 5;
+
+/** Create a single-use token (only its hash is stored) and email the link. */
+async function sendEmailToken(user, purpose, to = user.email) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const hours = purpose === "change" ? CHANGE_HOURS : VERIFY_HOURS;
+  const now = new Date();
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $set: { emailToken: { hash: hashToken(token), purpose, expires: new Date(now.getTime() + hours * 3600 * 1000) } },
+      $push: { emailSends: { $each: [now], $slice: -RESEND_PER_HOUR * 2 } },
+    }
+  );
+  const link = `${env.FRONTEND_URL}/verify-email?token=${token}`;
+  const change = purpose === "change";
+  await sendMail({
+    to,
+    subject: change ? "Confirm your new FreelySlah email address" : "Verify your FreelySlah email address",
+    text: `Hi ${user.fname},\n\n${change ? "Confirm this address as your new FreelySlah login" : "Confirm your email address"} (link valid for ${hours} hour${hours > 1 ? "s" : ""}):\n${link}\n\nIf you didn't ask for this, ignore this email.`,
+    html: layout(
+      change ? "Confirm your new email" : "Verify your email",
+      `<p>Hi ${escapeHtml(user.fname)},</p><p>${change ? "Confirm this address as your new login." : "Please confirm your email address."} The link is valid for ${hours} hour${hours > 1 ? "s" : ""} and works once.</p>
+       <p><a href="${link}" style="background:#0E9F6E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Confirm</a></p>
+       <p style="font-size:12px;color:#666">If you didn't ask for this, you can ignore this email.</p>`
+    ),
+  });
+  return token;
+}
+
+const assertCanSend = async (userId) => {
+  const u = await User.findById(userId).select("+emailSends");
+  const now = Date.now();
+  const recent = (u?.emailSends || []).filter((d) => now - new Date(d).getTime() < 3600 * 1000);
+  const last = recent.length ? Math.max(...recent.map((d) => new Date(d).getTime())) : 0;
+  if (now - last < RESEND_COOLDOWN_S * 1000) {
+    throw createError(429, `Please wait ${Math.ceil((RESEND_COOLDOWN_S * 1000 - (now - last)) / 1000)} seconds before asking for another email.`);
+  }
+  if (recent.length >= RESEND_PER_HOUR) throw createError(429, "Too many emails sent in the last hour. Please try again later.");
+};
+
+// POST /auth/resend-verification
+export const resendVerification = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.userId);
+  if (user.emailVerified && !user.pendingEmail) return res.json({ message: "Your email address is already verified." });
+  await assertCanSend(user._id);
+  // A pending change is re-sent to the new address; otherwise verify the current one
+  if (user.pendingEmail) await sendEmailToken(user, "change", user.pendingEmail);
+  else await sendEmailToken(user, "verify");
+  return res.json({ message: "We sent you a new link." });
+});
+
+// POST /auth/verify-email { token }: works without being logged in (the link may be opened on another device)
+export const verifyEmail = asyncHandler(async (req, res) => {
+  const { token } = validate(z.object({ token: z.string().regex(/^[a-f0-9]{64}$/, "Invalid link") }), req.body);
+  const hash = hashToken(token);
+  const user = await User.findOne({ "emailToken.hash": hash, "emailToken.expires": { $gt: new Date() } }).select(
+    "+emailToken.hash +emailToken.purpose +emailToken.expires"
+  );
+  if (!user) throw createError(400, "This link is invalid, was already used or has expired. Ask for a new one from your account.");
+
+  if (user.emailToken.purpose === "change") {
+    const newEmail = user.pendingEmail;
+    if (!newEmail) throw createError(400, "There is no email change waiting for confirmation.");
+    if (await User.exists({ email: newEmail, _id: { $ne: user._id } })) {
+      await User.updateOne({ _id: user._id }, { $unset: { emailToken: 1, pendingEmail: 1 } });
+      throw createError(409, "That email address is now used by another account.");
+    }
+    const old = user.email;
+    // Conditional on the same token: a second click (or a race) finds nothing to update
+    const done = await User.updateOne(
+      { _id: user._id, "emailToken.hash": hash },
+      {
+        $set: { email: newEmail, emailVerified: true, emailVerifiedAt: new Date() },
+        $unset: { emailToken: 1, pendingEmail: 1 },
+        $inc: { tokenVersion: 1 },
+      }
+    );
+    if (!done.modifiedCount) throw createError(400, "This link was already used.");
+    await sendMail({
+      to: old,
+      subject: "Your FreelySlah email address was changed",
+      text: `Hi ${user.fname},\n\nYour login email was changed to ${newEmail}. If this wasn't you, reset your password and contact support immediately.`,
+    });
+    clearAuthCookie(res);
+    return res.json({ message: "Your email address was changed. Please log in again with the new address.", changed: true });
+  }
+
+  const done = await User.updateOne(
+    { _id: user._id, "emailToken.hash": hash },
+    { $set: { emailVerified: true, emailVerifiedAt: new Date() }, $unset: { emailToken: 1 } }
+  );
+  if (!done.modifiedCount) throw createError(400, "This link was already used.");
+  return res.json({ message: "Thank you, your email address is verified.", verified: true });
+});
+
+// POST /auth/change-email { newEmail, password }
+export const changeEmail = asyncHandler(async (req, res) => {
+  const { newEmail, password } = validate(
+    z.object({ newEmail: z.string().trim().toLowerCase().email("A valid email is required"), password: z.string().min(1, "Your password is required") }),
+    req.body
+  );
+  const user = await User.findById(req.userId);
+  if (user.hasPassword === false) throw createError(400, "Set a password first (Settings → Security), then change your email.");
+  if (!bcrypt.compareSync(password, user.password)) throw createError(400, "Your password is incorrect.");
+  if (newEmail === user.email) throw createError(400, "That is already your email address.");
+  if (await User.exists({ email: newEmail })) throw createError(409, "An account with this email already exists.");
+  await assertCanSend(user._id);
+  user.pendingEmail = newEmail;
+  await user.save();
+  await sendEmailToken(user, "change", newEmail);
+  await sendMail({
+    to: user.email,
+    subject: "Email change requested on FreelySlah",
+    text: `Hi ${user.fname},\n\nSomeone (hopefully you) asked to change your login email to ${newEmail}. Nothing changes until the link sent there is opened. If this wasn't you, change your password now.`,
+  });
+  res.json({ message: `We sent a confirmation link to ${newEmail}. Your email changes when you open it.`, pendingEmail: newEmail });
+});
+
+// ---------- Two-factor authentication (TOTP) ----------
+const RECOVERY_CODES = 8;
+const newRecoveryCodes = () =>
+  Array.from({ length: RECOVERY_CODES }, () => crypto.randomBytes(5).toString("hex").replace(/(.{5})/, "$1-"));
+const hashRecovery = (c) => hashToken(String(c).toLowerCase().replace(/[^a-f0-9]/g, ""));
+
+/** Accepts a TOTP code (never the same time step twice) or an unused recovery code. */
+async function consumeMfaCode(user, code) {
+  const step = totp.verifyCode(user.mfa.secret, code, { lastStep: user.mfa.lastStep ?? -1 });
+  if (step !== null) {
+    const r = await User.updateOne(
+      { _id: user._id, $or: [{ "mfa.lastStep": { $exists: false } }, { "mfa.lastStep": { $lt: step } }] },
+      { "mfa.lastStep": step }
+    );
+    return r.modifiedCount === 1;
+  }
+  const h = hashRecovery(code);
+  if (!user.mfa.recoveryHashes?.includes(h)) return false;
+  const r = await User.updateOne({ _id: user._id, "mfa.recoveryHashes": h }, { $pull: { "mfa.recoveryHashes": h } });
+  return r.modifiedCount === 1;
+}
+
+// POST /auth/mfa/setup: start enrolment (needs the password)
+export const mfaSetup = asyncHandler(async (req, res) => {
+  const { password } = validate(z.object({ password: z.string().min(1, "Your password is required") }), req.body);
+  const user = await User.findById(req.userId);
+  if (!bcrypt.compareSync(password, user.password)) throw createError(400, "Your password is incorrect.");
+  if (user.mfa?.enabled) throw createError(400, "Two-factor authentication is already on.");
+  const secret = totp.newSecret();
+  await User.updateOne({ _id: user._id }, { "mfa.pendingSecret": secret });
+  res.json({ secret, otpauthUrl: totp.otpauthUrl(secret, user.email) });
+});
+
+// POST /auth/mfa/enable { code }: confirm enrolment with a first code
+export const mfaEnable = asyncHandler(async (req, res) => {
+  const { code } = validate(z.object({ code: z.string().trim() }), req.body);
+  const user = await User.findById(req.userId).select("+mfa.pendingSecret");
+  const secret = user.mfa?.pendingSecret;
+  if (!secret) throw createError(400, "Start the setup first.");
+  const step = totp.verifyCode(secret, code);
+  if (step === null) throw createError(400, "That code is not valid. Check the time on your phone and try again.");
+  const codes = newRecoveryCodes();
+  user.mfa = {
+    enabled: true,
+    secret,
+    pendingSecret: undefined,
+    lastStep: step,
+    recoveryHashes: codes.map(hashRecovery),
+    enabledAt: new Date(),
+  };
+  user.tokenVersion = (user.tokenVersion || 0) + 1; // other sessions must log in again with a code
+  await user.save();
+  setAuthCookie(res, user, { mfa: true });
+  res.json({ message: "Two-factor authentication is on.", recoveryCodes: codes });
+});
+
+// POST /auth/mfa/disable { password, code }
+export const mfaDisable = asyncHandler(async (req, res) => {
+  const { password, code } = validate(z.object({ password: z.string().min(1), code: z.string().trim() }), req.body);
+  const user = await User.findById(req.userId).select("+mfa.secret +mfa.lastStep +mfa.recoveryHashes");
+  if (!user.mfa?.enabled) throw createError(400, "Two-factor authentication is not on.");
+  if (!bcrypt.compareSync(password, user.password)) throw createError(400, "Your password is incorrect.");
+  if (!(await consumeMfaCode(user, code))) throw createError(400, "That code is not valid.");
+  await User.updateOne({ _id: user._id }, { $set: { mfa: { enabled: false } }, $inc: { tokenVersion: 1 } });
+  const fresh = await User.findById(user._id);
+  setAuthCookie(res, fresh);
+  res.json({ message: "Two-factor authentication is off." });
 });

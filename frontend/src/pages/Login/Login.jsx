@@ -17,7 +17,15 @@ export const Login = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
 
+  // Set when the account has two-factor authentication: the password step passed
+  const [mfa, setMfa] = useState(null);
+  const [code, setCode] = useState("");
+
   const afterLogin = (user) => {
+    if (user?.mfaRequired) {
+      setMfa({ token: user.mfaToken });
+      return;
+    }
     updateUser(user);
     toast.success(`Welcome back${user.fname ? `, ${user.fname}` : ""}!`);
     const next = safeNextPath(params.get("next"));
@@ -34,6 +42,21 @@ export const Login = () => {
       afterLogin(res.data);
     } catch (err) {
       toast.error(getErrorMessage(err) || "Could not log in");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitCode = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const res = await newRequest.post("/auth/mfa/login", { mfaToken: mfa.token, code }, { skipAuthRedirect: true });
+      setMfa(null);
+      afterLogin(res.data);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      if (err?.response?.status === 401) setMfa(null);
     } finally {
       setLoading(false);
     }
@@ -95,6 +118,41 @@ export const Login = () => {
   return (
     // Container
     <div className="bg-[#fcfcfc] flex justify-center items-center h-screen w-full relative">
+      {mfa && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <form onSubmit={submitCode} className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
+            <h2 className="text-lg font-semibold mb-1">Two-factor authentication</h2>
+            <p className="text-sm text-gray-600 mb-4">
+              Enter the 6-digit code from your authenticator app, or one of your recovery codes.
+            </p>
+            <label htmlFor="mfa-code" className="text-xs text-[#344054]">
+              Authentication code
+            </label>
+            <input
+              id="mfa-code"
+              name="code"
+              autoFocus
+              autoComplete="one-time-code"
+              inputMode="text"
+              className="input mt-1 tracking-widest"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+            <div className="flex gap-2 mt-4">
+              <button type="button" onClick={() => setMfa(null)} className="flex-1 border rounded-md py-2 text-sm">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading || code.trim().length < 6}
+                className="flex-1 text-white !bg-[#0E9F6E] rounded-md py-2 text-sm font-semibold disabled:opacity-60"
+              >
+                Verify
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       {/* <!-- Left: Login Form --> */}
       <div className=" w-full h-screen lg:w-3/5 flex flex-col justify-between items-center">
         <div className="flex items-center flex-row justify-between p-6 bg-[#fcfcfc]  w-full ">
@@ -159,9 +217,8 @@ export const Login = () => {
                     type={show ? "password" : "text"}
                     id="password"
                     name="password"
-                    minLength={8}
                     className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3] "
-                    placeholder="Password (min 8 characters)"
+                    placeholder="Password"
                     onChange={(e) => setPassword(e.target.value)}
                   />
                   <div

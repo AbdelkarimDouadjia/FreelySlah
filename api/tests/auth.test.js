@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { app, setupDb, teardownDb, newUser } from "./helpers.js";
+import { app, setupDb, teardownDb, newUser, PASSWORD } from "./helpers.js";
 import User from "../models/user.model.js";
 
 before(setupDb);
@@ -18,11 +18,11 @@ test("register logs the user in and never returns the password", async () => {
 
 test("register rejects duplicates, short passwords and bad emails", async () => {
   const { email } = await newUser();
-  const dup = await request(app).post("/api/auth/register").send({ fname: "a", lname: "b", email, password: "password123" });
+  const dup = await request(app).post("/api/auth/register").send({ fname: "a", lname: "b", email, password: PASSWORD });
   assert.equal(dup.status, 409);
   const short = await request(app).post("/api/auth/register").send({ fname: "a", lname: "b", email: "x@y.dz", password: "123" });
   assert.equal(short.status, 400);
-  const bad = await request(app).post("/api/auth/register").send({ fname: "a", lname: "b", email: "nope", password: "password123" });
+  const bad = await request(app).post("/api/auth/register").send({ fname: "a", lname: "b", email: "nope", password: PASSWORD });
   assert.equal(bad.status, 400);
 });
 
@@ -56,13 +56,13 @@ test("forgot + reset password", async () => {
   const f = await request(app).post("/api/auth/forgot-password").send({ email });
   assert.equal(f.status, 200);
   assert.ok(f.body.token);
-  const bad = await request(app).post("/api/auth/reset-password").send({ email, token: "x".repeat(64), password: "newpassword1" });
+  const bad = await request(app).post("/api/auth/reset-password").send({ email, token: "x".repeat(64), password: "a brand new passphrase" });
   assert.equal(bad.status, 400);
-  const r = await request(app).post("/api/auth/reset-password").send({ email, token: f.body.token, password: "newpassword1" });
+  const r = await request(app).post("/api/auth/reset-password").send({ email, token: f.body.token, password: "a brand new passphrase" });
   assert.equal(r.status, 200);
-  assert.equal((await request(app).post("/api/auth/login").send({ email, password: "newpassword1" })).status, 200);
+  assert.equal((await request(app).post("/api/auth/login").send({ email, password: "a brand new passphrase" })).status, 200);
   // token is single use
-  const again = await request(app).post("/api/auth/reset-password").send({ email, token: f.body.token, password: "another123" });
+  const again = await request(app).post("/api/auth/reset-password").send({ email, token: f.body.token, password: "yet another passphrase" });
   assert.equal(again.status, 400);
   // unknown email gets the same answer
   assert.equal((await request(app).post("/api/auth/forgot-password").send({ email: "nobody@x.dz" })).status, 200);
@@ -70,9 +70,9 @@ test("forgot + reset password", async () => {
 
 test("change password requires the current one", async () => {
   const { agent, email } = await newUser();
-  assert.equal((await agent.put("/api/auth/change-password").send({ currentPassword: "nope", newPassword: "abcdefgh1" })).status, 400);
-  assert.equal((await agent.put("/api/auth/change-password").send({ currentPassword: "password123", newPassword: "abcdefgh1" })).status, 200);
-  assert.equal((await request(app).post("/api/auth/login").send({ email, password: "abcdefgh1" })).status, 200);
+  assert.equal((await agent.put("/api/auth/change-password").send({ currentPassword: "nope", newPassword: "a fresh passphrase" })).status, 400);
+  assert.equal((await agent.put("/api/auth/change-password").send({ currentPassword: PASSWORD, newPassword: "a fresh passphrase" })).status, 200);
+  assert.equal((await request(app).post("/api/auth/login").send({ email, password: "a fresh passphrase" })).status, 200);
 });
 
 test("profile update ignores privileged fields and protects other users", async () => {

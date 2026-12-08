@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { createApp } from "../app.js";
 import User from "../models/user.model.js";
+import { capturedMail } from "../services/mailer.js";
 
 process.env.NODE_ENV = "test";
 const MONGO = process.env.MONGO_TEST || "mongodb://127.0.0.1:27017/freelyslah_test";
@@ -19,17 +20,33 @@ export const teardownDb = async () => {
   await mongoose.disconnect();
 };
 
+export const PASSWORD = "correct horse battery";
+
+/** The token from the last captured email sent to `to` (dev mail capture). */
+export const lastMailToken = (to, subjectRx = /./) => {
+  const mail = capturedMail().find((m) => m.to === to && subjectRx.test(m.subject));
+  return mail?.text.match(/token=([a-f0-9]{64})/)?.[1];
+};
+
 let n = 0;
-/** Register a new user and return a cookie-carrying agent plus the user document. */
-export const newUser = async ({ seller = false, admin = false, freelancerType = "service" } = {}) => {
+/**
+ * Register a new user and return a cookie-carrying agent plus the user document.
+ * The email is verified through the real link unless `verified: false`.
+ */
+export const newUser = async ({ seller = false, admin = false, freelancerType = "service", verified = true } = {}) => {
   n += 1;
   const agent = request.agent(app);
   const email = `user${n}_${Date.now()}@test.dz`;
   const res = await agent
     .post("/api/auth/register")
-    .send({ fname: `First${n}`, lname: `Last${n}`, email, password: "password123", country: "Algeria" });
+    .send({ fname: `First${n}`, lname: `Last${n}`, email, password: PASSWORD, country: "Algeria" });
   if (res.status !== 201) throw new Error(`register failed: ${res.status} ${JSON.stringify(res.body)}`);
   let user = res.body;
+  if (verified) {
+    const v = await request(app).post("/api/auth/verify-email").send({ token: lastMailToken(email, /Verify/) });
+    if (v.status !== 200) throw new Error(`verify failed: ${v.status} ${JSON.stringify(v.body)}`);
+    user = (await agent.get("/api/auth/me")).body;
+  }
   if (seller || admin) {
     await User.updateOne(
       { _id: user._id },
@@ -37,7 +54,7 @@ export const newUser = async ({ seller = false, admin = false, freelancerType = 
     );
     user = (await agent.get("/api/auth/me")).body;
   }
-  return { agent, user, email, password: "password123" };
+  return { agent, user, email, password: PASSWORD };
 };
 
 export const gigPayload = (overrides = {}) => ({

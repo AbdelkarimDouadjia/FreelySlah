@@ -6,6 +6,7 @@ import compression from "compression";
 import morgan from "morgan";
 import mongoose from "mongoose";
 import env from "./config/env.js";
+import { capturedMail } from "./services/mailer.js";
 import { sanitize, apiLimiter } from "./middleware/security.js";
 import { notFound, errorHandler } from "./middleware/error.js";
 import { uploadRoot } from "./services/storage.js";
@@ -95,6 +96,13 @@ export const createApp = () => {
   app.use("/api/meta", metaRoute);
   app.use("/api/ai", aiRoute);
 
+  // Development mail capture (see services/mailer.js). Never mounted in production.
+  if (env.MAIL_CAPTURE) {
+    app.get("/api/dev/mail", (req, res) => {
+      const to = String(req.query.to || "").toLowerCase();
+      res.json(capturedMail().filter((m) => !to || String(m.to).toLowerCase() === to));
+    });
+  }
   app.use("/api", notFound);
   app.use(errorHandler);
   return app;

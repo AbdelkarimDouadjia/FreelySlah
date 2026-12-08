@@ -28,11 +28,25 @@ export const layout = (title, bodyHtml) => `
   <p style="color:#888;font-size:12px;margin-top:32px">You received this email because you have an account on FreelySlah.</p>
 </div>`;
 
+// Development mail capture: the last messages are kept in memory and listed at
+// GET /api/dev/mail (never in production). Lets the browser tests and a
+// developer follow verification links without an SMTP account.
+const OUTBOX_SIZE = 100;
+const outbox = [];
+export const capturedMail = () => outbox;
+export const clearCapturedMail = () => outbox.splice(0);
+const capture = (msg) => {
+  if (!env.MAIL_CAPTURE) return;
+  outbox.unshift({ ...msg, at: new Date().toISOString() });
+  outbox.length = Math.min(outbox.length, OUTBOX_SIZE);
+};
+
 /**
- * Send an email. Without SMTP configured the message is logged instead, so flows like
- * "forgot password" stay testable in development. Never throws.
+ * Send an email. Without SMTP configured the message is logged (and captured in
+ * development) instead, so flows like "forgot password" stay testable. Never throws.
  */
 export const sendMail = async ({ to, subject, html, text, replyTo }) => {
+  capture({ to, subject, text });
   const t = getTransporter();
   if (!t) {
     if (!env.isTest) console.log(`[mail:dev] to=${to} subject="${subject}"\n${text || html}`);

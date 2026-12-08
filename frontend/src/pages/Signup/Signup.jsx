@@ -40,8 +40,8 @@ const Signup = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (user.password.length < 8) {
-      toast.error("Password must be at least 8 characters.");
+    if (user.password.length < 10) {
+      toast.error("Password must be at least 10 characters. A short phrase works well.");
       return;
     }
     setLoading(true);
@@ -204,9 +204,9 @@ const Signup = () => {
                   type={show ? "password" : "text"}
                   id="password"
                   name="password"
-                  minLength={8}
+                  minLength={10}
                   className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3] "
-                  placeholder="Password (min 8 characters)"
+                  placeholder="Password (10+ characters, a short phrase works well)"
                   onChange={handleChange}
                 />
                 <div

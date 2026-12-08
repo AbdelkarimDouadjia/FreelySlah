@@ -15,10 +15,6 @@ if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) {
   console.error('Usage: npm run create-admin -- <email> "<password>"');
   process.exit(1);
 }
-if (env.ADMIN_PASSWORD.length < 10) {
-  console.error("Use an admin password of at least 10 characters.");
-  process.exit(1);
-}
 
 await mongoose.connect(env.MONGO);
 const admin = await ensureAdmin();
