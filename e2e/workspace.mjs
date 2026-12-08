@@ -55,6 +55,11 @@ const prompts = (page, answers) => {
   page.on("dialog", (d) => d.accept(queue.length ? queue.shift() : ""));
 };
 
+// Live notifications pop up as toasts; one under the mouse stays open and can cover a button
+const dismissToasts = async (page) => {
+  for (const b of await page.locator(".Toastify__close-button").all()) await b.click({ timeout: 2000 }).catch(() => {});
+};
+
 const client = await newPage();
 const dev = await newPage();
 let projectId = "";
@@ -86,6 +91,7 @@ await step("client opens the workspace and plans two tasks, the second after the
     const assignee = client.locator('select[name="assignee"]');
     await assignee.selectOption(await assignee.locator("option", { hasText: "Amina" }).getAttribute("value"));
     if (after) await client.getByLabel(after).check();
+    await dismissToasts(client);
     await client.getByRole("button", { name: "Create task" }).click();
     await client.getByText("Task created").last().waitFor();
   }
@@ -99,6 +105,7 @@ await step("freelancer can't start the dependent task, submits the first one", a
   await dev.getByRole("button", { name: "Close" }).click();
   await dev.getByTestId("column-todo").getByText("Booking page design").click();
   await dev.locator('textarea[name="submission"]').fill("Mockups for desktop and mobile");
+  await dismissToasts(dev);
   await dev.getByRole("button", { name: "Submit for review" }).click();
   await dev.getByTestId("column-review").getByText("Booking page design").waitFor();
 });
@@ -107,6 +114,7 @@ await step("client asks for changes, then approves the second submission", async
   await client.reload();
   await client.getByTestId("column-review").getByText("Booking page design").click();
   await client.locator('textarea[name="review"]').fill("Add the price list under the calendar");
+  await dismissToasts(client);
   await client.getByRole("button", { name: "Ask for changes" }).click();
   await client.getByRole("button", { name: "Close" }).click();
   await client.getByTestId("column-in_progress").getByText("Booking page design").waitFor();
@@ -115,10 +123,12 @@ await step("client asks for changes, then approves the second submission", async
   await dev.getByTestId("column-in_progress").getByText("Booking page design").click();
   await dev.getByText("↺ Changes requested").waitFor();
   await dev.locator('textarea[name="submission"]').fill("Price list added under the calendar");
+  await dismissToasts(dev);
   await dev.getByRole("button", { name: "Submit for review" }).click();
 
   await client.reload();
   await client.getByTestId("column-review").getByText("Booking page design").click();
+  await dismissToasts(client);
   await client.getByRole("button", { name: "Approve" }).click();
   await client.getByRole("button", { name: "Close" }).click();
   await client.getByTestId("column-done").getByText("Booking page design").waitFor();
@@ -127,6 +137,7 @@ await step("client asks for changes, then approves the second submission", async
 await step("the dependent task can now start", async () => {
   await dev.reload();
   await dev.getByTestId("column-todo").getByText("Booking page build").click();
+  await dismissToasts(dev);
   await dev.getByRole("button", { name: "Start" }).click();
   await dev.getByRole("button", { name: "Close" }).click();
   await dev.getByTestId("column-in_progress").getByText("Booking page build").waitFor();
@@ -139,11 +150,13 @@ await step("freelancer proposes a scope change and raises a risk; the client app
   await dev.getByText("Waiting for the client").waitFor();
   await dev.getByRole("button", { name: /^Risks/ }).click();
   await dev.locator('input[name="risk-title"]').fill("SMS provider pricing unknown");
+  await dismissToasts(dev);
   await dev.getByRole("button", { name: "Raise risk" }).click();
   await dev.getByRole("cell", { name: "SMS provider pricing unknown" }).waitFor();
 
   prompts(client, ["Yes, customers forget their slots"]);
   await client.goto(`${ws()}?tab=scope`);
+  await dismissToasts(client);
   await client.getByRole("button", { name: "Approve" }).click();
   await client.getByText("Approved", { exact: true }).waitFor();
 });

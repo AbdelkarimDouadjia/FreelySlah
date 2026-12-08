@@ -52,6 +52,9 @@ const env = {
   ENABLE_COD: bool(process.env.ENABLE_COD, true),
   // How long an unpaid order holds its budget (projects) or stock (products)
   RESERVATION_MINUTES: num(process.env.RESERVATION_MINUTES, 60),
+  // Login, signup and two-factor attempts per IP per 15 minutes. Raise only for test runs
+  // where many accounts sign in from one address.
+  AUTH_RATE_LIMIT: num(process.env.AUTH_RATE_LIMIT, 30),
   // Simulated payments for local development & demos. Never enable in real production.
   ENABLE_MOCK_PAYMENTS: bool(process.env.ENABLE_MOCK_PAYMENTS, !isProd),
   // Commercial release gate. Live provider keys alone never enable real payments or payouts:

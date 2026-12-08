@@ -59,6 +59,11 @@ const payWithTestMethod = async (page, buttonName) => {
 };
 const milestone = (page, i) => page.getByTestId("milestone").nth(i);
 
+// Live notifications pop up as toasts; one under the mouse stays open and can cover a button
+const dismissToasts = async (page) => {
+  for (const b of await page.locator(".Toastify__close-button").all()) await b.click({ timeout: 2000 }).catch(() => {});
+};
+
 const client = await newPage();
 const dev = await newPage();
 let projectId = "";
@@ -101,6 +106,8 @@ await step("both parties see the contract: first milestone funded, second not fu
 
 await step("freelancer submits the first milestone", async () => {
   await milestone(dev, 0).getByRole("link", { name: "Submit work" }).click();
+  await dev.getByRole("button", { name: "Deliver work" }).waitFor();
+  await dismissToasts(dev);
   await dev.getByRole("button", { name: "Deliver work" }).click();
   const box = dev.getByPlaceholder("Describe what you are delivering");
   await box.fill("Menu design and all texts, see the attached link.");
@@ -111,8 +118,11 @@ await step("freelancer submits the first milestone", async () => {
 await step("client reviews and accepts it: the money is released", async () => {
   await client.reload();
   await milestone(client, 0).getByRole("link", { name: "Review work" }).click();
+  await client.getByRole("button", { name: "Accept delivery" }).waitFor();
+  await dismissToasts(client);
   await client.getByRole("button", { name: "Accept delivery" }).click();
   await client.getByText("Order completed. Thank you!").waitFor();
+  await dismissToasts(client);
   await client.getByRole("link", { name: "See all milestones" }).click();
   await milestone(client, 0).getByText("Accepted · paid").waitFor();
 });

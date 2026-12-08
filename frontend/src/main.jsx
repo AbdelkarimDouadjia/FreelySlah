@@ -26,7 +26,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <SocketProvider>
           <CartProvider>
             <App />
-            <ToastContainer position="top-right" autoClose={3500} newestOnTop />
+            <ToastContainer position="top-center" autoClose={3500} newestOnTop />
           </CartProvider>
         </SocketProvider>
       </AuthContextProvider>
