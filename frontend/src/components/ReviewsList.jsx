@@ -1,0 +1,69 @@
+import PropTypes from "prop-types";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { Stars } from "./ui";
+import newRequest, { getErrorMessage } from "../utils/newRequest";
+import { avatar, formatDate, userName } from "../utils/format";
+
+/** Reviews for a gig/product (`itemId`) or for a seller (`sellerId`). */
+const ReviewsList = ({ itemId, sellerId, title = "Reviews" }) => {
+  const url = sellerId ? `/reviews/seller/${sellerId}` : `/reviews/${itemId}`;
+  const { data = [], isLoading, refetch } = useQuery({
+    queryKey: ["reviews", itemId || sellerId],
+    queryFn: async () => (await newRequest.get(url)).data,
+  });
+  const list = Array.isArray(data) ? data : data.items || [];
+  const avg = list.length ? list.reduce((s, r) => s + r.star, 0) / list.length : 0;
+
+  const helpful = async (id) => {
+    try {
+      await newRequest.post(`/reviews/${id}/helpful`);
+      refetch();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
+  return (
+    <section>
+      <div className="flex items-center gap-3 mb-4">
+        <h2 className="text-xl font-semibold">{title}</h2>
+        {list.length > 0 && (
+          <span className="flex items-center gap-2 text-sm text-gray-500">
+            <Stars value={avg} /> {avg.toFixed(1)} · {list.length} review{list.length > 1 ? "s" : ""}
+          </span>
+        )}
+      </div>
+      {isLoading ? (
+        <p className="text-sm text-gray-500">Loading reviews…</p>
+      ) : list.length === 0 ? (
+        <p className="text-sm text-gray-500">No reviews yet.</p>
+      ) : (
+        <ul className="space-y-5">
+          {list.map((r) => (
+            <li key={r._id} className="border-b border-[#E9E9E9] pb-5">
+              <div className="flex items-center gap-3">
+                <img src={avatar(r.user)} alt="" className="w-10 h-10 rounded-full object-cover" />
+                <div>
+                  <p className="font-medium text-sm">{userName(r.user)}</p>
+                  <p className="text-xs text-gray-500">
+                    {r.user?.country} · {formatDate(r.createdAt)}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-2">
+                <Stars value={r.star} />
+              </div>
+              <p className="text-sm text-[#444] mt-2 whitespace-pre-line">{r.desc}</p>
+              <button type="button" onClick={() => helpful(r._id)} className="text-xs text-gray-500 mt-2 hover:text-[#5BBB7B]">
+                👍 Helpful ({r.helpful?.length ?? r.helpfulCount ?? 0})
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+ReviewsList.propTypes = { itemId: PropTypes.string, sellerId: PropTypes.string, title: PropTypes.string };
+export default ReviewsList;

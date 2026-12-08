@@ -1,75 +1,50 @@
-import React, { useState, useEffect, useRef, useContext } from "react";
+import { useState, useEffect, useRef, useContext } from "react";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
-import newRequest from "../../utils/newRequest.js";
-import { useNavigate } from "react-router-dom";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-import { GoogleAuthProvider, signInWithPopup, getAuth } from "@firebase/auth";
-import { app } from "../../firebase.js";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "react-toastify";
+import newRequest, { getErrorMessage } from "../../utils/newRequest.js";
+import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { homePath } from "../../utils/format.js";
 
 export const Login = () => {
   const { updateUser } = useContext(AuthContext);
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
-
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+
+  const afterLogin = (user) => {
+    updateUser(user);
+    toast.success(`Welcome back${user.fname ? `, ${user.fname}` : ""}!`);
+    const next = params.get("next");
+    if (next && next.startsWith("/")) navigate(next, { replace: true });
+    else if (!user.profileCompleted && user.role !== "admin") navigate("/welcome", { replace: true });
+    else navigate(homePath(user), { replace: true });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     try {
-      const res = await newRequest.post("/auth/login", {
-        email,
-        password,
-      });
-      //localStorage.setItem("currentUser", JSON.stringify(res.data));
-      updateUser(res.data);
-      // Show success notification
-      toast.success("Logged in successfully", { position: "top-right" });
-      setTimeout(() => {
-        navigate("/welcome");
-      }, 2000);
+      const res = await newRequest.post("/auth/login", { email, password }, { skipAuthRedirect: true });
+      afterLogin(res.data);
     } catch (err) {
-      setError(err.response.data);
-      // Show error use state variable or error notification string
-      toast.error(error || "Could not login", { position: "top-right" });
+      toast.error(getErrorMessage(err) || "Could not log in");
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleGoogleClick = async () => {
     try {
-      const provider = new GoogleAuthProvider();
-      const auth = getAuth(app);
-      const res = await signInWithPopup(auth, provider);
-      const { user } = res;
-      const { email, displayName, photoURL } = user;
-      const res1 = await newRequest.post("/auth/google", {
-        email,
-        name: displayName,
-        img: photoURL,
-        country: "Algeria",
-        isOnline: true,
-      });
-      //localStorage.setItem("currentUser", JSON.stringify(res1.data));
-      updateUser(res1.data);
-
-      // to show success notification
-      toast.success("Logged in successfully", { position: "top-right" });
-      setTimeout(() => {
-        navigate("/welcome");
-      }, 2000);
+      afterLogin(await signInWithGoogle());
     } catch (err) {
-      console.log("could not login with google", err);
-      setError(err.response.data);
-
-      // Show error use state variable or error notification string
-      toast.error(error || "Could not login with google", {
-        position: "top-right",
-      });
+      if (err?.code === "auth/popup-closed-by-user") return;
+      toast.error(getErrorMessage(err) || "Could not log in with Google");
     }
   };
 
@@ -125,7 +100,7 @@ export const Login = () => {
         <div className="flex items-center flex-row justify-between p-6 bg-[#fcfcfc]  w-full ">
           {/* Login Header */}
           <div>
-            <a href="/home">
+            <a href="/">
               <img
                 src="/static/images/home/Logo.PNG"
                 alt="FreelySlah"
@@ -247,7 +222,7 @@ export const Login = () => {
                 {/* <!-- Forgot Password Link --> */}
                 <div className="text-blue-500 font-medium">
                   <a
-                    href="#"
+                    href="/forgot-password"
                     className="hover:underline text-xs text-[#6941C6]"
                   >
                     Forgot Password?
@@ -259,13 +234,12 @@ export const Login = () => {
               <div className="max-w-[450px] mx-auto mt-4">
                 <button
                   type="submit"
-                  className="text-white !bg-[#0E9F6E]  hover:!bg-[#046c4e] font-semibold rounded-md py-2 px-4 w-full tracking-[0.05em]"
+                  disabled={loading}
+                  className="text-white !bg-[#0E9F6E]  hover:!bg-[#046c4e] font-semibold rounded-md py-2 px-4 w-full tracking-[0.05em] disabled:opacity-60"
                 >
-                  Login
+                  {loading ? "Logging in…" : "Login"}
                 </button>
-                {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
-                {/* Handle notifications */}
-                <ToastContainer />
+                
               </div>
             </form>
 
@@ -315,7 +289,7 @@ export const Login = () => {
         // style={{ background: "linear-gradient(45deg, #F7F6FB, #F7F6FB)" }}
       >
         {/* <img
-          src="https://placehold.co/800x/667fff/ffffff.png?text=Your+Image&font=Montserrat"
+          src="/images/banner2.png"
           alt="Placeholder Image"
           className="object-cover w-full h-full"
         /> */}

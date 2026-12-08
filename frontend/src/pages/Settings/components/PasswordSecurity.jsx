@@ -1,17 +1,13 @@
 import React, { useContext, useState } from "react";
 import { MdOutlineEdit, MdOutlineCheck } from "react-icons/md";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import styles from "../../Create Service/CreateService.module.css";
 import { AuthContext } from "../../../context/AuthContext";
-import newRequest from "../../../utils/newRequest";
-import { useNavigate } from "react-router-dom";
+import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 
 const PasswordSecurity = () => {
-  const { currentUser, updateUser } = useContext(AuthContext);
-  const navigate = useNavigate();
-
-  const [error, setError] = useState(null);
+  const { currentUser, refreshUser } = useContext(AuthContext);
+  const [currentPassword, setCurrentPassword] = useState("");
 
   const [showEditPasswordModal, setShowEditPasswordModal] = useState(false);
   const [newPassword, setNewPassword] = useState("");
@@ -33,22 +29,21 @@ const PasswordSecurity = () => {
       return;
     }
 
-    const formData = new FormData(e.target);
-    const { password } = Object.fromEntries(formData);
+    if (newPassword.length < 8) {
+      toast.error("The new password must be at least 8 characters");
+      return;
+    }
 
     try {
-      const res = await newRequest.put(`/users/${currentUser._id}`, {
-        password,
-      });
-      updateUser(res.data);
-      // Implement your password update logic here
+      await newRequest.put("/auth/change-password", { currentPassword, newPassword });
+      await refreshUser();
       setShowEditPasswordModal(false);
-      navigate("/settings/password-security");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
       toast.success("Password updated successfully");
     } catch (err) {
-      console.log(err);
-      setError(err.response.data.message);
-      toast.error(error);
+      toast.error(getErrorMessage(err));
     }
   };
 
@@ -119,6 +114,7 @@ const PasswordSecurity = () => {
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-3xl font-semibold">Edit Password</h3>
               <button
+                type="button"
                 onClick={() => setShowEditPasswordModal(false)}
                 className="text-gray-600 hover:text-gray-900 !text-5xl"
               >
@@ -126,18 +122,19 @@ const PasswordSecurity = () => {
               </button>
             </div>
             <div className="px-3 overflow-x-auto min-h-fit">
-              {/* <div className="mb-7">
-                <label className="text-[#333] font-medium text-xl mb-3">
-                  Old Password
-                </label>
-                <input
-                  type="password"
-                  className="block p-2 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
-                   focus-within:outline-none focus-within:border placeholder:text-sm placeholder:text-[#BEB5C3] text-gray-600"
-                  value={oldPassword}
-                  onChange={(e) => setOldPassword(e.target.value)}
-                />
-              </div> */}
+              {currentUser.hasPassword !== false && (
+                <div className="mb-7">
+                  <label className="text-[#333] font-medium text-xl mb-3 block">Current password</label>
+                  <input
+                    type="password"
+                    required
+                    className="block p-2 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] placeholder:text-sm placeholder:text-[#BEB5C3] text-gray-600"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                </div>
+              )}
               <div className="mb-7">
                 <div className="flex justify-between items-center">
                   <label className="text-[#333] font-medium text-xl mb-3">
@@ -209,6 +206,7 @@ const PasswordSecurity = () => {
 
             <div className="flex justify-end mt-4">
               <button
+                type="button"
                 onClick={() => setShowEditPasswordModal(false)}
                 className="px-4 py-2 mr-2 text-[#0E9F6E]"
               >
@@ -225,7 +223,6 @@ const PasswordSecurity = () => {
           </form>
         </div>
       )}
-      <ToastContainer />
     </div>
   );
 };

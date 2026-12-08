@@ -1,79 +1,77 @@
-import React from "react";
+import { useState } from "react";
+import { toast } from "react-toastify";
+import { Card, Container, Field } from "../../components/ui";
+import { useAuth } from "../../context/AuthContext.jsx";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { userName } from "../../utils/format";
 
 const ContactUs = () => {
+  const { currentUser } = useAuth();
+  const [form, setForm] = useState({
+    name: currentUser ? userName(currentUser) : "",
+    email: currentUser?.email || "",
+    subject: "",
+    message: "",
+  });
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await newRequest.post("/contact", form);
+      setSent(true);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <div
-      id="contact"
-      className="bg-white py-20 mt-11 flex justify-center items-center  "
-    >
-      <div className="map filter grayscale-20 shadow-md border-2 border-white md:flex hidden">
-        <div className="md:w-1/2">
-          <img src="/images/contact.png" className="max-w-[300px]" alt="" />
-        </div>
-      </div>
-
-      <div className="contact-box ml-5 gap-5 bg-green-700 flex flex-col justify-center items-center p-8 shadow-lg">
-        <div className="c-heading text-center ">
-          <h1 className="text-white mb-2 mt-10 md:text-5xl text-4xl font-bold md:leading-snug leading-snug">
-            Get In Touch
-          </h1>
-          <p className="text-gray-100 text-sm">
-            Call Or Email Us Regarding Question Or Issues
+    <Container className="py-16">
+      <div className="grid lg:grid-cols-2 gap-10 items-start">
+        <div>
+          <h1 className="text-4xl md:text-5xl font-bold text-[#222] leading-tight">Get in touch</h1>
+          <p className="text-gray-600 mt-4 text-lg">
+            A question about an order, a payment or your account? Send us a message and our team will answer by email,
+            usually within one business day.
           </p>
+          <img src="/images/contact.png" alt="" className="max-w-[320px] mt-8 hidden md:block" />
         </div>
-
-        <div className="c-inputs mt-6 ">
-          <form className="flex flex-col items-center">
-            <input
-              type="text"
-              placeholder="Full Name"
-              className="text-white w-64 h-12 bg-transparent border-b border-white outline-none px-4 py-2 mb-4 font-bold placeholder-white focus:placeholder-gray-300"
-            />
-
-            <input
-              type="email"
-              placeholder="Example@gmail.com"
-              className="text-white w-64 h-12 bg-transparent border-b border-white outline-none px-4 py-2 mb-4 font-bold placeholder-white focus:placeholder-gray-300"
-            />
-            <textarea
-              name="message"
-              placeholder="Write Message"
-              className="text-white w-64 h-12 bg-transparent border-b border-white outline-none px-4 py-2 mb-4 font-bold placeholder-white focus:placeholder-gray-300"
-            ></textarea>
-
-            <button className="w-48 h-12 bg-white text-black border-none outline-none rounded-lg shadow-md hover:scale-105 transition-transform duration-300">
-              SEND
-            </button>
-          </form>
-        </div>
+        <Card className="!p-8">
+          {sent ? (
+            <div className="text-center py-10">
+              <p className="text-5xl">✉️</p>
+              <h2 className="text-2xl font-semibold mt-4">Message sent</h2>
+              <p className="text-gray-500 mt-2">Thank you! We will reply to {form.email}.</p>
+            </div>
+          ) : (
+            <form onSubmit={submit}>
+              <div className="grid sm:grid-cols-2 gap-x-4">
+                <Field label="Full name">
+                  <input className="form-input" required minLength={2} value={form.name} onChange={set("name")} />
+                </Field>
+                <Field label="Email">
+                  <input className="form-input" type="email" required value={form.email} onChange={set("email")} />
+                </Field>
+              </div>
+              <Field label="Subject">
+                <input className="form-input" value={form.subject} onChange={set("subject")} />
+              </Field>
+              <Field label="Message" hint="At least 10 characters. Include your order number if it is about an order.">
+                <textarea className="form-input min-h-[160px]" required minLength={10} value={form.message} onChange={set("message")} />
+              </Field>
+              <button className="btn-primary w-full" disabled={busy}>
+                {busy ? "Sending…" : "Send message"}
+              </button>
+            </form>
+          )}
+        </Card>
       </div>
-
-      <div className="social flex flex-col justify-center items-center shadow-lg">
-        <a href="#" className="p-5 text-gray-700 hover:text-black">
-          <i className="fab fa-facebook-f"></i>
-        </a>
-        <a href="#" className="p-5 text-gray-700 hover:text-black">
-          <i className="fab fa-twitter"></i>
-        </a>
-        <a href="#" className="p-5 text-gray-700 hover:text-black">
-          <i className="fab fa-instagram"></i>
-        </a>
-        <a href="#" className="p-5 text-gray-700 hover:text-black">
-          <i className="fab fa-linkedin"></i>
-        </a>
-      </div>
-
-      <iframe
-        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3217.401578719538!2d2.2324885269531336!3d36.2540283!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x12859346a2d4809d%3A0xee8bad6d833da41a!2zVW5pdmVyc2l0w6kgRGppbGFsaSBCb3VuYWFtYSBLaGVtaXMgTWlsaWFuYSDYrNin2YXYudipINis2YrZhNin2YTZiiDYqNmI2YbYudin2YXYqSDYrtmF2YrYsyDZhdmE2YrYp9mG2Kk!5e0!3m2!1sfr!2sdz!4v1713327063508!5m2!1sfr!2sdz"
-        width="full"
-        height="400"
-        frameBorder="0"
-        style={{ border: 0 }}
-        allowFullScreen=""
-        aria-hidden="false"
-        tabIndex="0"
-      ></iframe>
-    </div>
+    </Container>
   );
 };
 

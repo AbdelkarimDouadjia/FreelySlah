@@ -1,0 +1,140 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { formatDZD, formatDateTime } from "../../utils/format";
+
+const W_STATUS = {
+  pending: { label: "Pending", color: "bg-yellow-100 text-yellow-800" },
+  paid: { label: "Paid", color: "bg-green-100 text-green-800" },
+  rejected: { label: "Rejected", color: "bg-red-100 text-red-800" },
+};
+export const PAYOUT_LABELS = { ccp: "CCP (Algérie Poste)", baridimob: "BaridiMob / RIP", bank: "Bank transfer (RIB)" };
+
+const Wallet = () => {
+  const qc = useQueryClient();
+  const [tab, setTab] = useState("transactions");
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { data, isLoading, error } = useQuery({ queryKey: ["wallet"], queryFn: async () => (await newRequest.get("/wallet")).data });
+
+  if (isLoading) return <Spinner full />;
+  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+
+  const hasPayout = !!data.payoutMethod?.method;
+  const withdraw = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await newRequest.post("/wallet/withdrawals", { amount: Number(amount) });
+      toast.success("Withdrawal requested. It will be processed within 3 business days.");
+      setAmount("");
+      qc.invalidateQueries({ queryKey: ["wallet"] });
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Container className="py-10">
+      <PageHeader title="Earnings" subtitle="Money is added to your balance when the buyer accepts your delivery." />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {[
+          ["Available balance", data.balance, "text-[#0E9F6E]"],
+          ["In escrow", data.inEscrow, "", `${data.inEscrowCount} active order(s)`],
+          ["Pending withdrawals", data.pendingWithdrawals],
+          ["Total earned", data.totalEarned],
+        ].map(([label, v, cls, sub]) => (
+          <Card key={label} className="!p-5">
+            <p className="text-sm text-gray-500">{label}</p>
+            <p className={`text-2xl font-semibold mt-1 ${cls || ""}`}>{formatDZD(v)}</p>
+            {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
+          </Card>
+        ))}
+      </div>
+      <div className="grid lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2">
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: "transactions", label: "Transactions" },
+              { value: "withdrawals", label: "Withdrawals" },
+            ]}
+          />
+          {tab === "transactions" ? (
+            data.transactions.length === 0 ? (
+              <EmptyState title="No transactions yet" text="Completed orders will appear here." />
+            ) : (
+              <ul className="bg-white border border-[#E9E9E9] rounded-2xl divide-y">
+                {data.transactions.map((t) => (
+                  <li key={t._id} className="flex items-center justify-between gap-4 p-4">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{t.description || t.type}</p>
+                      <p className="text-xs text-gray-500">{formatDateTime(t.createdAt)}</p>
+                    </div>
+                    <span className={`font-semibold whitespace-nowrap ${t.amount >= 0 ? "text-[#0E9F6E]" : "text-red-600"}`}>
+                      {t.amount >= 0 ? "+" : "−"} {formatDZD(Math.abs(t.amount))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : data.withdrawals.length === 0 ? (
+            <EmptyState title="No withdrawals yet" />
+          ) : (
+            <ul className="bg-white border border-[#E9E9E9] rounded-2xl divide-y">
+              {data.withdrawals.map((w) => (
+                <li key={w._id} className="flex items-center justify-between gap-4 p-4">
+                  <div>
+                    <p className="text-sm font-medium">{formatDZD(w.amount)} → {PAYOUT_LABELS[w.method] || w.method}</p>
+                    <p className="text-xs text-gray-500">{formatDateTime(w.createdAt)}{w.adminNote && ` · ${w.adminNote}`}</p>
+                  </div>
+                  <StatusBadge status={w.status} map={W_STATUS} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <aside className="space-y-6">
+          <Card>
+            <h2 className="font-semibold mb-1">Withdraw</h2>
+            <p className="text-xs text-gray-500 mb-4">Minimum {formatDZD(data.minWithdrawal)}.</p>
+            {hasPayout ? (
+              <form onSubmit={withdraw}>
+                <input
+                  className="form-input"
+                  type="number"
+                  min={data.minWithdrawal}
+                  max={data.balance}
+                  required
+                  placeholder="Amount (DA)"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+                <button className="btn-primary w-full mt-3" disabled={busy || data.balance < data.minWithdrawal}>
+                  Request withdrawal
+                </button>
+                <p className="text-xs text-gray-500 mt-3">
+                  To: {PAYOUT_LABELS[data.payoutMethod.method]} · {data.payoutMethod.accountName} · ****
+                  {String(data.payoutMethod.accountNumber || "").slice(-4)}
+                </p>
+              </form>
+            ) : (
+              <p className="text-sm">Add a payout method first.</p>
+            )}
+            <Link to="/settings/get-paid" className="text-sm text-[#0E9F6E] underline mt-3 inline-block">
+              {hasPayout ? "Change payout method" : "Add payout method"}
+            </Link>
+          </Card>
+        </aside>
+      </div>
+    </Container>
+  );
+};
+
+export default Wallet;

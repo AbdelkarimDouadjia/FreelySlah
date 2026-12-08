@@ -1,16 +1,16 @@
 import React, { useContext, useState, useEffect } from "react";
+import { useAuth } from "../../context/AuthContext.jsx";
 import AppContext from "./Context";
 import "./styles.module.css";
 import { Country, State, City } from "country-state-city";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
 
 const FormTwo2 = () => {
   const myContext = useContext(AppContext);
   const updateContext = myContext.userDetails;
-  const userInfo = JSON.parse(localStorage.getItem("currentUser"));
+  const userInfo = useAuth().currentUser;
     const getCountryIsoCode = (countryName) => {
       const countries = Country.getAllCountries();
       const country = countries.find(
@@ -228,8 +228,6 @@ const FormTwo2 = () => {
                 Next
               </button>
             </div>
-            {/* Handle notifications */}
-            <ToastContainer />
           </form>
         </div>
       </div>

@@ -1,8 +1,8 @@
 import React, { useState, useContext } from "react";
+import { useAuth } from "../../context/AuthContext.jsx";
 import AppContext from "./Context";
 import "./styles.module.css";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import upload from "../../utils/upload";
 import CircularProgress from "../../pages/Create Service/steps/CircularProgress";
 
@@ -43,7 +43,7 @@ const FormOne = () => {
     }
   };
 
-  const userInfo = JSON.parse(localStorage.getItem("currentUser"));
+  const userInfo = useAuth().currentUser;
 
   const inputClassName =
     "block p-4 w-full input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]";
@@ -173,8 +173,6 @@ const FormOne = () => {
                 <CircularProgress />
               </div>
             )}
-            {/* Handle notifications */}
-            <ToastContainer />
           </form>
         </div>
       </div>

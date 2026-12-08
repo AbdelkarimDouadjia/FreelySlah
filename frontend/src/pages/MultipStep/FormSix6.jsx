@@ -1,6 +1,5 @@
 import React, { useState, useContext, useEffect } from "react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import AppContext from "./Context";
 import upload from "../../utils/upload";
 
@@ -29,7 +28,7 @@ const FormSix6 = () => {
     return url;
   };
 
-  const next = () => {
+  const next = async () => {
     if (!updateContext.userStoreName) {
       toast.error("Please enter your Store Name");
     } else if (!updateContext.userStoreLocation) {
@@ -37,7 +36,14 @@ const FormSix6 = () => {
     } else if (!updateContext.userStoreCategory) {
       toast.error("Please enter your Store Category");
     } else {
-      if (file) updateContext.setStoreImg(upload1(file));
+      if (file) {
+        const url = await upload1(file);
+        if (!url) {
+          toast.error("Could not upload the store image. Please try again.");
+          return;
+        }
+        updateContext.setStoreImg(url);
+      }
       updateContext.setStep(updateContext.currentPage + 1);
     }
   };
@@ -166,7 +172,6 @@ const FormSix6 = () => {
           </div>
         </div>
       </div>
-      <ToastContainer />
     </div>
   );
 };

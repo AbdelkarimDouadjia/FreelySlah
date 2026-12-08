@@ -1,446 +1,416 @@
-import React, { useContext, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import newRequest from "../../utils/newRequest";
-import Navigation from "./Navigation.jsx";
-import useStickyMenu from "./useStickyMenu.js";
-import MobileNavigation from "./MobileNavigation.jsx";
-import { GoSearch } from "react-icons/go";
-import { useNavigate } from "react-router-dom";
+import { useContext, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { GoSearch, GoPeople } from "react-icons/go";
 import { RiNotification3Line } from "react-icons/ri";
-import { HiOutlineSupport } from "react-icons/hi";
+import { IoIosArrowDown } from "react-icons/io";
+import { BsBoxSeam, BsCart3 } from "react-icons/bs";
+import { BiUser, BiMenu, BiX } from "react-icons/bi";
 import {
   IoBriefcaseOutline,
-  IoAddCircleOutline,
   IoBagCheckOutline,
   IoChatbubbleOutline,
   IoSettingsOutline,
   IoLogOutOutline,
-  IoCheckmarkCircleOutline,
-  IoCloseCircleOutline,
-  IoInformationCircleOutline,
-  IoRefreshCircleOutline,
-  IoBriefcaseOutline as IoBriefcase,
+  IoWalletOutline,
+  IoSwapHorizontalOutline,
+  IoShieldCheckmarkOutline,
 } from "react-icons/io5";
-import { BiUser } from "react-icons/bi";
-import { HiOutlineUserCircle } from "react-icons/hi2";
-import { BiUserCircle } from "react-icons/bi";
-import { GoPeople } from "react-icons/go";
-import { BsBoxSeam } from "react-icons/bs";
-import { IoIosArrowDown } from "react-icons/io";
+import { toast } from "react-toastify";
+import PropTypes from "prop-types";
+import Navigation, { getNavigation } from "./Navigation.jsx";
+import useStickyMenu from "./useStickyMenu.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
-function NavbarF() {
-  const { currentUser, updateUser } = useContext(AuthContext);
+import { useSocket } from "../../context/SocketContext.jsx";
+import { useCart } from "../../context/CartContext.jsx";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { avatar, homePath, timeAgo, userName } from "../../utils/format";
 
+const SEARCH_TARGETS = {
+  Services: { path: "/findservice", icon: <IoBriefcaseOutline className="mr-2" /> },
+  Talent: { path: "/findtalent", icon: <GoPeople className="mr-2" /> },
+  Projects: { path: "/findjob", icon: <IoBriefcaseOutline className="mr-2" /> },
+  Products: { path: "/findproduct", icon: <BsBoxSeam className="mr-2" /> },
+};
+
+const Logo = ({ to }) => (
+  <Link className="cursor-pointer text-[#222] pr-2 flex items-center" to={to}>
+    <span className="text-xl font-bold text-[#022C22] playfair-display-regular relative">
+      freely{" "}
+      <span className="!text-base z-10 relative text-[#022C22] -ml-[2px] dancing-script-regular bg-[#BEF264]">Slah</span>
+    </span>
+  </Link>
+);
+Logo.propTypes = { to: PropTypes.string };
+
+function NavbarF() {
+  const { currentUser, updateUser, logout } = useContext(AuthContext);
+  const { notifications, unread, unreadMessages, markAllRead, markRead, clearAll } = useSocket();
+  const cart = useCart();
   const navigate = useNavigate();
   const sticky = useStickyMenu(50);
-  const [open, setOpen] = useState(false);
-  const [isOnline, setIsOnline] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [searchTarget, setSearchTarget] = useState("Services");
 
-  const [openDropdown, setOpenDropdown] = useState(null); // state to manage which dropdown is open
+  useEffect(() => {
+    const close = (e) => {
+      if (!e.target.closest(".dropdown")) setOpenDropdown(null);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
 
-  const [notifications, setNotifications] = useState([
-    {
-      id: 1,
-      icon: <IoCheckmarkCircleOutline className="text-green-500" />,
-      message: "Delivery Successful to Toot",
-      details: "Order #34567 had been placed.",
-      time: "5 min",
-    },
-    {
-      id: 2,
-      icon: <IoRefreshCircleOutline className="text-blue-500" />,
-      message: "Process refund from Micky",
-      details: "Reference number #10321",
-      time: "12 min",
-    },
-    {
-      id: 3,
-      icon: <IoInformationCircleOutline className="text-blue-500" />,
-      message: "Survey Completed",
-      details: "134 Customers Answers finished...",
-      time: "17 min",
-    },
-    {
-      id: 4,
-      icon: <IoCloseCircleOutline className="text-red-500" />,
-      message: "Payment failed from Sandra",
-      details: "Reference number #10321",
-      time: "23 min",
-    },
-    {
-      id: 5,
-      icon: <IoCheckmarkCircleOutline className="text-green-500" />,
-      message: "Delivery Successful to Sandra",
-      details: "Order #34567 had been placed.",
-      time: "23 min",
-    },
-  ]);
+  const toggle = (name) => setOpenDropdown((d) => (d === name ? null : name));
 
-  const [searchFilterOpen, setSearchFilterOpen] = useState(false);
-  const [selectedFilter, setSelectedFilter] = useState("Talent");
-
-  const selectFilter = (filter) => {
-    setSelectedFilter(filter);
-    setSearchFilterOpen(false);
+  const submitSearch = (e) => {
+    e.preventDefault();
+    const q = search.trim();
+    navigate(`${SEARCH_TARGETS[searchTarget].path}${q ? `?search=${encodeURIComponent(q)}` : ""}`);
   };
 
   const handleLogout = async () => {
+    await logout();
+    setOpenDropdown(null);
+    navigate("/login");
+  };
+
+  const switchMode = async () => {
     try {
-      await newRequest.put(`/users/${currentUser._id}`, {
-        isOnline,
-      });
-      await newRequest.post("/auth/logout");
-      //localStorage.setItem("currentUser", null);
-      //setCurrentUser(null); // Update state to reflect logout
-      updateUser(null);
-      navigate("/login");
-    } catch (error) {
-      console.log(error);
+      if (!currentUser.isSeller && !currentUser.freelancerType) {
+        navigate("/become-seller");
+        return;
+      }
+      const res = await newRequest.put("/users/me/mode", { isSeller: !currentUser.isSeller });
+      updateUser(res.data);
+      setOpenDropdown(null);
+      toast.success(res.data.isSeller ? "Switched to selling" : "Switched to buying");
+      navigate(homePath(res.data));
+    } catch (err) {
+      toast.error(getErrorMessage(err));
     }
   };
 
-  // Close dropdowns if clicked outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (event.target.closest(".dropdown") === null) {
-        setOpenDropdown(null);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
-
-  /*  const handleLinkClick = () => {
+  const openNotification = async (n) => {
+    await markRead(n._id).catch(() => {});
     setOpenDropdown(null);
-    setOpen(false);
+    if (n.link) navigate(n.link);
   };
-*/
-  return (
+
+  const userMenu = currentUser
+    ? [
+        { to: `/profile/${currentUser._id}`, icon: <BiUser className="mr-4 text-xl" />, label: "My profile" },
+        currentUser.isSeller
+          ? { to: "/manageservices", icon: <IoBriefcaseOutline className="mr-4 text-lg" />, label: "Manage services" }
+          : { to: "/manageprojects", icon: <IoBriefcaseOutline className="mr-4 text-lg" />, label: "Manage projects" },
+        { to: "/orders", icon: <IoBagCheckOutline className="mr-4 text-lg" />, label: "Orders" },
+        { to: "/message", icon: <IoChatbubbleOutline className="mr-4 text-lg" />, label: "Messages" },
+        currentUser.isSeller && { to: "/wallet", icon: <IoWalletOutline className="mr-4 text-lg" />, label: "Earnings" },
+        currentUser.role === "admin" && {
+          to: "/admin",
+          icon: <IoShieldCheckmarkOutline className="mr-4 text-lg" />,
+          label: "Admin panel",
+        },
+        { to: "/settings", icon: <IoSettingsOutline className="mr-4 text-lg" />, label: "Settings" },
+      ].filter(Boolean)
+    : [];
+
+  const iconBtn =
+    "relative mx-[8px] text-[#6B7177] hover:text-[#1DBF73] py-[12px] dropdown flex items-center";
+  const badge =
+    "absolute top-0 -right-2 min-w-[18px] h-[18px] px-1 bg-[#EB5A46] text-white rounded-full text-center text-[11px] leading-[18px]";
+
+  const rightIcons = currentUser && (
     <>
-      <header
-        className={`header-nav nav-homepage-style stricky main-menu animated bg-white  border-[#E9E9E9] py-[15px] border px-0 max-[992px]:hidden lg-b:block  text-[15px] font-normal text-[#6B7177] leading-[28px] transition-all duration-300 ease-linear z-[99] ${
-          sticky ? "slideInDown sticky top-0" : "slideIn"
-        }`}
-      >
-        <nav className="relative">
-          <div className="relative w-full px-4 mx-auto">
-            <div className="items-center justify-between flex flex-wrap mt-0 -mx-3 ">
-              <div className="!pr-0 max-w-full px-3 mr-0 !flex-initial !flex-shrink-0 !w-auto">
-                <div className="flex items-center ">
-                  <Link
-                    className="header-logo logo1 outline-none 2xl-b:pr-[30px] border-r border-[#E9E9E9] cursor-pointer text-[#222] !pr-[8px] flex justify-between items-center"
-                    to={
-                      currentUser &&
-                      (!currentUser.isSeller
-                        ? "/homeclient"
-                        : "/homefreelancer")
-                    }
-                  >
-                    {/* <img
-                      src="/static/logo.svg"
-                      alt="logo"
-                      className="w-9 h-auto mr-4"
-                    /> */}
-                    <span className=" -ml-1 text-[20px] font-bold !text-xl !text-[#022C22] playfair-display-regular relative">
-                      <span className="playfair-display-regular">freely</span>{" "}
-                      <span className="!text-base z-10 relative text-[#022C22] -ml-[2px] dancing-script-regular  bg-[#BEF264] w-full h-full">
-                        Slah
-                      </span>
-                    </span>
-                  </Link>
-                  {currentUser && (
-                    <div className="home1_style ml-4">
-                      <Navigation
-                        role={currentUser?.isSeller ? "seller" : "client"}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className=" w-auto  max-w-full flex-initial !flex-shrink-0 px-3 mt-0 ">
-                <div className="flex  items-center">
-                  <div className="relative mr-1">
-                    <div className="hidden xl:flex items-center border border-gray-300 rounded-3xl hover:bg-[#E9E9E9]   group2 text-[#333] transition-all duration-500 ease-linear 2xl-b:mr-6 ">
-                      <div className="px-2 py-[6px] outline-none xl-b:w-[200px] lg-b:w-[150px] 2xl-b:w-[300px]  hover:bg-[#F9F9F9] flex items-center justify-start group rounded-3xl  focus:bg-[#F9F9F9] focus:rounded-3xl  focus:shadow-md focus:border focus:border-[#A4A4A4] focus-within:border-2 focus-within:border-[#A4A4A4] focus-within:rounded-3xl focus-within:shadow-md focus-within:py-1">
-                        <GoSearch className="text-[#222] text-[20px] mx-2" />
-                        <input
-                          type="text"
-                          placeholder="Search"
-                          className="outline-none bg-transparent group-hover:bg-[#F9F9F9] w-full placeholder:text-[#333] "
-                        />
-                      </div>
-                      <div className="relative w-1/3">
-                        <button
-                          onClick={() => {
-                            setOpenDropdown(
-                              openDropdown === "searchFilter"
-                                ? null
-                                : "searchFilter"
-                            );
-                            setSearchFilterOpen(!searchFilterOpen);
-                          }}
-                          className="flex items-center justify-center px-2 before:content-[''] before:absolute before:left-0 before:h-[23px] before:w-[1px] before:bg-[#E9E9E9] before:top-1/2  before:mr-2  before:-translate-y-1/2 before:z-[1]
-
-                        hover:bg-[#F9F9F9] hover:rounded-3xl py-1 group-hover:border-l-0 group-hover:border-r-0 w-full group-hover:rounded-3xl group-focus:rounded-3xl group-focus:border-r-0 group-focus:border-l-0 focus-within:border-2 focus-within:border-[#A4A4A4] focus-within:rounded-3xl focus-within:shadow-md z-10 group-focus-within:before:hidden "
-                        >
-                          {selectedFilter} <IoIosArrowDown className="ml-2" />
-                        </button>
-                        {searchFilterOpen && (
-                          <div className="absolute right-0 mt-1 w-[150px] bg-white border border-gray-300 rounded-lg shadow-lg z-50 text-base font-medium text-[#333]">
-                            <ul>
-                              <li
-                                className="px-4 py-2 cursor-pointer hover:bg-gray-100 flex items-center"
-                                onClick={() => selectFilter("Talent")}
-                              >
-                                <GoPeople className="mr-2 text-xl" />
-                                <span>Talent</span>
-                              </li>
-                              <li
-                                className="px-4 py-2 cursor-pointer hover:bg-gray-100 flex items-center"
-                                onClick={() => selectFilter("Projects")}
-                              >
-                                <IoBriefcase className="mr-2" />
-                                <span>Projects</span>
-                              </li>
-                              <li
-                                className="px-4 py-2 cursor-pointer hover:bg-gray-100 flex items-center"
-                                onClick={() => selectFilter("Product")}
-                              >
-                                <BsBoxSeam className="mr-2" />
-                                <span>Product</span>
-                              </li>
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  {!currentUser?.isSeller && (
-                    <Link
-                      className={`mx-[15px] xl-b:mx-[15px] text-[15px]  text-[#222] font-medium transition-all duration-500 ease-linear cursor-pointer outline-none`}
-                      to="/become-seller"
-                    >
-                      <span className="hidden xl-b:inline-block">Become a</span>{" "}
-                      Seller
-                    </Link>
-                  )}
-                  {!currentUser && (
-                    <Link
-                      className={`mx-[10px] xl-b:mx-[10px] text-[15px]  text-[#222] font-medium transition-all duration-500 ease-linear cursor-pointer outline-none `}
-                      to="/login"
-                    >
-                      Sign in
-                    </Link>
-                  )}
-                  {/* Notification */}
-                  {currentUser && (
-                    <div className="relative">
-                      <button
-                        onClick={() =>
-                          setOpenDropdown(
-                            openDropdown === "notifications"
-                              ? null
-                              : "notifications"
-                          )
-                        }
-                        className="relative mx-[10px] xl:mx-[18px] text-[#6B7177] hover:text-[#1DBF73] font-semibold leading-[16px] text-[14px] md-b:text-[16px] py-[12px] dropdown"
-                      >
-                        <RiNotification3Line className="text-xl" />
-                        {notifications.length > 0 && (
-                          <span className="absolute top-0 right-0 w-[20px] h-[20px] bg-[#EB5A46] text-white rounded-full text-center text-[12px] leading-[20px]">
-                            {notifications.length}
-                          </span>
-                        )}
-                      </button>
-                      {openDropdown === "notifications" && (
-                        <div className="absolute right-0 mt-1 w-[300px] bg-white border border-gray-300 rounded-lg shadow-lg z-50 text-base font-medium text-[#333] dropdown">
-                          <div className="p-3 border-b border-gray-200 flex justify-between items-center">
-                            <h3 className="text-lg font-semibold">
-                              Notifications
-                            </h3>
-                            <button
-                              onClick={() => setNotifications([])}
-                              className="text-sm text-[#1DBF73] hover:text-[#159e63] focus:outline-none"
-                            >
-                              Clear All
-                            </button>
-                          </div>
-                          <ul>
-                            {notifications.map((notification) => (
-                              <li
-                                key={notification.id}
-                                className="px-4 py-2 border-b border-gray-200 flex items-start"
-                              >
-                                <span className="mr-2 text-3xl  transform translate-y-4">
-                                  {notification.icon}
-                                </span>
-                                <div>
-                                  <p className="font-semibold">
-                                    {notification.message}
-                                  </p>
-                                  <p className="text-sm text-gray-600">
-                                    {notification.details}
-                                  </p>
-                                  <p className="text-xs text-gray-500">
-                                    {notification.time} ago
-                                  </p>
-                                </div>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {!currentUser && (
-                    <Link
-                      className="ud-btn btn-thm btn-white relative add-joining text-[15px] h-[40px] py-[13px] px-[25px] xxs-b:py-[5px] xxs-b:px-[30px] font-medium transition-all duration-500 ease-linear cursor-pointer outline-none bg-[#5BBB7B] border-2 border-[#5BBB7B] text-white hover:!text-white hover:border-[#1F4B3F] "
-                      to="/signup"
-                    >
-                      Join
-                    </Link>
-                  )}
-                  {/* user img */}
-                  {currentUser && (
-                    <div
-                      className="user flex items-center gap-2 cursor-pointer relative mr-10 hover:bg-[#F9F9F9] rounded-full p-2 border-[1px] border-[#E9E9E9]"
-                      onClick={() => {
-                        setOpen(!open);
-                      }}
-                    >
-                      <img
-                        className="w-8 h-8 rounded-full object-cover"
-                        src={
-                          currentUser.img || "https://via.placeholder.com/150"
-                        }
-                        alt=""
-                      />
-                      <div className="flex items-center justify-between">
-                        {currentUser?.displayName || currentUser?.fname}
-                        <IoIosArrowDown
-                          className={`${
-                            open ? "rotate-180 " : ""
-                          } ml-2 transition-all duration-300 ease-linear`}
-                        />
-                      </div>
-                      {/* Dropdown user start from here */}
-                      {open && (
-                        <div className="options absolute top-[50px] right-0 bg-white rounded-lg border border-gray-300 flex flex-col w-[250px] font-light z-50 shadow-md">
-                          <div className="flex items-center gap-3 p-4 border-b border-gray-200">
-                            <div className="relative rounded-full w-1/3">
-                              <img
-                                className="w-12 h-12 rounded-full object-cover"
-                                src={
-                                  currentUser.img ||
-                                  "https://via.placeholder.com/150"
-                                }
-                                alt=""
-                              />
-                              <span
-                                className={`absolute top-[0px] left-[1px] w-[11px] h-[11px] rounded-full border-[2.5px] !border-white ${
-                                  currentUser.isOnline
-                                    ? "bg-green-500"
-                                    : "bg-red-500"
-                                }`}
-                              ></span>
-                            </div>
-                            <div className="flex flex-col overflow-hidden">
-                              <p className="font-medium text-gray-800 truncate text-lg ">
-                                {currentUser?.displayName || currentUser?.fname}
-                              </p>
-                              <p className="text-sm text-gray-500 truncate">
-                                {currentUser?.email}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="py-2">
-                            {currentUser?.isSeller && (
-                              <>
-                                <Link
-                                  className="link px-4 py-3 hover:bg-gray-100 flex items-center text-black text-base font-medium"
-                                  to="/editmyprofile"
-                                >
-                                  <BiUser className="mr-4 text-xl" />
-                                  <span>Profile</span>
-                                </Link>
-                                <Link
-                                  className="link px-4 py-3 hover:bg-gray-100 flex items-center text-black text-base font-medium "
-                                  to="/manageservices"
-                                >
-                                  <IoBriefcaseOutline className="mr-4 text-lg" />
-                                  <span>Manage Services</span>
-                                </Link>
-                                {/* <Link
-                                  className="link px-4 py-3 hover:bg-gray-100 flex items-center text-black text-base font-medium"
-                                  to="/createservice"
-                                >
-                                  <IoAddCircleOutline className="mr-4 text-lg" />
-                                  <span>Create new Service</span>
-                                </Link> */}
-                              </>
-                            )}
-
-                            {!currentUser?.isSeller && (
-                              <>
-                                <Link
-                                  className="link px-4 py-3 hover:bg-gray-100 flex items-center text-black text-base font-medium "
-                                  to="/manageprojects"
-                                >
-                                  <IoBriefcaseOutline className="mr-4 text-lg" />
-                                  <span>Manage Projects</span>
-                                </Link>
-                              </>
-                            )}
-                            {/* <Link
-                              className="link px-4 py-3 hover:bg-gray-100 flex items-center text-black text-base font-medium"
-                              to="/orders"
-                            >
-                              <IoBagCheckOutline className="mr-4 text-lg" />
-                              <span>Orders</span>
-                            </Link> */}
-                            {/* <Link
-                              className="link px-4 py-3 hover:bg-gray-100 flex items-center text-black text-base font-medium"
-                              to="/messages"
-                            >
-                              <IoChatbubbleOutline className="mr-4 text-lg" />
-                              <span>Messages</span>
-                            </Link> */}
-                            <Link
-                              className="link px-4 py-3 hover:bg-gray-100 flex items-center text-black text-base font-medium"
-                              to="/settings"
-                            >
-                              <IoSettingsOutline className="mr-4 text-lg" />
-                              <span>Settings</span>
-                            </Link>
-                            <Link
-                              className="link px-4 py-3 hover:bg-gray-100 flex items-center text-black text-base font-medium border-t border-gray-200"
-                              to="/support"
-                            >
-                              <HiOutlineSupport className="mr-4 text-xl" />
-                              <span>Support</span>
-                            </Link>
-                            <button
-                              className="link px-4 py-3 hover:bg-gray-100 flex items-center text-black text-base font-medium w-full text-left"
-                              onClick={handleLogout}
-                            >
-                              <IoLogOutOutline className="mr-4 text-lg" />
-                              <span>Log out</span>
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+      <Link to="/message" className={iconBtn} title="Messages">
+        <IoChatbubbleOutline className="text-xl" />
+        {unreadMessages > 0 && <span className={badge}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
+      </Link>
+      <div className="relative dropdown">
+        <button onClick={() => toggle("notifications")} className={iconBtn} title="Notifications">
+          <RiNotification3Line className="text-xl" />
+          {unread > 0 && <span className={badge}>{unread > 99 ? "99+" : unread}</span>}
+        </button>
+        {openDropdown === "notifications" && (
+          <div className="absolute right-0 mt-1 w-[340px] max-w-[90vw] bg-white border border-gray-300 rounded-lg shadow-lg z-50 text-base text-[#333]">
+            <div className="p-3 border-b border-gray-200 flex justify-between items-center">
+              <h3 className="text-lg font-semibold">Notifications</h3>
+              <div className="flex gap-3 text-sm">
+                {unread > 0 && (
+                  <button onClick={markAllRead} className="text-[#1DBF73] hover:text-[#159e63]">
+                    Mark all read
+                  </button>
+                )}
+                {notifications.length > 0 && (
+                  <button onClick={clearAll} className="text-gray-500 hover:text-red-500">
+                    Clear
+                  </button>
+                )}
               </div>
             </div>
+            <ul className="max-h-[380px] overflow-y-auto">
+              {notifications.length === 0 && <li className="p-6 text-center text-gray-500 text-sm">You&apos;re all caught up.</li>}
+              {notifications.map((n) => (
+                <li
+                  key={n._id}
+                  onClick={() => openNotification(n)}
+                  className={`px-4 py-3 border-b border-gray-100 cursor-pointer hover:bg-gray-50 ${n.read ? "" : "bg-green-50"}`}
+                >
+                  <p className="font-semibold text-sm">{n.title}</p>
+                  {n.message && <p className="text-sm text-gray-600 line-clamp-2">{n.message}</p>}
+                  <p className="text-xs text-gray-400 mt-1">{timeAgo(n.createdAt)}</p>
+                </li>
+              ))}
+            </ul>
+            <Link
+              to="/notifications"
+              onClick={() => setOpenDropdown(null)}
+              className="block text-center text-sm py-2 text-[#1DBF73] hover:bg-gray-50"
+            >
+              See all notifications
+            </Link>
+          </div>
+        )}
+      </div>
+    </>
+  );
+
+  const cartIcon = (!currentUser || !currentUser.isSeller) && (
+    <Link to="/shopcart" className={iconBtn} title="Cart">
+      <BsCart3 className="text-xl" />
+      {cart.count > 0 && <span className={badge}>{cart.count}</span>}
+    </Link>
+  );
+
+  return (
+    <>
+      {/* Desktop */}
+      <header
+        className={`header-nav main-menu bg-white border-[#E9E9E9] py-[12px] border-b px-0 max-[992px]:hidden text-[15px] text-[#6B7177] leading-[28px] transition-all duration-300 z-[99] ${
+          sticky ? "sticky top-0 shadow-sm" : ""
+        }`}
+      >
+        <nav className="w-full px-4 mx-auto flex items-center justify-between">
+          <div className="flex items-center">
+            <Logo to={homePath(currentUser)} />
+            <div className="home1_style ml-4 border-l border-[#E9E9E9] pl-2">
+              <Navigation user={currentUser} />
+            </div>
+          </div>
+          <div className="flex items-center">
+            <form
+              onSubmit={submitSearch}
+              className="hidden xl:flex items-center border border-gray-300 rounded-3xl mr-4 bg-white"
+            >
+              <GoSearch className="text-[#222] text-[18px] mx-3" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search"
+                className="outline-none bg-transparent w-[180px] 2xl:w-[260px] text-[#333] py-[6px]"
+              />
+              <div className="relative dropdown border-l border-[#E9E9E9]">
+                <button
+                  type="button"
+                  onClick={() => toggle("searchFilter")}
+                  className="flex items-center px-3 py-1 text-[#333] whitespace-nowrap"
+                >
+                  {searchTarget} <IoIosArrowDown className="ml-1" />
+                </button>
+                {openDropdown === "searchFilter" && (
+                  <ul className="absolute right-0 mt-1 w-[160px] bg-white border border-gray-300 rounded-lg shadow-lg z-50 text-[#333]">
+                    {Object.entries(SEARCH_TARGETS).map(([name, t]) => (
+                      <li
+                        key={name}
+                        className="px-4 py-2 cursor-pointer hover:bg-gray-100 flex items-center"
+                        onClick={() => {
+                          setSearchTarget(name);
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        {t.icon}
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </form>
+
+            {currentUser && !currentUser.isSeller && !currentUser.freelancerType && (
+              <Link className="mx-[12px] text-[#222] font-medium" to="/become-seller">
+                Become a Seller
+              </Link>
+            )}
+            {cartIcon}
+            {rightIcons}
+            {!currentUser && (
+              <>
+                <Link className="mx-[12px] text-[#222] font-medium" to="/login">
+                  Sign in
+                </Link>
+                <Link
+                  className="text-[15px] py-[6px] px-[25px] rounded font-medium bg-[#5BBB7B] border-2 border-[#5BBB7B] text-white hover:bg-[#1F4B3F] hover:border-[#1F4B3F]"
+                  to="/signup"
+                >
+                  Join
+                </Link>
+              </>
+            )}
+
+            {currentUser && (
+              <div className="relative dropdown ml-3">
+                <button
+                  className="flex items-center gap-2 hover:bg-[#F9F9F9] rounded-full p-1 pr-3 border border-[#E9E9E9] text-[#222]"
+                  onClick={() => toggle("user")}
+                >
+                  <img className="w-8 h-8 rounded-full object-cover" src={avatar(currentUser)} alt="" />
+                  <span className="max-w-[140px] truncate">{userName(currentUser)}</span>
+                  <IoIosArrowDown className={`${openDropdown === "user" ? "rotate-180" : ""} transition-all`} />
+                </button>
+                {openDropdown === "user" && (
+                  <div className="absolute top-[50px] right-0 bg-white rounded-lg border border-gray-300 flex flex-col w-[260px] z-50 shadow-md">
+                    <div className="flex items-center gap-3 p-4 border-b border-gray-200">
+                      <img className="w-12 h-12 rounded-full object-cover" src={avatar(currentUser)} alt="" />
+                      <div className="flex flex-col overflow-hidden">
+                        <p className="font-medium text-gray-800 truncate text-lg">{userName(currentUser)}</p>
+                        <p className="text-sm text-gray-500 truncate">{currentUser.email}</p>
+                        <p className="text-xs text-[#1DBF73]">{currentUser.isSeller ? "Selling mode" : "Buying mode"}</p>
+                      </div>
+                    </div>
+                    <div className="py-2">
+                      {userMenu.map((m) => (
+                        <Link
+                          key={m.to}
+                          className="px-4 py-2.5 hover:bg-gray-100 flex items-center text-black text-base"
+                          to={m.to}
+                          onClick={() => setOpenDropdown(null)}
+                        >
+                          {m.icon}
+                          <span>{m.label}</span>
+                        </Link>
+                      ))}
+                      {currentUser.role !== "admin" && (
+                        <button
+                          className="px-4 py-2.5 hover:bg-gray-100 flex items-center text-black text-base w-full text-left border-t border-gray-200"
+                          onClick={switchMode}
+                        >
+                          <IoSwapHorizontalOutline className="mr-4 text-lg" />
+                          <span>{currentUser.isSeller ? "Switch to buying" : "Switch to selling"}</span>
+                        </button>
+                      )}
+                      <button
+                        className="px-4 py-2.5 hover:bg-gray-100 flex items-center text-black text-base w-full text-left"
+                        onClick={handleLogout}
+                      >
+                        <IoLogOutOutline className="mr-4 text-lg" />
+                        <span>Log out</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </nav>
       </header>
-      {/* <MobileNavigation /> */}
+
+      {/* Mobile */}
+      <header className="min-[993px]:hidden sticky top-0 z-[99] bg-white border-b border-[#E9E9E9] px-4 py-2 flex items-center justify-between">
+        <Logo to={homePath(currentUser)} />
+        <div className="flex items-center">
+          {cartIcon}
+          {currentUser && (
+            <>
+              <Link to="/message" className={iconBtn}>
+                <IoChatbubbleOutline className="text-xl" />
+                {unreadMessages > 0 && <span className={badge}>{unreadMessages}</span>}
+              </Link>
+              <Link to="/notifications" className={iconBtn}>
+                <RiNotification3Line className="text-xl" />
+                {unread > 0 && <span className={badge}>{unread}</span>}
+              </Link>
+            </>
+          )}
+          <button className="ml-3 text-2xl text-[#222]" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+            <BiMenu />
+          </button>
+        </div>
+      </header>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[200] min-[993px]:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute right-0 top-0 h-full w-[300px] max-w-[85vw] bg-white shadow-xl overflow-y-auto">
+            <div className="flex items-center justify-between p-4 border-b">
+              {currentUser ? (
+                <div className="flex items-center gap-3 overflow-hidden">
+                  <img className="w-10 h-10 rounded-full object-cover" src={avatar(currentUser)} alt="" />
+                  <span className="font-medium truncate">{userName(currentUser)}</span>
+                </div>
+              ) : (
+                <span className="font-semibold">Menu</span>
+              )}
+              <button onClick={() => setMobileOpen(false)} className="text-2xl" aria-label="Close menu">
+                <BiX />
+              </button>
+            </div>
+            <form onSubmit={(e) => { submitSearch(e); setMobileOpen(false); }} className="p-4 flex gap-2">
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search services"
+                className="border rounded px-3 py-2 w-full"
+              />
+            </form>
+            <nav className="px-2 pb-6" onClick={(e) => e.target.closest("a") && setMobileOpen(false)}>
+              {getNavigation(currentUser).map((item) =>
+                item.children ? (
+                  <div key={item.id} className="py-2">
+                    <p className="px-3 text-xs uppercase tracking-wide text-gray-400">{item.name}</p>
+                    {item.children.map((c) => (
+                      <Link key={c.path} to={c.path} className="block px-3 py-2 rounded hover:bg-gray-100 text-[#222]">
+                        {c.name}
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <Link key={item.id} to={item.path} className="block px-3 py-2 rounded hover:bg-gray-100 text-[#222]">
+                    {item.name}
+                  </Link>
+                )
+              )}
+              <div className="border-t mt-2 pt-2">
+                {currentUser ? (
+                  <>
+                    {userMenu.map((m) => (
+                      <Link key={m.to} to={m.to} className="flex items-center px-3 py-2 rounded hover:bg-gray-100 text-[#222]">
+                        {m.icon}
+                        {m.label}
+                      </Link>
+                    ))}
+                    {currentUser.role !== "admin" && (
+                      <button onClick={() => { switchMode(); setMobileOpen(false); }} className="flex items-center px-3 py-2 w-full text-left">
+                        <IoSwapHorizontalOutline className="mr-4 text-lg" />
+                        {currentUser.isSeller ? "Switch to buying" : "Switch to selling"}
+                      </button>
+                    )}
+                    <button onClick={() => { handleLogout(); setMobileOpen(false); }} className="flex items-center px-3 py-2 w-full text-left">
+                      <IoLogOutOutline className="mr-4 text-lg" />
+                      Log out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/login" className="block px-3 py-2 text-[#222]">Sign in</Link>
+                    <Link to="/signup" className="block px-3 py-2 text-[#1DBF73] font-medium">Join FreelySlah</Link>
+                  </>
+                )}
+              </div>
+            </nav>
+          </aside>
+        </div>
+      )}
     </>
   );
 }

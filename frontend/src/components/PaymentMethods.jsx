@@ -1,0 +1,62 @@
+import { useEffect, useMemo } from "react";
+import PropTypes from "prop-types";
+import { useQuery } from "@tanstack/react-query";
+import newRequest from "../utils/newRequest";
+
+const INFO = {
+  chargily: { title: "EDAHABIA / CIB", text: "Algerian cards, paid securely through Chargily Pay.", icon: "💳" },
+  stripe: { title: "International card", text: "Visa / Mastercard through Stripe (charged in EUR).", icon: "🌍" },
+  cod: { title: "Cash on delivery", text: "Pay the seller in cash when you receive your order.", icon: "💵" },
+  mock: { title: "Test payment", text: "Demo mode: simulate a successful or failed payment.", icon: "🧪" },
+};
+
+/** Radio list of the payment methods enabled on the server. kind = "services" | "products". */
+const PaymentMethods = ({ kind = "services", value, onChange }) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ["payment-providers"],
+    queryFn: async () => (await newRequest.get("/payments/providers")).data,
+    staleTime: 5 * 60_000,
+  });
+  const list = useMemo(() => data?.[kind] || [], [data, kind]);
+
+  useEffect(() => {
+    if (list.length && !list.includes(value)) onChange(list[0]);
+  }, [list, value, onChange]);
+
+  if (isLoading) return <p className="text-sm text-gray-500">Loading payment methods…</p>;
+  if (!list.length) return <p className="text-sm text-red-600">No payment method is available right now. Please contact support.</p>;
+
+  return (
+    <div className="space-y-3">
+      {list.map((p) => (
+        <label
+          key={p}
+          className={`flex items-start gap-3 border rounded-xl p-4 cursor-pointer ${
+            value === p ? "border-[#5BBB7B] bg-green-50" : "border-[#E9E9E9] bg-white"
+          }`}
+        >
+          <input type="radio" name="provider" className="mt-1 accent-[#5BBB7B]" checked={value === p} onChange={() => onChange(p)} />
+          <span className="text-2xl leading-none">{INFO[p]?.icon}</span>
+          <span>
+            <span className="block font-medium text-[#222]">{INFO[p]?.title || p}</span>
+            <span className="block text-sm text-gray-500">{INFO[p]?.text}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+};
+PaymentMethods.propTypes = { kind: PropTypes.string, value: PropTypes.string, onChange: PropTypes.func };
+export default PaymentMethods;
+
+/** Send the browser to the provider (external URL) or to an in-app page. */
+export const goToPayment = (redirectUrl, navigate) => {
+  if (!redirectUrl) return;
+  try {
+    const url = new URL(redirectUrl, window.location.origin);
+    if (url.origin === window.location.origin) navigate(url.pathname + url.search);
+    else window.location.assign(url.href);
+  } catch {
+    window.location.assign(redirectUrl);
+  }
+};

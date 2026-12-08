@@ -1,6 +1,5 @@
 import React, { useContext, useState } from "react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import { MdOutlineEdit } from "react-icons/md";
 import {
   FaGithub,
@@ -10,11 +9,10 @@ import {
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../../../context/AuthContext";
-import newRequest from "../../../utils/newRequest";
+import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 
 const ProfileSettings = () => {
   const { currentUser, updateUser } = useContext(AuthContext);
-  const [error, setError] = useState("");
 
   const navigate = useNavigate();
 
@@ -53,8 +51,7 @@ const ProfileSettings = () => {
       toast.success("Information updated successfully!");
     } catch (err) {
       console.log(err);
-      setError(err.response.data.message);
-      toast.error(error);
+      toast.error(getErrorMessage(err));
     }
   };
 
@@ -281,7 +278,6 @@ const ProfileSettings = () => {
         </div>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

@@ -1,156 +1,78 @@
-import React, { useEffect, useState } from "react";
-import TalentBanner from "./TalentBanner";
-import Cards from "./Cards";
-import Talent from "./Talent";
-import SideBar from "./Sidebar/SideBar";
+import ListingLayout, { FilterGroup, RangeFilter, SelectFilter } from "../../components/ListingLayout.jsx";
+import TalentCard from "../../components/cards/TalentCard.jsx";
+import useList from "../../hooks/useList";
+import useQueryParams from "../../hooks/useQueryParams";
+import { WILAYAS } from "../../constants/catalog";
+
+const LIMIT = 24;
 
 const FindTalent = () => {
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  const [talents, setTalents] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-
-  useEffect(() => {
-    setIsLoading(true);
-    fetch("talent.json")
-      .then((res) => res.json())
-      .then((data) => {
-        setTalents(data);
-        setIsLoading(false);
-      });
-  }, []);
-
-  const [query, setQuery] = useState("");
-  const handleInputChange = (event) => {
-    setQuery(event.target.value);
-  };
-  //filter talents by title
-  const filteredItems = talents.filter(
-    (talent) =>
-      talent.talentTitle.toLowerCase().indexOf(query.toLowerCase()) !== -1 ||
-      talent.name.toLowerCase().includes(query.toLowerCase()) ||
-      talent.category.toLowerCase().includes(query.toLowerCase())
-  );
-
-  // radio filtering
-  const handleChange = (event) => {
-    setSelectedCategory(event.target.value);
-  };
-
-  //bottun based filtering
-  const handleClick = (event) => {
-    setSelectedCategory(event.target.value);
-  };
-
-  //calculate the index range
-  const calculatePageRange = () => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    return { startIndex, endIndex };
-  };
-
-  //function for the next page
-  const nextPage = () => {
-    if (currentPage < Math.ceil(filteredItems.length / itemsPerPage)) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
-
-  //function for the previous page
-  const prevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  //main function
-  const filteredData = (talents, selected, query) => {
-    let filteredTalents = talents;
-    if (query) {
-      filteredTalents = filteredItems;
-    }
-    if (selected) {
-      filteredTalents = filteredTalents.filter(
-        ({ talentLocation, price, category, employmentType, postingDate }) =>
-          talentLocation.toLowerCase() === selected.toLowerCase() ||
-          parseInt(price) <= parseInt(selected) ||
-          employmentType.toLowerCase() === selected.toLowerCase() ||
-          category.toLowerCase() === selected.toLowerCase()
-      );
-    }
-    const { startIndex, endIndex } = calculatePageRange();
-    filteredTalents = filteredTalents.slice(startIndex, endIndex);
-
-    const middleIndex = Math.ceil(filteredTalents.length / 2);
-    const firstHalf = filteredTalents.slice(0, middleIndex);
-    const secondHalf = filteredTalents.slice(middleIndex);
-
-    return {
-      firstHalf: firstHalf.map((data, i) => <Cards key={i} data={data} />),
-      secondHalf: secondHalf.map((data, i) => <Cards key={i} data={data} />),
-    };
-  };
-
-  const { firstHalf, secondHalf } = filteredData(
-    talents,
-    selectedCategory,
-    query
-  );
+  const [q, setQ] = useQueryParams({ sort: "online" });
+  const page = Number(q.page) || 1;
+  const list = useList("talent", "/users", {
+    search: q.search,
+    skill: q.skill,
+    city: q.city,
+    freelancerType: q.freelancerType,
+    maxRate: q.maxRate,
+    sort: q.sort,
+    page,
+    limit: LIMIT,
+  });
 
   return (
-    <div>
-      <TalentBanner query={query} handleInputChange={handleInputChange} />
-      <div className="text-black md:grid grid-cols-4 gap-8 lg:px-24 px-4 py-12 bg-gradient-to-r from-0% from-[#FAFAFA] to-[#FCFCFC] to-100%">
-        <div className=" p-4 rounded">
-          <SideBar handleChange={handleChange} handleClick={handleClick} />
-        </div>
-        <div className="col-span-3  p-4 rounded-sm">
-          {isLoading ? (
-            <p className="font-medium">Loading...</p>
-          ) : firstHalf.length > 0 || secondHalf.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4">
-              <div>{firstHalf}</div>
-              <div>{secondHalf}</div>
-            </div>
-          ) : (
-            <>
-              <h3 className="text-lg font-bold mb-2">
-                {firstHalf.length + secondHalf.length} Talents
-              </h3>
-              <p> No Data Found</p>
-            </>
-          )}
-
-          {firstHalf.length > 0 || secondHalf.length > 0 ? (
-            <div className="flex justify-center mt-4 space-x-8">
-              <button
-                onClick={prevPage}
-                disabled={currentPage === 1}
-                className="hover:underline"
-              >
-                Previous
-              </button>
-              <span className="mx-2">
-                Page {currentPage} of{" "}
-                {Math.ceil(filteredItems.length / itemsPerPage)}
-              </span>
-              <button
-                onClick={nextPage}
-                disabled={
-                  currentPage === Math.ceil(filteredItems.length / itemsPerPage)
-                }
-                className="hover:underline"
-              >
-                Next
-              </button>
-            </div>
-          ) : (
-            ""
-          )}
-        </div>
-      </div>
-    </div>
+    <ListingLayout
+      title="Find talent"
+      subtitle="Discover freelancers and sellers, check their reviews and contact them directly."
+      search={q.search}
+      onSearch={(search) => setQ({ search })}
+      searchPlaceholder="Search by name, title or skill"
+      query={list}
+      total={list.total}
+      page={page}
+      pages={list.pages}
+      onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
+      grid="grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+      sort={
+        <select className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
+          <option value="online">Online first</option>
+          <option value="rating">Top rated</option>
+        </select>
+      }
+      filters={
+        <>
+          <FilterGroup label="Skill">
+            <input
+              className="form-input"
+              defaultValue={q.skill}
+              placeholder="e.g. React"
+              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), setQ({ skill: e.currentTarget.value.trim() }))}
+              onBlur={(e) => e.target.value.trim() !== (q.skill || "") && setQ({ skill: e.target.value.trim() })}
+            />
+          </FilterGroup>
+          <FilterGroup label="Type">
+            <SelectFilter
+              value={q.freelancerType}
+              onChange={(freelancerType) => setQ({ freelancerType })}
+              options={[
+                { value: "service", label: "Freelancer (services)" },
+                { value: "product", label: "Seller (products)" },
+              ]}
+            />
+          </FilterGroup>
+          <FilterGroup label="Wilaya / city">
+            <SelectFilter value={q.city} onChange={(city) => setQ({ city })} options={WILAYAS} />
+          </FilterGroup>
+          <FilterGroup label="Max hourly rate">
+            <RangeFilter key={q.maxRate} max={q.maxRate} onApply={(_, maxRate) => setQ({ maxRate })} />
+          </FilterGroup>
+        </>
+      }
+    >
+      {list.items.map((u) => (
+        <TalentCard key={u._id} user={u} />
+      ))}
+    </ListingLayout>
   );
 };
 

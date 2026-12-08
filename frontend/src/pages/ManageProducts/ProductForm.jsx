@@ -1,0 +1,180 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { BackLink, Card, Container, Field, Spinner } from "../../components/ui";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { uploadMany } from "../../utils/upload";
+import { PRODUCT_CATEGORIES, WILAYAS } from "../../constants/catalog";
+
+const EMPTY = {
+  title: "",
+  description: "",
+  category: "",
+  price: "",
+  stock: 1,
+  condition: "new",
+  location: "",
+  deliveryDays: 3,
+  shippingFee: 0,
+  images: [],
+};
+
+/** Create or edit a product (route /createproduct or /updateproduct/:id). */
+const ProductForm = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [form, setForm] = useState(EMPTY);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const existing = useQuery({
+    queryKey: ["product", id],
+    queryFn: async () => (await newRequest.get(`/products/single/${id}`)).data,
+    enabled: !!id,
+  });
+
+  useEffect(() => {
+    if (existing.data) setForm({ ...EMPTY, ...existing.data });
+  }, [existing.data]);
+
+  if (id && existing.isLoading) return <Spinner full />;
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const addImages = async (files) => {
+    if (!files.length) return;
+    if (form.images.length + files.length > 8) return toast.error("You can add up to 8 images.");
+    setUploading(true);
+    try {
+      const up = await uploadMany(files, "products");
+      setForm((f) => ({ ...f, images: [...f.images, ...up.map((x) => x.url)] }));
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setUploading(false);
+    }
+    return undefined;
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.images.length) return toast.error("Add at least one image.");
+    setSaving(true);
+    const body = {
+      title: form.title,
+      description: form.description,
+      category: form.category,
+      price: Number(form.price),
+      stock: Number(form.stock),
+      condition: form.condition,
+      location: form.location,
+      deliveryDays: Number(form.deliveryDays),
+      shippingFee: Number(form.shippingFee),
+      images: form.images,
+    };
+    try {
+      const res = id ? await newRequest.put(`/products/${id}`, body) : await newRequest.post("/products", body);
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["product", id] });
+      toast.success(id ? "Product updated" : "Product published");
+      navigate(`/product/${res.data._id}`);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      setSaving(false);
+    }
+    return undefined;
+  };
+
+  return (
+    <Container className="py-10 max-w-3xl">
+      <BackLink to="/manageproducts">My products</BackLink>
+      <h1 className="text-3xl font-semibold mb-6">{id ? "Edit product" : "Add a product"}</h1>
+      <form onSubmit={submit} className="space-y-6">
+        <Card>
+          <Field label="Title">
+            <input className="form-input" required maxLength={200} value={form.title} onChange={set("title")} />
+          </Field>
+          <Field label="Description">
+            <textarea className="form-input min-h-[160px]" required value={form.description} onChange={set("description")} />
+          </Field>
+          <div className="grid sm:grid-cols-2 gap-x-4">
+            <Field label="Category">
+              <select className="form-input" required value={form.category} onChange={set("category")}>
+                <option value="">Choose…</option>
+                {PRODUCT_CATEGORIES.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Condition">
+              <select className="form-input" value={form.condition} onChange={set("condition")}>
+                <option value="new">New</option>
+                <option value="used">Used</option>
+                <option value="handmade">Handmade</option>
+              </select>
+            </Field>
+          </div>
+        </Card>
+        <Card>
+          <h2 className="font-semibold mb-4">Photos</h2>
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+            {form.images.map((src, i) => (
+              <div key={src} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100">
+                <img src={src} alt="" className="w-full h-full object-cover" />
+                {i === 0 && <span className="absolute bottom-1 left-1 text-[10px] bg-black/60 text-white px-1.5 rounded">Cover</span>}
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, images: form.images.filter((x) => x !== src) })}
+                  className="absolute top-1 right-1 bg-white/90 rounded-full w-6 h-6 text-sm"
+                  aria-label="Remove image"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            {form.images.length < 8 && (
+              <label className="aspect-square rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center text-sm text-gray-500 cursor-pointer hover:border-[#5BBB7B]">
+                {uploading ? "Uploading…" : "+ Add"}
+                <input type="file" accept="image/*" multiple hidden onChange={(e) => addImages(Array.from(e.target.files))} />
+              </label>
+            )}
+          </div>
+        </Card>
+        <Card>
+          <h2 className="font-semibold mb-4">Price & delivery</h2>
+          <div className="grid sm:grid-cols-3 gap-x-4">
+            <Field label="Price (DA)">
+              <input className="form-input" type="number" min="1" required value={form.price} onChange={set("price")} />
+            </Field>
+            <Field label="Stock">
+              <input className="form-input" type="number" min="0" required value={form.stock} onChange={set("stock")} />
+            </Field>
+            <Field label="Shipping fee (DA)" hint="0 = free shipping">
+              <input className="form-input" type="number" min="0" value={form.shippingFee} onChange={set("shippingFee")} />
+            </Field>
+            <Field label="Ships within (days)">
+              <input className="form-input" type="number" min="1" value={form.deliveryDays} onChange={set("deliveryDays")} />
+            </Field>
+            <Field label="Ships from (wilaya)">
+              <select className="form-input" value={form.location} onChange={set("location")}>
+                <option value="">Choose…</option>
+                {WILAYAS.map((w) => (
+                  <option key={w}>{w}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        </Card>
+        <div className="flex justify-end gap-3">
+          <button type="button" className="btn-outline" onClick={() => navigate(-1)}>Cancel</button>
+          <button className="btn-primary" disabled={saving || uploading}>
+            {saving ? "Saving…" : id ? "Save changes" : "Publish product"}
+          </button>
+        </div>
+      </form>
+    </Container>
+  );
+};
+
+export default ProductForm;

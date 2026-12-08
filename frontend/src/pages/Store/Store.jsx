@@ -1,21 +1,62 @@
-import React from "react";
-import StoreAbout from "./StoreAbout";
-import StoreProducts from "./StoreProducts";
-import ProductContactWidget from "../../components/section/ProductContactWidget";
+import { useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import ProductCard from "../../components/cards/ProductCard.jsx";
+import SellerCard from "../../components/SellerCard.jsx";
+import ReviewsList from "../../components/ReviewsList.jsx";
+import { Container, EmptyState, ErrorState, Spinner } from "../../components/ui";
+import newRequest from "../../utils/newRequest";
+import { avatar, userName } from "../../utils/format";
 
 const Store = () => {
+  const { userId } = useParams();
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["store", userId],
+    queryFn: async () => (await newRequest.get(`/products/store/${userId}`)).data,
+  });
+  if (isLoading) return <Spinner full />;
+  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+
+  const { owner, products, stats } = data;
+  const store = owner?.userStore || {};
   return (
-    <div>
-      <div style={{ display: "flex" }}>
-        <div style={{ flex: 1, marginRight: "60px" }}>
-          <StoreAbout />
-        </div>
-        <div style={{ flex: "0 0 400px" }} className="mt-40 ml-24 mr-40">
-          <ProductContactWidget />
-        </div>
+    <>
+      <div className="bg-[#1F4B3F] text-white">
+        <Container className="py-12 flex flex-wrap items-center gap-6">
+          <img src={store.storeImg || avatar(owner)} alt="" className="w-24 h-24 rounded-2xl object-cover bg-white" />
+          <div>
+            <h1 className="text-3xl font-semibold">{store.storeName || `${userName(owner)}'s store`}</h1>
+            <p className="text-white/80 mt-1">
+              {[store.storeCat, store.storeLocation].filter(Boolean).join(" · ")}
+            </p>
+            {stats && (
+              <p className="text-sm text-white/70 mt-2">
+                {products.length} products · {stats.sales} sales · {stats.reviews} reviews
+              </p>
+            )}
+          </div>
+        </Container>
       </div>
-      <StoreProducts />
-    </div>
+      <Container className="py-10 grid lg:grid-cols-4 gap-8">
+        <aside className="space-y-6">
+          {store.storeDesc && <p className="text-sm text-gray-600 whitespace-pre-line">{store.storeDesc}</p>}
+          <SellerCard seller={owner} title="Store owner" />
+        </aside>
+        <section className="lg:col-span-3">
+          {products.length === 0 ? (
+            <EmptyState title="No products yet" text="This store has not published products yet." />
+          ) : (
+            <div className="grid gap-5 grid-cols-2 lg:grid-cols-3">
+              {products.map((p) => (
+                <ProductCard key={p._id} product={p} />
+              ))}
+            </div>
+          )}
+          <div className="mt-12">
+            <ReviewsList sellerId={userId} title="Seller reviews" />
+          </div>
+        </section>
+      </Container>
+    </>
   );
 };
 

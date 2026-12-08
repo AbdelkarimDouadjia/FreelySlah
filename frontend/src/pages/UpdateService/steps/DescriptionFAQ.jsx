@@ -1,7 +1,6 @@
 import React, { useState, useContext, useEffect } from "react";
 import ReactQuill from "react-quill";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import ServiceContext from "../ServiceContext";
 
 const DescriptionFAQ = () => {
@@ -67,7 +66,6 @@ const DescriptionFAQ = () => {
         </button>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };

@@ -1,71 +1,123 @@
-import React from "react";
-import ProposalCard from "./components/ProposalCard.jsx";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { Card, Container, EmptyState, Modal, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
+import { PROPOSAL_STATUS } from "../Project/Project.jsx";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { formatDZD, timeAgo } from "../../utils/format";
 
+/** Freelancer view of the proposals they sent. */
 const Proposals = () => {
-  // Sample data, in real scenario this would come from your database
-  const activeProposals = [
-    {
-      dateInitiated: "Jun 5, 2024",
-      timeAgo: "30 seconds ago",
-      projectLink: "#",
-      profile: "General Profile",
-    },
-    {
-      dateInitiated: "Jun 5, 2024",
-      timeAgo: "30 seconds ago",
-      projectLink: "#",
-      profile: "General Profile",
-    },
-  ];
-  const submittedProposals = [
-    {
-      dateInitiated: "Jun 5, 2024",
-      timeAgo: "30 seconds ago",
-      projectLink: "#",
-      profile: "General Profile",
-    },
-  ];
+  const qc = useQueryClient();
+  const [tab, setTab] = useState("pending");
+  const [editing, setEditing] = useState(null);
+  const { data = [], isLoading } = useQuery({
+    queryKey: ["my-proposals"],
+    queryFn: async () => (await newRequest.get("/proposals", { params: { mine: true } })).data,
+  });
+  const list = data.filter((p) => (tab === "all" ? true : p.status === tab));
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ["my-proposals"] });
+
+  const withdraw = async (p) => {
+    if (!window.confirm("Withdraw this proposal?")) return;
+    try {
+      await newRequest.delete(`/proposals/${p._id}`);
+      toast.info("Proposal withdrawn");
+      refresh();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
+  const save = async (e) => {
+    e.preventDefault();
+    try {
+      await newRequest.put(`/proposals/${editing._id}`, {
+        coverLetter: editing.coverLetter,
+        hourlyPrice: Number(editing.hourlyPrice),
+        estimatedHours: Number(editing.estimatedHours),
+      });
+      toast.success("Proposal updated");
+      setEditing(null);
+      refresh();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
 
   return (
-    <div className="w-full mx-auto min-[576px]:max-w-[540px]  min-[768px]:max-w-[720px] min-[992px]:max-w-[960px] min-[1200px]:max-w-[1140px] min-[1400px]:max-w-[1320px] px-4 py-16 min-h-screen">
-      <h1 className="text-5xl font-medium mb-8">My Proposals</h1>
-
-      <div className="bg-white shadow-md border border-[#D9D9D9] rounded-2xl p-6 mb-6">
-        <div className="flex justify-between items-center">
-          <h2 className="text-xl font-semibold">
-            Active proposals{" "}
-            <span className="text-gray-500">({activeProposals.length})</span>
-          </h2>
+    <Container className="py-10">
+      <PageHeader
+        title="My proposals"
+        actions={<Link to="/findjob" className="btn-primary">Find more work</Link>}
+      />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "pending", label: "Active", count: data.filter((p) => p.status === "pending").length },
+          { value: "accepted", label: "Hired", count: data.filter((p) => p.status === "accepted").length },
+          { value: "rejected", label: "Declined", count: data.filter((p) => p.status === "rejected").length },
+          { value: "all", label: "All", count: data.length },
+        ]}
+      />
+      {isLoading ? (
+        <Spinner />
+      ) : list.length === 0 ? (
+        <EmptyState title="No proposals here" text="Browse open projects and send your first proposal." />
+      ) : (
+        <div className="space-y-3">
+          {list.map((p) => (
+            <Card key={p._id} className="!p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <Link to={`/project/${p.projectId}`} className="font-medium hover:text-[#5BBB7B]">
+                    {p.project?.title || "Project"}
+                  </Link>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Sent {timeAgo(p.createdAt)} · {formatDZD(p.totalPrice)}
+                    {p.project?.status && p.project.status !== "open" && ` · project ${p.project.status.replace("_", " ")}`}
+                  </p>
+                </div>
+                <StatusBadge status={p.status} map={PROPOSAL_STATUS} />
+              </div>
+              <p className="text-sm text-[#444] mt-3 line-clamp-2">{p.coverLetter}</p>
+              {p.status === "pending" && (
+                <div className="flex gap-3 mt-3 text-sm">
+                  <button className="text-[#0E9F6E] hover:underline" onClick={() => setEditing({ ...p })}>Edit</button>
+                  <button className="text-red-600 hover:underline" onClick={() => withdraw(p)}>Withdraw</button>
+                </div>
+              )}
+              {p.status === "accepted" && (
+                <Link to="/orders?role=seller&type=project" className="text-sm text-[#0E9F6E] underline mt-3 inline-block">
+                  Go to the contract
+                </Link>
+              )}
+            </Card>
+          ))}
         </div>
-        {activeProposals.map((proposal, index) => (
-          <ProposalCard
-            key={index}
-            dateInitiated={proposal.dateInitiated}
-            timeAgo={proposal.timeAgo}
-            projectLink={proposal.projectLink}
-            profile={proposal.profile}
-          />
-        ))}
-      </div>
-
-      <div className="bg-white shadow-md border border-[#D9D9D9] rounded-2xl p-6">
-        <div className="flex justify-between items-center">
-          <h2 className="text-xl font-semibold">
-            Submitted proposals{" "}
-            <span className="text-gray-500">({submittedProposals.length})</span>
-          </h2>
-        </div>
-        {submittedProposals.map((proposal, index) => (
-          <ProposalCard
-            key={index}
-            dateInitiated={proposal.dateInitiated}
-            timeAgo={proposal.timeAgo}
-            projectLink={proposal.projectLink}
-            profile={proposal.profile}
-          />
-        ))}
-      </div>
-    </div>
+      )}
+      <Modal open={!!editing} onClose={() => setEditing(null)} title="Edit proposal">
+        {editing && (
+          <form onSubmit={save}>
+            <textarea
+              className="form-input min-h-[140px]"
+              minLength={20}
+              value={editing.coverLetter}
+              onChange={(e) => setEditing({ ...editing, coverLetter: e.target.value })}
+            />
+            <div className="grid grid-cols-2 gap-3 mt-3">
+              <input className="form-input" type="number" min="1" value={editing.hourlyPrice} onChange={(e) => setEditing({ ...editing, hourlyPrice: e.target.value })} />
+              <input className="form-input" type="number" min="1" value={editing.estimatedHours} onChange={(e) => setEditing({ ...editing, estimatedHours: e.target.value })} />
+            </div>
+            <p className="text-xs text-gray-500 mt-1">Price · hours</p>
+            <button className="btn-primary w-full mt-4">Save</button>
+          </form>
+        )}
+      </Modal>
+    </Container>
   );
 };
 

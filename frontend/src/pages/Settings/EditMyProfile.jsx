@@ -4,7 +4,7 @@ import { AiOutlinePlus } from "react-icons/ai";
 import { MdKeyboardArrowRight } from "react-icons/md";
 import Select from "react-select";
 import { GoTrash } from "react-icons/go";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import { PiPlusBold } from "react-icons/pi";
 import { Tooltip } from "react-tooltip";
 import { IoLink } from "react-icons/io5";
@@ -19,7 +19,7 @@ import styles from "../Create Service/CreateService.module.css";
 import { product } from "../../components/section/product";
 import PopularServiceCard from "../../components/section/PopularServiceCard.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import newRequest from "../../utils/newRequest.js";
+import newRequest, { getErrorMessage } from "../../utils/newRequest.js";
 
 const EditMyProfile = () => {
   const { currentUser, updateUser } = useContext(AuthContext);
@@ -871,15 +871,14 @@ const EditMyProfile = () => {
       toast.success("Occupation title updated successfully");
     } catch (err) {
       console.log(err);
-      setError(err.response.data.message);
-      toast.error(error);
+      toast.error(getErrorMessage(err));
     }
   };
 
   // budget section
   const [showEditBudgetModal, setShowEditBudgetModal] = useState(false);
-  const [hourlyRateFrom, setHourlyRateFrom] = useState(15);
-  const [hourlyRateTo, setHourlyRateTo] = useState(30);
+  const [hourlyRateFrom, setHourlyRateFrom] = useState(currentUser.hourlyRateFrom || 0);
+  const [hourlyRateTo, setHourlyRateTo] = useState(currentUser.hourlyRateTo || 0);
 
   // Temporary state for modal
   const [tempHourlyRateFrom, setTempHourlyRateFrom] = useState(hourlyRateFrom);
@@ -891,11 +890,21 @@ const EditMyProfile = () => {
     setShowEditBudgetModal(true);
   };
 
-  const handleSaveBudget = () => {
-    setHourlyRateFrom(tempHourlyRateFrom);
-    setHourlyRateTo(tempHourlyRateTo);
-    toast.success("Hourly Rate updated successfully");
-    setShowEditBudgetModal(false);
+  const handleSaveBudget = async () => {
+    const from = Number(tempHourlyRateFrom) || 0;
+    const to = Number(tempHourlyRateTo) || 0;
+    if (to && from > to) return toast.error("The minimum rate must be lower than the maximum.");
+    try {
+      const res = await newRequest.put(`/users/${currentUser._id}`, { hourlyRateFrom: from, hourlyRateTo: to });
+      updateUser(res.data);
+      setHourlyRateFrom(from);
+      setHourlyRateTo(to);
+      toast.success("Hourly rate updated");
+      setShowEditBudgetModal(false);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+    return undefined;
   };
 
   //profile description
@@ -918,21 +927,26 @@ const EditMyProfile = () => {
       toast.success("Profile description updated successfully");
     } catch (err) {
       console.log(err);
-      setError(err.response.data.message);
-      toast.error(error);
+      toast.error(getErrorMessage(err));
     }
   };
 
   // Hours per week section
   const [showEditAvailabilityModal, setShowEditAvailabilityModal] =
     useState(false);
-  const [availability, setAvailability] = useState("More than 30 hrs/week");
+  const [availability, setAvailability] = useState(currentUser.availability || "More than 30 hrs/week");
   const [tempAvailability, setTempAvailability] = useState(availability);
 
-  const handleEditAvailability = () => {
-    setAvailability(tempAvailability);
-    toast.success("Availability updated successfully");
-    setShowEditAvailabilityModal(false);
+  const handleEditAvailability = async () => {
+    try {
+      const res = await newRequest.put(`/users/${currentUser._id}`, { availability: tempAvailability });
+      updateUser(res.data);
+      setAvailability(tempAvailability);
+      toast.success("Availability updated");
+      setShowEditAvailabilityModal(false);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
   };
 
   //profile image
@@ -973,8 +987,7 @@ const EditMyProfile = () => {
       toast.success("updated profile successfully");
     } catch (err) {
       console.log("Error uploading image:", err);
-      setError(err.response.data.message);
-      toast.error(error);
+      toast.error(getErrorMessage(err));
       toast.error("Error uploading image. Please try again.");
     } finally {
       setUploading(false);
@@ -1009,7 +1022,7 @@ const EditMyProfile = () => {
                 </div>
                 <div className="flex items-center mb-4 flex-wrap">
                   <span className="font-medium text-lg">
-                    ${hourlyRateFrom}.00 - ${hourlyRateTo}.00 /hr
+                    {hourlyRateFrom} DA - {hourlyRateTo} DA /hr
                   </span>
                   <button
                     onClick={openEditBudgetModal}
@@ -2772,7 +2785,7 @@ const EditMyProfile = () => {
             </div>
             <h3 className="text-xl font-medium mb-1">Hours per week</h3>
             <p className="mb-4 text-sm text-gray-500">
-              Knowing how much you can work helps Upwork find the right jobs for
+              Knowing how much you can work helps FreelySlah find the right jobs for
               you.
             </p>
             <div>
@@ -2928,7 +2941,6 @@ const EditMyProfile = () => {
           </form>
         </div>
       )}
-      <ToastContainer />
     </div>
   );
 };

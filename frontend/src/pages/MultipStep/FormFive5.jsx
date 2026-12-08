@@ -1,8 +1,7 @@
 import React, { useContext, useState, useEffect } from "react";
 import Select from "react-select";
 import { FaPlus } from "react-icons/fa";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import AppContext from "./Context"; // Assuming you have the context defined in Context.js
 import "./styles.module.css";
 import { PiPlusBold } from "react-icons/pi";
@@ -1333,7 +1332,6 @@ const FormFive5 = () => {
           </div>
         )}
 
-        <ToastContainer />
       </div>
     </div>
   );

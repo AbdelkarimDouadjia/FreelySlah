@@ -1,9 +1,10 @@
 import React from "react";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { FaPlus } from "react-icons/fa6";
 import { Link } from "react-router-dom";
 
 const PostJob = () => {
-  const userInfo = JSON.parse(localStorage.getItem("currentUser"));
+  const userInfo = useAuth().currentUser;
 
   return (
     <div>
@@ -16,7 +17,7 @@ const PostJob = () => {
                   Hi, {userInfo?.displayName || userInfo?.fname}
                   {/* 👋 */}
                   <img
-                    src="https://media.giphy.com/media/hvRJCLFzcasrR4ia7z/giphy.gif"
+                    src="/images/banner3.png"
                     alt="Waving"
                     style={{ width: "50px", height: "auto" }}
                     className=" inline-block align-middle ml-4 mb-3"

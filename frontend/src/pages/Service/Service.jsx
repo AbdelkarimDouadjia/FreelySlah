@@ -1,37 +1,178 @@
-import React from "react";
-import TabSection from "../../components/section/TabSection.jsx";
-import Breadcumb from "../../components/Breadcumb/Breadcumb.jsx";
-import ServiceDetails from "../../components/section/ServiceDetails.jsx";
-import PopulerService from "../../components/section/PopularService.jsx";
-import "./Service.css";
-import { useParams } from "react-router-dom";
+import { useContext, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import newRequest from "../../utils/newRequest.js";
+import { FiClock, FiRefreshCw } from "react-icons/fi";
+import TabSection from "../../components/section/TabSection.jsx";
+import Gallery from "../../components/Gallery.jsx";
+import RichText from "../../components/RichText.jsx";
+import SellerCard from "../../components/SellerCard.jsx";
+import ReviewsList from "../../components/ReviewsList.jsx";
+import GigCard from "../../components/cards/GigCard.jsx";
+import { Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
+import { AuthContext } from "../../context/AuthContext.jsx";
+import useList from "../../hooks/useList";
+import newRequest from "../../utils/newRequest";
+import { formatDZD, rating } from "../../utils/format";
 
 const Service = () => {
   const { id } = useParams();
-  const { isLoading, error, data } = useQuery({
-    queryKey: ["gig"],
-    queryFn: () => newRequest.get(`/gigs/single/${id}`).then((res) => res.data),
+  const navigate = useNavigate();
+  const { currentUser } = useContext(AuthContext);
+  const [tierIndex, setTierIndex] = useState(0);
+  const { data: gig, isLoading, error, refetch } = useQuery({
+    queryKey: ["gig", id],
+    queryFn: async () => (await newRequest.get(`/gigs/single/${id}`)).data,
   });
+  const related = useList("gigs", "/gigs", { category: gig?.category, exclude: id, limit: 4 }, { enabled: !!gig });
 
-  console.log(id);
-  console.log(data);
+  if (isLoading) return <Spinner full />;
+  if (error) return <Container className="py-10"><ErrorState error={error} onRetry={refetch} /></Container>;
 
-  const breadcrumbPath = ["Home", "Services", "Design & Creative"];
+  const seller = gig.seller || gig.user;
+  const tiers = gig.pricingTiers || [];
+  const tier = tiers[tierIndex] || tiers[0];
+  const isOwner = currentUser?._id === gig.userId;
+
+  const order = () => {
+    if (!currentUser) return navigate(`/login?next=${encodeURIComponent(`/checkout/service/${id}?tier=${tierIndex}`)}`);
+    return navigate(`/checkout/service/${id}?tier=${tierIndex}`);
+  };
+
   return (
     <>
       <TabSection />
-      {/* send data and breadcumbpath as props */}
-      <Breadcumb path={breadcrumbPath} />
-      {isLoading ? (
-        <div className="text-center">Loading...</div>
-      ) : error ? (
-        <div>An error has occurred=</div>
-      ) : (
-        <ServiceDetails data={data} />
-      )}
-      <PopulerService />
+      <Container className="py-8">
+        <nav className="text-sm text-gray-500 mb-4">
+          <Link to="/findservice" className="hover:text-[#5BBB7B]">Services</Link> /{" "}
+          <Link to={`/findservice?category=${encodeURIComponent(gig.category)}`} className="hover:text-[#5BBB7B]">
+            {gig.category}
+          </Link>
+          {gig.subCategory && <> / {gig.subCategory}</>}
+        </nav>
+        <div className="grid lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-8">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-semibold text-[#222]">{gig.title}</h1>
+              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-500">
+                <Stars value={rating(gig.totalStars, gig.starNumber)} count={gig.starNumber || 0} />
+                <span>{gig.sales || 0} orders</span>
+                <span>{gig.views || 0} views</span>
+                {!gig.isActive && <span className="text-red-600">Paused</span>}
+              </div>
+            </div>
+            <Gallery images={gig.serviceImages} alt={gig.title} />
+            <section>
+              <h2 className="text-xl font-semibold mb-3">About this service</h2>
+              <RichText html={gig.serviceDescription} className="text-[#444] leading-relaxed" />
+              {gig.serviceSearchTags?.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-4">
+                  {gig.serviceSearchTags.map((t) => (
+                    <Link key={t} to={`/findservice?search=${encodeURIComponent(t)}`} className="text-xs bg-[#F1F2F4] px-3 py-1 rounded-full">
+                      {t}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+            {tiers.length > 1 && (
+              <section>
+                <h2 className="text-xl font-semibold mb-3">Compare packages</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm bg-white border border-[#E9E9E9] rounded-xl">
+                    <thead>
+                      <tr className="border-b">
+                        <th className="text-left p-3" />
+                        {tiers.map((t, i) => (
+                          <th key={i} className="text-left p-3">
+                            {t.title || `Package ${i + 1}`}
+                            <div className="font-semibold text-[#0E9F6E]">{formatDZD(t.price)}</div>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="border-b">
+                        <td className="p-3 text-gray-500">Description</td>
+                        {tiers.map((t, i) => (
+                          <td key={i} className="p-3">{t.description}</td>
+                        ))}
+                      </tr>
+                      <tr className="border-b">
+                        <td className="p-3 text-gray-500">Delivery</td>
+                        {tiers.map((t, i) => (
+                          <td key={i} className="p-3">{t.deliveryDays} days</td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <td className="p-3 text-gray-500">Revisions</td>
+                        {tiers.map((t, i) => (
+                          <td key={i} className="p-3">{t.revisions ?? "—"}</td>
+                        ))}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+            <ReviewsList itemId={gig._id} />
+          </div>
+
+          <aside className="space-y-6 lg:sticky lg:top-24 self-start">
+            {tier && (
+              <Card>
+                {tiers.length > 1 && (
+                  <div className="flex border-b border-[#E9E9E9] -mx-6 -mt-6 mb-5">
+                    {tiers.map((t, i) => (
+                      <button
+                        key={i}
+                        onClick={() => setTierIndex(i)}
+                        className={`flex-1 py-3 text-sm font-medium border-b-2 ${
+                          i === tierIndex ? "border-[#5BBB7B] text-[#222]" : "border-transparent text-gray-500"
+                        }`}
+                      >
+                        {t.title || `Package ${i + 1}`}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="flex items-baseline justify-between">
+                  <p className="font-semibold">{tier.title}</p>
+                  <p className="text-2xl font-semibold">{formatDZD(tier.price)}</p>
+                </div>
+                {tier.description && <p className="text-sm text-gray-600 mt-2">{tier.description}</p>}
+                <div className="flex gap-5 text-sm text-gray-600 mt-4">
+                  <span className="flex items-center gap-1.5"><FiClock /> {tier.deliveryDays} days delivery</span>
+                  {tier.revisions !== undefined && <span className="flex items-center gap-1.5"><FiRefreshCw /> {tier.revisions} revisions</span>}
+                </div>
+                {isOwner ? (
+                  <Link to={`/updateservice/${gig._id}`} className="btn-outline w-full mt-5">
+                    Edit my service
+                  </Link>
+                ) : (
+                  <button onClick={order} disabled={!gig.isActive} className="btn-primary w-full mt-5">
+                    Continue ({formatDZD(tier.price)})
+                  </button>
+                )}
+                <p className="text-xs text-gray-500 mt-3 text-center">
+                  🔒 Your payment is held safely until you approve the delivery.
+                </p>
+              </Card>
+            )}
+            <SellerCard seller={seller} />
+          </aside>
+        </div>
+
+        {related.items.length > 0 && (
+          <section className="mt-14">
+            <h2 className="text-2xl font-semibold mb-5">Related services</h2>
+            <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+              {related.items.map((g) => (
+                <GigCard key={g._id} gig={g} />
+              ))}
+            </div>
+          </section>
+        )}
+      </Container>
     </>
   );
 };

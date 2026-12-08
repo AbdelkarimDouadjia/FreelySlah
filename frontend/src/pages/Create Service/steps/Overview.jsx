@@ -1,15 +1,10 @@
 import React, { useState, useContext } from "react";
 import { MdOutlineEdit } from "react-icons/md";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import ServiceContext from "../ServiceContext";
+import { CATEGORIES } from "../../../constants/catalog";
 
-const categories = {
-  "Web Design": ["UI/UX Design", "Responsive Design"],
-  "Software Development": ["Frontend Development", "Backend Development"],
-  Writing: ["Content Writing", "Technical Writing"],
-  Marketing: ["SEO", "Social Media"],
-};
+const categories = CATEGORIES;
 
 const Overview = () => {
   const myContext = useContext(ServiceContext);
@@ -18,8 +13,8 @@ const Overview = () => {
   // Edit Service Category Modal
   const [showEditServiceCategoryModal, setShowEditServiceCategoryModal] =
     useState(false);
-  const [serviceCategory, setServiceCategory] = useState("Web Design");
-  const [serviceSubCategory, setServiceSubCategory] = useState("UI/UX Design");
+  const [serviceCategory, setServiceCategory] = useState("Programming & Tech");
+  const [serviceSubCategory, setServiceSubCategory] = useState("Web Development");
 
   // Temporary state for modal
   const [tempServiceCategory, setTempServiceCategory] =
@@ -207,7 +202,7 @@ const Overview = () => {
                   value={tempServiceCategory}
                   onChange={(e) => {
                     setTempServiceCategory(e.target.value);
-                    setTempServiceSubCategory(categories[e.target.value][0]);
+                    setTempServiceSubCategory((categories[e.target.value] || [])[0]);
                   }}
                 >
                   {Object.keys(categories).map((category) => (
@@ -227,7 +222,7 @@ const Overview = () => {
                   value={tempServiceSubCategory}
                   onChange={(e) => setTempServiceSubCategory(e.target.value)}
                 >
-                  {categories[tempServiceCategory].map((subCategory) => (
+                  {(categories[tempServiceCategory] || []).map((subCategory) => (
                     <option key={subCategory} value={subCategory}>
                       {subCategory}
                     </option>
@@ -300,7 +295,6 @@ const Overview = () => {
         </button>
       </div>
 
-      <ToastContainer />
     </div>
   );
 };
