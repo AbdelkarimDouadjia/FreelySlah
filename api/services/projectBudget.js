@@ -1,5 +1,6 @@
 // Budget control for projects: what the client has committed to hires and what is left.
 import Order from "../models/order.model.js";
+import { contractUse } from "./contractHooks.js";
 
 const COMMITTED = ["active", "delivered", "completed", "disputed"];
 
@@ -10,20 +11,23 @@ const sum = (orders) => orders.reduce((s, o) => s + (o.price || 0), 0);
  * hire counts until its checkout is closed (paid, failed, or closed by us at the provider): an
  * expired reservation whose checkout we couldn't close can still be paid, so it keeps its money.
  */
-export const budgetUse = async (projectId, session = null) => {
+export const budgetUse = async (projectId, session = null, { excludeContractId = null } = {}) => {
+  // Milestone orders are counted through their contract (which commits the whole agreed amount)
   const orders = await Order.find({
     type: "project",
     projectId: String(projectId),
     status: { $in: [...COMMITTED, "pending_payment"] },
+    contractId: null,
   })
     .select("price status seat")
     .session(session)
     .lean();
   const pending = orders.filter((o) => o.status === "pending_payment");
+  const contracts = await contractUse(projectId, session, { excludeContractId });
   return {
-    committed: sum(orders.filter((o) => o.status !== "pending_payment")),
-    pending: sum(pending),
-    pendingSupervisor: sum(pending.filter((o) => o.seat?.kind === "supervisor")),
+    committed: sum(orders.filter((o) => o.status !== "pending_payment")) + contracts.committed,
+    pending: sum(pending) + contracts.pending,
+    pendingSupervisor: sum(pending.filter((o) => o.seat?.kind === "supervisor")) + contracts.pendingSupervisor,
   };
 };
 
