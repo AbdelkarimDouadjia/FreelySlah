@@ -5,6 +5,7 @@ import env, { assertProductionConfig } from "./config/env.js";
 import { createApp } from "./app.js";
 import { initSocket } from "./services/socket.js";
 import { ensureAdmin } from "./scripts/ensureAdmin.js";
+import { log } from "./services/log.js";
 import User from "./models/user.model.js";
 import Gig from "./models/gig.model.js";
 import { supportsTransactions } from "./services/db.js";
@@ -62,7 +63,7 @@ const start = async () => {
   process.on("SIGINT", () => shutdown("SIGINT"));
 };
 
-process.on("unhandledRejection", (err) => console.error("[unhandledRejection]", err));
+process.on("unhandledRejection", (err) => log.error("unhandled rejection", { err }));
 
 start().catch((err) => {
   console.error("Failed to start server:", err);

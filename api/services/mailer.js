@@ -1,5 +1,7 @@
 import nodemailer from "nodemailer";
 import env from "../config/env.js";
+import { log } from "./log.js";
+import { redactText } from "./redact.js";
 
 let transporter;
 const getTransporter = () => {
@@ -49,14 +51,16 @@ export const sendMail = async ({ to, subject, html, text, replyTo }) => {
   capture({ to, subject, text });
   const t = getTransporter();
   if (!t) {
-    if (!env.isTest) console.log(`[mail:dev] to=${to} subject="${subject}"\n${text || html}`);
+    // Links in the body carry reset and verification tokens: the log shows the message with
+    // them redacted (the full text is in the development outbox, GET /api/dev/mail).
+    log.info("mail not sent (no SMTP configured)", { subject, body: env.isProd ? undefined : redactText(text || "") });
     return { delivered: false };
   }
   try {
     await t.sendMail({ from: env.MAIL_FROM, to, subject, html, text, replyTo });
     return { delivered: true };
   } catch (err) {
-    console.error("[mail] failed:", err.message);
+    log.error("mail failed", { subject, err });
     return { delivered: false, error: err.message };
   }
 };

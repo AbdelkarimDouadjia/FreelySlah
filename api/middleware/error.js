@@ -1,4 +1,6 @@
 import env from "../config/env.js";
+import { log } from "../services/log.js";
+import { redactUrl } from "../services/redact.js";
 
 export const notFound = (req, res) =>
   res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
@@ -29,9 +31,9 @@ export const errorHandler = (err, req, res, next) => {
   }
 
   if (status >= 500) {
-    console.error("[error]", req.method, req.originalUrl, err);
+    log.error("request failed", { reqId: req.id, method: req.method, url: redactUrl(req.originalUrl), status, err });
     if (env.isProd) message = "Something went wrong! Please try again later.";
   }
 
-  res.status(status).json({ message, ...(details && { details }) });
+  res.status(status).json({ message, ...(details && { details }), ...(status >= 500 && req.id && { requestId: req.id }) });
 };

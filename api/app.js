@@ -1,9 +1,9 @@
 import express from "express";
+import { accessLog, requestId } from "./services/log.js";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
 import compression from "compression";
-import morgan from "morgan";
 import mongoose from "mongoose";
 import env from "./config/env.js";
 import { capturedMail } from "./services/mailer.js";
@@ -56,7 +56,8 @@ export const createApp = () => {
     })
   );
   app.use(compression());
-  if (!env.isTest) app.use(morgan(env.isProd ? "combined" : "dev"));
+  app.use(requestId);
+  if (!env.isTest) app.use(accessLog());
 
   // Payment webhooks need the raw body for signature verification
   app.use("/api/payments/webhook", express.raw({ type: "*/*", limit: "1mb" }), webhookRouter);
