@@ -169,6 +169,11 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
+      - name: Flagship scenario (AI brief → team with supervisor → milestones → workspace → acceptance → wallets → reconciliation, with negative checks)
+        run: node e2e/flagship.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
       - name: Reconciliation after the browser tests
         run: node api/scripts/reconcile.js
       - name: Keep logs and screenshots on failure
