@@ -1,0 +1,23 @@
+# Local demo on your own computer: production build, demo data, test payments only.
+# Started by deploy/local/start.ps1 (Windows) or deploy/local/start.sh; see docs/RUN_LOCALLY.md.
+#
+# What differs from a real deployment, on purpose:
+#   - DEMO_MODE=true with test payments: no real money can move (live payments stay refused);
+#   - plain http://localhost, so cookies aren't marked Secure;
+#   - no mail server: email verification and admin two-factor are off;
+#   - only reachable from this computer (the web port is bound to 127.0.0.1).
+services:
+  api:
+    environment:
+      DEMO_MODE: "true"
+      ENABLE_MOCK_PAYMENTS: "true"
+      LIVE_PAYMENTS_APPROVED: "false"
+      COOKIE_SECURE: "false"
+      EMAIL_VERIFICATION_REQUIRED: "false"
+      ADMIN_MFA_REQUIRED: "false"
+      FRONTEND_URL: http://localhost:${WEB_PORT:-8080}
+      API_PUBLIC_URL: http://localhost:${WEB_PORT:-8080}
+      AI_PROVIDER: ${AI_PROVIDER:-rules}
+  web:
+    ports: !override
+      - "127.0.0.1:${WEB_PORT:-8080}:80"

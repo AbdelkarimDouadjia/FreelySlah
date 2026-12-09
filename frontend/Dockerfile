@@ -1,7 +1,8 @@
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+# fail here, not later with "vite: not found", if npm ci left an incomplete tree
+RUN npm ci && npm ls --depth=0 >/dev/null
 COPY . .
 # Public, build-time values (Firebase web config is not secret)
 ARG VITE_API_URL

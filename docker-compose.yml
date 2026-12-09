@@ -39,7 +39,8 @@ services:
   api:
     build: ./api
     restart: unless-stopped
-    env_file: .env
+    # the local demo (deploy/local) points this at .env.local, so it never touches a real .env
+    env_file: ${ENV_FILE:-.env}
     environment:
       NODE_ENV: production
       PORT: 8800
