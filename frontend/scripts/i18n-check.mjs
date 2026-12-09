@@ -31,6 +31,7 @@ export const CORE = [
   "components/BookingSettings.jsx",
   "components/QuoteForm.jsx",
   "components/QuoteCard.jsx",
+  "components/CustomOfferButton.jsx",
   "utils/format.js",
   "constants/catalog.js",
   "components/section/footer.js",

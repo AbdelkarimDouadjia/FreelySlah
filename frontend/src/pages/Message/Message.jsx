@@ -6,6 +6,7 @@ import { IoSend, IoAttach, IoArrowBack } from "react-icons/io5";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useSocket } from "../../context/SocketContext.jsx";
 import { Spinner } from "../../components/ui";
+import CustomOfferButton from "../../components/CustomOfferButton.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, formatDateTime, timeAgo, userName } from "../../utils/format";
@@ -243,7 +244,12 @@ const Message = () => {
                   </div>
                 </Link>
               )}
-              <button onClick={remove} className="ms-auto text-sm text-gray-400 hover:text-red-500">
+              {!conversation.isGroup && currentUser.isSeller && other?._id && (
+                <span className="ms-auto">
+                  <CustomOfferButton to={other._id} />
+                </span>
+              )}
+              <button onClick={remove} className={`${!conversation.isGroup && currentUser.isSeller ? "" : "ms-auto "}text-sm text-gray-400 hover:text-red-500`}>
                 {tr("Delete")}
               </button>
             </header>

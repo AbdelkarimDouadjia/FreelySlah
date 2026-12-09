@@ -14,7 +14,7 @@ import { t, N_ } from "../../i18n";
 const TABS = [
   { value: "upcoming", label: N_("Upcoming") },
   { value: "past", label: N_("Past and closed") },
-  { value: "quotes", label: N_("Quotes") },
+  { value: "quotes", label: N_("Quotes and offers") },
 ];
 const FEE = {
   pending: N_("Visit fee {{fee}}: not paid yet"),

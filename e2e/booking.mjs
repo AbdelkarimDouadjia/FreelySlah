@@ -1,7 +1,9 @@
 // End-to-end test of appointments, paid inspection visits and quotes. The plumber changes their
 // appointment settings; a client picks a free time (Algerian time) and pays the visit fee into
 // escrow; the plumber confirms; the client proposes another time and the plumber accepts it; the
-// plumber sends a quote that deducts the visit fee; the client accepts and pays it.
+// plumber sends a quote that deducts the visit fee; the client accepts and pays it. Then a custom
+// offer from a conversation: the client counters, the plumber accepts the counter-offer, and the
+// client pays the agreed price.
 // Needs seeded demo data (on-site trades take paid visits in the seed: they are priced on quote).
 //   BASE_URL=http://localhost:5173 node e2e/booking.mjs
 import { createRequire } from "node:module";
@@ -44,11 +46,13 @@ const as = async (who) => {
 const api = (path, opts) => page.evaluate(async ([p, o]) => (await fetch(`/api${p}`, { credentials: "include", ...o })).json(), [path, opts]);
 
 let gigId = "";
+let plumberId = "";
 let firstTime = "";
 
 await as(PLUMBER);
 await step("the plumber sets 90-minute appointments on their on-site service", async () => {
   const me = await api("/auth/me");
+  plumberId = me._id || me.user?._id;
   const gigs = await api(`/gigs?userId=${me._id || me.user?._id}`);
   const gig = gigs.find((g) => g.serviceMode === "onsite");
   expect(gig, "the plumber has an on-site service");
@@ -184,6 +188,65 @@ await step("the client accepts the quote and pays it into escrow", async () => {
   expect(order.price === 40000 - fee && order.paymentStatus === "held", `order ${order.price} ${order.paymentStatus}`);
   await page.goto(`${BASE}/appointments?tab=quotes`);
   await page.getByTestId("quote-card").filter({ hasText: "New water heater (80 L)" }).first().getByText("Paid: order started").waitFor();
+});
+
+let clientId = "";
+await step("the client writes to the plumber", async () => {
+  const me = await api("/auth/me");
+  clientId = me._id || me.user?._id;
+  await page.goto(`${BASE}/message?to=${plumberId}`);
+  await page.waitForURL(/\/message\/.+/);
+});
+
+await as(PLUMBER);
+await step("the plumber sends a custom offer from the conversation", async () => {
+  await page.goto(`${BASE}/message/${[plumberId, clientId].sort().join("_")}`);
+  await page.getByTestId("custom-offer").click();
+  const form = page.getByTestId("quote-form");
+  await form.getByLabel("Line 1", { exact: true }).fill("Bathroom pipes replacement");
+  await form.getByLabel("Amount of line 1").fill("60000");
+  await form.getByRole("button", { name: "Send the offer" }).click();
+  await page.getByText("Offer sent.").waitFor();
+  const q = (await api("/quotes")).find((x) => x.items[0]?.label === "Bathroom pipes replacement");
+  expect(q && q.bookingId === null && q.price === 60000 && q.status === "sent", `offer ${q?.price} ${q?.status}`);
+});
+
+await as(CLIENT);
+await step("the client makes a counter-offer", async () => {
+  await page.goto(`${BASE}/appointments?tab=quotes`);
+  const card = page.getByTestId("quote-card").filter({ hasText: "Bathroom pipes replacement" }).first();
+  await card.getByRole("button", { name: "Make a counter-offer" }).click();
+  const form = card.getByTestId("counter-form");
+  await form.locator('input[type="number"]').first().fill("52000");
+  await form.locator("textarea").fill("Can you do it for 52,000?");
+  await form.getByRole("button", { name: "Send the counter-offer" }).click();
+  await card.getByText("Counter-offer: waiting for the seller").waitFor();
+});
+
+await as(PLUMBER);
+await step("the plumber accepts the counter-offer: a new version at the client's price", async () => {
+  await page.goto(`${BASE}/appointments?tab=quotes`);
+  const card = page.getByTestId("quote-card").filter({ hasText: "Bathroom pipes replacement" }).first();
+  await card.getByTestId("counter-offer").getByText(/The client proposes/).waitFor();
+  await card.getByRole("button", { name: "Accept the counter-offer" }).click();
+  await page.getByText("Counter-offer accepted.").waitFor();
+  const v2 = (await api("/quotes")).find((x) => x.items[0]?.label === "Bathroom pipes replacement" && x.version === 2);
+  expect(v2 && v2.price === 52000 && v2.adjustment === -8000 && v2.fromCounter, `v2 ${v2?.price} ${v2?.adjustment}`);
+});
+
+await as(CLIENT);
+await step("the client pays the agreed price into escrow", async () => {
+  await page.goto(`${BASE}/appointments?tab=quotes`);
+  const card = page.getByTestId("quote-card").filter({ hasText: "Bathroom pipes replacement" }).filter({ hasText: "Agreed adjustment" }).first();
+  await card.getByRole("button", { name: "Accept and pay" }).click();
+  await card.getByText("Test payment", { exact: true }).click();
+  await card.getByRole("button", { name: /^Pay / }).click();
+  await page.waitForURL(/\/payment\/mock/);
+  await page.getByRole("button", { name: "Simulate successful payment" }).click();
+  await page.getByText("Payment successful!").waitFor();
+  const v2 = (await api("/quotes")).find((x) => x.items[0]?.label === "Bathroom pipes replacement" && x.version === 2);
+  const order = await api(`/orders/${v2.orderId}`);
+  expect(v2.status === "paid" && order.price === 52000 && order.paymentStatus === "held", `order ${order.price} ${order.paymentStatus}`);
 });
 
 await browser.close();

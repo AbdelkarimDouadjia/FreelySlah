@@ -8,7 +8,11 @@ const { Schema } = mongoose;
  *
  * sent ──buyer accepts──▶ accepted ──paid──▶ paid
  *  │                        └─ payment abandoned ─▶ sent again (or expired)
+ *  ├─▶ countered (buyer proposes a price and delay) ──seller accepts──▶ superseded by v+1 (sent)
+ *  │                                                 └─seller refuses──▶ sent (unchanged)
  *  ├─▶ declined (buyer) │ withdrawn (seller) │ superseded (new version) │ expired (validUntil)
+ *
+ * A custom offer is a quote sent from a conversation, without an appointment (bookingId null).
  */
 const QuoteSchema = new Schema(
   {
@@ -24,13 +28,23 @@ const QuoteSchema = new Schema(
     },
     subtotal: { type: Number, required: true },
     visitCredit: { type: Number, default: 0 }, // the visit fee already paid, deducted
+    adjustment: { type: Number, default: 0 }, // agreed in negotiation (negative: a discount)
     price: { type: Number, required: true, min: 1 },
     deliveryDays: { type: Number, required: true, min: 1, max: 365 },
     validUntil: { type: Date, required: true },
     note: { type: String, default: "", maxlength: 2000 },
+    // The client's counter-offer on this version, and the seller's answer
+    counter: {
+      type: new Schema(
+        { price: Number, deliveryDays: Number, note: String, at: Date, answer: { type: String, enum: ["", "accepted", "refused"], default: "" } },
+        { _id: false }
+      ),
+      default: null,
+    },
+    fromCounter: { type: Boolean, default: false }, // this version takes the client's counter-offer
     status: {
       type: String,
-      enum: ["sent", "accepted", "paid", "declined", "withdrawn", "superseded", "expired"],
+      enum: ["sent", "countered", "accepted", "paid", "declined", "withdrawn", "superseded", "expired"],
       default: "sent",
       index: true,
     },
@@ -43,6 +57,7 @@ const QuoteSchema = new Schema(
 
 // One open version per thread
 QuoteSchema.index({ thread: 1, version: 1 });
-QuoteSchema.index({ thread: 1 }, { name: "one_open_version", unique: true, partialFilterExpression: { status: { $in: ["sent", "accepted"] } } });
+export const OPEN_QUOTE = ["sent", "countered", "accepted"];
+QuoteSchema.index({ thread: 1 }, { name: "one_open_quote_version", unique: true, partialFilterExpression: { status: { $in: OPEN_QUOTE } } });
 
 export default mongoose.model("Quote", QuoteSchema);

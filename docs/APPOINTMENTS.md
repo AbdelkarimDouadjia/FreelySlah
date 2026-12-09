@@ -84,27 +84,6 @@ conflict on the lock: one wins, and the other is retried, sees the first booking
 The test `concurrent requests for the same time: exactly one wins` sends 5 requests in parallel.
 Removing the lock makes it fail; this was checked by mutation.
 
-## Tests
-
-- `api/tests/booking.test.js` (8 tests):
-  - settings validation and merge;
-  - local-time slots;
-  - working days, lead, horizon and absences;
-  - holds across the seller's services;
-  - roles;
-  - concurrency;
-  - expiry;
-  - rescheduling;
-  - late cancel, done and no-show;
-  - remote and on-site rules with the travel radius.
-- `e2e/booking.mjs` (in CI):
-  - the plumber changes their settings;
-  - a client in another time zone sees Algerian times and requests a visit;
-  - the plumber confirms;
-  - the client proposes another time;
-  - the plumber accepts;
-  - the old time is free again and the new one is no longer offered.
-
 ## Paid inspection visits
 
 A service with **price on quote** (`gig.priceOnQuote`, the default of the seeded trades) books
@@ -162,6 +141,31 @@ sent ──client accepts──▶ accepted ──paid──▶ paid (an ordinar
 - **Paid.** The payment marks the quote `paid` in the order engine's transaction (`onQuotePaid`).
   From then on the order runs like any service order: delivery, revision, completion or dispute.
 
+## Custom offers and negotiation
+
+**Custom offer.** A seller sends a quote without an appointment, from a one-to-one conversation:
+the "Send a custom offer" button on the Messages page.
+- Request: `POST /api/quotes { gigId, buyerId, items, deliveryDays, validDays, note }`.
+- It must be for one of the seller's own active services, sent to someone the seller already has
+  a conversation with (`NO_CONVERSATION` otherwise).
+- Several offers to the same client may be open at once (different work).
+
+**Counter-offer.** The client may answer an open (`sent`) quote with other terms:
+`POST /quotes/:id/counter { price, deliveryDays, note }`. The quote becomes `countered`. While it
+is countered, the client can't accept it or counter again. The seller then does one of three
+things:
+- **accepts** (`/counter/accept`): a new version on the client's terms. The lines stay as quoted;
+  the difference is shown as an "agreed adjustment" (`adjustment`, negative for a discount) and
+  the version is marked `fromCounter`. The client then pays it like any quote.
+- **refuses** (`/counter/refuse`): the quote is `sent` again, unchanged. The refusal is recorded
+  on it.
+- **sends another version** (`/revise`): the counter is recorded as refused.
+
+- **Limits.** A negotiation stops after 10 versions (`MAX_VERSIONS`). After that, the client can
+  still accept or decline. A countered quote still expires on its date.
+- **Races.** Accepting a counter and revising at the same moment give exactly one new version:
+  the same conditional claim and the one-open-version index as for revisions.
+
 ## Tests
 
 - `api/tests/booking.test.js` (8 tests, free appointments):
@@ -175,6 +179,14 @@ sent ──client accepts──▶ accepted ──paid──▶ paid (an ordinar
   - rescheduling;
   - late cancel, done and no-show;
   - remote and on-site rules with the travel radius.
+- `api/tests/offers.test.js` (4 tests):
+  - custom offers (own service only, conversation required, several open);
+  - counter, refuse, counter again, accept, then payment at the agreed price;
+  - the seller answering with their own version;
+  - withdrawal of a countered quote;
+  - the version cap;
+  - an expired quote that can't be countered;
+  - accepting a counter racing a revision.
 - `api/tests/visits.test.js` (8 tests):
   - escrow at request time, and confirmation only once paid;
   - the fee outcome for each of the seven ways a visit ends, with the seller's balance;
@@ -195,7 +207,11 @@ sent ──client accepts──▶ accepted ──paid──▶ paid (an ordinar
   - the plumber confirms;
   - the time is moved by agreement;
   - the plumber sends a quote that deducts the fee;
-  - the client accepts and pays it.
+  - the client accepts and pays it;
+  - the plumber sends a custom offer from a conversation;
+  - the client counters;
+  - the plumber accepts the counter-offer;
+  - the client pays the agreed price.
 - The CI reconciliation step runs after the browser tests and checks the ledger.
 
 ## Not done

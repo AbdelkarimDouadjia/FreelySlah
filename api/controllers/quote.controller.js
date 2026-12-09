@@ -1,7 +1,8 @@
 import Booking from "../models/booking.model.js";
 import Gig from "../models/gig.model.js";
 import Order from "../models/order.model.js";
-import Quote from "../models/quote.model.js";
+import Quote, { OPEN_QUOTE } from "../models/quote.model.js";
+import Conversation from "../models/conversation.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, roundMoney } from "../utils/helpers.js";
 import { withTransaction } from "../services/db.js";
@@ -11,7 +12,8 @@ import { calcFees, cancelPendingOrders, reservationEnd, startPayment } from "../
 
 const DAY = 86_400_000;
 const LINK = "/appointments?tab=quotes";
-const OPEN = ["sent", "accepted"];
+const OPEN = OPEN_QUOTE;
+export const MAX_VERSIONS = 10; // a negotiation ends after this many versions
 
 /**
  * Bring quotes up to date (lazy): a sent quote past its date expires; an accepted quote whose
@@ -19,7 +21,7 @@ const OPEN = ["sent", "accepted"];
  */
 export const refreshQuotes = async (filter = {}) => {
   const now = new Date();
-  await Quote.updateMany({ ...filter, status: "sent", validUntil: { $lte: now } }, { $set: { status: "expired" } });
+  await Quote.updateMany({ ...filter, status: { $in: ["sent", "countered"] }, validUntil: { $lte: now } }, { $set: { status: "expired" } });
   const accepted = await Quote.find({ ...filter, status: "accepted" }).select("orderId validUntil").lean();
   for (const q of accepted) {
     const o = q.orderId ? await Order.findById(q.orderId).select("status paymentStatus").lean() : null;
@@ -70,13 +72,33 @@ const load = async (id, userId) => {
   return q;
 };
 
-// POST /quotes { bookingId, items:[{label, amount}], deliveryDays, validDays, note, creditVisit }
+/**
+ * POST /quotes
+ *   after an appointment or visit: { bookingId, items:[{label, amount}], deliveryDays, validDays, note, creditVisit }
+ *   custom offer from a conversation: { gigId, buyerId, items, deliveryDays, validDays, note }
+ */
 export const createQuote = asyncHandler(async (req, res) => {
-  assertId(req.body.bookingId, "Appointment");
-  const booking = await Booking.findById(req.body.bookingId);
-  if (!booking || booking.sellerId !== String(req.userId)) throw createError(404, "Appointment not found.");
-  if (!["confirmed", "completed"].includes(booking.status)) throw createError(400, "Quote after a confirmed appointment or visit.");
-  const gig = await Gig.findById(booking.gigId);
+  let booking = null;
+  let gig;
+  let buyerId;
+  if (req.body.bookingId) {
+    assertId(req.body.bookingId, "Appointment");
+    booking = await Booking.findById(req.body.bookingId);
+    if (!booking || booking.sellerId !== String(req.userId)) throw createError(404, "Appointment not found.");
+    if (!["confirmed", "completed"].includes(booking.status)) throw createError(400, "Quote after a confirmed appointment or visit.");
+    gig = await Gig.findById(booking.gigId);
+    buyerId = booking.buyerId;
+  } else {
+    // A custom offer: for one of the seller's own services, to someone they already talk with
+    assertId(req.body.gigId, "Gig");
+    assertId(req.body.buyerId, "Client");
+    gig = await Gig.findById(req.body.gigId);
+    if (!gig || gig.userId !== String(req.userId)) throw createError(404, "Gig not found!");
+    buyerId = String(req.body.buyerId);
+    if (buyerId === String(req.userId)) throw createError(400, "You cannot send an offer to yourself.");
+    const talk = await Conversation.exists({ id: Conversation.idFor(req.userId, buyerId), isGroup: { $ne: true } });
+    if (!talk) throw createError(400, "Send a custom offer to a client you have a conversation with.", { code: "NO_CONVERSATION" });
+  }
   if (!gig?.isActive) throw createError(400, "This service is paused.");
   const terms = priced(req.body, booking);
   // A visit's fee is deducted at most once: by the first quote of the thread that used it
@@ -86,17 +108,13 @@ export const createQuote = asyncHandler(async (req, res) => {
   let quote;
   try {
     quote = await withTransaction(async (session) => {
-      // Lock the appointment: two quotes sent at the same moment conflict here
-      await Booking.updateOne({ _id: booking._id }, { $inc: { quoteSeq: 1 } }, { session });
-      const thread = await Quote.exists({ bookingId: String(booking._id), status: { $in: OPEN } }).session(session);
-      if (thread) throw createError(409, "A quote for this appointment is already open. Revise it instead.", { code: "QUOTE_OPEN" });
-      const q = new Quote({
-        gigId: booking.gigId,
-        sellerId: booking.sellerId,
-        buyerId: booking.buyerId,
-        bookingId: String(booking._id),
-        ...terms,
-      });
+      if (booking) {
+        // Lock the appointment: two quotes sent at the same moment conflict here
+        await Booking.updateOne({ _id: booking._id }, { $inc: { quoteSeq: 1 } }, { session });
+        const thread = await Quote.exists({ bookingId: String(booking._id), status: { $in: OPEN } }).session(session);
+        if (thread) throw createError(409, "A quote for this appointment is already open. Revise it instead.", { code: "QUOTE_OPEN" });
+      }
+      const q = new Quote({ gigId: String(gig._id), sellerId: String(req.userId), buyerId, bookingId: booking ? String(booking._id) : null, ...terms });
       q.thread = String(q._id);
       await q.save({ session });
       return q;
@@ -105,7 +123,12 @@ export const createQuote = asyncHandler(async (req, res) => {
     if (err.code === 11000) throw createError(409, "A quote for this appointment is already open. Revise it instead.", { code: "QUOTE_OPEN" });
     throw err;
   }
-  await notify(quote.buyerId, { type: "order", title: "New quote", message: `${gig.title}: ${quote.price} DZD`, link: LINK });
+  await notify(quote.buyerId, {
+    type: "order",
+    title: booking ? "New quote" : "New custom offer",
+    message: `${gig.title}: ${quote.price} DZD`,
+    link: LINK,
+  });
   res.status(201).json(quote);
 });
 
@@ -113,12 +136,17 @@ export const createQuote = asyncHandler(async (req, res) => {
 export const reviseQuote = asyncHandler(async (req, res) => {
   const old = await load(req.params.id, req.userId);
   if (old.sellerId !== String(req.userId)) throw createError(403, "Only the seller revises a quote.");
-  if (old.status !== "sent") throw createError(400, `This quote is ${old.status}; it can no longer be revised.`);
+  if (!["sent", "countered"].includes(old.status)) throw createError(400, `This quote is ${old.status}; it can no longer be revised.`);
+  if (old.version >= MAX_VERSIONS) throw createError(400, `This negotiation reached ${MAX_VERSIONS} versions. Send a new quote instead.`);
   const booking = old.bookingId ? await Booking.findById(old.bookingId) : null;
   const terms = priced(req.body, booking);
   const quote = await withTransaction(async (session) => {
     // Only the open version moves on; a client accepting it at the same moment wins or loses as a whole
-    const claimed = await Quote.findOneAndUpdate({ _id: old._id, status: "sent" }, { $set: { status: "superseded" } }, { session, returnDocument: "after" });
+    const claimed = await Quote.findOneAndUpdate(
+      { _id: old._id, status: old.status },
+      { $set: { status: "superseded", ...(old.status === "countered" && { "counter.answer": "refused" }) } },
+      { session, returnDocument: "after" }
+    );
     if (!claimed) throw createError(409, "The client answered this quote at the same time. Reload it.");
     const [q] = await Quote.create(
       [{ gigId: old.gigId, sellerId: old.sellerId, buyerId: old.buyerId, bookingId: old.bookingId, thread: old.thread, version: old.version + 1, ...terms }],
@@ -130,13 +158,13 @@ export const reviseQuote = asyncHandler(async (req, res) => {
   res.status(201).json(quote);
 });
 
-const answer = (to, { who, message }) =>
+const answer = (to, { who, message, from = ["sent"] }) =>
   asyncHandler(async (req, res) => {
     const q = await load(req.params.id, req.userId);
     const role = q.sellerId === String(req.userId) ? "seller" : "buyer";
     if (role !== who) throw createError(403, who === "buyer" ? "Only the client answers a quote." : "Only the seller withdraws a quote.");
     const done = await Quote.findOneAndUpdate(
-      { _id: q._id, status: "sent" },
+      { _id: q._id, status: { $in: from } },
       { $set: { status: to, answeredAt: new Date(), reason: String(req.body.reason || "").slice(0, 500) } },
       { returnDocument: "after" }
     );
@@ -146,7 +174,85 @@ const answer = (to, { who, message }) =>
   });
 
 export const declineQuote = answer("declined", { who: "buyer", message: "Quote declined" });
-export const withdrawQuote = answer("withdrawn", { who: "seller", message: "Quote withdrawn" });
+export const withdrawQuote = answer("withdrawn", { who: "seller", message: "Quote withdrawn", from: ["sent", "countered"] });
+
+// POST /quotes/:id/counter { price, deliveryDays, note }  (client): propose other terms
+export const counterQuote = asyncHandler(async (req, res) => {
+  const q = await load(req.params.id, req.userId);
+  if (q.buyerId !== String(req.userId)) throw createError(403, "Only the client makes a counter-offer.");
+  if (q.version >= MAX_VERSIONS) throw createError(400, `This negotiation reached ${MAX_VERSIONS} versions. Accept or decline it.`);
+  const price = roundMoney(Number(req.body.price));
+  if (!(price >= 1)) throw createError(400, "Propose a price of at least 1 DZD.");
+  if (price === q.price && Number(req.body.deliveryDays ?? q.deliveryDays) === q.deliveryDays) {
+    throw createError(400, "That is the quote as it is: accept it instead.");
+  }
+  const deliveryDays = Math.round(Number(req.body.deliveryDays ?? q.deliveryDays));
+  if (!(deliveryDays >= 1 && deliveryDays <= 365)) throw createError(400, "Delivery takes 1 to 365 days.");
+  const done = await Quote.findOneAndUpdate(
+    { _id: q._id, status: "sent", validUntil: { $gt: new Date() } },
+    { $set: { status: "countered", counter: { price, deliveryDays, note: String(req.body.note || "").slice(0, 1000), at: new Date(), answer: "" } } },
+    { returnDocument: "after" }
+  );
+  if (!done) throw createError(409, "This quote changed or expired. Reload it.", { code: "QUOTE_CHANGED" });
+  await notify(done.sellerId, { type: "order", title: "Counter-offer", message: `${price} DZD, ${deliveryDays} days`, link: LINK });
+  res.status(200).json(done);
+});
+
+// POST /quotes/:id/counter/accept  (seller): a new version on the client's terms
+export const acceptCounter = asyncHandler(async (req, res) => {
+  const old = await load(req.params.id, req.userId);
+  if (old.sellerId !== String(req.userId)) throw createError(403, "Only the seller answers a counter-offer.");
+  if (old.status !== "countered" || !old.counter) throw createError(400, `This quote is ${old.status}.`);
+  const { price, deliveryDays, note } = old.counter;
+  const quote = await withTransaction(async (session) => {
+    const claimed = await Quote.findOneAndUpdate(
+      { _id: old._id, status: "countered" },
+      { $set: { status: "superseded", "counter.answer": "accepted" } },
+      { session, returnDocument: "after" }
+    );
+    if (!claimed) throw createError(409, "This quote changed at the same time. Reload it.");
+    const [q] = await Quote.create(
+      [
+        {
+          gigId: old.gigId,
+          sellerId: old.sellerId,
+          buyerId: old.buyerId,
+          bookingId: old.bookingId,
+          thread: old.thread,
+          version: old.version + 1,
+          items: old.items,
+          subtotal: old.subtotal,
+          visitCredit: old.visitCredit,
+          // The lines stay as quoted; the agreed difference is shown as an adjustment
+          adjustment: price - (old.subtotal - old.visitCredit),
+          price,
+          deliveryDays,
+          validUntil: new Date(Date.now() + 7 * DAY),
+          note: [old.note, note && `Client: ${note}`].filter(Boolean).join("\n").slice(0, 2000),
+          fromCounter: true,
+        },
+      ],
+      { session }
+    );
+    return q;
+  });
+  await notify(quote.buyerId, { type: "order", title: "Counter-offer accepted", message: `${quote.price} DZD: you can now pay it.`, link: LINK });
+  res.status(201).json(quote);
+});
+
+// POST /quotes/:id/counter/refuse  (seller): the quote stays as it was, open to the client
+export const refuseCounter = asyncHandler(async (req, res) => {
+  const q = await load(req.params.id, req.userId);
+  if (q.sellerId !== String(req.userId)) throw createError(403, "Only the seller answers a counter-offer.");
+  const done = await Quote.findOneAndUpdate(
+    { _id: q._id, status: "countered" },
+    { $set: { status: "sent", "counter.answer": "refused", reason: String(req.body.reason || "").slice(0, 500) } },
+    { returnDocument: "after" }
+  );
+  if (!done) throw createError(400, `This quote is ${q.status}.`);
+  await notify(done.buyerId, { type: "order", title: "Counter-offer refused", message: done.reason || "The quote stays as it was.", link: LINK });
+  res.status(200).json(done);
+});
 
 // POST /quotes/:id/accept { provider }  (client): creates the escrow order and starts the payment
 export const acceptQuote = asyncHandler(async (req, res) => {
