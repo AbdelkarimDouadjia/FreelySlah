@@ -176,6 +176,10 @@ jobs:
           SHOT_DIR: e2e-shots
       - name: Reconciliation after the browser tests
         run: node api/scripts/reconcile.js
+      - name: Show the end of the API log on failure
+        if: failure()
+        # secrets in URLs (signed links, reset tokens) are redacted by the API's logger
+        run: tail -n 150 api.log
       - name: Keep logs and screenshots on failure
         if: failure()
         uses: actions/upload-artifact@v4

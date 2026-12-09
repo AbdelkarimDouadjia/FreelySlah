@@ -41,12 +41,23 @@ const expect = (cond, msg) => {
  * so such a wait passes at once and reads a spinner.
  */
 const settled = (want) =>
-  page.waitForFunction((want) => {
-    const el = document.querySelector('[data-testid="results"]');
-    if (!el || el.dataset.status !== "ready") return false;
-    const q = new URLSearchParams(el.dataset.query);
-    return Object.entries(want).every(([k, v]) => (v === null ? !q.has(k) : q.get(k) === v));
-  }, want);
+  page
+    .waitForFunction((want) => {
+      const el = document.querySelector('[data-testid="results"]');
+      if (!el || el.dataset.status !== "ready") return false;
+      const q = new URLSearchParams(el.dataset.query);
+      return Object.entries(want).every(([k, v]) => (v === null ? !q.has(k) : q.get(k) === v));
+    }, want)
+    .catch(async (err) => {
+      // Say what the list was doing instead, so a CI failure can be diagnosed from the log
+      const state = await page
+        .evaluate(() => {
+          const el = document.querySelector('[data-testid="results"]');
+          return el ? `status=${el.dataset.status} query=${el.dataset.query}` : "no results element";
+        })
+        .catch(() => "page unavailable");
+      throw new Error(`${err.message.split("\n")[0]} (waiting for ${JSON.stringify(want)}; list: ${state}; url: ${page.url()})`);
+    });
 const cardsText = async () => {
   await page.waitForLoadState("networkidle");
   return page.locator("main").innerText();
