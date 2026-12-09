@@ -40,7 +40,7 @@ CI runs the first two on every push (job "API tests").
 | bm25 | BM25 over the profile text |
 | bm25c | BM25 plus shared "need" tokens from the multilingual lexicon (cross-lingual) |
 | hybrid | bm25c plus category, subcategory, reputation and proximity; weights chosen on **dev only** (text 6, category 4, subcategory 3, same wilaya on site 4) |
-| embedding | **not run**: no embedding model is available here (huggingface.co is blocked by this environment's network proxy, and no paid embedding API is configured). The slot exists: `embeddingScores(embed, …)` in `services/ranking.js`. |
+| embedding | **not run yet**: no embedding model can be downloaded in the development environment. `api/eval/embeddings/run-windows.ps1` runs it on a PC with an NVIDIA GPU ([EMBEDDINGS.md](EMBEDDINGS.md)). |
 
 ### Results: test split, briefs as labelled (correct category)
 
@@ -171,7 +171,7 @@ This checks the optimisation only, not whether the quality score picks good team
 1. **Real data:** the procedure and tooling are ready ([INDEPENDENT_EVALUATION.md](INDEPENDENT_EVALUATION.md)): format, consent and personal-data checks, blind pooled sheets, Cohen's κ, adjudication, and a runner that refuses to report without two annotators and κ ≥ 0.4. Still needed:
    - consented, anonymised briefs (Darija in both scripts included) and profiles;
    - two or more annotators who know the Algerian market and did not build the system.
-2. **Embeddings:** allow huggingface.co (or a hosted embedding API) and run the `embedding` system and a hybrid with it on the same split.
+2. **Embeddings:** the runner is ready for a local GPU ([EMBEDDINGS.md](EMBEDDINGS.md)): it runs multilingual-e5, BGE-M3 and LaBSE, alone and added to the hybrid with a weight chosen on dev. It has not been run yet, because models can't be downloaded in the development environment.
 3. **Requirements analysis:**
    - a labelled set of briefs, with expected needs, missing information and language;
    - precision and recall of the needs found and of the questions asked, for the rules and for Claude;

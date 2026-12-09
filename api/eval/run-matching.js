@@ -3,11 +3,15 @@
 //
 //   node eval/run-matching.js            # table on stdout
 //   node eval/run-matching.js --json     # machine-readable
+//   node eval/run-matching.js --vectors eval/embeddings/vectors-<model>.json
+//                                        # adds `embedding` and `hybrid+emb` from vectors computed by
+//                                        # eval/embeddings/embed.py (see docs/EMBEDDINGS.md)
 //
 // Weights may only be tuned on the dev split; the test split is the result to quote.
 import { VERSION, freelancers, projects as allProjects, grade } from "./matching.v1.js";
 import { bootstrapWin, mean, ndcgAt, precisionAt, recallAt, reciprocalRank } from "./metrics.js";
-import { HYBRID, bm25, buildIndex, embeddingScores, hybrid, ranked } from "../services/ranking.js";
+import { readFileSync } from "node:fs";
+import { HYBRID, bm25, buildIndex, embeddingScores, hybrid, profileText, projectText, ranked } from "../services/ranking.js";
 import { scoreProfile } from "../services/matching.js";
 
 const lower = (s) => String(s || "").trim().toLowerCase();
@@ -35,16 +39,65 @@ const baselineScores = (project) => {
  * Conditions: "as-labelled" uses the briefs as written (correct category); "no-category" removes the
  * category and subcategory, as when a client leaves the form's default, to test robustness.
  */
+/** The texts an embedding model must encode for this dataset (eval/embeddings/export-texts.js). */
+export const embeddingTexts = () => ({
+  dataset: VERSION,
+  queries: [...new Set(allProjects.map((p) => projectText(p)))],
+  passages: [...new Set(freelancers.map((f) => profileText(f)))],
+});
+
+/**
+ * An `embed` function over precomputed vectors. Refuses vectors made for another dataset version or
+ * missing a text (stale vectors would silently score zero).
+ */
+export const vectorsEmbed = (file) => {
+  const v = JSON.parse(readFileSync(file, "utf8"));
+  if (v.dataset !== VERSION) throw new Error(`${file} was computed for ${v.dataset}, not ${VERSION}: run export-texts.js and embed.py again`);
+  const byText = new Map([...Object.entries(v.queries || {}), ...Object.entries(v.passages || {})]);
+  const embed = async (texts) =>
+    texts.map((t) => {
+      const x = byText.get(t);
+      if (!x) throw new Error(`${file} has no vector for "${t.slice(0, 60)}…": run export-texts.js and embed.py again`);
+      return x;
+    });
+  return { embed, model: v.model, device: v.device };
+};
+
+// hybrid+emb: the hybrid score plus the embedding similarity scaled to 0–1 per query, times a weight
+// chosen on the dev split only
+export const EMB_WEIGHTS = [0, 1, 2, 3, 4, 6, 8, 12];
+const scaled = (m) => {
+  const xs = [...m.values()];
+  const lo = Math.min(...xs);
+  const hi = Math.max(...xs);
+  return new Map([...m].map(([k, x]) => [k, hi > lo ? (x - lo) / (hi - lo) : 0]));
+};
+
 export const runMatching = async ({ embed = null, condition = "as-labelled" } = {}) => {
   const projects = condition === "no-category" ? allProjects.map((p) => ({ ...p, category: "", subCategory: "" })) : allProjects;
   const plain = buildIndex(freelancers);
   const withConcepts = buildIndex(freelancers, { concepts: true });
+  let embWeight = null;
+  const combined = new Map();
+  if (embed) {
+    for (const p of projects) {
+      const e = scaled(await embeddingScores(embed, p, freelancers));
+      const h = hybrid(withConcepts, p, freelancers);
+      combined.set(p.id, (w) => new Map(freelancers.map((f) => [f.id, (h.get(f.id) || 0) + w * e.get(f.id)])));
+    }
+    const dev = projects.filter((p) => p.split === "dev");
+    const devScore = (w) => mean(dev.map((p) => ndcgAt(ranked(combined.get(p.id)(w)), new Map(freelancers.map((f) => [f.id, grade(p, f)])), 10)));
+    embWeight = EMB_WEIGHTS.map((w) => ({ w, s: devScore(w) })).sort((a, b) => b.s - a.s || a.w - b.w)[0].w;
+  }
   const systems = {
     baseline: async (p) => baselineScores(p),
     bm25: async (p) => bm25(plain, p),
     bm25c: async (p) => bm25(withConcepts, p),
     hybrid: async (p) => hybrid(withConcepts, p, freelancers),
-    ...(embed && { embedding: async (p) => embeddingScores(embed, p, freelancers) }),
+    ...(embed && {
+      embedding: async (p) => embeddingScores(embed, p, freelancers),
+      "hybrid+emb": async (p) => combined.get(p.id)(embWeight),
+    }),
   };
 
   const perQuery = {};
@@ -79,7 +132,7 @@ export const runMatching = async ({ embed = null, condition = "as-labelled" } = 
   // Paired bootstrap on test nDCG@10 against the baseline
   const testNdcg = (name) => perQuery[name].filter((r) => r.split === "test").map((r) => r.ndcg10);
   const vsBaseline = Object.fromEntries(Object.keys(systems).filter((n) => n !== "baseline").map((n) => [n, bootstrapWin(testNdcg(n), testNdcg("baseline"))]));
-  return { version: VERSION, condition, freelancers: freelancers.length, projects: projects.length, summary, perQuery, vsBaseline };
+  return { version: VERSION, condition, freelancers: freelancers.length, projects: projects.length, summary, perQuery, vsBaseline, ...(embed && { embeddingWeight: embWeight }) };
 };
 
 const fmt = (x) => (x === null || x === undefined ? "  —  " : x.toFixed(3));
@@ -124,11 +177,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(0);
   }
   const condition = process.argv.includes("--no-category") ? "no-category" : "as-labelled";
-  const result = await runMatching({ condition });
+  const vi = process.argv.indexOf("--vectors");
+  const vectors = vi > 0 ? vectorsEmbed(process.argv[vi + 1]) : null;
+  const result = await runMatching({ condition, embed: vectors?.embed });
+  if (vectors) Object.assign(result, { embeddingModel: vectors.model, embeddingDevice: vectors.device });
   if (process.argv.includes("--json")) console.log(JSON.stringify(result, null, 2));
   else {
     console.log(toMarkdown(result));
-    console.log("\nembedding: not run (no embedding provider configured; see docs/AI_EVALUATION.md)");
+    if (vectors) console.log(`\nembedding: ${vectors.model} on ${vectors.device}; hybrid+emb weight ${result.embeddingWeight} (chosen on dev)`);
+    else console.log("\nembedding: not run (no vectors; see docs/EMBEDDINGS.md)");
     if (process.argv.includes("--verbose")) {
       for (const [name, rows] of Object.entries(result.perQuery)) {
         console.log(`\n${name}`);

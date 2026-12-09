@@ -56,6 +56,12 @@ jobs:
           /tmp/ortools/bin/python eval/cpsat_schedule.py /tmp/sched.json /tmp/sched-cpsat.json
           node eval/run-schedule.js --count 100 --check /tmp/sched-cpsat.json
         working-directory: api
+      - name: Embedding plumbing (export, the Python encoder in fake mode, the evaluation with vectors)
+        run: |
+          node eval/embeddings/export-texts.js --out /tmp/texts.json
+          python3 eval/embeddings/embed.py --fake --texts /tmp/texts.json --out /tmp/vectors.json
+          node eval/run-matching.js --vectors /tmp/vectors.json | grep -q "hybrid+emb"
+        working-directory: api
       - name: Dependency audit (fails on high or critical)
         run: npm audit --omit=dev --audit-level=high
         working-directory: api

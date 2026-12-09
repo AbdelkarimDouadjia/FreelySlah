@@ -1,0 +1,2 @@
+# Installed by run-windows.ps1 after PyTorch (whose CUDA build comes from download.pytorch.org)
+sentence-transformers>=3.0,<6
