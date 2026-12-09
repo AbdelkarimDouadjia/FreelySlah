@@ -13,7 +13,9 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONCEPTS, findConcepts } from "../../services/ai/lexicon.js";
+import { CONCEPTS, findConcepts, findWilaya } from "../../services/ai/lexicon.js";
+import { readFacts } from "../../services/ai/requirements.js";
+import { WILAYAS } from "../../config/catalog.js";
 import { bm25, buildIndex, hybrid, ranked } from "../../services/ranking.js";
 import { scoreProfile } from "../../services/matching.js";
 import { bootstrapWin, mean, ndcgAt, precisionAt, recallAt, reciprocalRank } from "../metrics.js";
@@ -24,6 +26,7 @@ export const POOL_DEPTH = 10; // top-k of every system goes to the annotators
 export const POOL_RANDOM = 5; // plus random profiles per brief, so the pool isn't only what systems found
 export const MIN_ANNOTATORS = 2;
 export const MIN_KAPPA = 0.4; // below this, labels are reported as unreliable
+export const GUIDE_LANGS = ["en", "fr", "ar"]; // annotator guides in eval/independent/guides/
 
 const here = dirname(fileURLToPath(import.meta.url));
 const lower = (s) => String(s || "").trim().toLowerCase();
@@ -174,15 +177,30 @@ const seeded = (seed) => () => ((seed = (seed * 1103515245 + 12345) % 2147483648
 const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7);
 
 /** The (brief, profile) pairs to label: every system's top POOL_DEPTH plus POOL_RANDOM others, in a blind order. */
-export const pool = ({ briefs, profiles }) => {
+/**
+ * The briefs labelled exhaustively (every profile, not only the pool), so the run can measure what
+ * pooling misses. Chosen by a hash of the id: the same for every annotator, and not by any system.
+ */
+export const exhaustiveBriefs = (briefs, n = 0) =>
+  new Set([...briefs].sort((a, b) => hash(`exhaustive:${a.id}`) - hash(`exhaustive:${b.id}`)).slice(0, Math.max(0, n)).map((b) => b.id));
+
+/** What the usual pooling picks for one brief: every system's top POOL_DEPTH, then random profiles. */
+const pooledFor = (b, profiles, sys) => {
+  const picked = new Set();
+  for (const score of Object.values(sys)) for (const id of ranked(score(query(b))).slice(0, POOL_DEPTH)) picked.add(id);
+  const rand = seeded(hash(b.id));
+  const rest = profiles.map((p) => p.id).filter((id) => !picked.has(id));
+  for (let i = 0; i < POOL_RANDOM && rest.length; i++) picked.add(rest.splice(Math.floor(rand() * rest.length), 1)[0]);
+  return { picked, rand };
+};
+
+export const pool = ({ briefs, profiles }, { exhaustive = 0 } = {}) => {
   const sys = systems(profiles);
+  const full = exhaustiveBriefs(briefs, exhaustive);
   const pairs = [];
   for (const b of briefs) {
-    const picked = new Set();
-    for (const score of Object.values(sys)) for (const id of ranked(score(query(b))).slice(0, POOL_DEPTH)) picked.add(id);
-    const rand = seeded(hash(b.id));
-    const rest = profiles.map((p) => p.id).filter((id) => !picked.has(id));
-    for (let i = 0; i < POOL_RANDOM && rest.length; i++) picked.add(rest.splice(Math.floor(rand() * rest.length), 1)[0]);
+    const { picked: pooled, rand } = pooledFor(b, profiles, sys);
+    const picked = full.has(b.id) ? new Set(profiles.map((p) => p.id)) : pooled;
     const order = [...picked];
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
@@ -199,14 +217,21 @@ const profileSummary = (p) =>
     .join(" | ");
 const briefText = (b) => [b.title, b.description, b.location ? `(${b.location})` : ""].filter(Boolean).join(" — ");
 
-export const sheets = (data, annotator) => {
+// The requirements-analysis aspects each annotator records per brief, beside the trades
+const wilayaByNumber = (n) => WILAYAS[n - 1] || null; // the official numbering: 1 Adrar … 58
+export const ASPECTS = ["wilaya", "on_site", "budget_dzd", "deadline"];
+
+export const sheets = (data, annotator, { exhaustive = 0 } = {}) => {
   const byId = new Map(data.profiles.map((p) => [p.id, p]));
   const briefById = new Map(data.briefs.map((b) => [b.id, b]));
   const relevance = [
     ["annotator", "brief_id", "brief", "profile_id", "profile", "relevance_0_3", "note"],
-    ...pool(data).map(([bid, pid]) => [annotator, bid, briefText(briefById.get(bid)), pid, profileSummary(byId.get(pid)), "", ""]),
+    ...pool(data, { exhaustive }).map(([bid, pid]) => [annotator, bid, briefText(briefById.get(bid)), pid, profileSummary(byId.get(pid)), "", ""]),
   ];
-  const needs = [["annotator", "brief_id", "brief", "needs (concept ids, separated by |)", "note"], ...data.briefs.map((b) => [annotator, b.id, briefText(b), "", ""])];
+  const needs = [
+    ["annotator", "brief_id", "brief", "needs (concept ids, separated by |)", "wilaya (name or number, - if none)", "on_site (yes/no)", "budget_dzd (number, - if none)", "deadline (yes/no)", "note"],
+    ...data.briefs.map((b) => [annotator, b.id, briefText(b), "", "", "", "", "", ""]),
+  ];
   return { relevance: toCsv(relevance), needs: toCsv(needs) };
 };
 
@@ -233,7 +258,41 @@ export const importSheets = (annotator, relevanceCsv, needsCsv) => {
     if (unknown.length) errors.push(`needs ${r.brief_id}: unknown concept ${unknown.join(", ")} (see concepts.csv)`);
     else needs.push({ brief: r.brief_id, needs: list });
   }
-  return { errors, labels: { annotator, relevance, needs } };
+  // Requirements-analysis aspects (optional columns: sheets made before them have none)
+  const aspects = [];
+  const col = (r, name) => r[Object.keys(r).find((k) => k.startsWith(name))] ?? "";
+  for (const r of parseCsv(needsCsv)) {
+    const raw = Object.fromEntries(ASPECTS.map((a) => [a, String(col(r, a)).trim()]));
+    if (ASPECTS.every((a) => raw[a] === "")) continue;
+    const out = { brief: r.brief_id };
+    const yesNo = (v, name) => {
+      if (v === "") return undefined;
+      const x = lower(v);
+      if (["yes", "y", "oui", "o", "نعم", "1"].includes(x)) return true;
+      if (["no", "n", "non", "لا", "0"].includes(x)) return false;
+      errors.push(`${name} ${r.brief_id}: "${v}" is not yes or no`);
+      return undefined;
+    };
+    if (raw.wilaya !== "") {
+      if (raw.wilaya === "-") out.wilaya = null;
+      else {
+        const w = findWilaya(raw.wilaya) || (/^\d{1,2}$/.test(raw.wilaya) ? wilayaByNumber(Number(raw.wilaya)) : null);
+        if (!w) errors.push(`wilaya ${r.brief_id}: "${raw.wilaya}" is not a wilaya`);
+        else out.wilaya = w;
+      }
+    }
+    const onSite = yesNo(raw.on_site, "on_site");
+    if (onSite !== undefined) out.onSite = onSite;
+    if (raw.budget_dzd !== "") {
+      if (raw.budget_dzd === "-") out.budget = null;
+      else if (/^\d[\d\s.]*$/.test(raw.budget_dzd)) out.budget = Number(raw.budget_dzd.replace(/[\s.]/g, ""));
+      else errors.push(`budget_dzd ${r.brief_id}: "${raw.budget_dzd}" is not a number of dinars`);
+    }
+    const deadline = yesNo(raw.deadline, "deadline");
+    if (deadline !== undefined) out.deadline = deadline;
+    aspects.push(out);
+  }
+  return { errors, labels: { annotator, relevance, needs, aspects } };
 };
 
 // ---------- agreement ----------
@@ -317,7 +376,23 @@ export const adjudicate = (labels) => {
     for (const l of lists) for (const c of new Set(l)) count.set(c, (count.get(c) || 0) + 1);
     needs.set(brief, [...count].filter(([, n]) => n > lists.length / 2).map(([c]) => c));
   }
-  return { relevance, needs, disputed };
+  // Aspects: the value a strict majority gave; no majority (or one annotator) → no gold for that aspect
+  const aspects = new Map();
+  const given = new Map();
+  for (const L of labels) for (const a of L.aspects || []) given.set(a.brief, [...(given.get(a.brief) || []), a]);
+  for (const [brief, xs] of given) {
+    const gold = {};
+    for (const key of ["wilaya", "onSite", "budget", "deadline"]) {
+      const vals = xs.filter((x) => key in x).map((x) => JSON.stringify(x[key]));
+      if (vals.length < MIN_ANNOTATORS) continue;
+      const count = new Map();
+      for (const v of vals) count.set(v, (count.get(v) || 0) + 1);
+      const [top, n] = [...count].sort((a, b) => b[1] - a[1])[0];
+      if (n > vals.length / 2) gold[key] = JSON.parse(top);
+    }
+    if (Object.keys(gold).length) aspects.set(brief, gold);
+  }
+  return { relevance, needs, aspects, disputed };
 };
 
 export const evaluate = (data) => {
@@ -364,6 +439,60 @@ export const evaluate = (data) => {
     }
   }
   const pr = (x) => ({ ...x, precision: x.tp + x.fp ? x.tp / (x.tp + x.fp) : null, recall: x.tp + x.fn ? x.tp / (x.tp + x.fn) : null });
+
+  // Requirements analysis (the rules path, readFacts): each aspect against the annotators' majority
+  const analysis = {};
+  const tally = (key, lang, ok) => {
+    for (const k of ["all", lang]) {
+      const t = ((analysis[key] ||= { all: { n: 0, correct: 0 }, byLang: {} }), k === "all" ? analysis[key].all : (analysis[key].byLang[k] ||= { n: 0, correct: 0 }));
+      t.n += 1;
+      t.correct += ok ? 1 : 0;
+    }
+  };
+  for (const b of data.briefs) {
+    const gold = adj.aspects.get(b.id);
+    if (!gold) continue;
+    const f = readFacts({ title: b.title || "", description: b.description || "" });
+    if ("wilaya" in gold) tally("wilaya", b.lang, (f.location || null) === gold.wilaya);
+    if ("onSite" in gold) tally("onSite", b.lang, Boolean(f.onSite) === gold.onSite);
+    if ("budget" in gold) tally("budget", b.lang, gold.budget === null ? !f.budget && !f.ambiguousBudget : f.budget === gold.budget);
+    if ("deadline" in gold) tally("deadline", b.lang, Boolean(f.deadline) === gold.deadline);
+  }
+  const acc = (t) => ({ ...t, accuracy: t.n ? t.correct / t.n : null });
+  for (const v of Object.values(analysis)) {
+    v.all = acc(v.all);
+    for (const l of Object.keys(v.byLang)) v.byLang[l] = acc(v.byLang[l]);
+  }
+
+  // Pooling bias: on briefs where every profile was labelled, how many relevant (grade 2+) profiles the
+  // usual pool would have missed, and each system's recall with full labels vs as the pool sees it
+  const exhaustive = data.briefs.filter((b) => data.profiles.every((p) => adj.relevance.has(`${b.id}|${p.id}`)));
+  let pooling = null;
+  if (exhaustive.length) {
+    let relevant = 0;
+    let inPool = 0;
+    const recall = Object.fromEntries(Object.keys(sys).map((n) => [n, { exhaustive: [], pooledView: [] }]));
+    for (const b of exhaustive) {
+      const { picked } = pooledFor(b, data.profiles, sys);
+      const full = new Map(data.profiles.map((p) => [p.id, adj.relevance.get(`${b.id}|${p.id}`)]));
+      const rel = data.profiles.filter((p) => full.get(p.id) >= 2).map((p) => p.id);
+      relevant += rel.length;
+      inPool += rel.filter((id) => picked.has(id)).length;
+      const seen = new Map(data.profiles.map((p) => [p.id, picked.has(p.id) ? full.get(p.id) : 0]));
+      for (const [name, score] of Object.entries(sys)) {
+        const r = ranked(score(query(b)));
+        recall[name].exhaustive.push(recallAt(r, full, 10));
+        recall[name].pooledView.push(recallAt(r, seen, 10));
+      }
+    }
+    pooling = {
+      briefs: exhaustive.length,
+      relevant,
+      foundByPool: inPool,
+      poolCoverage: relevant ? inPool / relevant : null,
+      recallAt10: Object.fromEntries(Object.entries(recall).map(([n, x]) => [n, { exhaustive: mean(x.exhaustive.filter((v) => v != null)), pooledView: mean(x.pooledView.filter((v) => v != null)) }])),
+    };
+  }
   return {
     status,
     annotators,
@@ -375,6 +504,8 @@ export const evaluate = (data) => {
     matching: results,
     hybridBeatsBaselineShare: hybridVsBaseline,
     extraction: { all: pr(extraction.all), byLang: Object.fromEntries(Object.entries(extraction.byLang).map(([l, x]) => [l, pr(x)])) },
+    analysis,
+    pooling,
   };
 };
 
@@ -406,11 +537,16 @@ const main = () => {
   } else if (cmd === "sheets") {
     const who = arg("annotator");
     if (!who || !/^[a-z0-9_-]+$/i.test(who)) fail("--annotator NAME (letters, digits, - or _): a pseudonym, not a real name");
-    const s = sheets(data, who);
+    const exhaustive = Number(arg("exhaustive", 0)) || 0;
+    const lang = arg("lang", "en");
+    if (!GUIDE_LANGS.includes(lang)) fail(`--lang: one of ${GUIDE_LANGS.join(", ")}`);
+    const s = sheets(data, who, { exhaustive });
     writeFileSync(join(dir, "sheets", `${who}-relevance.csv`), s.relevance);
     writeFileSync(join(dir, "sheets", `${who}-needs.csv`), s.needs);
     writeFileSync(join(dir, "sheets", "concepts.csv"), conceptSheet());
-    console.log(`wrote ${who}-relevance.csv (${s.relevance.split("\r\n").length - 2} pairs), ${who}-needs.csv and concepts.csv in ${join(dir, "sheets")}`);
+    writeFileSync(join(dir, "sheets", `guide-${lang}.md`), readFileSync(join(here, "guides", `${lang}.md`), "utf8"));
+    console.log(`wrote ${who}-relevance.csv (${s.relevance.split("\r\n").length - 2} pairs${exhaustive ? `, ${exhaustive} briefs with every profile` : ""}), ${who}-needs.csv, concepts.csv and guide-${lang}.md in ${join(dir, "sheets")}`);
+    if (exhaustive) console.log("Give every annotator the same --exhaustive number, or their sheets won't match.");
   } else if (cmd === "import") {
     const who = arg("annotator");
     if (!who) fail("--annotator NAME");
@@ -434,8 +570,10 @@ const main = () => {
     console.log(`${r.briefs} briefs, ${r.profiles} profiles, ${r.labelledPairs} adjudicated pairs, ${r.disputed.length} disputed`);
     for (const [name, x] of Object.entries(r.matching)) console.log(`  ${name.padEnd(8)} nDCG@10 ${x.all.ndcg10?.toFixed(3)}  P@5 ${x.all.p5?.toFixed(3)}  R@10 ${x.all.r10?.toFixed(3)}  MRR ${x.all.mrr?.toFixed(3)}  (${x.all.n} briefs)`);
     console.log(`  needs extraction: precision ${r.extraction.all.precision?.toFixed(2)}, recall ${r.extraction.all.recall?.toFixed(2)}`);
+    for (const [k, v] of Object.entries(r.analysis)) console.log(`  analysis ${k}: ${v.all.correct}/${v.all.n} right`);
+    if (r.pooling) console.log(`  pooling: ${r.pooling.foundByPool}/${r.pooling.relevant} relevant profiles were in the pool, on ${r.pooling.briefs} exhaustively labelled briefs`);
     if (r.status !== "ok") console.log("Not a result to quote: see status.");
-  } else fail("commands: validate | concepts | sheets --annotator A | import --annotator A | agreement | run [--out file]");
+  } else fail("commands: validate | concepts | sheets --annotator A [--lang en|fr|ar] [--exhaustive N] | import --annotator A | agreement | run [--out file]");
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
