@@ -125,6 +125,8 @@ await step("the client proposes another time; the old one stays until it is acce
   await row.getByRole("button", { name: "Propose another time" }).click();
   const select = row.getByLabel("New time");
   await select.waitFor();
+  // The free times load after the list appears: wait for them
+  await select.locator("option").nth(2).waitFor({ state: "attached" });
   const options = await select.locator("option").evaluateAll((os) => os.map((o) => o.value).filter(Boolean));
   expect(options.length > 1, "free times are offered");
   await select.selectOption(options[1]);
