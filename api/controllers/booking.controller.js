@@ -1,5 +1,9 @@
 import Booking from "../models/booking.model.js";
 import Gig from "../models/gig.model.js";
+import Order from "../models/order.model.js";
+import { calcFees, cancelPendingOrders, reservationEnd, startPayment } from "../services/orders.js";
+import { settleVisit, settleVisits } from "../services/visits.js";
+import { roundMoney } from "../utils/helpers.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId } from "../utils/helpers.js";
 import { withTransaction } from "../services/db.js";
@@ -58,34 +62,85 @@ const placeFor = (gig, where = {}) => {
   return { mode, wilaya, note };
 };
 
-// POST /bookings { gigId, start, where: { mode, wilaya, note }, note }
+/**
+ * A service priced on quote (gig.priceOnQuote) books paid inspection visits: its first package's
+ * price is the visit fee, paid into escrow with the request. Other services book free appointments.
+ */
+export const visitFee = (gig) => (gig.priceOnQuote ? roundMoney(gig.pricingTiers?.[0]?.price || 0) : 0);
+
+// POST /bookings { gigId, start, where: { mode, wilaya, note }, note, provider (visits) }
 export const createBooking = asyncHandler(async (req, res) => {
   const gig = await loadGig(req.body.gigId);
   if (!bookingRules(gig)) throw createError(400, "This service does not take appointments.");
   if (gig.userId === req.userId) throw createError(400, "You cannot book your own service.");
   const where = placeFor(gig, req.body.where);
+  const fee = visitFee(gig);
+  if (fee > 0 && !req.body.provider) throw createError(400, "Choose how to pay the visit fee.");
   const now = new Date();
-  const booking = await withTransaction(async (session) => {
+  const { booking, order } = await withTransaction(async (session) => {
     const slot = await claimSlot(gig, req.body.start, { session, now });
+    let order = null;
+    if (fee > 0) {
+      [order] = await Order.create(
+        [
+          {
+            type: "gig",
+            buyerId: req.userId,
+            sellerId: gig.userId,
+            gigId: String(gig._id),
+            tier: { title: "Inspection visit", deliveryDays: 1, revisions: 0, price: fee },
+            title: `Visit: ${gig.title}`.slice(0, 200),
+            img: gig.serviceImages?.[gig.coverImage || 0] || gig.serviceImages?.[0],
+            price: fee,
+            ...calcFees(fee),
+            paymentMethod: req.body.provider,
+            reservedUntil: reservationEnd(),
+          },
+        ],
+        { session }
+      );
+    }
     const [b] = await Booking.create(
       [
         {
           gigId: String(gig._id),
           sellerId: gig.userId,
           buyerId: req.userId,
+          kind: fee > 0 ? "visit" : "appointment",
           start: slot.start,
           end: slot.end,
           durationMin: (slot.end - slot.start) / 60_000,
           where,
           note: String(req.body.note || "").slice(0, 1000),
-          expiresAt: new Date(Math.min(+now + REQUEST_TTL_HOURS * 3600_000, +slot.start)),
+          // An unpaid visit holds the time only while its payment window is open
+          expiresAt: order
+            ? new Date(Math.min(+order.reservedUntil, +slot.start))
+            : new Date(Math.min(+now + REQUEST_TTL_HOURS * 3600_000, +slot.start)),
+          fee,
+          orderId: order ? String(order._id) : null,
+          payment: order ? "pending" : "none",
           history: [{ at: now, by: "buyer", action: "requested", start: slot.start }],
         },
       ],
       { session }
     );
-    return b;
+    if (order) await Order.updateOne({ _id: order._id }, { bookingId: String(b._id) }, { session });
+    return { booking: b, order };
   });
+  if (order) {
+    order.bookingId = String(booking._id);
+    let started;
+    try {
+      started = await startPayment({ buyerId: req.userId, orders: [order], provider: req.body.provider, description: `FreelySlah – visit: ${gig.title}` });
+    } catch (err) {
+      // No payment, no visit: free the time at once
+      await cancelPendingOrders([order._id]);
+      await Booking.updateOne({ _id: booking._id }, { status: "expired", settled: true, payment: "none" });
+      throw err;
+    }
+    // The seller hears about the visit once it is paid (the request is then theirs to answer)
+    return res.status(201).json({ ...booking.toObject(), paymentId: started.payment._id, redirectUrl: started.redirectUrl });
+  }
   await notify(gig.userId, {
     type: "order",
     title: "New appointment request",
@@ -99,6 +154,7 @@ export const createBooking = asyncHandler(async (req, res) => {
 export const listBookings = asyncHandler(async (req, res) => {
   const mine = { $or: [{ buyerId: req.userId }, { sellerId: req.userId }] };
   await expireBookings(mine);
+  await settleVisits({ filter: mine });
   const filter =
     req.query.as === "buyer" ? { buyerId: req.userId } : req.query.as === "seller" ? { sellerId: req.userId } : { ...mine };
   if (req.query.status) filter.status = { $in: String(req.query.status).split(",") };
@@ -131,11 +187,12 @@ const act = (action, fn, { message }) =>
       await b.save({ session });
       return b;
     });
+    const settled = await settleVisit(booking);
     const gig = await Gig.findById(booking.gigId).select("title").lean();
     const to = role === "seller" ? booking.buyerId : booking.sellerId;
     const text = message(booking, role);
     if (text) await notify(to, { type: "order", title: `Appointment: ${gig?.title || ""}`.trim(), message: text, link: LINK });
-    res.status(200).json(booking);
+    res.status(200).json(settled || booking);
   });
 
 const must = (cond, msg, status = 400) => {
@@ -147,6 +204,7 @@ export const confirmBooking = act(
   async (b, role, { session, now }) => {
     must(role === "seller", "Only the seller confirms an appointment.", 403);
     must(b.status === "requested", `This appointment is ${b.status}.`);
+    must(b.payment !== "pending", "The client has not paid the visit fee yet.");
     must(b.start > now, "This time has passed.");
     b.status = "confirmed";
     b.expiresAt = null;

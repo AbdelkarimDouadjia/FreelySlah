@@ -1,18 +1,27 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { BOOKING_STATUS, userName } from "../../utils/format";
+import { BOOKING_STATUS, formatDZD, userName } from "../../utils/format";
+import QuoteForm from "../../components/QuoteForm.jsx";
+import QuoteCard from "../../components/QuoteCard.jsx";
 import { dateTimeLabel, dayKey, dayLabel, timeLabel } from "../../utils/algiersTime";
 import { t, N_ } from "../../i18n";
 
 const TABS = [
   { value: "upcoming", label: N_("Upcoming") },
   { value: "past", label: N_("Past and closed") },
+  { value: "quotes", label: N_("Quotes") },
 ];
+const FEE = {
+  pending: N_("Visit fee {{fee}}: not paid yet"),
+  paid: N_("Visit fee {{fee}}: held in escrow"),
+  refunded: N_("Visit fee {{fee}}: refunded"),
+  released: N_("Visit fee {{fee}}: paid to the seller"),
+};
 const OPEN = ["requested", "confirmed"];
 const HOUR = 3600000;
 
@@ -51,8 +60,9 @@ function Reschedule({ booking, onDone }) {
 }
 Reschedule.propTypes = { booking: PropTypes.object.isRequired, onDone: PropTypes.func.isRequired };
 
-function BookingRow({ b, onChange }) {
+function BookingRow({ b, onChange, hasOpenQuote }) {
   const [moving, setMoving] = useState(false);
+  const [quoting, setQuoting] = useState(false);
   const [busy, setBusy] = useState(false);
   const seller = b.myRole === "seller";
   const otherUser = seller ? b.buyer : b.seller;
@@ -90,6 +100,9 @@ function BookingRow({ b, onChange }) {
           <p className="text-xs text-gray-500 mt-1">
             {b.where?.mode === "onsite" ? `${t("On site")}: ${b.where.wilaya}${seller && b.where.note ? ` · ${b.where.note}` : ""}` : t("Online")}
           </p>
+          {b.fee > 0 && FEE[b.payment] && (
+            <p className="text-xs text-gray-600 mt-1" data-testid="visit-fee-state">{t(FEE[b.payment], { fee: formatDZD(b.fee) })}</p>
+          )}
           {b.note && <p className="text-sm mt-1">{b.note}</p>}
           {b.status === "cancelled" && (
             <p className="text-xs text-gray-500 mt-1">
@@ -166,6 +179,21 @@ function BookingRow({ b, onChange }) {
           )}
         </div>
       )}
+      {seller && ["confirmed", "completed"].includes(b.status) && !hasOpenQuote && !quoting && (
+        <button className="btn-outline !py-1.5 mt-3" onClick={() => setQuoting(true)}>
+          {t("Send a quote")}
+        </button>
+      )}
+      {quoting && (
+        <QuoteForm
+          booking={b}
+          onCancel={() => setQuoting(false)}
+          onDone={() => {
+            setQuoting(false);
+            onChange();
+          }}
+        />
+      )}
       {moving && (
         <Reschedule
           booking={b}
@@ -178,14 +206,29 @@ function BookingRow({ b, onChange }) {
     </Card>
   );
 }
-BookingRow.propTypes = { b: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired };
+BookingRow.propTypes = { b: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired, hasOpenQuote: PropTypes.bool };
 
 const Appointments = () => {
-  const [tab, setTab] = useState("upcoming");
-  const { data, isLoading, error, refetch } = useQuery({
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") || "upcoming";
+  const setTab = (v) => setParams({ tab: v }, { replace: true });
+  const { data, isLoading, error, refetch: refetchBookings } = useQuery({
     queryKey: ["bookings"],
     queryFn: async () => (await newRequest.get("/bookings")).data,
   });
+  const quotes = useQuery({ queryKey: ["quotes"], queryFn: async () => (await newRequest.get("/quotes")).data });
+  const refetch = () => {
+    refetchBookings();
+    quotes.refetch();
+  };
+  const openQuote = new Set((quotes.data || []).filter((q) => ["sent", "accepted"].includes(q.status)).map((q) => q.bookingId));
+  const bookingById = new Map((data || []).map((b) => [b._id, b]));
+  // Latest version of each quote first; older versions under it
+  const threads = new Map();
+  for (const q of quotes.data || []) {
+    if (!threads.has(q.thread)) threads.set(q.thread, []);
+    threads.get(q.thread).push(q);
+  }
   const all = data || [];
   const shown =
     tab === "upcoming"
@@ -202,7 +245,34 @@ const Appointments = () => {
     <Container className="py-10">
       <PageHeader title={t("Appointments")} subtitle={t("Times are in Algerian time.")} />
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
-      {isLoading ? (
+      {tab === "quotes" ? (
+        quotes.isLoading ? (
+          <Spinner />
+        ) : threads.size === 0 ? (
+          <EmptyState title={t("No quotes yet")} text={t("After an appointment or a visit, the seller can send a priced quote here.")} />
+        ) : (
+          <div className="space-y-4">
+            {[...threads.values()].map((versions) => {
+              const [latest, ...older] = [...versions].sort((a, b) => b.version - a.version);
+              return (
+                <div key={latest.thread}>
+                  <QuoteCard quote={latest} booking={bookingById.get(latest.bookingId)} onChange={refetch} />
+                  {older.length > 0 && (
+                    <details className="ms-4 mt-2 text-sm">
+                      <summary className="cursor-pointer text-gray-600">{t("Earlier versions ({{n}})", { n: older.length })}</summary>
+                      <div className="space-y-2 mt-2">
+                        {older.map((q) => (
+                          <QuoteCard key={q._id} quote={q} booking={bookingById.get(q.bookingId)} onChange={refetch} />
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : isLoading ? (
         <Spinner />
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} />
@@ -218,7 +288,7 @@ const Appointments = () => {
               <h2 className="text-sm font-semibold text-gray-600 mb-2">{dayLabel(g.list[0].start)}</h2>
               <div className="space-y-3">
                 {g.list.map((b) => (
-                  <BookingRow key={b._id} b={b} onChange={refetch} />
+                  <BookingRow key={b._id} b={b} onChange={refetch} hasOpenQuote={openQuote.has(b._id)} />
                 ))}
               </div>
             </section>

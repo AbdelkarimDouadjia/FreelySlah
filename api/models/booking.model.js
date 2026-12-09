@@ -46,6 +46,14 @@ const BookingSchema = new Schema(
     },
     expiresAt: { type: Date, default: null }, // a request nobody answers frees the slot then
     pendingChange: { type: changeSchema, default: null },
+    // Paid inspection visit: the fee is an escrow order. none: free appointment; pending: not paid
+    // yet (the request holds the time only until the payment window closes); paid: held in escrow;
+    // refunded / released: settled from the outcome (see services/bookingHooks.js)
+    fee: { type: Number, default: 0 },
+    orderId: { type: String, default: null, index: true },
+    payment: { type: String, enum: ["none", "pending", "paid", "refunded", "released"], default: "none" },
+    settled: { type: Boolean, default: false },
+    quoteSeq: { type: Number, default: 0 }, // bumped by quote creation: one open quote per appointment
     cancelledBy: { type: String, default: "" },
     lateCancel: { type: Boolean, default: false },
     reason: { type: String, default: "", maxlength: 500 },

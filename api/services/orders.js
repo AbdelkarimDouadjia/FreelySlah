@@ -19,6 +19,7 @@ import { onMemberLeft } from "./workspace.js";
 import { contractUse, hasOpenContracts, onMilestoneOrderCancelled, onMilestoneOrderRefunded, settleContract } from "./contractHooks.js";
 import { chargily, stripe, assertProvider, resultUrls } from "./payments/index.js";
 import { reserveCapacity } from "./availability.js";
+import { onQuotePaid, startVisit } from "./bookingHooks.js";
 
 export const calcFees = (price) => {
   const platformFee = roundMoney((Number(price) * env.PLATFORM_FEE_PERCENT) / 100);
@@ -378,6 +379,16 @@ const applyPayment = async (payment, session, { cod = false } = {}) => {
         continue;
       }
     }
+    if (order.bookingId) {
+      // A visit fee paid after its request expired or was cancelled can't hold the time any more
+      const blocked = await startVisit(order, session);
+      if (blocked) {
+        await queueRefund(order._id, { provider: payment.provider, price: order.price, reason: `Paid, but ${blocked}` }, session);
+        refunds += 1;
+        continue;
+      }
+    }
+    if (order.quoteId) await onQuotePaid(order, session);
     if (order.type === "product") {
       for (const item of order.items) await Product.updateOne({ _id: item.productId }, { $inc: { sales: item.qty } }, { session });
     }

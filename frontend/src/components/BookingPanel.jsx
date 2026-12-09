@@ -7,6 +7,8 @@ import { Card } from "./ui";
 import { AuthContext } from "../context/AuthContext.jsx";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { WILAYAS } from "../constants/catalog";
+import PaymentMethods, { goToPayment } from "./PaymentMethods.jsx";
+import { formatDZD } from "../utils/format";
 import { dayKey, dayLabel, timeLabel } from "../utils/algiersTime";
 import { t } from "../i18n";
 
@@ -27,6 +29,9 @@ export default function BookingPanel({ gig }) {
   const [place, setPlace] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [provider, setProvider] = useState("");
+  // A service priced on quote books paid inspection visits: its first package is the visit fee
+  const fee = gig.priceOnQuote ? gig.pricingTiers?.[0]?.price || 0 : 0;
   const from = useMemo(() => new Date(Date.now() + week * WEEK * DAY).toISOString(), [week]);
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["slots", gig._id, week],
@@ -47,7 +52,8 @@ export default function BookingPanel({ gig }) {
     if (!currentUser) return navigate(`/login?next=${encodeURIComponent(`/service/${gig._id}`)}`);
     setBusy(true);
     try {
-      await newRequest.post("/bookings", { gigId: gig._id, start: chosen, note, where: { mode, wilaya, note: place } });
+      const res = await newRequest.post("/bookings", { gigId: gig._id, start: chosen, note, where: { mode, wilaya, note: place }, ...(fee > 0 && { provider }) });
+      if (fee > 0) return goToPayment(res.data.redirectUrl, navigate);
       toast.success(t("Request sent. The seller has 48 hours to confirm it."));
       setChosen(null);
       navigate("/appointments");
@@ -61,7 +67,12 @@ export default function BookingPanel({ gig }) {
 
   return (
     <Card data-testid="booking-panel">
-      <h3 className="font-semibold">{t("Book an appointment")}</h3>
+      <h3 className="font-semibold">{fee > 0 ? t("Book an inspection visit") : t("Book an appointment")}</h3>
+      {fee > 0 && (
+        <p className="text-sm text-gray-600 mt-1" data-testid="visit-fee">
+          {t("Visit fee: {{fee}}, held in escrow. The seller then sends you a quote for the work.", { fee: formatDZD(fee) })}
+        </p>
+      )}
       <p className="text-xs text-gray-500 mt-1">{t("Times are in Algerian time.")}</p>
       <div className="flex items-center justify-between mt-3 text-sm">
         <button className="text-[#5BBB7B] disabled:text-gray-300" disabled={week === 0} onClick={() => setWeek(week - 1)}>
@@ -118,8 +129,18 @@ export default function BookingPanel({ gig }) {
             </>
           )}
           <textarea className="input" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("What is it about? (optional)")} />
-          <button className="btn-primary w-full" disabled={busy || (mode === "onsite" && !wilaya)} onClick={send}>
-            {t("Request {{time}}", { time: `${dayLabel(chosen)} ${timeLabel(chosen)}` })}
+          {fee > 0 && (
+            <>
+              <p className="text-xs text-gray-500">
+                {t("Refunded if the seller declines, does not answer within 48 h, cancels or does not come, or if you cancel at least 24 h before. Kept by the seller if you cancel later or do not come.")}
+              </p>
+              {currentUser && <PaymentMethods kind="services" value={provider} onChange={setProvider} />}
+            </>
+          )}
+          <button className="btn-primary w-full" disabled={busy || (mode === "onsite" && !wilaya) || (fee > 0 && currentUser && !provider)} onClick={send}>
+            {fee > 0
+              ? t("Pay {{fee}} and request {{time}}", { fee: formatDZD(fee), time: `${dayLabel(chosen)} ${timeLabel(chosen)}` })
+              : t("Request {{time}}", { time: `${dayLabel(chosen)} ${timeLabel(chosen)}` })}
           </button>
         </div>
       )}

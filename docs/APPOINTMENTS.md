@@ -1,8 +1,11 @@
 # Appointments
 
 A seller can let clients book a time for a service: a consultation online, or a visit by an
-on-site tradesperson. Appointments carry no payment yet. Paid inspection visits and quotations
-are built on top of them (see the next section of the roadmap).
+on-site tradesperson.
+- **Free appointments:** for ordinary services.
+- **Paid inspection visits:** for services priced on quote. The visit fee is held in escrow, and
+  the seller then sends a versioned quote (see [Paid inspection visits](#paid-inspection-visits)
+  and [Quotes](#quotes)).
 
 ## Seller settings (per service)
 
@@ -102,9 +105,103 @@ Removing the lock makes it fail; this was checked by mutation.
   - the plumber accepts;
   - the old time is free again and the new one is no longer offered.
 
+## Paid inspection visits
+
+A service with **price on quote** (`gig.priceOnQuote`, the default of the seeded trades) books
+paid visits. Its first package's price is the visit fee.
+
+**Booking.** In one transaction, the request creates the booking (`kind: "visit"`,
+`payment: "pending"`) and an escrow order (`order.bookingId`, `pending_payment`). Then the payment
+starts. While unpaid, the request holds the time only until the payment window closes
+(`RESERVATION_MINUTES`). The seller can't confirm it yet and isn't notified yet.
+
+**Payment.** The payment is applied in the order engine's transaction (`startVisit` in
+`services/bookingHooks.js`). The booking becomes `payment: "paid"`, and the request then waits
+48 h for the seller. A payment that arrives after the request expired or was cancelled can't use
+the time any more: the order is cancelled and queued for refund, like any late payment.
+
+**Who keeps the fee** (`services/visits.js`):
+
+| How the visit ends | Fee |
+|---|---|
+| Took place (`completed`) | released to the seller |
+| Client cancels less than 24 h before | released to the seller |
+| Client did not come | released to the seller |
+| Seller declines, or does not answer in 48 h | refunded |
+| Seller cancels (at any time) | refunded |
+| Client cancels 24 h or more before | refunded |
+| Seller did not come | refunded |
+
+The fee is settled after the booking change is committed, through `completeOrder` and
+`refundOrder`, which only act on an order in the right state. The maintenance sweep (every
+5 minutes) settles any final visit not yet marked `settled`, so a crash between the two steps is
+caught up. A disputed fee order is left for an admin. The client sees the policy before paying.
+
+## Quotes
+
+After a confirmed or completed appointment or visit, the seller sends a quote (`/api/quotes`).
+- **Content:** lines (label and amount, 1 to 30), the days to deliver, how long it stays valid
+  (1 to 30 days) and a note.
+- **Visit credit (optional):** the visit fee already paid is deducted. This is only possible when
+  the fee was really paid (held or released, not refunded), and at most once per visit.
+
+```
+sent ──client accepts──▶ accepted ──paid──▶ paid (an ordinary escrow order runs the work)
+ │                          └─ payment abandoned ─▶ sent again, or expired after its date
+ ├─▶ declined (client) │ withdrawn (seller) │ superseded (seller sends a new version) │ expired
+```
+
+- **Versions.** `POST /quotes/:id/revise` replaces the open version with version n+1 in one
+  transaction. All versions share a `thread`. A unique partial index keeps at most one open
+  (`sent` or `accepted`) version per thread. A lock on the appointment keeps at most one open
+  quote per appointment: two quotes sent at the same moment conflict, and one gets
+  `409 QUOTE_OPEN`.
+- **Accept.** The client accepts a quote that is still `sent` and not past its date (a
+  conditional update). This creates an escrow order with `order.quoteId` for the quote's price
+  and starts the payment. A revision and an acceptance at the same moment: exactly one wins.
+- **Paid.** The payment marks the quote `paid` in the order engine's transaction (`onQuotePaid`).
+  From then on the order runs like any service order: delivery, revision, completion or dispute.
+
+## Tests
+
+- `api/tests/booking.test.js` (8 tests, free appointments):
+  - settings validation and merge;
+  - local-time slots;
+  - working days, lead, horizon and absences;
+  - holds across the seller's services;
+  - roles;
+  - concurrency;
+  - expiry;
+  - rescheduling;
+  - late cancel, done and no-show;
+  - remote and on-site rules with the travel radius.
+- `api/tests/visits.test.js` (8 tests):
+  - escrow at request time, and confirmation only once paid;
+  - the fee outcome for each of the seven ways a visit ends, with the seller's balance;
+  - a late payment refunded;
+  - crash catch-up by the sweep;
+  - quote versions, roles, acceptance and payment;
+  - an abandoned payment reopening the quote;
+  - declined, withdrawn and expired quotes;
+  - the visit credit given once and only when paid;
+  - concurrent sends, and accept racing a revision.
+- **Mutation checks:**
+  - removing the seller's lock fails the booking concurrency test;
+  - removing the appointment lock fails the quote concurrency test;
+  - letting a late visit payment through fails the late-payment test.
+- `e2e/booking.mjs` (in CI):
+  - the plumber changes their settings;
+  - a client in another time zone sees Algerian times and pays the visit fee into escrow;
+  - the plumber confirms;
+  - the time is moved by agreement;
+  - the plumber sends a quote that deducts the fee;
+  - the client accepts and pays it.
+- The CI reconciliation step runs after the browser tests and checks the ledger.
+
 ## Not done
 
-- No payment, deposit or penalty is tied to an appointment. Late cancellations and no-shows are
-  recorded but not acted on. Paid visits come with quotations.
 - No calendar export (ICS) and no email or SMS reminders; notifications are in-app only.
 - No per-day exceptions besides declared absences, and no buffer time between appointments.
+- The fee policy (24 h, whole fee) is fixed, not set by each seller.
+- Real payment providers have not been exercised for visits: the tests and the browser run use the
+  test payment provider.

@@ -1,7 +1,8 @@
-// End-to-end test of appointments: the plumber changes their appointment settings on their service,
-// a client picks a free time (Algerian time) and sends a request, the plumber confirms it, the
-// client proposes another time, the plumber accepts it, and the taken time is no longer offered.
-// Needs seeded demo data (on-site trades take appointments in the seed).
+// End-to-end test of appointments, paid inspection visits and quotes. The plumber changes their
+// appointment settings; a client picks a free time (Algerian time) and pays the visit fee into
+// escrow; the plumber confirms; the client proposes another time and the plumber accepts it; the
+// plumber sends a quote that deducts the visit fee; the client accepts and pays it.
+// Needs seeded demo data (on-site trades take paid visits in the seed: they are priced on quote).
 //   BASE_URL=http://localhost:5173 node e2e/booking.mjs
 import { createRequire } from "node:module";
 
@@ -78,20 +79,30 @@ await step("the client sees free times in Algerian time, whatever their own time
   expect(!all.some((x) => x.trim() === "02:00"), "no time shown in the browser's own zone");
 });
 
-await step("the client requests an on-site visit in their wilaya", async () => {
+let fee = 0;
+await step("the client pays the visit fee into escrow and requests an on-site visit", async () => {
   const panel = page.getByTestId("booking-panel");
-  // Skip the next day: pick the first 08:00 slot listed
+  const gig = await api(`/gigs/single/${gigId}`);
+  fee = gig.pricingTiers[0].price;
+  const feeText = await panel.getByTestId("visit-fee").textContent();
+  expect(fee > 0 && feeText.replace(/[^\d]/g, "").includes(String(fee)), `the visit fee ${fee} is shown (${feeText})`);
   await panel.getByTestId("slot").filter({ hasText: /^08:00$/ }).first().click();
   await panel.locator("select").first().selectOption("Algiers");
-  await panel.locator("input").fill("Bab Ezzouar, building 12");
+  await panel.locator('input[placeholder^="Address"]').fill("Bab Ezzouar, building 12");
   await panel.locator("textarea").fill("Water heater leaks");
-  await panel.getByRole("button", { name: /^Request / }).click();
-  await page.waitForURL(/\/appointments/);
-  const row = page.getByTestId("booking-row").first();
+  await panel.getByText("Test payment", { exact: true }).click();
+  await panel.getByRole("button", { name: /^Pay .* and request / }).click();
+  await page.waitForURL(/\/payment\/mock/);
+  await page.getByRole("button", { name: "Simulate successful payment" }).click();
+  await page.getByText("Payment successful!").waitFor();
+  await page.goto(`${BASE}/appointments`);
+  const row = page.getByTestId("booking-row").filter({ hasText: "Water heater leaks" }).first();
   await row.getByText("Waiting for the seller").waitFor();
+  await row.getByTestId("visit-fee-state").getByText(/held in escrow/).waitFor();
   const mine = await api("/bookings");
-  firstTime = mine.find((b) => b.gigId === gigId && b.status === "requested")?.start;
-  expect(firstTime, "the request is stored");
+  const b = mine.find((x) => x.gigId === gigId && x.status === "requested");
+  firstTime = b?.start;
+  expect(b?.payment === "paid" && b.fee === fee, `paid visit stored (${b?.payment}, ${b?.fee})`);
 });
 
 await as(PLUMBER);
@@ -130,6 +141,49 @@ await step("the plumber accepts the new time; the client sees it confirmed", asy
   const slots = await (await page.request.get(`${BASE}/api/bookings/slots?gigId=${gigId}&days=14`)).json();
   expect(!slots.slots.some((s) => s.start === b.start), "the new time is no longer offered");
   expect(slots.slots.some((s) => s.start === firstTime), "the old time is free again");
+});
+
+await as(PLUMBER);
+const LINES = [
+  ["New water heater (80 L)", 32000],
+  ["Installation and labour", 8000],
+];
+await step("the plumber sends a quote that deducts the visit fee", async () => {
+  await page.goto(`${BASE}/appointments`);
+  const row = page.getByTestId("booking-row").filter({ hasText: "Bab Ezzouar" }).first();
+  await row.getByRole("button", { name: "Send a quote" }).click();
+  const form = row.getByTestId("quote-form");
+  await form.getByRole("button", { name: "+ Add a line" }).click();
+  for (const [n, [label, amount]] of LINES.entries()) {
+    await form.getByLabel(`Line ${n + 1}`, { exact: true }).fill(label);
+    await form.getByLabel(`Amount of line ${n + 1}`).fill(String(amount));
+  }
+  expect(await form.locator('input[type="checkbox"]').isChecked(), "the visit fee is deducted by default");
+  await form.getByRole("button", { name: "Send the quote" }).click();
+  await page.getByText("Quote sent.").waitFor();
+  const quotes = await api("/quotes");
+  const q = quotes.find((x) => x.gigId === gigId && x.status === "sent");
+  expect(q && q.price === 40000 - fee && q.visitCredit === fee, `total ${q?.price}, credit ${q?.visitCredit}`);
+});
+
+await as(CLIENT);
+await step("the client accepts the quote and pays it into escrow", async () => {
+  await page.goto(`${BASE}/appointments?tab=quotes`);
+  const card = page.getByTestId("quote-card").filter({ hasText: "New water heater (80 L)" }).first();
+  await card.getByText("Visit fee already paid").waitFor();
+  await card.getByRole("button", { name: "Accept and pay" }).click();
+  await card.getByText("Test payment", { exact: true }).click();
+  await card.getByRole("button", { name: /^Pay / }).click();
+  await page.waitForURL(/\/payment\/mock/);
+  await page.getByRole("button", { name: "Simulate successful payment" }).click();
+  await page.getByText("Payment successful!").waitFor();
+  const quotes = await api("/quotes");
+  const q = quotes.find((x) => x.gigId === gigId && x.status === "paid");
+  expect(q?.orderId, "the quote is paid and has an order");
+  const order = await api(`/orders/${q.orderId}`);
+  expect(order.price === 40000 - fee && order.paymentStatus === "held", `order ${order.price} ${order.paymentStatus}`);
+  await page.goto(`${BASE}/appointments?tab=quotes`);
+  await page.getByTestId("quote-card").filter({ hasText: "New water heater (80 L)" }).first().getByText("Paid: order started").waitFor();
 });
 
 await browser.close();

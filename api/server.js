@@ -11,6 +11,7 @@ import Gig from "./models/gig.model.js";
 import { supportsTransactions } from "./services/db.js";
 import { paymentMaintenance } from "./services/orders.js";
 import { expireBookings } from "./services/booking.js";
+import { settleVisits } from "./services/visits.js";
 import { pruneSellerIndex, syncSellerIndex } from "./services/sellerIndex.js";
 import { migrateTeamDrafts } from "./services/teamDiscovery.js";
 
@@ -46,7 +47,11 @@ const start = async () => {
   sweep();
 
   // Every 5 minutes: unanswered appointment requests past their expiry free their slot
-  const expire = () => expireBookings().catch((e) => console.warn("[bookings] expiry:", e.message));
+  // and visits that ended settle their fee (caught up here if the request that ended them crashed)
+  const expire = () =>
+    expireBookings()
+      .then(() => settleVisits())
+      .catch((e) => console.warn("[bookings] expiry:", e.message));
   setInterval(expire, 5 * 60000).unref();
 
   // Hourly: erase private uploads that were never attached to anything within a day

@@ -29,6 +29,8 @@ export const CORE = [
   "pages/Appointments/Appointments.jsx",
   "components/BookingPanel.jsx",
   "components/BookingSettings.jsx",
+  "components/QuoteForm.jsx",
+  "components/QuoteCard.jsx",
   "utils/format.js",
   "constants/catalog.js",
   "components/section/footer.js",

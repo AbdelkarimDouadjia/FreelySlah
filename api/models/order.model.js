@@ -34,6 +34,9 @@ const OrderSchema = new Schema(
     // milestone funding: the contract and milestone this order pays for
     contractId: { type: String, index: true },
     milestoneId: String,
+    // a visit fee (paid inspection visit) or a quote accepted by the buyer
+    bookingId: { type: String, index: true },
+    quoteId: { type: String, index: true },
     // product orders
     items: [
       {
