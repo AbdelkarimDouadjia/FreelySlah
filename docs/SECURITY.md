@@ -40,8 +40,32 @@ This file records the controls that are actually in the code, and the gaps that 
 
 | Gap | Risk | Plan |
 |---|---|---|
-| Uploads trust the client's MIME type; no virus scan | Medium | Check magic bytes; use Cloudinary moderation or ClamAV |
+| No virus scan on uploads (the content is checked against its declared type, executables are refused, private files are served as downloads in a sandbox) | Medium | ClamAV or Cloudinary moderation before opening uploads to the public |
 | No structured logs or error tracking | Medium | Sentry plus JSON logs |
+
+## Incidents
+
+### Password hashes in public user cards (fixed in 2d3ba27)
+
+**What happened.** The `password` field of the user model was declared with `select: true`. In
+Mongoose that doesn't just allow the field, it forces it into every projection, including the
+short "user card" projections (`USER_CARD_FIELDS`) used with `.lean()`. `.lean()` skips the
+`toJSON` transform that normally strips the field, so the bcrypt hash of the author was returned
+by `GET /api/gigs`, and by contract, proposal and workspace responses that embed a user card.
+
+**Exposure.** From the first version of the rebuilt API (December 2026) until the fix. The project
+has not been deployed publicly, so as far as is known only local and CI test accounts were
+exposed. Hashes are bcrypt with cost 10, which makes cracking slow but not impossible for weak or
+reused passwords.
+
+**Fix.** The field is now `select: false`; every place that checks a password (login, password
+change, email change, 2FA setup and disable, account deletion) ask for it with `+password`.
+`api/tests/security.test.js` walks the public and member endpoints and fails if any response
+contains a bcrypt hash; it was checked to fail with the old setting.
+
+**If this had been in production.** Treat every hash as exposed: increment every account's
+`tokenVersion` to end sessions, ask everyone to change their password at next login, tell users
+what happened, and check the logs for bulk listing requests.
 
 ## Reporting
 
