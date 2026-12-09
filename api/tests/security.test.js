@@ -3,7 +3,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { app, setupDb, teardownDb, newUser, lastMailToken, PASSWORD } from "./helpers.js";
+import { app, setupDb, teardownDb, newUser, lastMailToken, PASSWORD, gigPayload } from "./helpers.js";
 import User from "../models/user.model.js";
 import env from "../config/env.js";
 import * as totp from "../services/totp.js";
@@ -257,4 +257,40 @@ test("rate limits count per signed-in account, per IP address for visitors", asy
   // two visitors behind the same carrier address share a budget; a forged token doesn't help
   assert.equal(userOrIp({ cookies: {}, ip: "41.100.1.1" }), userOrIp({ cookies: { accessToken: `${token}x` }, ip: "41.100.1.1" }));
   assert.match(userOrIp({ cookies: {}, ip: "41.100.1.1" }), /^ip:/);
+});
+
+test("no response ever carries a password hash, wherever user cards are embedded", async () => {
+  const client = await newUser();
+  const seller = await newUser({ seller: true });
+  const gig = (await seller.agent.post("/api/gigs").send(gigPayload({ title: "I will write your bakery's website texts" }))).body;
+  const project = (await client.agent.post("/api/projects").send({ title: "Website texts", description: "Texts for a bakery website in Blida.", category: "Writing & Translation", budgetType: "fixed", fixedPrice: 20000 })).body;
+  const prop = (await seller.agent.post("/api/proposals").send({ projectId: project._id, coverLetter: "I write for bakeries every month.", hourlyPrice: 20000 })).body;
+  const hire = (await client.agent.post(`/api/proposals/${prop._id}/accept`).send({ provider: "mock", milestones: [{ title: "Texts", amount: 20000 }] })).body;
+  await client.agent.post(`/api/payments/${hire.paymentId}/mock`).send({ outcome: "success" });
+  await client.agent.post("/api/messages").send({ to: seller.user._id, desc: "Hello" });
+
+  const responses = await Promise.all([
+    request(app).get("/api/gigs"),
+    request(app).get(`/api/gigs/${gig._id}`),
+    request(app).get(`/api/users/${seller.user._id}`),
+    request(app).get("/api/users?isSeller=true"),
+    client.agent.get(`/api/proposals?projectId=${project._id}`),
+    client.agent.get("/api/contracts"),
+    client.agent.get("/api/orders"),
+    client.agent.get(`/api/workspace/${project._id}`),
+    client.agent.get("/api/conversations"),
+    client.agent.get("/api/auth/me"),
+  ]);
+  for (const r of responses) {
+    const text = JSON.stringify(r.body);
+    assert.ok(!/"password"\s*:/.test(text) && !/\$2[aby]\$\d\d\$/.test(text), `${r.req.path} leaks a password hash`);
+  }
+  const contracts = (await client.agent.get("/api/contracts")).body;
+  const c = await client.agent.get(`/api/contracts/${(contracts.items || contracts)[0]._id}`);
+  assert.equal(c.status, 200);
+  assert.ok(!/\$2[aby]\$\d\d\$/.test(JSON.stringify(c.body)), "contract view leaks a password hash");
+  // and the schema keeps it out of any projection unless asked for
+  const card = await User.findById(seller.user._id).select("username").lean();
+  assert.equal(card.password, undefined);
+  assert.ok((await User.findById(seller.user._id).select("+password").lean()).password);
 });

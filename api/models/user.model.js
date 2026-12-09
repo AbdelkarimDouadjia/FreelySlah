@@ -51,7 +51,9 @@ const userSchema = new Schema(
     fname: { type: String, required: true, trim: true },
     lname: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    password: { type: String, required: true, select: true },
+    // Never loaded unless asked for with .select("+password"): `select: true` forced the hash
+    // into every projection, including the public user cards built with .lean().
+    password: { type: String, required: true, select: false },
     authProvider: { type: String, enum: ["local", "google"], default: "local" },
     hasPassword: { type: Boolean, default: true },
     dob: opt(),

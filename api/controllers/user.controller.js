@@ -176,7 +176,7 @@ export const deleteUser = asyncHandler(async (req, res) => {
   const self = req.userId === String(id);
   if (!self && !req.isAdmin) throw createError(403, "Not Authorized!");
   if (self) {
-    const me = await User.findById(id);
+    const me = await User.findById(id).select("+password");
     if (me.role === "admin") throw createError(400, "An administrator account must be removed by another administrator.");
     const ok =
       me.hasPassword === false ? req.body?.confirm === "DELETE" : bcrypt.compareSync(String(req.body?.password || ""), me.password);

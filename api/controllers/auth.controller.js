@@ -80,7 +80,7 @@ const completeLogin = async (res, user, status = 200) => {
 
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = validate(loginSchema, req.body);
-  const user = await User.findOne({ email }).select("+failedLogins +lockedUntil");
+  const user = await User.findOne({ email }).select("+password +failedLogins +lockedUntil");
   // Per-account lockout on top of the per-IP rate limit (slows distributed guessing)
   if (user?.lockedUntil && user.lockedUntil > new Date()) {
     throw createError(429, "Too many failed attempts. Try again later or reset your password.");
@@ -296,7 +296,7 @@ const changeSchema = z.object({
 
 export const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = validate(changeSchema, req.body);
-  const user = await User.findById(req.userId);
+  const user = await User.findById(req.userId).select("+password");
   if (!user) throw createError(404, "User not found!");
   if (user.hasPassword !== false) {
     if (!currentPassword || !bcrypt.compareSync(currentPassword, user.password)) {
@@ -425,7 +425,7 @@ export const changeEmail = asyncHandler(async (req, res) => {
     z.object({ newEmail: z.string().trim().toLowerCase().email("A valid email is required"), password: z.string().min(1, "Your password is required") }),
     req.body
   );
-  const user = await User.findById(req.userId);
+  const user = await User.findById(req.userId).select("+password");
   if (user.hasPassword === false) throw createError(400, "Set a password first (Settings → Security), then change your email.");
   if (!bcrypt.compareSync(password, user.password)) throw createError(400, "Your password is incorrect.");
   if (newEmail === user.email) throw createError(400, "That is already your email address.");
@@ -467,7 +467,7 @@ async function consumeMfaCode(user, code) {
 // POST /auth/mfa/setup: start enrolment (needs the password)
 export const mfaSetup = asyncHandler(async (req, res) => {
   const { password } = validate(z.object({ password: z.string().min(1, "Your password is required") }), req.body);
-  const user = await User.findById(req.userId);
+  const user = await User.findById(req.userId).select("+password");
   if (!bcrypt.compareSync(password, user.password)) throw createError(400, "Your password is incorrect.");
   if (user.mfa?.enabled) throw createError(400, "Two-factor authentication is already on.");
   const secret = totp.newSecret();
@@ -501,7 +501,7 @@ export const mfaEnable = asyncHandler(async (req, res) => {
 // POST /auth/mfa/disable { password, code }
 export const mfaDisable = asyncHandler(async (req, res) => {
   const { password, code } = validate(z.object({ password: z.string().min(1), code: z.string().trim() }), req.body);
-  const user = await User.findById(req.userId).select("+mfa.secret +mfa.lastStep +mfa.recoveryHashes");
+  const user = await User.findById(req.userId).select("+password +mfa.secret +mfa.lastStep +mfa.recoveryHashes");
   if (!user.mfa?.enabled) throw createError(400, "Two-factor authentication is not on.");
   if (!bcrypt.compareSync(password, user.password)) throw createError(400, "Your password is incorrect.");
   if (!(await consumeMfaCode(user, code))) throw createError(400, "That code is not valid.");
