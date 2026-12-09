@@ -28,13 +28,26 @@ Every 5 minutes the API also:
 ## Backups
 
 ```bash
-deploy/backup.sh backup
+deploy/backup.sh backup                  # database + all uploaded files, one backup id
+deploy/backup.sh verify backups/<id>     # checksums only, changes nothing
+deploy/backup.sh restore backups/<id>    # replaces the database AND the files (asks first; FORCE=yes skips)
 ```
 
-This writes `backups/freelyslah-<timestamp>.archive.gz`:
-- Backups older than 14 days are deleted (`BACKUP_KEEP_DAYS`).
-- Set `BACKUP_GPG_RECIPIENT` to encrypt each backup with your public key.
-- Copy backups **off the server** (another machine, or object storage).
+A backup is a directory `backups/<id>/` (id = UTC time and a random suffix):
+
+| File | What |
+|---|---|
+| `manifest.json` | format version (1), backup id, start and end times, app version and git commit, MongoDB version, consistency method, encryption (method, recipient, key fingerprint), retention, and for each part its size, SHA-256 and what it holds; document counts per collection |
+| `SHA256SUMS` | the same checksums, for `sha256sum -c` |
+| `db.tar.gpg` | MongoDB dump (`mongodump --oplog`, gzip per collection) |
+| `files.tar.gz.gpg` | public uploads and private storage (credentials, deliverables, chat and workspace files, migration quarantine) |
+
+- **Consistency.** The database dump is point in time: the oplog captured while dumping is replayed on restore, so orders, payments and the ledger agree with each other. Files are archived after the dump, while a lock (`private_uploads/.backup-lock`) keeps every file in place: an erasure during the backup only marks the record, and the bytes go at the next sweep. So every file the dump refers to is in the archive. A stale lock (crashed backup) stops counting after 6 hours.
+- **Encryption.** Set `BACKUP_GPG_RECIPIENT` (a public key in the server's keyring). Both parts are encrypted and nothing readable is left on disk. Without it the backup is written in clear with a warning. Keep the private key **off the server**: whoever can restore can read every identity document.
+- **Retention.** Backups older than `BACKUP_KEEP_DAYS` (14) are deleted, but never the newest `BACKUP_KEEP_MIN` (3), so a server that stopped backing up doesn't delete its last good copies.
+- **Restore.** Checks the format version and every checksum, decrypts both parts before touching anything (a wrong key or a damaged archive stops it there), stops the API, drops and restores the database with the oplog replayed, replaces both file volumes, starts the API, then checks every private file against its record (size and SHA-256) and runs the financial reconciliation.
+- **Off-site.** Copy `backups/` to another machine or object storage. Nothing here does that for you.
+- Backups taken before December 2026 (`freelyslah-<timestamp>.archive.gz`) can still be restored, database only: `deploy/backup.sh restore <file>`.
 
 Nightly from cron:
 
@@ -42,19 +55,20 @@ Nightly from cron:
 17 3 * * * cd /opt/freelyslah && deploy/backup.sh backup >> backups/backup.log 2>&1
 ```
 
-Restore (asks for confirmation; `FORCE=yes` skips the question):
+### Restore test
 
-```bash
-deploy/backup.sh restore backups/freelyslah-20261208-155255.archive.gz
-```
+`deploy/backup-test.sh` runs a full test against a running stack (it replaces its data: never on production):
 
-Tested on 2026-12-08:
-1. Seeded data: 3 orders, 3 ledger entries.
-2. Took a backup.
-3. Deleted the orders and the ledger.
-4. Restored: 3 orders, 3 ledger entries, and reconcile reported no drift.
+1. creates a private file with its record, fingerprints every collection and every file;
+2. takes an encrypted backup with a throwaway GPG key; checks the manifest, that no clear part is left and that the private bytes don't appear in the encrypted files;
+3. deletes every user, rewrites every order price, adds a collection, erases all private files and adds a junk upload;
+4. checks that a backup with one byte changed is refused (checksum), and that a restore without the private key fails;
+5. restores, and requires the fingerprint to be identical to step 1 (every collection and every file byte for byte, the junk gone), with every private file matching its record;
+6. checks retention.
 
-Uploaded files live in two volumes: `uploads` (public images) and `private-uploads` (messages, deliverables, proposals, workspace and credential documents; see [FILE_STORAGE.md](FILE_STORAGE.md)). `deploy/backup.sh backup` archives both next to the database dump; set `BACKUP_GPG_RECIPIENT` so that archive is encrypted, because it holds private documents. To restore them: `gpg -d <file>.gpg | docker compose exec -T api tar xzf - -C /app` (or without `gpg -d` for an unencrypted archive).
+It runs in CI on every push (job *Docker stack, backup and full restore*), on the production images started with `deploy/local/start.sh`. It also passed on 2026-12-09 against the local demo stack.
+
+Limits: Cloudinary-hosted files are not in the archive (they stay at Cloudinary; the restore check counts them as "not checked"). The restore needs the same `MONGO_ROOT_*` credentials as the backup's server.
 
 ## Background jobs (inside the API)
 
@@ -67,3 +81,7 @@ docker compose logs -f api
 ```
 
 Watch for `[payments]` and `[db]` warnings.
+
+In production the API writes one JSON object per line: every request (`msg: "request"`, with method, URL, status, duration, IP and user agent) and every server error (`msg: "request failed"`, with the error and stack). Each line carries `reqId`, which is also sent back in the `X-Request-Id` header and in the body of 5xx responses: ask a user for it and `grep` the log. nginx passes its own request id to the API, so its access line (`rid=…`) and the API's line match. Set `LOG_FORMAT=json` to get the same format in development.
+
+Logs are redacted before they are written (`api/services/redact.js`): signed-link signatures, reset and verification tokens, email addresses in URLs, passwords, cookies, `Authorization` headers, JWTs, API keys and database passwords. The nginx access log keeps no query strings and no referrers. Don't add `console.log(req.body)` style debugging: use `log.info(msg, fields)` from `services/log.js`, which redacts fields too.

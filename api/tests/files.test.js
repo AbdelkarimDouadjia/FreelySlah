@@ -532,3 +532,40 @@ test("risky contents are refused: executables in zips, unsafe paths, bombs, encr
   assert.equal((await up(zip([["a.txt", "x"]]), "licence.zip", ZIP, "credentials")).status, 415);
   assert.equal((await up(PDF, "licence.pdf", "application/pdf", "credentials")).status, 201);
 });
+
+test("while a backup runs, erased files keep their bytes until the next sweep; a stale lock is ignored", async () => {
+  const { backupLockPath, deletePrivate } = await import("../services/storage.js");
+  const u = await newUser();
+  const f = await uploadFile(u.agent, { folder: "misc", name: "keep-during-backup.pdf" });
+  const rec = await StoredFile.findById(f.id);
+  const bytes = path.resolve(privateRoot(), rec.key);
+  await fs.mkdir(privateRoot(), { recursive: true });
+  await fs.writeFile(backupLockPath(), "test");
+  try {
+    await deletePrivate(rec);
+    await fs.access(bytes); // still there for the archive
+    const after = await StoredFile.findById(f.id);
+    assert.ok(after.deletedAt && after.pendingErase);
+    assert.equal((await get(u.agent, f.url)).status, 404, "but already gone for users");
+    assert.equal(await purgeOrphanFiles(), 0, "the sweep waits for the backup");
+    await fs.access(bytes);
+  } finally {
+    await fs.rm(backupLockPath(), { force: true });
+  }
+  await purgeOrphanFiles();
+  await assert.rejects(fs.access(bytes), "erased once the backup is over");
+  assert.equal((await StoredFile.findById(f.id)).pendingErase, false);
+
+  // a lock left by a crashed backup stops counting after a few hours
+  const g = await uploadFile(u.agent, { folder: "misc", name: "stale-lock.pdf" });
+  const grec = await StoredFile.findById(g.id);
+  await fs.writeFile(backupLockPath(), "old");
+  const old = new Date(Date.now() - 7 * 3600_000);
+  await fs.utimes(backupLockPath(), old, old);
+  try {
+    await deletePrivate(grec);
+    await assert.rejects(fs.access(path.resolve(privateRoot(), grec.key)));
+  } finally {
+    await fs.rm(backupLockPath(), { force: true });
+  }
+});

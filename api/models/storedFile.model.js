@@ -30,6 +30,8 @@ const storedFileSchema = new mongoose.Schema(
     // reuse the record instead of copying the file again).
     legacyUrl: { type: String, default: undefined, index: { sparse: true } },
     deletedAt: { type: Date, default: null },
+    // Deleted while a backup was running: the bytes are erased by the next sweep
+    pendingErase: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

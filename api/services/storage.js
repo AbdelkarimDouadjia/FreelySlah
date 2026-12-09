@@ -157,8 +157,20 @@ export const openPrivate = async (rec, ttlSec = env.FILE_LINK_TTL_SEC) => {
   return { stream: createReadStream(full) };
 };
 
-/** Remove a private file's bytes and mark its record deleted. */
-export const deletePrivate = async (rec) => {
+// ---- Backups: a lock that keeps file bytes in place while a backup runs ----
+//
+// deploy/backup.sh dumps the database first, then archives the files. A file erased in
+// between would be listed in the dump but missing from the archive. While the lock file
+// exists (and is less than BACKUP_LOCK_MAX_HOURS old, so a crashed backup can't block erasure
+// for ever), erasures only mark the record and the bytes go at the next sweep.
+const BACKUP_LOCK_MAX_HOURS = 6;
+export const backupLockPath = () => path.join(privateRoot(), ".backup-lock");
+export const backupInProgress = async () => {
+  const st = await fs.stat(backupLockPath()).catch(() => null);
+  return !!st && Date.now() - st.mtimeMs < BACKUP_LOCK_MAX_HOURS * 3600_000;
+};
+
+const eraseBytes = async (rec) => {
   if (rec.backend === "cloudinary") {
     ensureCloudinary();
     await cloudinary.uploader.destroy(rec.key, { type: "authenticated", resource_type: rec.resourceType }).catch(() => {});
@@ -166,12 +178,25 @@ export const deletePrivate = async (rec) => {
     const full = path.resolve(privateRoot(), rec.key);
     if (full.startsWith(privateRoot() + path.sep)) await fs.rm(full, { force: true });
   }
-  rec.deletedAt = new Date();
+};
+
+/** Remove a private file's bytes (later, if a backup is running) and mark its record deleted. */
+export const deletePrivate = async (rec) => {
+  const defer = await backupInProgress();
+  if (!defer) await eraseBytes(rec);
+  rec.deletedAt = rec.deletedAt || new Date();
+  rec.pendingErase = defer;
   await rec.save();
 };
 
 /** Delete private uploads that were never attached to anything within `olderThanHours`. */
 export const purgeOrphanFiles = async ({ olderThanHours = 24 } = {}) => {
+  if (await backupInProgress()) return 0;
+  // bytes whose erasure was put off by a backup
+  for (const rec of await StoredFile.find({ pendingErase: true }).limit(500)) {
+    await eraseBytes(rec).catch(() => {});
+    await StoredFile.updateOne({ _id: rec._id }, { $set: { pendingErase: false } });
+  }
   const cutoff = new Date(Date.now() - olderThanHours * 3600_000);
   const orphans = await StoredFile.find({ deletedAt: null, bindings: { $size: 0 }, createdAt: { $lt: cutoff } }).select("_id").limit(500).lean();
   let purged = 0;

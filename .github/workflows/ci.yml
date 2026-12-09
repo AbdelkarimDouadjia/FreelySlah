@@ -114,8 +114,10 @@ jobs:
           ADMIN_EMAIL=admin@ci.test ADMIN_PASSWORD="$ADMIN_PASSWORD" node scripts/createAdmin.js
       - name: Start API and web dev server
         run: |
-          # five browser suites sign in many accounts from one IP
-          (cd api && AUTH_RATE_LIMIT=300 nohup node server.js > ../api.log 2>&1 &)
+          # Ten browser suites sign in many accounts from one IP and drive the same demo accounts
+          # within minutes: production limits (30 sign-ins per 15 min, 300 requests per minute per
+          # account) would answer 429. The limiters themselves are covered by api/tests/security.test.js.
+          (cd api && AUTH_RATE_LIMIT=300 API_RATE_LIMIT=3000 nohup node server.js > ../api.log 2>&1 &)
           (cd frontend && nohup npx vite --port 5173 > ../web.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://localhost:8800/api/health > /dev/null && curl -sf http://localhost:5173 > /dev/null && break; sleep 2; done
       - name: Smoke test
@@ -190,3 +192,24 @@ jobs:
             api.log
             web.log
           retention-days: 7
+
+  stack:
+    name: Docker stack, backup and full restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the production images (local demo settings, seeded)
+        run: deploy/local/start.sh
+      - name: Smoke check through nginx
+        run: |
+          curl -sf http://127.0.0.1:8080/api/health
+          curl -sf http://127.0.0.1:8080/ | grep -qi "<div id=\"root\""
+      - name: Encrypted backup, damage, full restore, byte-for-byte comparison
+        run: deploy/backup-test.sh
+        env:
+          ENV_FILE: .env.local
+          COMPOSE: docker compose --env-file .env.local -p freelyslah-local -f docker-compose.yml -f deploy/local/docker-compose.local.yml
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose --env-file .env.local -p freelyslah-local -f docker-compose.yml -f deploy/local/docker-compose.local.yml logs --tail 150
