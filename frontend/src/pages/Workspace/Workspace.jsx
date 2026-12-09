@@ -16,6 +16,8 @@ import { t as tr } from "../../i18n";
 // lifecycle: work sign-off and money are separate, and acceptance never moves money).
 const LIFECYCLE_TEXT = {
   NO_TASKS: "There are no tasks to accept yet.",
+  ROLE_UNFILLED: "Nobody is hired for: {{roles}}. Hire someone, or remove the role with a scope change you approve.",
+  SUPERVISOR_UNFILLED: "The supervisor seat is empty. Hire a supervisor, or remove the seat with a scope change you approve.",
   TASKS_OPEN: "{{count}} task(s) are not done yet.",
   SCOPE_OPEN: "Decide the open scope changes first.",
   AMENDMENT_OPEN: "Answer the proposed contract amendments first.",
@@ -37,7 +39,7 @@ const MONEY_TEXT = {
   disputed: "In dispute",
   settled: "Settled",
 };
-const lifecycleText = (x) => tr(LIFECYCLE_TEXT[x.code] || x.message, { count: x.count });
+const lifecycleText = (x) => tr(LIFECYCLE_TEXT[x.code] || x.message, { count: x.count, roles: (x.roles || []).join(", ") });
 
 const LifecyclePanel = ({ lifecycle, canDecide }) => {
   if (!lifecycle) return null;
@@ -540,13 +542,21 @@ Documents.propTypes = { ws: PropTypes.object.isRequired, refresh: PropTypes.func
 const Scope = ({ ws, refresh }) => {
   const { currentUser } = useContext(AuthContext);
   const [busy, act] = useAct(refresh);
-  const [f, setF] = useState({ title: "", description: "", costImpact: "", daysImpact: "" });
+  const empty = { title: "", description: "", costImpact: "", daysImpact: "", seat: "" };
+  const [f, setF] = useState(empty);
   const pid = ws.project._id;
   const member = (id) => ws.members.find((m) => m._id === id);
+  // Seats nobody holds can be dropped, through this change, once the client approves it
+  const emptySeats = [
+    ...(ws.project.roles || []).filter((r) => !r.freelancerId).map((r) => ({ value: `role:${r._id}`, label: r.title })),
+    ...(ws.project.supervisorSeat && !ws.project.supervisorSeat.filled ? [{ value: "supervisor", label: tr("Supervisor") }] : []),
+  ];
   const propose = () =>
     act(async () => {
-      await newRequest.post(`/workspace/${pid}/scope`, { ...f, costImpact: Number(f.costImpact) || 0, daysImpact: Number(f.daysImpact) || 0 });
-      setF({ title: "", description: "", costImpact: "", daysImpact: "" });
+      const { seat, ...rest } = f;
+      const action = seat === "supervisor" ? { kind: "remove_supervisor" } : seat ? { kind: "remove_role", roleId: seat.slice(5) } : undefined;
+      await newRequest.post(`/workspace/${pid}/scope`, { ...rest, costImpact: Number(f.costImpact) || 0, daysImpact: Number(f.daysImpact) || 0, ...(action && { action }) });
+      setF(empty);
     }, "Scope change proposed");
   const decide = (sc, decision) => {
     const note = window.prompt(`Note for this decision (optional)`, "");
@@ -569,6 +579,19 @@ const Scope = ({ ws, refresh }) => {
             <input className="input" type="number" placeholder={tr("Extra cost (DZD)")} value={f.costImpact} onChange={(e) => setF({ ...f, costImpact: e.target.value })} />
             <input className="input" type="number" placeholder={tr("Extra days")} value={f.daysImpact} onChange={(e) => setF({ ...f, daysImpact: e.target.value })} />
           </div>
+          {emptySeats.length > 0 && (
+            <label className="block text-sm mb-3">
+              {tr("Also remove a seat nobody holds (applied when the client approves)")}
+              <select className="input mt-1" value={f.seat} onChange={(e) => setF({ ...f, seat: e.target.value })} data-testid="scope-seat">
+                <option value="">{tr("No seat change")}</option>
+                {emptySeats.map((x) => (
+                  <option key={x.value} value={x.value}>
+                    {x.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <button className="btn-primary" disabled={busy || f.title.trim().length < 3} onClick={propose}>
             {tr("Propose")}
           </button>
@@ -594,6 +617,11 @@ const Scope = ({ ws, refresh }) => {
               <StatusBadge status={sc.status} map={SCOPE_STATUS} />
             </div>
             {sc.description && <p className="text-sm mt-2 whitespace-pre-line">{sc.description}</p>}
+            {sc.action?.kind && (
+              <p className="text-sm mt-2 bg-amber-50 rounded p-2">
+                {tr(sc.status === "approved" ? "Seat removed: {{seat}}" : "Removes the empty seat: {{seat}}", { seat: sc.action.roleTitle })}
+              </p>
+            )}
             {sc.supervisorAdvice?.recommendation && (
               <p className="text-sm mt-2 bg-green-50 rounded p-2">
                 {tr("Supervisor recommends to")} <b>{sc.supervisorAdvice.recommendation}</b>

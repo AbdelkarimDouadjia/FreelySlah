@@ -865,5 +865,11 @@
  "🏠 Workshop or at your place": "🏠 En atelier ou chez vous",
  "💻 Online": "💻 En ligne",
  "📍 Near me ({{wilaya}})": "📍 Près de chez moi ({{wilaya}})",
- "🔒 Your payment is held safely until you approve the delivery.": "🔒 Votre paiement est gardé en sécurité jusqu’à ce que vous validiez la livraison."
+ "🔒 Your payment is held safely until you approve the delivery.": "🔒 Votre paiement est gardé en sécurité jusqu’à ce que vous validiez la livraison.",
+ "Nobody is hired for: {{roles}}. Hire someone, or remove the role with a scope change you approve.": "Personne n'est recruté pour : {{roles}}. Recrutez quelqu'un, ou supprimez le rôle par un changement de périmètre que vous approuvez.",
+ "The supervisor seat is empty. Hire a supervisor, or remove the seat with a scope change you approve.": "Le poste de superviseur est vide. Recrutez un superviseur, ou supprimez le poste par un changement de périmètre que vous approuvez.",
+ "Also remove a seat nobody holds (applied when the client approves)": "Supprimer aussi un poste non pourvu (appliqué quand le client approuve)",
+ "No seat change": "Aucun changement de poste",
+ "Seat removed: {{seat}}": "Poste supprimé : {{seat}}",
+ "Removes the empty seat: {{seat}}": "Supprime le poste vide : {{seat}}"
 }

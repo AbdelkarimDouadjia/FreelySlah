@@ -10,6 +10,9 @@
 //
 // Acceptance is blocked by:
 //   NO_TASKS            – nothing in the workspace to sign off
+//   ROLE_UNFILLED       – a role (or a solo project's freelancer) nobody is hired for: hire, or
+//                         remove the role with a scope change the client approves
+//   SUPERVISOR_UNFILLED – a supervisor seat nobody holds: hire, or remove it the same way
 //   TASKS_OPEN          – tasks not done (to do, in progress, in review or blocked)
 //   SCOPE_OPEN          – a proposed scope change not decided
 //   AMENDMENT_OPEN      – a contract amendment not decided
@@ -29,6 +32,7 @@ import Contract from "../models/contract.model.js";
 import { ScopeChange } from "../models/workspace.model.js";
 import createError from "../utils/createError.js";
 import { progress } from "./workspace.js";
+import { withTransaction } from "./db.js";
 
 const item = (code, message, extra = {}) => ({ code, message, ...extra });
 
@@ -50,6 +54,18 @@ export const projectLifecycle = async (projectOrId) => {
   const notDone = p.total - p.done;
   if (notDone > 0) blockers.push(item("TASKS_OPEN", `${notDone} task(s) are not done yet.`, { count: notDone }));
   if (scopeOpen) blockers.push(item("SCOPE_OPEN", "Decide the open scope changes first.", { count: scopeOpen }));
+  const emptyRoles = project.isTeam ? (project.roles || []).filter((r) => !r.freelancerId) : project.hiredFreelancerId ? [] : [{ title: "freelancer" }];
+  if (emptyRoles.length) {
+    blockers.push(
+      item("ROLE_UNFILLED", `Nobody is hired for: ${emptyRoles.map((r) => r.title).join(", ")}. Hire someone, or remove the role with a scope change you approve.`, {
+        count: emptyRoles.length,
+        roles: emptyRoles.map((r) => r.title),
+      })
+    );
+  }
+  if (project.supervisor?.enabled && !project.supervisor?.userId) {
+    blockers.push(item("SUPERVISOR_UNFILLED", "The supervisor seat is empty. Hire a supervisor, or remove the seat with a scope change you approve."));
+  }
 
   const count = (pred) => orders.filter(pred).length;
   const isSupervisor = (o) => o.seat?.kind === "supervisor";
@@ -117,24 +133,25 @@ export const projectLifecycle = async (projectOrId) => {
 };
 
 /**
- * Record a change to the project's work (a task created or reopened, a scope change or a
- * contract amendment proposed), refusing it once the project is accepted. Acceptance only
- * succeeds if this counter didn't move while it was checking, so the two can't interleave.
+ * Change the project's work (create or reopen a task, propose a scope change or a contract
+ * amendment, hire) in one transaction with a bump of the project's work counter, refused once
+ * the project is accepted. Acceptance only succeeds if the counter didn't move while it was
+ * checking, and both write the project document, so MongoDB serialises them: either the change
+ * lands first and acceptance fails (409, reload, see the new blocker), or acceptance lands first
+ * and the change is refused. Nothing is written and then undone, so a crash can't leave a change
+ * that slipped past an acceptance.
  */
-export const touchWork = async (projectId) => {
-  const updated = await Project.findOneAndUpdate(
-    { _id: projectId, "acceptance.at": null },
-    { $inc: { workRev: 1 } },
-    { returnDocument: "after", projection: { workRev: 1 } }
-  );
-  return !!updated;
-};
+export const workChange = (projectId, fn) =>
+  withTransaction(async (session) => {
+    const r = await Project.updateOne({ _id: projectId, "acceptance.at": null }, { $inc: { workRev: 1 } }, { session });
+    if (!r.matchedCount) throw createError(409, ACCEPTED_MESSAGE, { code: "PROJECT_ACCEPTED" });
+    return fn(session);
+  });
+
+/**
+ * Money events that stay possible after acceptance (a dispute, a refund) still move the counter,
+ * in their own transaction, so an acceptance checking at that moment fails and re-reads.
+ */
+export const bumpRev = (projectId, session = null) => Project.updateOne({ _id: projectId }, { $inc: { workRev: 1 } }, { session });
 
 export const ACCEPTED_MESSAGE = "This project was accepted; its work can no longer change.";
-
-/** Tasks created alongside a concurrent acceptance are rolled back. */
-export const assertWorkOpen = async (projectId, rollback) => {
-  if (await touchWork(projectId)) return;
-  if (rollback) await rollback().catch(() => {});
-  throw createError(409, ACCEPTED_MESSAGE, { code: "PROJECT_ACCEPTED" });
-};

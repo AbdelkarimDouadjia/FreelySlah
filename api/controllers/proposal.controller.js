@@ -190,7 +190,7 @@ export const acceptProposal = asyncHandler(async (req, res) => {
   // simultaneous hires on the same project conflict, so the second one is retried and sees the
   // first one's reservation.
   const order = await withTransaction(async (session) => {
-    const project = await Project.findOneAndUpdate({ _id: proposal.projectId }, { $inc: { hireSeq: 1 } }, { returnDocument: "after", session });
+    const project = await Project.findOneAndUpdate({ _id: proposal.projectId }, { $inc: { hireSeq: 1, workRev: 1 } }, { returnDocument: "after", session });
     if (!project || !acceptingProposals(project)) throw createError(400, "This project is not open anymore.");
     const seat = seatFor(project, proposal);
     if (seat.filled) throw createError(400, `${seat.label} is already hired for this project.`);

@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { claimFiles } from "../services/fileAccess.js";
 import Project from "../models/project.model.js";
-import { ACCEPTED_MESSAGE, assertWorkOpen, projectLifecycle } from "../services/projectLifecycle.js";
+import { ACCEPTED_MESSAGE, projectLifecycle, workChange } from "../services/projectLifecycle.js";
 import { maybeCompleteProject } from "../services/orders.js";
 import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import Contract from "../models/contract.model.js";
+import Order from "../models/order.model.js";
 import SupervisorReport from "../models/supervisorReport.model.js";
 import { Activity, PRIORITIES, ProjectDocument, Risk, ScopeChange, Task } from "../models/workspace.model.js";
 import createError from "../utils/createError.js";
@@ -70,6 +71,7 @@ export const getWorkspace = asyncHandler(async (req, res) => {
       isTeam: project.isTeam,
       hasTeamChat: project.isTeam || !!project.supervisor?.userId,
       roles: project.roles.map((r) => ({ _id: r._id, title: r.title, freelancerId: r.freelancerId })),
+      supervisorSeat: project.supervisor?.enabled ? { filled: !!project.supervisor.userId } : null,
       acceptance: project.acceptance || null,
     },
     lifecycle: await projectLifecycle(project),
@@ -154,8 +156,10 @@ export const createTask = asyncHandler(async (req, res) => {
   await checkTask(project, role, req.userId, data);
   const count = await Task.countDocuments({ projectId: String(project._id) });
   if (count >= 500) throw createError(400, "A project can have at most 500 tasks.");
-  const task = await Task.create({ ...applyMilestone(data), projectId: String(project._id), createdBy: req.userId, order: count });
-  await assertWorkOpen(project._id, () => task.deleteOne());
+  const task = await workChange(project._id, async (session) => {
+    const [t] = await Task.create([{ ...applyMilestone(data), projectId: String(project._id), createdBy: req.userId, order: count }], { session });
+    return t;
+  });
   log(project._id, req.userId, "task.created", `created the task “${task.title}”`, { kind: "task", id: String(task._id) });
   if (task.assigneeId && task.assigneeId !== req.userId) {
     notify(task.assigneeId, { type: "project", title: "New task for you", message: `“${task.title}” on ${project.title}`, link: wsLink(project) });
@@ -206,12 +210,12 @@ export const moveTask = asyncHandler(async (req, res) => {
   }
   if (to === "blocked" && !reason) throw createError(400, "Say what blocks this task.");
   const set = { status: to, blockedReason: to === "blocked" ? reason : "", ...(to !== "done" && { completedAt: null }) };
-  const updated = await Task.findOneAndUpdate({ _id: task._id, status: task.status, rev: task.rev }, { $set: set, $inc: { rev: 1 } }, { returnDocument: "after" });
-  if (!updated) throw createError(409, "This task changed meanwhile. Reload and try again.");
-  // a done task reopened while the project was being accepted is put back
-  await assertWorkOpen(project._id, () =>
-    Task.updateOne({ _id: task._id, rev: updated.rev }, { $set: { status: task.status, blockedReason: task.blockedReason, completedAt: task.completedAt }, $inc: { rev: 1 } })
-  );
+  // one transaction with the work counter: a task can't be reopened behind an acceptance
+  const updated = await workChange(project._id, async (session) => {
+    const u = await Task.findOneAndUpdate({ _id: task._id, status: task.status, rev: task.rev }, { $set: set, $inc: { rev: 1 } }, { returnDocument: "after", session });
+    if (!u) throw createError(409, "This task changed meanwhile. Reload and try again.");
+    return u;
+  });
   log(project._id, req.userId, `task.${to}`, `moved “${task.title}” to ${to.replace("_", " ")}${reason ? `: ${reason}` : ""}`, { kind: "task", id: String(task._id) });
   if (to === "blocked") notifyTeam(project, req.userId, { type: "project", title: "Task blocked", message: `“${task.title}”: ${reason}`, link: wsLink(project) });
   res.json(updated);
@@ -349,12 +353,20 @@ export const proposeScope = asyncHandler(async (req, res) => {
       description: z.string().trim().max(5000).optional().default(""),
       costImpact: z.coerce.number().int().min(-10_000_000).max(10_000_000).optional().default(0),
       daysImpact: z.coerce.number().int().min(-365).max(365).optional().default(0),
+      // Removing a seat nobody holds: once the team is at work this is the only way to drop a
+      // role (or the supervisor seat), so the change is visible to the team and decided by the client
+      action: z
+        .object({ kind: z.enum(["remove_role", "remove_supervisor"]), roleId: z.string().trim().max(40).optional() })
+        .optional(),
     }),
     req.body
   );
   assertNotAccepted(project);
-  const sc = await ScopeChange.create({ ...data, projectId: String(project._id), proposedBy: req.userId });
-  await assertWorkOpen(project._id, () => sc.deleteOne());
+  if (data.action) data.action = { ...data.action, ...seatToRemove(project, data.action) };
+  const sc = await workChange(project._id, async (session) => {
+    const [created] = await ScopeChange.create([{ ...data, projectId: String(project._id), proposedBy: req.userId }], { session });
+    return created;
+  });
   log(project._id, req.userId, "scope.proposed", `proposed a scope change: “${sc.title}”`, { kind: "scope", id: String(sc._id) });
   notifyTeam(project, req.userId, { type: "project", title: "Scope change proposed", message: `“${sc.title}” on ${project.title}`, link: wsLink(project, "scope") });
   res.status(201).json(sc);
@@ -377,6 +389,39 @@ export const adviseScope = asyncHandler(async (req, res) => {
   res.json(sc);
 });
 
+/** The unfilled seat a removal refers to (and its title), or a 400. */
+const seatToRemove = (project, action) => {
+  if (action.kind === "remove_supervisor") {
+    if (!project.supervisor?.enabled) throw createError(400, "This project has no supervisor seat.");
+    if (project.supervisor.userId) throw createError(400, "The supervisor seat is held. End their order or contract instead.");
+    return { roleId: null, roleTitle: "Supervisor" };
+  }
+  const role = (project.roles || []).find((r) => String(r._id) === String(action.roleId || ""));
+  if (!role) throw createError(400, "Choose the role to remove.");
+  if (role.freelancerId) throw createError(400, `“${role.title}” is filled. End that freelancer's order or contract instead.`);
+  return { roleId: String(role._id), roleTitle: role.title };
+};
+
+/** Apply an approved seat removal inside the decision's transaction. */
+const removeSeat = async (projectId, action, session) => {
+  const project = await Project.findById(projectId).session(session);
+  const seat = action.kind === "remove_supervisor" ? { "seat.kind": "supervisor" } : { "seat.kind": "work", "seat.roleId": action.roleId };
+  const busy =
+    (await Order.exists({ projectId: String(projectId), status: "pending_payment", ...seat }).session(session)) ||
+    (await Contract.exists({ projectId: String(projectId), status: "pending", ...seat }).session(session));
+  if (busy) throw createError(409, "A hire for this seat is being paid right now. Wait for it to finish or be cancelled.");
+  if (action.kind === "remove_supervisor") {
+    if (project.supervisor?.userId) throw createError(409, "The supervisor seat was filled meanwhile.");
+    project.supervisor.enabled = false;
+  } else {
+    const role = project.roles.id(action.roleId);
+    if (!role) throw createError(409, "This role no longer exists.");
+    if (role.freelancerId) throw createError(409, `“${role.title}” was filled meanwhile.`);
+    project.roles.pull(role._id);
+  }
+  await project.save({ session });
+};
+
 export const decideScope = asyncHandler(async (req, res) => {
   const { project, role } = await loadWorkspace(req.params.projectId, req);
   const sc = await findIn(ScopeChange, req.params.scopeId, project, "Scope change");
@@ -385,12 +430,22 @@ export const decideScope = asyncHandler(async (req, res) => {
     throw createError(403, decision === "withdraw" ? "Only who proposed it can withdraw it." : "Only the client decides on scope changes.");
   }
   const status = { approve: "approved", reject: "rejected", withdraw: "withdrawn" }[decision];
-  const updated = await ScopeChange.findOneAndUpdate(
-    { _id: sc._id, status: "proposed" },
-    { $set: { status, decidedBy: req.userId, decidedAt: new Date(), decisionNote: note } },
-    { returnDocument: "after" }
-  );
-  if (!updated) throw createError(409, "This change was already decided.");
+  const decide = async (session = null) => {
+    const u = await ScopeChange.findOneAndUpdate(
+      { _id: sc._id, status: "proposed" },
+      { $set: { status, decidedBy: req.userId, decidedAt: new Date(), decisionNote: note } },
+      { returnDocument: "after", session }
+    );
+    if (!u) throw createError(409, "This change was already decided.");
+    if (status === "approved" && u.action?.kind) await removeSeat(project._id, u.action, session);
+    return u;
+  };
+  // An approved seat removal changes the team: same transaction, same work counter as acceptance
+  const updated = status === "approved" && sc.action?.kind ? await workChange(project._id, decide) : await decide();
+  if (updated.action?.kind && status === "approved") {
+    log(project._id, req.userId, "scope.seat_removed", `removed the unfilled seat “${updated.action.roleTitle}”`, { kind: "scope", id: String(sc._id) });
+    await maybeCompleteProject(project._id);
+  }
   log(project._id, req.userId, `scope.${status}`, `${status} the scope change “${sc.title}”${note ? `: ${note}` : ""}`, { kind: "scope", id: String(sc._id) });
   notifyTeam(project, req.userId, {
     type: "project",

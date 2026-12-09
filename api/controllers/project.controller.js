@@ -152,6 +152,18 @@ export const updateProject = asyncHandler(async (req, res) => {
   const project = await loadOwn(req);
   const data = normalise(req.body);
   const hired = project.roles.filter((r) => r.freelancerId);
+  // Once the team is at work, a seat (even one nobody holds) is part of the agreed scope: it is
+  // removed only through a scope change the client approves in the workspace, which the team sees
+  if (project.status !== "open") {
+    const keptIds = new Set((data.roles || []).filter((r) => r._id).map((r) => String(r._id)));
+    const dropped = data.roles ? project.roles.filter((r) => !r.freelancerId && !keptIds.has(String(r._id))) : [];
+    const seatOff = data.supervisor && project.supervisor?.enabled && !project.supervisor?.userId && data.supervisor.enabled === false;
+    if (dropped.length || seatOff) {
+      throw createError(400, `To remove ${seatOff && !dropped.length ? "the supervisor seat" : `“${(dropped[0] || {}).title}”`} now that work has started, propose a scope change in the workspace and approve it.`, {
+        code: "SEAT_REMOVAL_NEEDS_SCOPE_CHANGE",
+      });
+    }
+  }
   if (data.roles) {
     // Filled roles can't be removed or re-priced; keep them as they are
     const incoming = new Map(data.roles.filter((r) => r._id).map((r) => [String(r._id), r]));
@@ -181,7 +193,7 @@ export const updateProject = asyncHandler(async (req, res) => {
   // Save under the same per-project lock as hiring, so the budget can't drop below what is
   // already committed or reserved by a hire happening at the same moment.
   await withTransaction(async (session) => {
-    await Project.updateOne({ _id: project._id }, { $inc: { hireSeq: 1 } }, { session });
+    await Project.updateOne({ _id: project._id }, { $inc: { hireSeq: 1, workRev: 1 } }, { session });
     const used = await committedFor(project._id, session);
     if (project.budget && project.budget < used) {
       throw createError(400, `${used} DZD is already committed to hires, so the budget can't be lower than that.`);

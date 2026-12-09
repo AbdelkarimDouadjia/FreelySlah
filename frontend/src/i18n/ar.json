@@ -885,5 +885,11 @@
  "🏠 Workshop or at your place": "🏠 في الورشة أو عندك",
  "💻 Online": "💻 عبر الإنترنت",
  "📍 Near me ({{wilaya}})": "📍 بالقرب مني ({{wilaya}})",
- "🔒 Your payment is held safely until you approve the delivery.": "🔒 يبقى دفعك محفوظاً بأمان حتى توافق على التسليم."
+ "🔒 Your payment is held safely until you approve the delivery.": "🔒 يبقى دفعك محفوظاً بأمان حتى توافق على التسليم.",
+ "Nobody is hired for: {{roles}}. Hire someone, or remove the role with a scope change you approve.": "لم يتم توظيف أحد لـ: {{roles}}. وظّف شخصًا، أو احذف الدور بتغيير في النطاق توافق عليه.",
+ "The supervisor seat is empty. Hire a supervisor, or remove the seat with a scope change you approve.": "منصب المشرف شاغر. وظّف مشرفًا، أو احذف المنصب بتغيير في النطاق توافق عليه.",
+ "Also remove a seat nobody holds (applied when the client approves)": "احذف أيضًا منصبًا شاغرًا (يُطبَّق عند موافقة العميل)",
+ "No seat change": "دون تغيير في المناصب",
+ "Seat removed: {{seat}}": "تم حذف المنصب: {{seat}}",
+ "Removes the empty seat: {{seat}}": "يحذف المنصب الشاغر: {{seat}}"
 }

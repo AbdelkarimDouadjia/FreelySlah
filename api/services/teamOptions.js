@@ -108,7 +108,7 @@ export const applyTeam = async (project, picks) => {
   const changes = [];
   await withTransaction(async (session) => {
     // Same per-project lock as hiring and editing
-    await Project.updateOne({ _id: project._id }, { $inc: { hireSeq: 1 } }, { session });
+    await Project.updateOne({ _id: project._id }, { $inc: { hireSeq: 1, workRev: 1 } }, { session });
     const fresh = await Project.findById(project._id).session(session);
     const open = await openRoles(fresh, session);
     const openIds = new Set(open.map((r) => String(r._id)));

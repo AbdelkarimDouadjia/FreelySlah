@@ -2,7 +2,7 @@
 // Money moves only through orders (see services/orders.js). Here we decide which
 // order to create or refund, under the same per-project lock as hiring.
 import { z } from "zod";
-import { assertWorkOpen } from "./projectLifecycle.js";
+import { workChange } from "./projectLifecycle.js";
 import Contract from "../models/contract.model.js";
 import Order from "../models/order.model.js";
 import Project from "../models/project.model.js";
@@ -295,16 +295,16 @@ export const proposeAmendment = async ({ contract, userId, body }) => {
   if (after <= 0) throw createError(400, "A contract needs at least one milestone. End the contract instead.");
   const live = contract.milestones.filter((m) => !m.cancelled).length - a.cancel.length + a.add.length;
   if (live > MAX_MILESTONES) throw createError(400, `A contract can have at most ${MAX_MILESTONES} milestones.`);
-  const updated = await Contract.findOneAndUpdate(
-    { _id: contract._id, rev: contract.rev, amendments: { $not: { $elemMatch: { status: "proposed" } } } },
-    { $push: { amendments: { ...a, proposedBy: userId, amountBefore: contract.amount, amountAfter: after } }, $inc: { rev: 1 } },
-    { returnDocument: "after" }
-  );
-  if (!updated) throw createError(409, "The contract changed meanwhile. Reload and try again.");
-  const added = updated.amendments.at(-1);
-  await assertWorkOpen(contract.projectId, () =>
-    Contract.updateOne({ _id: contract._id, "amendments._id": added._id, "amendments.status": "proposed" }, { $set: { "amendments.$.status": "withdrawn" }, $inc: { rev: 1 } })
-  );
+  // in one transaction with the project's work counter: no amendment can appear behind an acceptance
+  const updated = await workChange(contract.projectId, async (session) => {
+    const u = await Contract.findOneAndUpdate(
+      { _id: contract._id, rev: contract.rev, amendments: { $not: { $elemMatch: { status: "proposed" } } } },
+      { $push: { amendments: { ...a, proposedBy: userId, amountBefore: contract.amount, amountAfter: after } }, $inc: { rev: 1 } },
+      { returnDocument: "after", session }
+    );
+    if (!u) throw createError(409, "The contract changed meanwhile. Reload and try again.");
+    return u;
+  });
   notify(other(contract, userId), {
     type: "order",
     title: "Contract change proposed",
@@ -339,7 +339,7 @@ export const decideAmendment = async ({ contractId, amendmentId, userId, decisio
     if (contract.status !== "active") throw createError(400, `This contract is ${contract.status}.`);
 
     // Same lock as hiring: budget checks see every other hire and change on the project
-    const project = await Project.findOneAndUpdate({ _id: contract.projectId }, { $inc: { hireSeq: 1 } }, { returnDocument: "after", session });
+    const project = await Project.findOneAndUpdate({ _id: contract.projectId }, { $inc: { hireSeq: 1, workRev: 1 } }, { returnDocument: "after", session });
     const drafts = await draftIds(contract, session);
     for (const id of [...a.edit.map((e) => e.milestoneId), ...a.cancel]) {
       if (!drafts.has(String(id))) throw createError(409, "A milestone in this change was funded meanwhile. Propose the change again.");
@@ -456,7 +456,7 @@ export const endContract = async ({ contract, userId, reason }) => {
   }
 
   const ended = await withTransaction(async (session) => {
-    const project = await Project.findOneAndUpdate({ _id: contract.projectId }, { $inc: { hireSeq: 1 } }, { returnDocument: "after", session });
+    const project = await Project.findOneAndUpdate({ _id: contract.projectId }, { $inc: { hireSeq: 1, workRev: 1 } }, { returnDocument: "after", session });
     const c = await Contract.findById(contract._id).session(session);
     if (c.status === "cancelled") return c; // the first payment was closed above
     if (!["pending", "active"].includes(c.status)) throw createError(409, `This contract is already ${c.status}.`);

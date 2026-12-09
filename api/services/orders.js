@@ -138,9 +138,13 @@ export const cancelPendingOrders = async (orderIds, session = null) => {
 export const maybeCompleteProject = async (projectId) => {
   const project = await Project.findById(projectId);
   if (!project) return;
+  // A refund still on its way back is open money: the project completes once it has arrived
   const open =
-    (await Order.exists({ type: "project", projectId: String(projectId), status: { $in: ["active", "delivered", "disputed"] } })) ||
-    (await hasOpenContracts(projectId));
+    (await Order.exists({
+      type: "project",
+      projectId: String(projectId),
+      $or: [{ status: { $in: ["active", "delivered", "disputed", "refund_pending"] } }, { paymentStatus: "refund_pending" }],
+    })) || (await hasOpenContracts(projectId));
   const accepted = !!project.acceptance?.at;
   const unfilled =
     !accepted &&
@@ -194,7 +198,7 @@ const seatOf = (order, proposal) =>
  * racing for one project are applied one after the other. Returns a reason when the hire can't start.
  */
 const startProjectHire = async (order, session, effects) => {
-  const project = await Project.findOneAndUpdate({ _id: order.projectId }, { $inc: { hireSeq: 1 } }, { returnDocument: "after", session });
+  const project = await Project.findOneAndUpdate({ _id: order.projectId }, { $inc: { hireSeq: 1, workRev: 1 } }, { returnDocument: "after", session });
   if (!project) return "the project no longer exists";
 
   // Milestone funding: only the first payment of a contract starts the hire
@@ -691,6 +695,8 @@ export const refundOrder = async (order, { by = "admin", reason = "" } = {}) => 
     // A refunded milestone doesn't free the seat: the contract continues until someone ends it
     if (claimed.contractId) await onMilestoneOrderRefunded(claimed, session);
     else if (claimed.type === "project" && claimed.projectId) await releaseSeat(claimed, session);
+    // an acceptance checking at this moment must fail and re-read (see projectLifecycle.js)
+    if (claimed.projectId) await Project.updateOne({ _id: claimed.projectId }, { $inc: { workRev: 1 } }, { session });
     return claimed;
   });
   if (!decided) {
@@ -737,10 +743,13 @@ const finishRefund = (orderId, set) =>
     { returnDocument: "after" }
   ).then(async (o) => {
     // a cancelled order that was paid late keeps its status; a refund_pending order becomes refunded
+    let out = o;
     if (o && set.succeeded && o.status === "refund_pending") {
-      return Order.findOneAndUpdate({ _id: o._id, status: "refund_pending" }, { status: "refunded" }, { returnDocument: "after" });
+      out = await Order.findOneAndUpdate({ _id: o._id, status: "refund_pending" }, { status: "refunded" }, { returnDocument: "after" });
     }
-    return o;
+    // the refund was the last open thing on an accepted project
+    if (out && set.succeeded && out.type === "project" && out.projectId) await maybeCompleteProject(out.projectId);
+    return out;
   });
 
 /**

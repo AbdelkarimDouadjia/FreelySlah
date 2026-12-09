@@ -342,7 +342,17 @@ export const openDispute = asyncHandler(async (req, res) => {
   const { role } = loaded;
   if (!["active", "delivered"].includes(order.status)) throw createError(400, "This order can't be disputed.");
   const { reason } = validate(z.object({ reason: z.string().trim().min(10, "Please describe the problem (10+ characters)").max(3000) }), req.body);
-  order = await transition(order, ["active", "delivered"], { status: "disputed", dispute: { reason, openedBy: role, openedAt: new Date() } });
+  const set = { status: "disputed", dispute: { reason, openedBy: role, openedAt: new Date() } };
+  // A project order's dispute is written with a bump of the project's work counter, in one
+  // transaction: an acceptance checking at the same moment fails and sees the dispute
+  order = order.projectId
+    ? await withTransaction(async (session) => {
+        const next = await Order.findOneAndUpdate({ _id: order._id, status: { $in: ["active", "delivered"] } }, set, { returnDocument: "after", session });
+        if (!next) throw createError(409, "This order changed meanwhile. Reload the page.");
+        await Project.updateOne({ _id: order.projectId }, { $inc: { workRev: 1 } }, { session });
+        return next;
+      })
+    : await transition(order, ["active", "delivered"], set);
   const other = role === "buyer" ? order.sellerId : order.buyerId;
   notify(other, {
     type: "order",

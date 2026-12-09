@@ -82,6 +82,12 @@ const scopeChangeSchema = new mongoose.Schema(
     costImpact: { type: Number, default: 0 },
     daysImpact: { type: Number, default: 0 },
     proposedBy: { type: String, required: true },
+    // Optional team change applied when the client approves: drop a seat nobody holds
+    action: {
+      kind: { type: String, enum: ["remove_role", "remove_supervisor", null], default: null },
+      roleId: { type: String, default: null },
+      roleTitle: { type: String, default: "" },
+    },
     status: { type: String, enum: ["proposed", "approved", "rejected", "withdrawn"], default: "proposed", index: true },
     supervisorAdvice: {
       by: { type: String, default: null },

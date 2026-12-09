@@ -217,9 +217,19 @@ test("a project with a supervisor seat completes only once the supervisor is hir
   await dev.agent.post(`/api/orders/${h.orderId}/deliver`).send({ message: "Done" });
   await client.agent.post(`/api/orders/${h.orderId}/complete`);
   assert.equal((await Project.findById(created.body._id)).status, "in_progress");
+  // work has started: the empty seat is not dropped by editing the project...
   const off = await client.agent.put(`/api/projects/${created.body._id}`).send({ supervisor: JSON.stringify({ enabled: false }) });
-  assert.equal(off.status, 200, JSON.stringify(off.body));
-  assert.equal((await Project.findById(created.body._id)).status, "completed");
+  assert.equal(off.status, 400, JSON.stringify(off.body));
+  assert.equal(off.body.details?.code, "SEAT_REMOVAL_NEEDS_SCOPE_CHANGE");
+  assert.equal((await Project.findById(created.body._id)).status, "in_progress");
+  // ...but by a scope change the client approves, which completes the project
+  const sc = await client.agent.post(`/api/workspace/${created.body._id}/scope`).send({ title: "No supervisor after all", action: { kind: "remove_supervisor" } });
+  assert.equal(sc.status, 201, JSON.stringify(sc.body));
+  const ok = await client.agent.post(`/api/workspace/${created.body._id}/scope/${sc.body._id}/decide`).send({ decision: "approve" });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  const done = await Project.findById(created.body._id);
+  assert.equal(done.supervisor.enabled, false);
+  assert.equal(done.status, "completed");
 });
 
 test("refunds: test payments refund at once, failed provider refunds stay pending", async () => {
