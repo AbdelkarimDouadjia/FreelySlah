@@ -30,7 +30,7 @@ const seatFor = (project, { kind, roleId }) => {
   return { label: "Freelancer", filled: Boolean(project.hiredFreelancerId) };
 };
 
-const acceptingProposals = (project) => ["open", "in_progress"].includes(project.status);
+const acceptingProposals = (project) => ["open", "in_progress"].includes(project.status) && !project.acceptance?.at;
 
 const totalFor = (project, hourlyPrice, estimatedHours) =>
   roundMoney(project.budgetType === "hourly" ? hourlyPrice * (estimatedHours || 1) : hourlyPrice);

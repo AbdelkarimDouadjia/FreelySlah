@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { Task } from "../models/workspace.model.js";
 import env from "../config/env.js";
 import createError from "../utils/createError.js";
 import { roundMoney } from "../utils/helpers.js";
@@ -140,10 +141,15 @@ export const maybeCompleteProject = async (projectId) => {
   const open =
     (await Order.exists({ type: "project", projectId: String(projectId), status: { $in: ["active", "delivered", "disputed"] } })) ||
     (await hasOpenContracts(projectId));
+  const accepted = !!project.acceptance?.at;
   const unfilled =
-    (project.isTeam ? project.roles.some((r) => !r.freelancerId) : !project.hiredFreelancerId) ||
-    (project.supervisor?.enabled && !project.supervisor?.userId);
-  if (!open && !unfilled && project.status !== "completed") {
+    !accepted &&
+    ((project.isTeam ? project.roles.some((r) => !r.freelancerId) : !project.hiredFreelancerId) ||
+      (project.supervisor?.enabled && !project.supervisor?.userId));
+  // A project whose work is tracked in the workspace is complete only once the client signed it
+  // off: paid-out orders alone don't mean the work was accepted.
+  const awaitingSignOff = !accepted && (await Task.exists({ projectId: String(projectId), status: { $ne: "cancelled" } }));
+  if (!open && !unfilled && !awaitingSignOff && project.status !== "completed") {
     project.status = "completed";
     await project.save();
   }

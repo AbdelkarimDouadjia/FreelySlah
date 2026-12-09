@@ -2,6 +2,7 @@
 // Money moves only through orders (see services/orders.js). Here we decide which
 // order to create or refund, under the same per-project lock as hiring.
 import { z } from "zod";
+import { assertWorkOpen } from "./projectLifecycle.js";
 import Contract from "../models/contract.model.js";
 import Order from "../models/order.model.js";
 import Project from "../models/project.model.js";
@@ -282,6 +283,9 @@ export const proposeAmendment = async ({ contract, userId, body }) => {
   if (![contract.clientId, contract.freelancerId].includes(userId)) throw createError(403, "Only the client or the freelancer can propose changes.");
   if (contract.status !== "active") throw createError(400, `This contract is ${contract.status}.`);
   if (contract.amendments.some((a) => a.status === "proposed")) throw createError(409, "Another change is already waiting for an answer.");
+  if (await Project.exists({ _id: contract.projectId, "acceptance.at": { $ne: null } })) {
+    throw createError(409, "The project was accepted: its contracts can't be amended any more.", { code: "PROJECT_ACCEPTED" });
+  }
   const a = validate(amendmentInput, body);
   const drafts = await draftIds(contract);
   for (const id of [...a.edit.map((e) => e.milestoneId), ...a.cancel]) {
@@ -297,6 +301,10 @@ export const proposeAmendment = async ({ contract, userId, body }) => {
     { new: true }
   );
   if (!updated) throw createError(409, "The contract changed meanwhile. Reload and try again.");
+  const added = updated.amendments.at(-1);
+  await assertWorkOpen(contract.projectId, () =>
+    Contract.updateOne({ _id: contract._id, "amendments._id": added._id, "amendments.status": "proposed" }, { $set: { "amendments.$.status": "withdrawn" }, $inc: { rev: 1 } })
+  );
   notify(other(contract, userId), {
     type: "order",
     title: "Contract change proposed",
@@ -477,7 +485,7 @@ export const endContract = async ({ contract, userId, reason }) => {
     c.rev += 1;
     await c.save({ session });
     releaseContractSeat(c, project);
-    if (project.status === "in_progress" || project.status === "completed") project.status = "in_progress";
+    if (!project.acceptance?.at && (project.status === "in_progress" || project.status === "completed")) project.status = "in_progress";
     await project.save({ session });
     return c;
   });

@@ -106,9 +106,12 @@ Their submissions and the activity entries stay as history.
 
 ## Final acceptance
 
-The client can accept the project when every non-cancelled task is done and no scope change is
-waiting. This is stored on the project (`acceptance`) and announced to the team. It is a sign-off
-record; payments are still released per order or milestone, as before.
+The client can accept the project when every non-cancelled task is done, no scope change or
+contract amendment is waiting, every paid order and funded milestone is delivered, no agreed
+milestone is left unfunded and nothing is in dispute. This is stored on the project (`acceptance`)
+and announced to the team, with whatever payments are still open. After that the work is frozen.
+Payments are still released per order or milestone. See [PROJECT_LIFECYCLE.md](PROJECT_LIFECYCLE.md)
+for the full rules and how races with acceptance are closed.
 
 ## Limitations
 

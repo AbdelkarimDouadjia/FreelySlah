@@ -12,6 +12,62 @@ import { uploadMany } from "../../utils/upload";
 import { avatar, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
 import { t as tr } from "../../i18n";
 
+// What stops the client from accepting the project, and what stays open after (from the API's
+// lifecycle: work sign-off and money are separate, and acceptance never moves money).
+const LIFECYCLE_TEXT = {
+  NO_TASKS: "There are no tasks to accept yet.",
+  TASKS_OPEN: "{{count}} task(s) are not done yet.",
+  SCOPE_OPEN: "Decide the open scope changes first.",
+  AMENDMENT_OPEN: "Answer the proposed contract amendments first.",
+  PAYMENT_PENDING: "A payment is still in progress: finish it or cancel it first.",
+  WORK_UNDELIVERED: "{{count}} paid order(s) or milestone(s) haven't been delivered yet.",
+  MILESTONE_UNFUNDED: "{{count}} agreed milestone(s) were never funded: fund them, or cancel them with an amendment.",
+  CANCEL_REQUEST_OPEN: "A milestone cancellation is waiting for an answer.",
+  DISPUTE_OPEN: "A dispute is open: it must be resolved before the project is accepted.",
+  AWAITING_RELEASE: "Delivered work is waiting for you to release its payment.",
+  SUPERVISOR_OPEN: "The supervisor's order is still open; release it once their work is done.",
+  REFUND_PENDING: "A refund is on its way back to you.",
+};
+const MONEY_TEXT = {
+  none: "No hires yet",
+  awaiting_funding: "Waiting for funding",
+  in_escrow: "Held in escrow",
+  awaiting_release: "Waiting for release",
+  refund_pending: "Refund on its way",
+  disputed: "In dispute",
+  settled: "Settled",
+};
+const lifecycleText = (x) => tr(LIFECYCLE_TEXT[x.code] || x.message, { count: x.count });
+
+const LifecyclePanel = ({ lifecycle, canDecide }) => {
+  if (!lifecycle) return null;
+  const { work, money, blockers, pending } = lifecycle;
+  const show = (canDecide && work !== "accepted" && blockers.length > 0) || (work === "accepted" && pending.length > 0);
+  return (
+    <Card className="mb-6" data-testid="lifecycle">
+      <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <span>
+          {tr("Work")}: <b data-testid="lifecycle-work">{tr(work === "accepted" ? "Accepted" : work === "ready_for_acceptance" ? "Ready for your acceptance" : "In progress")}</b>
+        </span>
+        <span>
+          {tr("Payments")}: <b data-testid="lifecycle-money">{tr(MONEY_TEXT[money] || money)}</b>
+        </span>
+      </div>
+      {show && (
+        <div className="mt-3 text-sm">
+          <p className="font-medium">{work === "accepted" ? tr("Still open after acceptance") : tr("Before the project can be accepted")}</p>
+          <ul className="list-disc ms-5 text-gray-700" data-testid={work === "accepted" ? "lifecycle-pending" : "lifecycle-blockers"}>
+            {(work === "accepted" ? pending : blockers).map((x) => (
+              <li key={x.code}>{lifecycleText(x)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Card>
+  );
+};
+LifecyclePanel.propTypes = { lifecycle: PropTypes.object, canDecide: PropTypes.bool };
+
 const COLUMNS = [
   ["todo", "To do"],
   ["in_progress", "In progress"],
@@ -847,7 +903,7 @@ const Workspace = () => {
   if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
 
   const p = ws.progress;
-  const canAccept = ws.permissions.includes("accept") && !ws.project.acceptance?.at && p.total > 0 && p.done === p.total;
+  const canAccept = ws.permissions.includes("accept") && !!ws.lifecycle?.canAccept;
   const accept = () => {
     const note = window.prompt(tr("Accept the delivered project? A short note for the team (optional):"), "");
     if (note === null) return;
@@ -890,6 +946,7 @@ const Workspace = () => {
           </p>
         </Card>
       )}
+      <LifecyclePanel lifecycle={ws.lifecycle} canDecide={ws.permissions.includes("accept")} />
       <div className="h-2 rounded-full bg-gray-100 overflow-hidden flex mb-6">
         <div className="bg-[#1F4B3F]" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
         <div className="bg-purple-400" style={{ width: `${p.total ? (p.review / p.total) * 100 : 0}%` }} />

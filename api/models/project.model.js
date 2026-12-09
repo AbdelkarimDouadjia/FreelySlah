@@ -73,6 +73,9 @@ const ProjectSchema = new mongoose.Schema(
       note: { type: String, default: "" },
       tasks: { type: Number, default: 0 },
     },
+    // Bumped by every change to the project's work (tasks, scope, amendments); acceptance
+    // checks it didn't move, so a task created during acceptance can't slip through
+    workRev: { type: Number, default: 0 },
     proposalsCount: { type: Number, default: 0 },
     views: { type: Number, default: 0 },
   },

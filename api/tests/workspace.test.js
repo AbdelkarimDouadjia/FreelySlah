@@ -185,8 +185,8 @@ test("a freelancer who leaves loses access and their open tasks go back to the p
   assert.equal(view.members.length, 3);
 });
 
-test("the client accepts the project only when every task is done and scope is settled", async () => {
-  const { client, dev, supervisor, ws } = await team();
+test("the client accepts the project only when every task is done, scope is settled and the work delivered", async () => {
+  const { client, dev, designer, supervisor, ws, orders } = await team();
   assert.equal((await client.agent.post(ws("/accept")).send({})).status, 400); // no tasks yet
   const t = (await client.agent.post(ws("/tasks")).send({ title: "Ship it", assigneeId: dev.user._id })).body;
   const sc = (await dev.agent.post(ws("/scope")).send({ title: "Extra page" })).body;
@@ -196,6 +196,10 @@ test("the client accepts the project only when every task is done and scope is s
   assert.match((await client.agent.post(ws("/accept")).send({})).body.message, /scope changes/);
   await client.agent.post(ws(`/scope/${sc._id}/decide`)).send({ decision: "reject" });
   assert.equal((await supervisor.agent.post(ws("/accept")).send({})).status, 403);
+  // the tasks are done, but the freelancers' paid orders haven't been delivered
+  assert.match((await client.agent.post(ws("/accept")).send({})).body.message, /haven't been delivered/);
+  assert.equal((await dev.agent.post(`/api/orders/${orders.dev}/deliver`).send({ message: "Shipped" })).status, 200);
+  assert.equal((await designer.agent.post(`/api/orders/${orders.designer}/deliver`).send({ message: "Designs" })).status, 200);
   const ok = await client.agent.post(ws("/accept")).send({ note: "Great work, team" });
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.equal(ok.body.tasks, 1);

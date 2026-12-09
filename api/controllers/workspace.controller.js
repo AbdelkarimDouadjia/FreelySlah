@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { claimFiles } from "../services/fileAccess.js";
+import Project from "../models/project.model.js";
+import { ACCEPTED_MESSAGE, assertWorkOpen, projectLifecycle } from "../services/projectLifecycle.js";
+import { maybeCompleteProject } from "../services/orders.js";
 import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import Contract from "../models/contract.model.js";
 import SupervisorReport from "../models/supervisorReport.model.js";
@@ -21,6 +24,11 @@ import {
 } from "../services/workspace.js";
 
 const id = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+
+/** Tasks and scope are frozen once the client accepted the project. */
+const assertNotAccepted = (project) => {
+  if (project.acceptance?.at) throw createError(409, ACCEPTED_MESSAGE, { code: "PROJECT_ACCEPTED" });
+};
 const file = z.object({ fileName: z.string().max(300), fileType: z.string().max(100).optional(), url: z.string().url().max(2000), size: z.number().optional() });
 const date = z.coerce.date().nullable().optional();
 const wsLink = (project, tab = "") => `/project/${project._id}/workspace${tab ? `?tab=${tab}` : ""}`;
@@ -64,6 +72,7 @@ export const getWorkspace = asyncHandler(async (req, res) => {
       roles: project.roles.map((r) => ({ _id: r._id, title: r.title, freelancerId: r.freelancerId })),
       acceptance: project.acceptance || null,
     },
+    lifecycle: await projectLifecycle(project),
     role,
     permissions: PERMISSIONS[role],
     members: users.map((u) => ({ ...u, workspaceRole: memberRole(String(u._id)) })),
@@ -140,11 +149,13 @@ export const createTask = asyncHandler(async (req, res) => {
     z.object({ ...taskFields, description: taskFields.description.optional().default("") }).partial().required({ title: true }),
     req.body
   );
+  assertNotAccepted(project);
   if (!can(role, "task.manage") && data.assigneeId === undefined) data.assigneeId = req.userId; // freelancers create their own tasks
   await checkTask(project, role, req.userId, data);
   const count = await Task.countDocuments({ projectId: String(project._id) });
   if (count >= 500) throw createError(400, "A project can have at most 500 tasks.");
   const task = await Task.create({ ...applyMilestone(data), projectId: String(project._id), createdBy: req.userId, order: count });
+  await assertWorkOpen(project._id, () => task.deleteOne());
   log(project._id, req.userId, "task.created", `created the task “${task.title}”`, { kind: "task", id: String(task._id) });
   if (task.assigneeId && task.assigneeId !== req.userId) {
     notify(task.assigneeId, { type: "project", title: "New task for you", message: `“${task.title}” on ${project.title}`, link: wsLink(project) });
@@ -157,6 +168,7 @@ export const updateTask = asyncHandler(async (req, res) => {
   const task = await findIn(Task, req.params.taskId, project, "Task");
   const manager = can(role, "task.manage");
   if (!manager && task.createdBy !== req.userId && task.assigneeId !== req.userId) throw createError(403, "You can only edit your own tasks.");
+  assertNotAccepted(project);
   if (["done", "cancelled"].includes(task.status) && !manager) throw createError(400, `This task is ${task.status}.`);
   const data = validate(z.object(taskFields).partial(), req.body);
   if (data.assigneeId !== undefined && !manager && data.assigneeId !== req.userId && data.assigneeId !== task.assigneeId) {
@@ -186,6 +198,7 @@ export const moveTask = asyncHandler(async (req, res) => {
     req.body
   );
   if (to === "done") throw createError(400, "A task is done when its submitted work is approved.");
+  assertNotAccepted(project);
   assertMove(task, to, role, req.userId);
   if (to === "in_progress") {
     const open = await openDependencies(task);
@@ -195,6 +208,10 @@ export const moveTask = asyncHandler(async (req, res) => {
   const set = { status: to, blockedReason: to === "blocked" ? reason : "", ...(to !== "done" && { completedAt: null }) };
   const updated = await Task.findOneAndUpdate({ _id: task._id, status: task.status, rev: task.rev }, { $set: set, $inc: { rev: 1 } }, { new: true });
   if (!updated) throw createError(409, "This task changed meanwhile. Reload and try again.");
+  // a done task reopened while the project was being accepted is put back
+  await assertWorkOpen(project._id, () =>
+    Task.updateOne({ _id: task._id, rev: updated.rev }, { $set: { status: task.status, blockedReason: task.blockedReason, completedAt: task.completedAt }, $inc: { rev: 1 } })
+  );
   log(project._id, req.userId, `task.${to}`, `moved “${task.title}” to ${to.replace("_", " ")}${reason ? `: ${reason}` : ""}`, { kind: "task", id: String(task._id) });
   if (to === "blocked") notifyTeam(project, req.userId, { type: "project", title: "Task blocked", message: `“${task.title}”: ${reason}`, link: wsLink(project) });
   res.json(updated);
@@ -335,7 +352,9 @@ export const proposeScope = asyncHandler(async (req, res) => {
     }),
     req.body
   );
+  assertNotAccepted(project);
   const sc = await ScopeChange.create({ ...data, projectId: String(project._id), proposedBy: req.userId });
+  await assertWorkOpen(project._id, () => sc.deleteOne());
   log(project._id, req.userId, "scope.proposed", `proposed a scope change: “${sc.title}”`, { kind: "scope", id: String(sc._id) });
   notifyTeam(project, req.userId, { type: "project", title: "Scope change proposed", message: `“${sc.title}” on ${project.title}`, link: wsLink(project, "scope") });
   res.status(201).json(sc);
@@ -429,21 +448,31 @@ export const updateRisk = asyncHandler(async (req, res) => {
 export const acceptProject = asyncHandler(async (req, res) => {
   const { project } = await loadWorkspace(req.params.projectId, req, "accept");
   if (project.acceptance?.at) throw createError(400, "The project was already accepted.");
-  const p = await progress(project._id);
-  if (!p.total) throw createError(400, "There are no tasks to accept yet.");
-  if (p.done !== p.total) throw createError(400, `${p.total - p.done} task(s) are not done yet.`);
-  if (await ScopeChange.exists({ projectId: String(project._id), status: "proposed" })) throw createError(400, "Decide the open scope changes first.");
   const { note } = validate(z.object({ note: z.string().trim().max(3000).optional().default("") }), req.body);
-  project.acceptance = { at: new Date(), by: req.userId, note, tasks: p.total };
-  await project.save();
-  log(project._id, req.userId, "project.accepted", `accepted the project (${p.total} tasks done)${note ? `: ${note}` : ""}`);
-  notifyTeam(project, req.userId, {
+  // Read the work counter first: if a task, scope change or amendment appears while the checks
+  // run, the conditional update below fails instead of accepting unfinished work.
+  const rev = project.workRev || 0;
+  const state = await projectLifecycle(project);
+  if (state.blockers.length) {
+    throw createError(400, state.blockers.map((b) => b.message).join(" "), { code: "ACCEPTANCE_BLOCKED", blockers: state.blockers });
+  }
+  const acceptance = { at: new Date(), by: req.userId, note, tasks: state.progress.total };
+  const updated = await Project.findOneAndUpdate(
+    { _id: project._id, "acceptance.at": null, workRev: rev },
+    { $set: { acceptance } },
+    { new: true }
+  );
+  if (!updated) throw createError(409, "The project changed while you were accepting it. Reload and check again.");
+  log(project._id, req.userId, "project.accepted", `accepted the project (${state.progress.total} tasks done)${note ? `: ${note}` : ""}`);
+  const left = state.pending.map((x) => x.message).join(" ");
+  notifyTeam(updated, req.userId, {
     type: "project",
     title: "Project accepted",
-    message: `The client accepted “${project.title}”. Payments are released per order or milestone.`,
+    message: `The client accepted “${project.title}”.${left ? ` Still open: ${left}` : ""}`,
     link: wsLink(project),
   });
-  res.json(project.acceptance);
+  await maybeCompleteProject(project._id);
+  res.json({ ...updated.acceptance.toObject(), pending: state.pending });
 });
 
 // ---------- supervisor reports ----------
