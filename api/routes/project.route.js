@@ -19,6 +19,7 @@ import {
   postInterest,
   postTeam,
   postTeamCancel,
+  postTeamReconfirm,
   postTeamProposal,
   postTeamResponse,
 } from "../controllers/teamDiscovery.controller.js";
@@ -34,6 +35,7 @@ router.get("/recommended", verifyToken, getRecommended);
 // Team discovery before proposals: suggested → interested → confirmed
 router.post("/teams/:draftId/respond", verifyToken, requireVerified, postTeamResponse);
 router.post("/teams/:draftId/cancel", verifyToken, postTeamCancel);
+router.post("/teams/:draftId/reconfirm", verifyToken, requireVerified, postTeamReconfirm);
 router.post("/teams/:draftId/proposal", verifyToken, requireVerified, postTeamProposal);
 router.get("/:id/discovery", verifyToken, getDiscovery);
 router.get("/:id/discovery/mine", verifyToken, getMyDiscovery);

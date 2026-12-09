@@ -69,6 +69,16 @@ export const ClientDiscovery = ({ project, isOwner }) => {
               </button>
             )}
           </div>
+          {d.version > 1 && d.status === "proposed" && (
+            <p className="text-sm text-orange-700 mt-1" data-testid="team-terms-changed">
+              {t("A member changed their price or schedule (version {{version}}). Everyone confirms the new terms again.", { version: d.version })}
+            </p>
+          )}
+          {isOwner && d.status === "proposed" && d.clientVersion !== d.version && (
+            <button className="btn-primary !py-1.5 !text-sm mt-2" disabled={!!busy} onClick={() => run("r", () => newRequest.post(`/projects/teams/${d._id}/reconfirm`, { version: d.version }), t("You confirmed the new terms."))}>
+              {t("Confirm the new terms")}
+            </button>
+          )}
           <ul className="text-sm mt-2 space-y-1">
             {d.members.map((m) => (
               <li key={m.freelancerId}>
@@ -173,12 +183,15 @@ export const FreelancerDiscovery = ({ project, currentUser }) => {
         return (
           <div key={d._id} className="border rounded-xl p-3 mt-3 text-sm" data-testid={`my-team-${d.status}`}>
             <p>{t(DRAFT[d.status])} · {t("{{count}} member", { count: d.members.length })}</p>
+            {d.version > 1 && d.status === "proposed" && (
+              <p className="text-orange-700 mt-1">{t("A member changed their price or schedule (version {{version}}). Everyone confirms the new terms again.", { version: d.version })}</p>
+            )}
             {d.status === "proposed" && me.response === "pending" && (
               <div className="flex gap-2 mt-2">
-                <button className="btn-primary !py-1.5 !text-sm" disabled={busy} onClick={() => act(() => newRequest.post(`/projects/teams/${d._id}/respond`, { accept: true }), t("You accepted the team."))}>
+                <button className="btn-primary !py-1.5 !text-sm" disabled={busy} onClick={() => act(() => newRequest.post(`/projects/teams/${d._id}/respond`, { accept: true, version: d.version }), t("You accepted the team."))}>
                   {t("Accept the team")}
                 </button>
-                <button className="btn-outline !py-1.5 !text-sm" disabled={busy} onClick={() => act(() => newRequest.post(`/projects/teams/${d._id}/respond`, { accept: false }), t("You declined the team."))}>
+                <button className="btn-outline !py-1.5 !text-sm" disabled={busy} onClick={() => act(() => newRequest.post(`/projects/teams/${d._id}/respond`, { accept: false, version: d.version }), t("You declined the team."))}>
                   {t("Decline")}
                 </button>
               </div>

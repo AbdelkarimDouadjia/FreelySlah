@@ -198,11 +198,30 @@ The rules for a proposed team:
   - there is one member per open role and one role per freelancer;
   - the total fits the money free for the open roles.
 - One team is active at a time. A new proposal replaces a team still waiting for answers, but not a confirmed one (`TEAM_CONFIRMED`).
-- **Answers** (`POST /api/projects/teams/:id/respond`) are conditional updates. Simultaneous answers can't both "win", and the team is confirmed exactly once. One "no" declines it.
+  - Proposing runs in a transaction under the project's lock (the same `hireSeq` as hiring).
+  - A partial unique index (`one_active_team`: one document per project with `active: true`) makes the database refuse a second active team even if the code were wrong. Three simultaneous proposals leave exactly one active team.
+- **Terms are snapshotted.** Each member's place stores the terms it stands on: price, schedule, pitch, and the revision of their interest.
+- **Material changes need reconfirmation.** A new price or schedule from a member of an active team is a material change. A new pitch alone only refreshes the snapshot. On a material change:
+  - the team gets a new `version` and goes back to "proposed";
+  - the previous version's terms and answers are kept in `history`;
+  - the member who changed counts as agreeing;
+  - the other members must answer again, and the client confirms the new version (`POST /api/projects/teams/:id/reconfirm { version }`);
+  - the team is confirmed only when the client and every member agreed to the same version.
+  Once a member has turned their place into a proposal, later interest changes no longer touch the team: the proposal carries its own terms.
+- **Answers** (`POST /api/projects/teams/:id/respond { accept, version }`) name the version that was shown. An answer to an older version is refused (`TEAM_CHANGED`). Answers are conditional updates, so simultaneous answers can't both "win" and the team is confirmed exactly once. One "no" declines it.
+- **Eligibility is checked again** when the team is proposed, when a member says yes, when the client reconfirms, and when a member turns their place into a proposal. The checks:
+  - the account still sells, is not suspended and is not deleted (`MEMBER_INELIGIBLE`);
+  - the member has no seat on the project (`MEMBER_SEATED`);
+  - the role is still open, with no hire pending (`ROLE_NOT_OPEN`).
 - A member withdrawing their interest, or switching role, cancels any team they are in, confirmed or not. The client can cancel too.
-- Once the team is **confirmed**, each member turns their interest into a normal proposal with the same price, schedule and pitch (`POST /api/projects/teams/:id/proposal`, idempotent). The client then hires through the usual paid flow, which re-checks the budget, the seat and the freelancer's capacity.
+- Once the team is **confirmed**, each member turns their place into a normal proposal (`POST /api/projects/teams/:id/proposal`, idempotent):
+  - it carries the agreed snapshot (price, schedule, pitch), not whatever the interest says now;
+  - a revision mismatch is refused (`TERMS_CHANGED`);
+  - it runs in one transaction under the project's lock: the checks, the proposal, the link on the team and the proposal count. Two simultaneous requests create one proposal. The client then hires through the usual paid flow, which re-checks the budget, the seat and the freelancer's capacity.
 
-Tests: `api/tests/discovery.test.js` (3) covers:
+Teams saved before versions existed are migrated at start-up (`migrateTeamDrafts`): `active` from the status, version 1, and each earlier "yes" counted for version 1.
+
+Tests: `api/tests/discovery.test.js` (7) covers:
 - suggestions before any application, with estimated prices and no promised dates;
 - validation of interest;
 - one role per freelancer;
@@ -210,7 +229,13 @@ Tests: `api/tests/discovery.test.js` (3) covers:
 - refusing non-interested members, over-budget teams and a second confirmed team;
 - simultaneous acceptance;
 - declining, withdrawing and cancelling;
-- proposal from a confirmed team, then a paid hire.
+- proposal from a confirmed team, then a paid hire;
+- a pitch change kept silent vs a price change making version 2: old answers refused, the client reconfirms, and the proposal carries the agreed price;
+- three simultaneous proposals leaving one active team, and the database refusing a second one;
+- eligibility re-checked at answer, proposal and conversion time (left seller mode, suspended, role taken by a direct hire);
+- a conversion sent twice at the same moment creating one proposal.
+
+Mutation-checked: without re-terming, without the index, or without the check at answer time, the matching test fails.
 
 ## Capacity reservations during hiring and payment
 

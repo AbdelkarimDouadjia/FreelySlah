@@ -18,9 +18,9 @@ import { findMatches, roleFit } from "./matching.js";
 import { moneyFor, openRoles, qualityParts } from "./teamOptions.js";
 import { formScheduledTeams } from "./teamSchedule.js";
 import { DAY, capacityFor, candidateTiming } from "./availability.js";
+import { withTransaction } from "./db.js";
 
 const SUGGEST_PER_ROLE = 6;
-const ACTIVE_DRAFT = ["proposed", "confirmed"];
 
 const assertDiscoverable = (project) => {
   if (!project.isTeam) throw createError(400, "Team discovery is for team projects.");
@@ -28,12 +28,40 @@ const assertDiscoverable = (project) => {
   if (project.acceptance?.at) throw createError(400, "This project was accepted.");
 };
 
+const ended = (status, reason) => ({ status, reason, active: false });
+const samePlan = (a = {}, b = {}) =>
+  +(a.startDate ? new Date(a.startDate) : 0) === +(b.startDate ? new Date(b.startDate) : 0) &&
+  (a.durationDays ?? null) === (b.durationDays ?? null) &&
+  (a.weeklyHours ?? null) === (b.weeklyHours ?? null);
+const termsOf = (interest) => ({
+  price: interest.price,
+  plan: { startDate: interest.plan?.startDate ?? null, durationDays: interest.plan?.durationDays ?? null, weeklyHours: interest.plan?.weeklyHours ?? null },
+  note: interest.note,
+});
+
+/**
+ * Can this freelancer (still) take this role? Checked when a team is proposed, answered,
+ * reconfirmed and turned into proposals, because accounts, seats and roles change meanwhile.
+ */
+const assertEligible = async (project, freelancerId, roleId, { session = null, open = null } = {}) => {
+  const user = await User.findById(freelancerId).select("isSeller isSuspended deletedAt").session(session).lean();
+  if (!user || !user.isSeller || user.isSuspended || user.deletedAt) {
+    throw createError(409, "A member of this team can no longer take work here.", { code: "MEMBER_INELIGIBLE", freelancerId });
+  }
+  if (String(project.userId) === String(freelancerId)) throw createError(400, "You can't join your own project.");
+  if ([project.supervisor?.userId, ...project.roles.map((r) => r.freelancerId)].filter(Boolean).map(String).includes(String(freelancerId))) {
+    throw createError(409, "A member already has a seat on this project.", { code: "MEMBER_SEATED", freelancerId });
+  }
+  const openIds = new Set((open || (await openRoles(project, session))).map((r) => String(r._id)));
+  if (!openIds.has(String(roleId))) throw createError(409, "One of the roles is filled or being hired.", { code: "ROLE_NOT_OPEN", roleId });
+};
+
 /** A freelancer says they'd take a role (or updates what they said). */
 export const expressInterest = async (project, userId, { roleId, price, plan = {}, note }) => {
   assertDiscoverable(project);
   if (String(project.userId) === userId) throw createError(400, "You can't join your own project.");
-  const me = await User.findById(userId).select("isSeller isSuspended").lean();
-  if (!me?.isSeller || me.isSuspended) throw createError(403, "Only freelancers can join a team.");
+  const me = await User.findById(userId).select("isSeller isSuspended deletedAt").lean();
+  if (!me?.isSeller || me.isSuspended || me.deletedAt) throw createError(403, "Only freelancers can join a team.");
   const role = project.roles.id(roleId);
   if (!role) throw createError(400, "Choose one of the project's roles.");
   if (role.freelancerId) throw createError(400, `“${role.title}” is already filled.`);
@@ -44,10 +72,11 @@ export const expressInterest = async (project, userId, { roleId, price, plan = {
   await TeamInterest.updateMany({ projectId: String(project._id), freelancerId: userId, roleId: { $ne: String(roleId) }, status: "interested" }, { status: "withdrawn" });
   const interest = await TeamInterest.findOneAndUpdate(
     { projectId: String(project._id), roleId: String(roleId), freelancerId: userId },
-    { status: "interested", price: roundMoney(price), plan, note },
+    { $set: { status: "interested", price: roundMoney(price), plan, note }, $inc: { rev: 1 } },
     { upsert: true, returnDocument: "after", runValidators: true, setDefaultsOnInsert: true }
   );
   await cancelDraftsWith(project, userId, { exceptRole: String(roleId), reason: "a member changed role" });
+  await retermDrafts(project, userId, interest);
   notify(project.userId, {
     type: "project",
     title: "A freelancer wants to join your team",
@@ -55,6 +84,46 @@ export const expressInterest = async (project, userId, { roleId, price, plan = {
     link: `/manageprojects/${project._id}?tab=discovery`,
   });
   return interest;
+};
+
+/**
+ * A member of an active team changed their interest. A new pitch only refreshes the snapshot; a new
+ * price or schedule is a material change: the team gets a new version, goes back to "proposed",
+ * and the client and the other members must confirm it again. The member who changed it counts as
+ * agreeing. The version they all agreed to before stays in the history.
+ */
+const retermDrafts = async (project, userId, interest) => {
+  const drafts = await TeamDraft.find({ projectId: String(project._id), active: true, members: { $elemMatch: { freelancerId: userId, roleId: interest.roleId } } });
+  for (const d of drafts) {
+    const m = d.members.find((x) => x.freelancerId === userId);
+    if (m.proposalId) continue; // already turned into a proposal: that proposal has its own terms
+    const next = termsOf(interest);
+    const material = (m.terms?.price ?? m.price) !== next.price || !samePlan(m.terms?.plan, next.plan);
+    const query = { _id: d._id, version: d.version, active: true };
+    if (!material) {
+      await TeamDraft.updateOne({ ...query, "members.freelancerId": userId }, { $set: { "members.$.terms.note": next.note, "members.$.interestRev": interest.rev } });
+      continue;
+    }
+    const version = d.version + 1;
+    const members = d.members.map((x) => {
+      const o = x.toObject();
+      return x.freelancerId === userId
+        ? { ...o, terms: next, price: next.price, interestRev: interest.rev, response: "accepted", acceptedVersion: version, respondedAt: new Date() }
+        : { ...o, response: "pending" };
+    });
+    const done = await TeamDraft.findOneAndUpdate(
+      query,
+      {
+        $set: { members, version, status: "proposed", reason: "a member changed their price or schedule", confirmedAt: null },
+        $push: { history: { version: d.version, at: new Date(), reason: "terms changed", members: d.members.map((x) => ({ roleId: x.roleId, freelancerId: x.freelancerId, terms: x.terms, response: x.response })) } },
+      },
+      { returnDocument: "after" }
+    );
+    if (!done) continue; // changed meanwhile: the other change already made a new version
+    const msg = `A member of the team for "${project.title}" changed their price or schedule. The team needs confirming again.`;
+    notify(project.userId, { type: "project", title: "Team terms changed", message: msg, link: `/manageprojects/${project._id}?tab=discovery` });
+    for (const x of d.members) if (x.freelancerId !== userId) notify(x.freelancerId, { type: "project", title: "Team terms changed", message: msg, link: `/project/${project._id}` });
+  }
 };
 
 /** A freelancer withdraws: any team they were in stops being proposed or confirmed. */
@@ -65,13 +134,12 @@ export const withdrawInterest = async (project, userId) => {
 };
 
 const cancelDraftsWith = async (project, userId, { exceptRole = null, reason }) => {
-  const drafts = await TeamDraft.find({ projectId: String(project._id), status: { $in: ACTIVE_DRAFT }, "members.freelancerId": userId });
+  const drafts = await TeamDraft.find({ projectId: String(project._id), active: true, "members.freelancerId": userId });
   for (const d of drafts) {
     const m = d.members.find((x) => x.freelancerId === userId);
     if (exceptRole && m.roleId === exceptRole) continue;
-    d.status = "cancelled";
-    d.reason = reason;
-    await d.save();
+    const done = await TeamDraft.updateOne({ _id: d._id, active: true }, ended("cancelled", reason));
+    if (!done.modifiedCount) continue;
     for (const x of d.members) if (x.freelancerId !== userId) notify(x.freelancerId, { type: "project", title: "Team cancelled", message: `The team for "${project.title}" was cancelled: ${reason}.`, link: `/project/${project._id}` });
     notify(project.userId, { type: "project", title: "Team cancelled", message: `The team for "${project.title}" was cancelled: ${reason}.`, link: `/manageprojects/${project._id}?tab=discovery` });
   }
@@ -183,38 +251,42 @@ export const discovery = async (project) => {
 export const proposeTeam = async (project, userId, members) => {
   assertDiscoverable(project);
   if (!Array.isArray(members) || members.length < 1) throw createError(400, "Choose at least one member.");
-  const open = await openRoles(project);
-  const openIds = new Set(open.map((r) => String(r._id)));
-  const roles = new Set();
-  const people = new Set();
-  const out = [];
-  for (const m of members) {
-    const roleId = String(m.roleId || "");
-    const freelancerId = String(m.freelancerId || "");
-    if (!openIds.has(roleId)) throw createError(400, "One of the roles is filled or being hired.");
-    if (roles.has(roleId)) throw createError(400, "One member per role.");
-    if (people.has(freelancerId)) throw createError(400, "A freelancer can hold only one role.");
-    const interest = await TeamInterest.findOne({ projectId: String(project._id), roleId, freelancerId, status: "interested" }).lean();
-    if (!interest) throw createError(400, "Only freelancers who said they are interested can be put in a team.", { code: "NOT_INTERESTED" });
-    roles.add(roleId);
-    people.add(freelancerId);
-    out.push({ roleId, freelancerId, price: interest.price });
-  }
-  if (project.budget) {
-    const { available } = await moneyFor(project, open);
-    const total = out.reduce((s, m) => s + m.price, 0);
-    if (total > available) throw createError(400, `This team asks ${total} DZD but only ${available} DZD is free for the open roles.`, { code: "OVER_BUDGET" });
-  }
-  // One active team at a time: a new one replaces a team still waiting for answers
-  const active = await TeamDraft.find({ projectId: String(project._id), status: { $in: ACTIVE_DRAFT } });
-  if (active.some((d) => d.status === "confirmed")) throw createError(409, "A team is already confirmed. Cancel it before proposing another.", { code: "TEAM_CONFIRMED" });
-  for (const d of active) {
-    d.status = "cancelled";
-    d.reason = "replaced by a new team";
-    await d.save();
-  }
-  const draft = await TeamDraft.create({ projectId: String(project._id), createdBy: userId, members: out });
-  for (const m of out) {
+  const draft = await withTransaction(async (session) => {
+    // The project's lock (as for hiring): two teams proposed at once can't both become active
+    await Project.updateOne({ _id: project._id }, { $inc: { hireSeq: 1 } }, { session });
+    const fresh = await Project.findById(project._id).session(session);
+    assertDiscoverable(fresh);
+    const open = await openRoles(fresh, session);
+    const roles = new Set();
+    const people = new Set();
+    const out = [];
+    for (const m of members) {
+      const roleId = String(m.roleId || "");
+      const freelancerId = String(m.freelancerId || "");
+      if (roles.has(roleId)) throw createError(400, "One member per role.");
+      if (people.has(freelancerId)) throw createError(400, "A freelancer can hold only one role.");
+      if (!open.some((r) => String(r._id) === roleId)) throw createError(400, "One of the roles is filled or being hired.");
+      const interest = await TeamInterest.findOne({ projectId: String(fresh._id), roleId, freelancerId, status: "interested" }).session(session).lean();
+      if (!interest) throw createError(400, "Only freelancers who said they are interested can be put in a team.", { code: "NOT_INTERESTED" });
+      await assertEligible(fresh, freelancerId, roleId, { session, open });
+      roles.add(roleId);
+      people.add(freelancerId);
+      const terms = termsOf(interest);
+      out.push({ roleId, freelancerId, price: terms.price, terms, interestRev: interest.rev || 0 });
+    }
+    if (fresh.budget) {
+      const { available } = await moneyFor(fresh, open, session);
+      const total = out.reduce((s, m) => s + m.price, 0);
+      if (total > available) throw createError(400, `This team asks ${total} DZD but only ${available} DZD is free for the open roles.`, { code: "OVER_BUDGET" });
+    }
+    // One active team at a time: a new one replaces a team still waiting for answers
+    const active = await TeamDraft.find({ projectId: String(fresh._id), active: true }).session(session);
+    if (active.some((d) => d.status === "confirmed")) throw createError(409, "A team is already confirmed. Cancel it before proposing another.", { code: "TEAM_CONFIRMED" });
+    await TeamDraft.updateMany({ projectId: String(fresh._id), active: true }, ended("cancelled", "replaced by a new team"), { session });
+    const [created] = await TeamDraft.create([{ projectId: String(fresh._id), createdBy: userId, members: out }], { session });
+    return created;
+  });
+  for (const m of draft.members) {
     notify(m.freelancerId, {
       type: "project",
       title: "You're proposed for a team",
@@ -225,92 +297,183 @@ export const proposeTeam = async (project, userId, members) => {
   return draft;
 };
 
-const loadDraft = async (id) => {
-  const draft = await TeamDraft.findById(id);
+const loadDraft = async (id, session = null) => {
+  const draft = await TeamDraft.findById(id).session(session);
   if (!draft) throw createError(404, "Team not found.");
-  const project = await Project.findById(draft.projectId);
+  const project = await Project.findById(draft.projectId).session(session);
   if (!project) throw createError(404, "Project not found.");
   return { draft, project };
 };
 
-/** A member answers. All yes → confirmed; one no → declined. Conditional update: answers can't race. */
-export const respondToTeam = async (draftId, userId, accept) => {
+const allAgreed = (d) => d.clientVersion === d.version && d.members.every((m) => m.response === "accepted" && m.acceptedVersion === d.version);
+
+const announce = (project, final) => {
+  const msg = final.status === "confirmed" ? "Every member accepted. Each will now send a proposal you can hire." : "A member declined the team.";
+  notify(project.userId, { type: "project", title: final.status === "confirmed" ? "Team confirmed" : "Team declined", message: `"${project.title}": ${msg}`, link: `/manageprojects/${project._id}?tab=discovery` });
+  if (final.status === "confirmed") {
+    for (const m of final.members) notify(m.freelancerId, { type: "project", title: "Team confirmed", message: `Everyone accepted the team for "${project.title}". Send your proposal to be hired.`, link: `/project/${project._id}` });
+  }
+};
+
+/**
+ * A member answers the version of the team they were shown. All yes (and the client confirmed this
+ * version) → confirmed; one no → declined. Conditional updates: answers can't race each other or a
+ * change of terms.
+ */
+export const respondToTeam = async (draftId, userId, accept, version = null) => {
   const { draft, project } = await loadDraft(draftId);
   const member = draft.members.find((m) => m.freelancerId === userId);
   if (!member) throw createError(403, "You are not in this team.");
   if (draft.status !== "proposed") throw createError(409, `This team is ${draft.status}.`);
+  const v = version ?? draft.version;
+  if (v !== draft.version) throw createError(409, "The team's terms changed since you saw them. Reload.", { code: "TEAM_CHANGED", version: draft.version });
   if (member.response !== "pending") throw createError(409, "You already answered.");
+  if (accept) {
+    assertDiscoverable(project);
+    await assertEligible(project, userId, member.roleId);
+  }
   const updated = await TeamDraft.findOneAndUpdate(
-    { _id: draft._id, status: "proposed", members: { $elemMatch: { freelancerId: userId, response: "pending" } } },
-    { $set: { "members.$.response": accept ? "accepted" : "declined", "members.$.respondedAt": new Date(), ...(!accept && { status: "declined", reason: "a member declined" }) } },
+    { _id: draft._id, status: "proposed", active: true, version: v, members: { $elemMatch: { freelancerId: userId, response: "pending" } } },
+    {
+      $set: {
+        "members.$.response": accept ? "accepted" : "declined",
+        "members.$.respondedAt": new Date(),
+        ...(accept ? { "members.$.acceptedVersion": v } : ended("declined", "a member declined")),
+      },
+    },
     { returnDocument: "after" }
   );
-  if (!updated) throw createError(409, "This team changed meanwhile. Reload.");
+  if (!updated) throw createError(409, "This team changed meanwhile. Reload.", { code: "TEAM_CHANGED" });
   let final = updated;
-  if (accept && updated.members.every((m) => m.response === "accepted")) {
-    final = (await TeamDraft.findOneAndUpdate({ _id: draft._id, status: "proposed" }, { status: "confirmed", confirmedAt: new Date() }, { returnDocument: "after" })) || updated;
+  if (accept && allAgreed(updated)) {
+    final = (await TeamDraft.findOneAndUpdate({ _id: draft._id, status: "proposed", version: v }, { status: "confirmed", confirmedAt: new Date() }, { returnDocument: "after" })) || updated;
   }
-  if (final.status !== "proposed") {
-    const msg = final.status === "confirmed" ? "Every member accepted. Each will now send a proposal you can hire." : "A member declined the team.";
-    notify(project.userId, { type: "project", title: final.status === "confirmed" ? "Team confirmed" : "Team declined", message: `"${project.title}": ${msg}`, link: `/manageprojects/${project._id}?tab=discovery` });
-    if (final.status === "confirmed") {
-      for (const m of final.members) notify(m.freelancerId, { type: "project", title: "Team confirmed", message: `Everyone accepted the team for "${project.title}". Send your proposal to be hired.`, link: `/project/${project._id}` });
-    }
-  }
+  if (final.status !== "proposed") announce(project, final);
   return final;
+};
+
+/**
+ * The client confirms the current version of a team after a member changed their terms. Every member
+ * is checked again (still a freelancer, no seat, role open) and so is the money.
+ */
+export const reconfirmTeam = async (draftId, userId, version) => {
+  const final = await withTransaction(async (session) => {
+    const { draft, project } = await loadDraft(draftId, session);
+    if (String(project.userId) !== userId) throw createError(403, "Only the client can confirm the team.");
+    if (!draft.active || draft.status !== "proposed") throw createError(409, `This team is ${draft.status}.`);
+    if (version !== draft.version) throw createError(409, "The team's terms changed since you saw them. Reload.", { code: "TEAM_CHANGED", version: draft.version });
+    if (draft.clientVersion === draft.version) throw createError(409, "You already confirmed this version.");
+    await Project.updateOne({ _id: project._id }, { $inc: { hireSeq: 1 } }, { session });
+    assertDiscoverable(project);
+    const open = await openRoles(project, session);
+    for (const m of draft.members) await assertEligible(project, m.freelancerId, m.roleId, { session, open });
+    if (project.budget) {
+      const { available } = await moneyFor(project, open, session);
+      const total = draft.members.reduce((s, m) => s + (m.terms?.price ?? m.price), 0);
+      if (total > available) throw createError(400, `This team now asks ${total} DZD but only ${available} DZD is free for the open roles.`, { code: "OVER_BUDGET" });
+    }
+    draft.clientVersion = draft.version;
+    if (allAgreed(draft)) Object.assign(draft, { status: "confirmed", confirmedAt: new Date() });
+    await draft.save({ session });
+    return { draft, project };
+  });
+  if (final.draft.status === "confirmed") announce(final.project, final.draft);
+  return final.draft;
 };
 
 /** The client cancels a proposed or confirmed team (no money is involved). */
 export const cancelTeam = async (draftId, userId) => {
   const { draft, project } = await loadDraft(draftId);
   if (String(project.userId) !== userId) throw createError(403, "Only the client can cancel the team.");
-  const done = await TeamDraft.findOneAndUpdate({ _id: draft._id, status: { $in: ACTIVE_DRAFT } }, { status: "cancelled", reason: "cancelled by the client" }, { returnDocument: "after" });
+  const done = await TeamDraft.findOneAndUpdate({ _id: draft._id, active: true }, ended("cancelled", "cancelled by the client"), { returnDocument: "after" });
   if (!done) throw createError(409, `This team is ${draft.status}.`);
   for (const m of done.members) notify(m.freelancerId, { type: "project", title: "Team cancelled", message: `The client cancelled the team for "${project.title}".`, link: `/project/${project._id}` });
   return done;
 };
 
 /**
- * A member of a confirmed team turns their interest into a real proposal (same price, schedule and
- * pitch). The client then hires them through the usual paid flow, which re-checks every limit.
+ * A member of a confirmed team turns the terms everyone agreed to into a real proposal, in one
+ * transaction with the checks. The client then hires them through the usual paid flow, which
+ * re-checks every limit.
  */
 export const proposeFromTeam = async (draftId, userId) => {
-  const { draft, project } = await loadDraft(draftId);
-  if (draft.status !== "confirmed") throw createError(409, "The team is not confirmed.");
-  const member = draft.members.find((m) => m.freelancerId === userId);
-  if (!member) throw createError(403, "You are not in this team.");
-  if (member.proposalId) return Proposal.findById(member.proposalId);
-  const interest = await TeamInterest.findOne({ projectId: draft.projectId, roleId: member.roleId, freelancerId: userId, status: "interested" }).lean();
-  if (!interest) throw createError(409, "You withdrew your interest.");
-  const role = project.roles.id(member.roleId);
-  if (!role || role.freelancerId) throw createError(409, "This role is no longer open.");
-  if (await Proposal.exists({ projectId: draft.projectId, sellerId: userId, kind: "work", status: { $in: ["pending", "accepted"] } })) {
-    throw createError(409, "You already have a proposal on this project.");
-  }
-  await Proposal.deleteOne({ projectId: draft.projectId, sellerId: userId, kind: "work", roleId: member.roleId, status: "withdrawn" });
-  const proposal = await Proposal.create({
-    projectId: draft.projectId,
-    sellerId: userId,
-    buyerId: String(project.userId),
-    kind: "work",
-    roleId: member.roleId,
-    coverLetter: interest.note,
-    hourlyPrice: interest.price,
-    estimatedHours: 1,
-    totalPrice: interest.price,
-    plan: interest.plan,
+  const out = await withTransaction(async (session) => {
+    const { draft, project } = await loadDraft(draftId, session);
+    if (draft.status !== "confirmed" || !draft.active) throw createError(409, "The team is not confirmed.");
+    const member = draft.members.find((m) => m.freelancerId === userId);
+    if (!member) throw createError(403, "You are not in this team.");
+    if (member.proposalId) return { proposal: await Proposal.findById(member.proposalId).session(session), project, created: false };
+    if (!allAgreed(draft)) throw createError(409, "The team's terms changed and are waiting for confirmation.", { code: "TEAM_CHANGED" });
+    // Same lock as hiring: a conversion can't interleave with a hire or another conversion
+    await Project.updateOne({ _id: project._id }, { $inc: { hireSeq: 1 } }, { session });
+    const interest = await TeamInterest.findOne({ projectId: draft.projectId, roleId: member.roleId, freelancerId: userId, status: "interested" }).session(session).lean();
+    if (!interest) throw createError(409, "You withdrew your interest.");
+    if ((interest.rev || 0) !== member.interestRev) throw createError(409, "Your terms changed since the team agreed to them.", { code: "TERMS_CHANGED" });
+    assertDiscoverable(project);
+    await assertEligible(project, userId, member.roleId, { session });
+    if (await Proposal.exists({ projectId: draft.projectId, sellerId: userId, kind: "work", status: { $in: ["pending", "accepted"] } }).session(session)) {
+      throw createError(409, "You already have a proposal on this project.");
+    }
+    await Proposal.deleteOne({ projectId: draft.projectId, sellerId: userId, kind: "work", roleId: member.roleId, status: "withdrawn" }, { session });
+    const terms = member.terms?.price != null ? member.terms : termsOf(interest);
+    const [proposal] = await Proposal.create(
+      [
+        {
+          projectId: draft.projectId,
+          sellerId: userId,
+          buyerId: String(project.userId),
+          kind: "work",
+          roleId: member.roleId,
+          coverLetter: terms.note || interest.note,
+          hourlyPrice: terms.price,
+          estimatedHours: 1,
+          totalPrice: terms.price,
+          plan: terms.plan,
+        },
+      ],
+      { session }
+    );
+    const linked = await TeamDraft.updateOne(
+      { _id: draft._id, version: draft.version, status: "confirmed", members: { $elemMatch: { freelancerId: userId, proposalId: null } } },
+      { $set: { "members.$.proposalId": String(proposal._id) } },
+      { session }
+    );
+    if (!linked.modifiedCount) throw createError(409, "This team changed meanwhile. Reload.", { code: "TEAM_CHANGED" });
+    await Project.updateOne({ _id: project._id }, { $inc: { proposalsCount: 1 } }, { session });
+    return { proposal, project, created: true };
   });
-  await TeamDraft.updateOne({ _id: draft._id, "members.freelancerId": userId }, { $set: { "members.$.proposalId": String(proposal._id) } });
-  await Project.updateOne({ _id: project._id }, { $inc: { proposalsCount: 1 } });
-  notify(project.userId, { type: "proposal", title: "Team member's proposal", message: `A member of your confirmed team sent their proposal for "${project.title}".`, link: `/manageprojects/${project._id}` });
-  return proposal;
+  if (out.created) {
+    notify(out.project.userId, { type: "proposal", title: "Team member's proposal", message: `A member of your confirmed team sent their proposal for "${out.project.title}".`, link: `/manageprojects/${out.project._id}` });
+  }
+  return out.proposal;
 };
 
 /** What a freelancer sees on a project: their interest and any team they are in. */
 export const myDiscovery = async (project, userId) => {
   const [interest, drafts] = await Promise.all([
     TeamInterest.findOne({ projectId: String(project._id), freelancerId: userId, status: "interested" }).lean(),
-    TeamDraft.find({ projectId: String(project._id), "members.freelancerId": userId, status: { $in: ACTIVE_DRAFT } }).lean(),
+    TeamDraft.find({ projectId: String(project._id), "members.freelancerId": userId, active: true }).lean(),
   ]);
   return { interest, teams: drafts };
+};
+
+/** Teams saved before versions existed: active flag, version 1, and each yes counted for version 1. */
+export const migrateTeamDrafts = async () => {
+  const r = await TeamDraft.updateMany({ active: { $exists: false } }, [
+    {
+      $set: {
+        active: { $in: ["$status", ["proposed", "confirmed"]] },
+        version: 1,
+        clientVersion: 1,
+        members: {
+          $map: {
+            input: "$members",
+            as: "m",
+            in: { $mergeObjects: ["$$m", { acceptedVersion: { $cond: [{ $eq: ["$$m.response", "accepted"] }, 1, 0] }, terms: { $ifNull: ["$$m.terms", { price: "$$m.price" }] } }] },
+          },
+        },
+      },
+    },
+  ]);
+  return r.modifiedCount;
 };

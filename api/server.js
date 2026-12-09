@@ -11,6 +11,7 @@ import Gig from "./models/gig.model.js";
 import { supportsTransactions } from "./services/db.js";
 import { paymentMaintenance } from "./services/orders.js";
 import { pruneSellerIndex, syncSellerIndex } from "./services/sellerIndex.js";
+import { migrateTeamDrafts } from "./services/teamDiscovery.js";
 
 // One-off for gigs created before locations were copied from the seller's profile
 const backfillGigLocations = async () => {
@@ -51,6 +52,9 @@ const start = async () => {
   syncSellerIndex({ force: true }).catch((e) => console.warn("[matching] index sync:", e.message));
   const prune = () => pruneSellerIndex().catch((e) => console.warn("[matching] index prune:", e.message));
   setInterval(prune, 60 * 60000).unref();
+
+  // Teams saved before team versions existed
+  await migrateTeamDrafts().catch((e) => console.warn("[teams] migration:", e.message));
 
   const app = createApp();
   const server = http.createServer(app);

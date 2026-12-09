@@ -3,7 +3,7 @@ import { z } from "zod";
 import Project from "../models/project.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, validate } from "../utils/helpers.js";
-import { cancelTeam, discovery, expressInterest, myDiscovery, proposeFromTeam, proposeTeam, respondToTeam, withdrawInterest } from "../services/teamDiscovery.js";
+import { cancelTeam, discovery, expressInterest, myDiscovery, proposeFromTeam, proposeTeam, reconfirmTeam, respondToTeam, withdrawInterest } from "../services/teamDiscovery.js";
 
 const loadProject = async (id) => {
   assertId(id, "Project");
@@ -63,11 +63,18 @@ const draftId = (req) => {
   assertId(req.params.draftId, "Team");
   return req.params.draftId;
 };
-// POST /projects/teams/:draftId/respond { accept }
+const versionOf = (body) => {
+  const v = body.version;
+  if (!Number.isInteger(v) || v < 1) throw createError(400, "Say which version of the team you are answering.");
+  return v;
+};
+// POST /projects/teams/:draftId/respond { accept, version } – version: the team version shown
 export const postTeamResponse = asyncHandler(async (req, res) => {
   if (typeof req.body.accept !== "boolean") throw createError(400, "Say yes or no.");
-  res.json(await respondToTeam(draftId(req), req.userId, req.body.accept));
+  res.json(await respondToTeam(draftId(req), req.userId, req.body.accept, versionOf(req.body)));
 });
+// POST /projects/teams/:draftId/reconfirm { version } – the client confirms a team whose terms changed
+export const postTeamReconfirm = asyncHandler(async (req, res) => res.json(await reconfirmTeam(draftId(req), req.userId, versionOf(req.body))));
 // POST /projects/teams/:draftId/cancel
 export const postTeamCancel = asyncHandler(async (req, res) => res.json(await cancelTeam(draftId(req), req.userId)));
 // POST /projects/teams/:draftId/proposal – a confirmed member sends their proposal
