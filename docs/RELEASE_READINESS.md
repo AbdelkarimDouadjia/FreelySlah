@@ -1,34 +1,78 @@
 # Release readiness
 
-Assessed on 2026-12-08 from the evidence in [audit/BASELINE.md](audit/BASELINE.md) and [audit/CURRENT_STATE.md](audit/CURRENT_STATE.md). This is a judgement per release level, not a percentage score.
+Re-assessed on 2026-12-09. It replaces the 2026-12-08 version, which listed 47 API tests and two browser suites.
 
-| Level | Ready? | What it means | Gates still open |
-|---|---|---|---|
-| **Local demonstration** (university jury, investors, recruiters) | **Yes** | Seeded demo data, test payments, every main journey works in the browser | none |
-| **Private beta** (invited users, Chargily **test** mode, no real money) | **Almost** | A real server and real accounts, with fake money | Deploy to a domain; SMTP for password reset; email verification; run the Chargily test-mode flow end to end |
-| **Public beta, no payments** (open signup, browsing, projects and proposals; hiring uses test mode or is turned off) | **No** | Strangers can sign up | All private-beta gates, plus: admin 2FA, upload checks, admin audit log, privacy notice and account deletion, error tracking and monitoring, nightly off-site backups |
-| **Live commercial operation** (real money) | **No** | Real payments, payouts and commission | All of the above, plus: set `LIVE_PAYMENTS_APPROVED` and `LIVE_PAYMENT_PROVIDERS` only after approval; written confirmation that the payment and payout model is legal (Chargily, lawyer or accountant); live Chargily keys tested with small real amounts; a refund procedure the team has practised; accounting export; terms of service |
+The assessment is a judgement per release level, not a percentage score. Every "verified" item names the evidence: a test, a CI job or a script anyone can re-run. Synthetic or seeded data is labelled as such and is not presented as real-world performance.
 
-## What was proven (2026-12-08)
+## Release levels
 
-| Check | Result |
+| Level | Ready? | Gates still open |
+|---|---|---|
+| **Local demonstration** (jury, investors, recruiters) | **Yes** | None. Seeded demo data, test payments, every main journey runs in a browser. |
+| **Private beta** (invited users, Chargily **test** mode, no real money) | **No** | <ul><li>A domain with HTTPS.</li><li>SMTP.</li><li>A Chargily test-mode run end to end with real webhooks.</li><li>Error tracking.</li><li>Off-site backups.</li><li>Release approval.</li></ul> |
+| **Public beta, no payments** | **No** | <ul><li>Everything for the private beta.</li><li>Privacy notice and terms reviewed.</li><li>Malware scanning of uploads.</li><li>Load test.</li><li>Monitoring and alerting.</li><li>Native review of the French and Arabic texts.</li></ul> |
+| **Live commercial operation** (real money) | **No** | <ul><li>Everything above.</li><li>Written confirmation that holding funds and paying out is legal (Chargily, lawyer or accountant).</li><li>Live keys tested with small amounts.</li><li>A practised refund procedure.</li><li>Accounting export.</li><li>`LIVE_PAYMENTS_APPROVED` set only after approval.</li></ul> |
+
+## Implemented and verified
+
+Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `b9757a5`; the current state is in the commit history.
+
+| Area | Evidence |
 |---|---|
-| API tests (`cd api && npm test`, MongoDB replica set) | 47 of 47 pass, including 13 financial-integrity and 10 crash/recovery tests that were failing before |
-| Frontend lint and production build | clean, passes |
-| Browser: `e2e/smoke.mjs` (public pages, service checkout, product cash on delivery, orders, admin) | 16 of 16 steps |
-| Browser: `e2e/collaboration.mjs` (AI-assisted team project, invite, apply, hire within budget, team chat) | 5 of 5 steps |
-| Docker production stack: Mongo with auth and a replica set, API in production mode | starts; a transaction succeeds; unauthenticated access is refused; refuses to start with test payments on |
-| Backup, then damage, then restore, then reconcile | data restored; ledger matches |
-| Post-login open redirect | fixed and checked in a browser |
-| Crash after a payment is marked paid; interrupted webhook; seat race; missing provider evidence; crash during cancel | each reproduced by a test, then fixed |
-| Provider-to-ledger reconciliation (admin tab and script) | no critical or high exceptions after the e2e runs |
-| Frontend dependency audit (high and above) | 0 after the React Router 7, Firebase 13 and Quill-fork upgrades |
-| CI on GitHub Actions (API on a replica set, lint, build, audits, browser e2e) | all jobs pass on `e1e8728` |
+| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits | `cd api && npm test`, 194 tests on a MongoDB replica set |
+| Hiring reserves exactly the schedule chosen in team options, after the freelancer agrees to any change. Start, deadline, dependencies and capacity are re-checked at hiring. | `api/tests/scheduleAgreement.test.js`, mutation-checked ([TEAM_FORMATION.md](TEAM_FORMATION.md)) |
+| Team discovery: versioned terms, reconfirmation after a member's price or schedule changes, one active team per project (enforced by a unique index), proposal conversion in one transaction, eligibility re-checked at every step | `api/tests/discovery.test.js`, mutation-checked |
+| Matching past 3,000 sellers, with an exact index and eligibility enforced at write, sync, read and prune | `api/tests/sellerIndex.test.js`; scale benchmark `api/eval/matching-scale.js` (synthetic sellers) |
+| Team solver: exact vs greedy, cross-checked with OR-Tools CP-SAT | CI evaluation steps (synthetic instances) |
+| Browser journeys | CI suites:<ul><li>smoke;</li><li>collaboration;</li><li>account security (verification email, 2FA);</li><li>milestones;</li><li>workspace;</li><li>supervision;</li><li>Arabic RTL and French;</li><li>geo search;</li><li>local professions;</li><li>FR acceptance scenario;</li><li>flagship team scenario with negative checks.</li></ul> |
+| Production Docker stack: Mongo with auth and a replica set, nginx | CI "Docker stack" job |
+| Encrypted backup, damage, full restore, byte-for-byte comparison, matching index rebuilt | CI "Docker stack" job, `deploy/backup-test.sh` |
+| Provider-to-ledger reconciliation after the browser runs | CI step "Reconciliation after the browser tests" |
+| Core flows fully translated (French, Arabic) | `frontend/scripts/i18n-check.mjs --strict` in CI |
+| Dependency audit, high and above | CI, API and frontend |
 
-## Not proven
+## Known limitations (by design or accepted for now)
 
-- Real Chargily or Stripe checkouts and webhooks: only simulated with signed test events.
+- **Capacity** is summed over the whole window, not day by day. This is conservative.
+- **Dependencies** are finish-to-start only, with no lag or overlap.
+- **Distances** are between wilaya capitals, not addresses or roads.
+- **Self-declared timing:** freelancers declare their own timing, and nothing measures whether they keep to it.
+- **Quality weights** in team formation are set by hand. A sensitivity study exists (`api/eval/team-sensitivity.js`, synthetic), but nothing has been learned from outcomes.
+- **Experience term:** the production quality score includes experience, which disadvantages newcomers (measured on synthetic data, see [TEAM_FORMATION.md](TEAM_FORMATION.md)). An alternative policy is planned and has not shipped yet.
+- **Translations** are by the developer and not native-reviewed. Pages outside the core flows are only partly translated.
+
+## Externally untested
+
+- Real Chargily checkouts and webhooks. Only signed test events have been used.
+- Email delivery through a real SMTP provider. Mail is captured locally.
+- The Claude path of the requirements analysis: no API key was used in CI. The deterministic fallback is tested.
+- Embedding-based matching on a GPU: the plumbing is tested in fake mode, but no real model run is recorded.
+- Matching and AI quality with independent annotators: the kit exists ([INDEPENDENT_EVALUATION.md](INDEPENDENT_EVALUATION.md)), but no independent labels have been collected yet.
 - Performance under load.
-- The Claude path of the AI planner: no key was available in this environment.
-- The quality of the AI and matching suggestions: no evaluation yet.
-- Security beyond the listed controls: no penetration test.
+- Security beyond the listed controls: no penetration test has been done.
+
+## Missing (engineering work still to do)
+
+- Newcomer-friendly ranking option and an "Emerging talent" team option.
+- A GPU runner check for recent NVIDIA cards (CUDA 12.8 wheels, a real tensor test).
+- Booking and appointments, paid inspection visits and quotations, custom offers and negotiation.
+- Product variants, delivery states, returns, partial refunds and cash-on-delivery reconciliation.
+- Verification of supervisor qualifications.
+- Full French and Arabic coverage beyond the core flows.
+- Backups that refuse to run unencrypted in production. Malware scanning or quarantine of uploads.
+- Monitoring, alerting and load tests.
+- A second end-to-end acceptance scenario.
+- The visual redesign, planned last.
+
+## Blocked (needs someone outside the code)
+
+See [REMAINING_BLOCKERS.md](REMAINING_BLOCKERS.md) for the details:
+- legality of holding funds and paying out;
+- Chargily test keys and a public HTTPS URL;
+- an SMTP provider;
+- `ANTHROPIC_API_KEY`;
+- a domain and server;
+- independent annotators;
+- release approval.
+
+None of these is worked around in code. Each feature they gate stays in test mode or switched off.
