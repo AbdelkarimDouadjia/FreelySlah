@@ -1,0 +1,232 @@
+import { useState } from "react";
+import PropTypes from "prop-types";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { BOOKING_STATUS, userName } from "../../utils/format";
+import { dateTimeLabel, dayKey, dayLabel, timeLabel } from "../../utils/algiersTime";
+import { t, N_ } from "../../i18n";
+
+const TABS = [
+  { value: "upcoming", label: N_("Upcoming") },
+  { value: "past", label: N_("Past and closed") },
+];
+const OPEN = ["requested", "confirmed"];
+const HOUR = 3600000;
+
+/** Another free time for this booking's service, proposed to the other side. */
+function Reschedule({ booking, onDone }) {
+  const [chosen, setChosen] = useState("");
+  const { data } = useQuery({
+    queryKey: ["slots", booking.gigId, "reschedule"],
+    queryFn: async () => (await newRequest.get("/bookings/slots", { params: { gigId: booking.gigId, days: 14 } })).data,
+  });
+  const propose = async () => {
+    try {
+      await newRequest.post(`/bookings/${booking._id}/reschedule`, { start: chosen });
+      toast.success(t("New time proposed."));
+      onDone();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+  const slots = data?.slots || [];
+  return (
+    <div className="flex flex-wrap gap-2 items-center mt-2">
+      <select className="input !w-auto" value={chosen} onChange={(e) => setChosen(e.target.value)} aria-label={t("New time")}>
+        <option value="">{slots.length ? t("Choose a new time") : t("No free time in the next two weeks")}</option>
+        {slots.map((s) => (
+          <option key={s.start} value={s.start}>
+            {dayLabel(s.start)} {timeLabel(s.start)}
+          </option>
+        ))}
+      </select>
+      <button className="btn-outline !py-1.5" disabled={!chosen} onClick={propose}>
+        {t("Propose")}
+      </button>
+    </div>
+  );
+}
+Reschedule.propTypes = { booking: PropTypes.object.isRequired, onDone: PropTypes.func.isRequired };
+
+function BookingRow({ b, onChange }) {
+  const [moving, setMoving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const seller = b.myRole === "seller";
+  const otherUser = seller ? b.buyer : b.seller;
+  const now = Date.now();
+  const started = new Date(b.start).getTime() <= now;
+  const call = async (path, body = {}, done = "") => {
+    setBusy(true);
+    try {
+      await newRequest.post(`/bookings/${b._id}/${path}`, body);
+      if (done) toast.success(t(done));
+      onChange();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const cancel = () => {
+    const late = b.status === "confirmed" && new Date(b.start).getTime() - now < 24 * HOUR;
+    const reason = window.prompt(late ? t("This is less than 24 hours before. Why are you cancelling?") : t("Why are you cancelling? (optional)"));
+    if (reason === null) return;
+    call("cancel", { reason }, N_("Appointment cancelled."));
+  };
+  const pc = b.pendingChange;
+  return (
+    <Card className="!p-4" data-testid="booking-row">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold">{dateTimeLabel(b.start)} – {timeLabel(b.end)}</p>
+          <p className="text-sm text-gray-600">
+            {b.gig ? <Link to={`/service/${b.gigId}`} className="hover:text-[#5BBB7B]">{b.gig.title}</Link> : t("Service removed")}
+            {" · "}
+            {seller ? t("with client {{name}}", { name: userName(otherUser) }) : t("with {{name}}", { name: userName(otherUser) })}
+          </p>
+          <p className="text-xs text-gray-500 mt-1">
+            {b.where?.mode === "onsite" ? `${t("On site")}: ${b.where.wilaya}${seller && b.where.note ? ` · ${b.where.note}` : ""}` : t("Online")}
+          </p>
+          {b.note && <p className="text-sm mt-1">{b.note}</p>}
+          {b.status === "cancelled" && (
+            <p className="text-xs text-gray-500 mt-1">
+              {b.cancelledBy === b.myRole ? t("Cancelled by you") : t("Cancelled by the other side")}
+              {b.lateCancel && ` · ${t("less than 24 h before")}`}
+              {b.reason && ` · ${b.reason}`}
+            </p>
+          )}
+          {b.status === "no_show" && (
+            <p className="text-xs text-red-700 mt-1">{b.absent === b.myRole ? t("You were reported absent.") : t("The other side did not come.")}</p>
+          )}
+        </div>
+        <StatusBadge status={b.status} map={BOOKING_STATUS} />
+      </div>
+
+      {pc?.start && (
+        <div className="text-sm bg-blue-50 rounded-lg px-3 py-2 mt-3">
+          <p>
+            {pc.by === b.myRole
+              ? t("You proposed {{time}}. Waiting for an answer.", { time: dateTimeLabel(pc.start) })
+              : t("New time proposed: {{time}}", { time: dateTimeLabel(pc.start) })}
+          </p>
+          <div className="flex gap-2 mt-2">
+            {pc.by !== b.myRole && (
+              <button className="btn-primary !py-1.5" disabled={busy} onClick={() => call("reschedule/accept", {}, N_("New time agreed."))}>
+                {t("Accept")}
+              </button>
+            )}
+            <button className="btn-outline !py-1.5" disabled={busy} onClick={() => call("reschedule/reject")}>
+              {pc.by === b.myRole ? t("Withdraw") : t("Keep the current time")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {OPEN.includes(b.status) && (
+        <div className="flex flex-wrap gap-2 mt-3">
+          {seller && b.status === "requested" && (
+            <>
+              <button className="btn-primary !py-1.5" disabled={busy} onClick={() => call("confirm", {}, N_("Appointment confirmed."))}>
+                {t("Confirm")}
+              </button>
+              <button
+                className="btn-outline !py-1.5"
+                disabled={busy}
+                onClick={() => {
+                  const reason = window.prompt(t("Why are you declining? (optional)"));
+                  if (reason !== null) call("decline", { reason }, N_("Request declined."));
+                }}
+              >
+                {t("Decline")}
+              </button>
+            </>
+          )}
+          {!started && !pc?.start && (
+            <button className="btn-outline !py-1.5" onClick={() => setMoving(!moving)}>
+              {t("Propose another time")}
+            </button>
+          )}
+          {!started && (b.status === "confirmed" || !seller) && (
+            <button className="btn-outline !py-1.5 text-red-600" disabled={busy} onClick={cancel}>
+              {t("Cancel")}
+            </button>
+          )}
+          {started && b.status === "confirmed" && (
+            <>
+              <button className="btn-primary !py-1.5" disabled={busy} onClick={() => call("complete", {}, N_("Marked as done."))}>
+                {t("It took place")}
+              </button>
+              <button className="btn-outline !py-1.5" disabled={busy} onClick={() => call("no-show", {}, N_("No-show reported."))}>
+                {seller ? t("The client did not come") : t("The seller did not come")}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {moving && (
+        <Reschedule
+          booking={b}
+          onDone={() => {
+            setMoving(false);
+            onChange();
+          }}
+        />
+      )}
+    </Card>
+  );
+}
+BookingRow.propTypes = { b: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired };
+
+const Appointments = () => {
+  const [tab, setTab] = useState("upcoming");
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["bookings"],
+    queryFn: async () => (await newRequest.get("/bookings")).data,
+  });
+  const all = data || [];
+  const shown =
+    tab === "upcoming"
+      ? all.filter((b) => OPEN.includes(b.status))
+      : all.filter((b) => !OPEN.includes(b.status)).sort((a, b) => new Date(b.start) - new Date(a.start));
+  const groups = [];
+  for (const b of shown) {
+    const k = dayKey(b.start);
+    if (groups.at(-1)?.key !== k) groups.push({ key: k, list: [] });
+    groups.at(-1).list.push(b);
+  }
+
+  return (
+    <Container className="py-10">
+      <PageHeader title={t("Appointments")} subtitle={t("Times are in Algerian time.")} />
+      <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      {isLoading ? (
+        <Spinner />
+      ) : error ? (
+        <ErrorState error={error} onRetry={refetch} />
+      ) : shown.length === 0 ? (
+        <EmptyState
+          title={tab === "upcoming" ? t("No upcoming appointments") : t("Nothing here yet")}
+          text={t("Services that take appointments show free times on their page.")}
+        />
+      ) : (
+        <div className="space-y-6">
+          {groups.map((g) => (
+            <section key={g.key}>
+              <h2 className="text-sm font-semibold text-gray-600 mb-2">{dayLabel(g.list[0].start)}</h2>
+              <div className="space-y-3">
+                {g.list.map((b) => (
+                  <BookingRow key={b._id} b={b} onChange={refetch} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </Container>
+  );
+};
+
+export default Appointments;

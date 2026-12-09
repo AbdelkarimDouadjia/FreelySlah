@@ -63,6 +63,16 @@ export const ORDER_STATUS = {
   refunded: { label: N_("Refunded"), color: "bg-gray-200 text-gray-700" },
 };
 
+export const BOOKING_STATUS = {
+  requested: { label: N_("Waiting for the seller"), color: "bg-yellow-100 text-yellow-800" },
+  confirmed: { label: N_("Confirmed"), color: "bg-blue-100 text-blue-800" },
+  completed: { label: N_("Done"), color: "bg-green-100 text-green-800" },
+  declined: { label: N_("Declined"), color: "bg-gray-200 text-gray-700" },
+  cancelled: { label: N_("Cancelled"), color: "bg-gray-200 text-gray-700" },
+  expired: { label: N_("Expired"), color: "bg-gray-200 text-gray-700" },
+  no_show: { label: N_("No-show"), color: "bg-red-100 text-red-800" },
+};
+
 export const PROJECT_STATUS = {
   open: N_("open"),
   in_progress: N_("in progress"),

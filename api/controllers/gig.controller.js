@@ -7,6 +7,7 @@ import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from ".
 import { attachUsers } from "../services/users.js";
 import { ON_SITE_CATEGORIES } from "../config/catalog.js";
 import { sellerChanged } from "../services/sellerIndex.js";
+import { cleanBookingSettings } from "../services/booking.js";
 
 const GIG_FIELDS = [
   "title",
@@ -23,6 +24,7 @@ const GIG_FIELDS = [
   "serviceMode",
   "serviceRadiusKm",
   "priceOnQuote",
+  "booking",
 ];
 
 // Local trades default to on-site when the seller doesn't say (on creation)
@@ -30,6 +32,7 @@ const withMode = (data, { creating = false } = {}) => {
   if (creating && !data.serviceMode && ON_SITE_CATEGORIES.includes(data.category)) data.serviceMode = "onsite";
   if (data.serviceRadiusKm !== undefined) data.serviceRadiusKm = Math.max(0, Math.min(1000, Math.round(Number(data.serviceRadiusKm) || 0)));
   if (data.priceOnQuote !== undefined) data.priceOnQuote = data.priceOnQuote === true || data.priceOnQuote === "true";
+  if (data.booking !== undefined) data.booking = cleanBookingSettings(data.booking);
   return data;
 };
 
@@ -60,7 +63,10 @@ export const deleteGig = asyncHandler(async (req, res) => {
 
 export const updateGig = asyncHandler(async (req, res) => {
   const gig = await loadOwnGig(req);
-  gig.set(withMode(pick(req.body, GIG_FIELDS)));
+  const data = withMode(pick(req.body, GIG_FIELDS));
+  // Booking settings may be sent in part: keep the ones not sent
+  if (data.booking) data.booking = { ...(gig.booking?.toObject?.() || {}), ...data.booking };
+  gig.set(data);
   await gig.save(); // runs pre-save hook (startingPrice, deliveryDays)
   await sellerChanged(gig.userId);
   res.status(200).json(gig);

@@ -53,6 +53,17 @@ const GigSchema = new Schema(
     serviceRadiusKm: { type: Number, min: 0, max: 1000, default: 50 },
     // On-site work is often priced after seeing it: the listed price is then a visit/estimate fee.
     priceOnQuote: { type: Boolean, default: false },
+    // Appointments: when clients may book a time with the seller. Hours are local Algerian time
+    // (UTC+1 all year, no daylight saving); see services/booking.js.
+    booking: {
+      enabled: { type: Boolean, default: false },
+      days: { type: [Number], default: [0, 1, 2, 3, 4] }, // 0 = Sunday; Algeria works Sunday to Thursday
+      from: { type: String, default: "09:00" },
+      to: { type: String, default: "17:00" },
+      slotMinutes: { type: Number, default: 60, min: 15, max: 480 },
+      leadHours: { type: Number, default: 12, min: 0, max: 168 }, // no booking closer than this
+      horizonDays: { type: Number, default: 30, min: 1, max: 90 }, // nor further ahead than this
+    },
     // Denormalised for filtering/sorting
     startingPrice: { type: Number, default: 0, index: true },
     deliveryDays: { type: Number, default: 0 },

@@ -52,6 +52,7 @@ const MockPayment = lazy(() => import("../pages/Pay/MockPayment.jsx"));
 const Invoice = lazy(() => import("../pages/Shop/Invoice/Invoice.jsx"));
 const Orders = lazy(() => import("../pages/Orders/Orders.jsx"));
 const OrderDetails = lazy(() => import("../pages/Orders/OrderDetails.jsx"));
+const Appointments = lazy(() => import("../pages/Appointments/Appointments.jsx"));
 const Message = lazy(() => import("../pages/Message/Message.jsx"));
 const Notifications = lazy(() => import("../pages/Notifications/Notifications.jsx"));
 const Wallet = lazy(() => import("../pages/Wallet/Wallet.jsx"));
@@ -103,6 +104,7 @@ const router = createBrowserRouter([
           { path: "/payment/mock", element: <MockPayment /> },
           { path: "/orders", element: <Orders /> },
           { path: "/orders/:id", element: <OrderDetails /> },
+          { path: "/appointments", element: <Appointments /> },
           { path: "/notifications", element: <Notifications /> },
           { path: "/editmyprofile", element: <EditMyProfile /> },
           {

@@ -215,6 +215,8 @@ const run = async () => {
           : [tier("Basic", b, 3, 1), tier("Standard", s, 5, 2), tier("Premium", p, 7, 4)],
         location: sellers[g.who].state,
         ...(g.mode && { serviceMode: g.mode, serviceRadiusKm: g.radius, priceOnQuote: Boolean(g.quote) }),
+        // On-site trades take appointments (visits) Sunday to Thursday, 08:00–16:00 Algerian time
+        ...(g.mode === "onsite" && { booking: { enabled: true, from: "08:00", to: "16:00", slotMinutes: 60, leadHours: 12 } }),
       })
     );
   }

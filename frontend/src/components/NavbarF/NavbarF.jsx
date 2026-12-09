@@ -8,6 +8,7 @@ import { BiUser, BiMenu, BiX } from "react-icons/bi";
 import {
   IoBriefcaseOutline,
   IoBagCheckOutline,
+  IoCalendarOutline,
   IoChatbubbleOutline,
   IoSettingsOutline,
   IoLogOutOutline,
@@ -106,6 +107,7 @@ function NavbarF() {
           ? { to: "/manageservices", icon: <IoBriefcaseOutline className="me-4 text-lg" />, label: tr("Manage services") }
           : { to: "/manageprojects", icon: <IoBriefcaseOutline className="me-4 text-lg" />, label: tr("Manage projects") },
         { to: "/orders", icon: <IoBagCheckOutline className="me-4 text-lg" />, label: tr("Orders") },
+        { to: "/appointments", icon: <IoCalendarOutline className="me-4 text-lg" />, label: tr("Appointments") },
         { to: "/message", icon: <IoChatbubbleOutline className="me-4 text-lg" />, label: tr("Messages") },
         currentUser.isSeller && { to: "/wallet", icon: <IoWalletOutline className="me-4 text-lg" />, label: tr("Earnings") },
         currentUser.role === "admin" && {

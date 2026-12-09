@@ -1,0 +1,168 @@
+// Appointments with a seller: free slots, booking without double booking, rescheduling.
+//
+// Time zone: Algeria is UTC+1 all year (no daylight saving), so a seller's "09:00" is 08:00 UTC
+// every day. Slots are computed in that local time and stored in UTC.
+import Booking from "../models/booking.model.js";
+import User from "../models/user.model.js";
+import createError from "../utils/createError.js";
+
+export const TZ_OFFSET_MIN = 60; // Africa/Algiers
+export const REQUEST_TTL_HOURS = 48; // an unanswered request frees its slot after this
+export const LATE_CANCEL_HOURS = 24; // cancelling a confirmed booking closer than this is "late"
+export const NO_SHOW_GRACE_MIN = 15; // a no-show can be reported this long after the start
+const MIN = 60_000;
+const DAY = 86_400_000;
+
+const hm = (s, fallback) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(s ?? ""));
+  if (!m) return fallback;
+  const v = Number(m[1]) * 60 + Number(m[2]);
+  return v >= 0 && v <= 24 * 60 ? v : fallback;
+};
+
+/** The gig's booking settings, cleaned. Returns null when booking is off. */
+export const bookingRules = (gig) => {
+  const b = gig?.booking;
+  if (!b?.enabled) return null;
+  const from = hm(b.from, 9 * 60);
+  const to = hm(b.to, 17 * 60);
+  const days = [...new Set((b.days || []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+  return {
+    days,
+    from,
+    to,
+    slotMinutes: b.slotMinutes || 60,
+    leadHours: b.leadHours ?? 12,
+    horizonDays: b.horizonDays || 30,
+  };
+};
+
+/** Clean booking settings sent by a seller (gig create/update). Throws 400 on nonsense. */
+export const cleanBookingSettings = (b) => {
+  if (b == null || typeof b !== "object") throw createError(400, "Invalid booking settings.");
+  const out = { enabled: b.enabled === true || b.enabled === "true" };
+  if (b.days !== undefined) {
+    if (!Array.isArray(b.days)) throw createError(400, "Booking days must be a list of weekdays (0 = Sunday).");
+    out.days = [...new Set(b.days.map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort();
+  }
+  for (const k of ["from", "to"]) if (b[k] !== undefined) {
+    if (hm(b[k], null) == null) throw createError(400, `Booking hours must look like 09:00 (${k}).`);
+    out[k] = b[k];
+  }
+  for (const [k, lo, hi] of [["slotMinutes", 15, 480], ["leadHours", 0, 168], ["horizonDays", 1, 90]]) {
+    if (b[k] === undefined) continue;
+    const n = Number(b[k]);
+    if (!Number.isFinite(n) || n < lo || n > hi) throw createError(400, `Booking ${k} must be between ${lo} and ${hi}.`);
+    out[k] = Math.round(n);
+  }
+  const from = hm(out.from ?? b.from ?? "09:00", 0);
+  const to = hm(out.to ?? b.to ?? "17:00", 0);
+  if (out.enabled && to - from < (out.slotMinutes ?? 60)) throw createError(400, "The booking hours must hold at least one slot.");
+  return out;
+};
+
+/** Bookings that hold a time: confirmed, or requested and not yet expired; plus proposed new times. */
+export const busyFilter = (sellerId, now = new Date()) => ({
+  sellerId: String(sellerId),
+  $or: [{ status: "confirmed" }, { status: "requested", expiresAt: { $gt: now } }],
+});
+
+const busyIntervals = (bookings, { except = null } = {}) => {
+  const out = [];
+  for (const b of bookings) {
+    if (except && String(b._id) === String(except)) continue;
+    out.push([+b.start, +b.end]);
+    if (b.pendingChange?.start) out.push([+b.pendingChange.start, +b.pendingChange.end]);
+  }
+  return out;
+};
+
+const overlaps = (s, e, list) => list.some(([a, b]) => s < b && e > a);
+
+/**
+ * Every bookable start for the gig between `from` and the end of the horizon (or `days` days),
+ * as [{ start, end }] in UTC. Excludes the seller's declared absences and times already held.
+ * `except` ignores one booking (when moving it).
+ */
+export const freeSlots = async (gig, { from = new Date(), days = null, now = new Date(), session = null, except = null } = {}) => {
+  const rules = bookingRules(gig);
+  if (!rules) return [];
+  const earliest = +now + rules.leadHours * 3600_000;
+  const horizonEnd = +now + rules.horizonDays * DAY;
+  const start = Math.max(+new Date(from), earliest);
+  const end = Math.min(days ? +new Date(from) + days * DAY : horizonEnd, horizonEnd);
+  if (end <= start) return [];
+
+  const [seller, held] = await Promise.all([
+    User.findById(gig.userId).select("workPlan").session(session).lean(),
+    Booking.find({
+      $and: [
+        busyFilter(gig.userId, now),
+        // Its current time or its proposed new time falls in the window
+        {
+          $or: [
+            { end: { $gt: new Date(start) }, start: { $lt: new Date(end + DAY) } },
+            { "pendingChange.end": { $gt: new Date(start) }, "pendingChange.start": { $lt: new Date(end + DAY) } },
+          ],
+        },
+      ],
+    })
+      .select("start end pendingChange")
+      .session(session)
+      .lean(),
+  ]);
+  const busy = busyIntervals(held, { except });
+  for (const a of seller?.workPlan?.absences || []) busy.push([+new Date(a.from), +new Date(a.to)]);
+
+  const off = TZ_OFFSET_MIN * MIN;
+  const slots = [];
+  // Walk local calendar days: local midnight = UTC midnight of the local date minus the offset
+  const firstLocal = new Date(start + off);
+  let dayStart = Date.UTC(firstLocal.getUTCFullYear(), firstLocal.getUTCMonth(), firstLocal.getUTCDate()) - off;
+  for (; dayStart < end; dayStart += DAY) {
+    const weekday = new Date(dayStart + off).getUTCDay();
+    if (!rules.days.includes(weekday)) continue;
+    for (let m = rules.from; m + rules.slotMinutes <= rules.to; m += rules.slotMinutes) {
+      const s = dayStart + m * MIN;
+      const e = s + rules.slotMinutes * MIN;
+      if (s < start || s >= end) continue;
+      if (overlaps(s, e, busy)) continue;
+      slots.push({ start: new Date(s), end: new Date(e) });
+    }
+  }
+  return slots;
+};
+
+/**
+ * Inside a transaction: take the seller's lock, then check that [start, end) is still one of the
+ * gig's free slots. Two clients booking the same time at once conflict on the lock; the second
+ * sees the first one's booking and gets 409.
+ */
+export const claimSlot = async (gig, start, { session, now = new Date(), except = null } = {}) => {
+  await User.updateOne({ _id: gig.userId }, { $inc: { capacitySeq: 1 } }, { session });
+  const t = +new Date(start);
+  if (!Number.isFinite(t)) throw createError(400, "Choose a valid time.");
+  const day = await freeSlots(gig, { from: new Date(t), days: 1, now, session, except });
+  const slot = day.find((s) => +s.start === t);
+  if (!slot) {
+    throw createError(409, "This time is no longer available. Choose another one.", { code: "SLOT_TAKEN" });
+  }
+  return slot;
+};
+
+/** Mark unanswered requests past their expiry as expired (lazy; also run by maintenance). */
+export const expireBookings = async (filter = {}, now = new Date()) => {
+  const r = await Booking.updateMany(
+    { ...filter, status: "requested", expiresAt: { $lte: now } },
+    { $set: { status: "expired" }, $push: { history: { at: now, by: "system", action: "expired" } } }
+  );
+  // A proposed new time that was never answered, for a meeting that has started, is dropped
+  await Booking.updateMany(
+    { ...filter, status: "confirmed", "pendingChange.start": { $ne: null }, start: { $lte: now } },
+    { $set: { pendingChange: null }, $push: { history: { at: now, by: "system", action: "change_dropped" } } }
+  );
+  return r.modifiedCount;
+};
+
+export const roleIn = (booking, userId) =>
+  String(booking.sellerId) === String(userId) ? "seller" : String(booking.buyerId) === String(userId) ? "buyer" : null;

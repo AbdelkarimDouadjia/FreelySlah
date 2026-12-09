@@ -10,6 +10,8 @@ import SellerCard from "../../components/SellerCard.jsx";
 import ReviewsList from "../../components/ReviewsList.jsx";
 import GigCard from "../../components/cards/GigCard.jsx";
 import { LocalServiceInfo } from "../../components/ServiceBadges.jsx";
+import BookingPanel from "../../components/BookingPanel.jsx";
+import BookingSettings from "../../components/BookingSettings.jsx";
 import { Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import useList from "../../hooks/useList";
@@ -162,6 +164,11 @@ const Service = () => {
                   {tr("🔒 Your payment is held safely until you approve the delivery.")}
                 </p>
               </Card>
+            )}
+            {isOwner ? (
+              <BookingSettings gig={gig} onSaved={refetch} />
+            ) : (
+              gig.booking?.enabled && gig.isActive && <BookingPanel gig={gig} />
             )}
             <SellerCard seller={seller} />
           </aside>

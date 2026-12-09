@@ -181,6 +181,11 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
+      - name: Appointments (settings, free times in Algerian time, request, confirm, reschedule)
+        run: node e2e/booking.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
       - name: Acceptance scenario (FR local search → hire → escrow → delivery → review → payout → reconciliation)
         run: node e2e/acceptance.mjs
         env:

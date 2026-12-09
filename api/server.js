@@ -10,6 +10,7 @@ import User from "./models/user.model.js";
 import Gig from "./models/gig.model.js";
 import { supportsTransactions } from "./services/db.js";
 import { paymentMaintenance } from "./services/orders.js";
+import { expireBookings } from "./services/booking.js";
 import { pruneSellerIndex, syncSellerIndex } from "./services/sellerIndex.js";
 import { migrateTeamDrafts } from "./services/teamDiscovery.js";
 
@@ -43,6 +44,10 @@ const start = async () => {
   const sweep = () => paymentMaintenance().catch((e) => console.warn("[payments] maintenance:", e.message));
   setInterval(sweep, 5 * 60000).unref();
   sweep();
+
+  // Every 5 minutes: unanswered appointment requests past their expiry free their slot
+  const expire = () => expireBookings().catch((e) => console.warn("[bookings] expiry:", e.message));
+  setInterval(expire, 5 * 60000).unref();
 
   // Hourly: erase private uploads that were never attached to anything within a day
   const purge = () => purgeOrphanFiles().catch((e) => console.warn("[files] orphan purge:", e.message));
