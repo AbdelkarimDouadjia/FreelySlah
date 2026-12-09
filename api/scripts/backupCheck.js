@@ -5,6 +5,8 @@
 //                                             the recorded size and SHA-256 (exit 1 otherwise)
 //   node scripts/backupCheck.js fingerprint   one hash per collection and per stored file, to
 //                                             compare a database before a backup and after its restore
+//                                             (derived collections excluded: they are rebuilt from the others)
+//   node scripts/backupCheck.js derived       whether the derived collections agree with their source
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -12,6 +14,10 @@ import mongoose from "mongoose";
 import env from "../config/env.js";
 import StoredFile from "../models/storedFile.model.js";
 import { privateRoot, uploadRoot } from "../services/storage.js";
+
+// Rebuilt by the API from users and gigs (services/sellerIndex.js), so they legitimately change while
+// it runs; `derived` checks them against their source instead.
+const DERIVED = new Set(["sellerindexes", "syncstates"]);
 
 const sha = (data) => crypto.createHash("sha256").update(data).digest("hex");
 const mode = process.argv[2];
@@ -51,6 +57,7 @@ if (mode === "counts") {
 } else if (mode === "fingerprint") {
   const collections = {};
   for (const name of (await db.listCollections().toArray()).map((c) => c.name).sort()) {
+    if (DERIVED.has(name)) continue;
     const docs = await db.collection(name).find({}).sort({ _id: 1 }).toArray();
     collections[name] = `${docs.length}:${sha(JSON.stringify(docs))}`;
   }
@@ -59,8 +66,18 @@ if (mode === "counts") {
     for (const rel of await walk(root)) files[`${label}/${rel}`] = sha(await fs.readFile(path.join(root, rel)));
   }
   console.log(JSON.stringify({ collections, files }));
+} else if (mode === "derived") {
+  // The seller index holds exactly the eligible sellers (services/sellerIndex.js ELIGIBLE)
+  const { ELIGIBLE } = await import("../services/sellerIndex.js");
+  const { default: User } = await import("../models/user.model.js");
+  const eligible = new Set((await User.find(ELIGIBLE).select("_id").lean()).map((u) => String(u._id)));
+  const indexed = new Set((await db.collection("sellerindexes").find({}, { projection: { userId: 1 } }).toArray()).map((d) => d.userId));
+  const missing = [...eligible].filter((id) => !indexed.has(id)).length;
+  const extra = [...indexed].filter((id) => !eligible.has(id)).length;
+  console.log(JSON.stringify({ sellerIndex: { eligible: eligible.size, indexed: indexed.size, missing, extra } }));
+  if (missing || extra) exit = 1;
 } else {
-  console.error("usage: node scripts/backupCheck.js counts | verify | fingerprint");
+  console.error("usage: node scripts/backupCheck.js counts | verify | fingerprint | derived");
   exit = 2;
 }
 await mongoose.disconnect();

@@ -75,6 +75,11 @@ if [ "$after" != "$before" ]; then
 fi
 pass "restore: every collection and every file is identical to before (junk removed)"
 
+# Derived data (the matching index) is rebuilt from the restored users and gigs when the API starts
+for i in $(seq 1 30); do derived="$(dc exec -T api node scripts/backupCheck.js derived 2>/dev/null)" && break; sleep 2; done
+echo "$derived" | grep -q '"missing":0,"extra":0' || fail "matching index not rebuilt after restore: $derived"
+pass "matching index rebuilt to exactly the restored sellers"
+
 # Retention: old backups go, but never the newest BACKUP_KEEP_MIN
 for d in 20200101T000000Z-aaaaaa 20200102T000000Z-bbbbbb; do mkdir -p "$BACKUP_DIR/$d" && touch -d '2020-01-03' "$BACKUP_DIR/$d"; done
 BACKUP_KEEP_MIN=1 deploy/backup.sh backup > /dev/null
