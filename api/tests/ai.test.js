@@ -83,6 +83,19 @@ test("analysis asks in the client's language and answers remove the questions", 
   assert.equal(b.roles.reduce((s, r) => s + r.budgetShare, 0), 100);
 });
 
+test("answers appended to the brief: our question counts only after a yes", async () => {
+  const brief = "Je veux la boutique en ligne de mon magasin de vêtements : site e-commerce, logo et photos des produits. Budget 150 000 DA.";
+  const q = "Avez-vous besoin d'hébergement et de maintenance après la livraison ?";
+  const roles = async (answer) =>
+    (await analyzeRequirements({ title: "Boutique en ligne", description: `${brief}\n\n${q}\n→ ${answer}` })).roles.map((r) => r.title);
+  const devops = (titles) => titles.some((t) => /DevOps/.test(t));
+  assert.ok(!devops(await roles("Non, nous avons déjà un hébergeur")), "a no doesn't add a hosting role");
+  assert.ok(!devops(await roles("Français et arabe")), "another answer only counts for itself");
+  assert.ok(devops(await roles("Oui")), "a yes means the question's subject is needed");
+  const ar = await analyzeRequirements({ title: "متجر", description: "بغيت متجر الكتروني للملابس مع الدفع عند الاستلام.\nهل تحتاج إلى استضافة وصيانة؟\n→ لا" });
+  assert.ok(!devops(ar.roles.map((r) => r.title)) && !ar.roles.some((r) => /استضافة/.test(r.title)), "the same in Arabic");
+});
+
 test("Darija briefs get Darija questions; on-site work asks for the wilaya", async () => {
   const arab = await analyzeRequirements({ title: "دهان", description: "بغيت دهان يصبغلي الدار، شحال يخلص؟" });
   assert.equal(arab.language, "darija");

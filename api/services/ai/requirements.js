@@ -15,11 +15,38 @@ const dzd = (n, locale = "en") => {
   return ARABIC_LOCALES.has(locale) ? `\u2066${digits} دج\u2069` : `${digits} DZD`;
 };
 
+const YES = /^(oui|yes|y|ok|bien sur|d'accord|نعم|اي|ايه|ih|iyeh|wah|ey)(?=$|[\s,.;:!،])/u;
+const NO = /^(non|no|nope|pas besoin|aucun|لا|lala|la)(?=$|[\s,.;:!،])/u;
+
+/**
+ * The project form appends answered questions to the description as "question\n→ answer". The
+ * question is our own words, not the client's: it only says something about the project when the
+ * answer is yes ("Do you need hosting? → Yes"). After a no, neither line describes a need, and for
+ * any other answer only the answer does.
+ */
+export const briefText = (description = "") => {
+  const lines = String(description).split("\n");
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const next = lines[i + 1]?.trim() || "";
+    if (next.startsWith("→")) {
+      const answer = next.slice(1).trim();
+      const a = normalize(answer);
+      if (YES.test(a)) out.push(lines[i], answer);
+      else if (!NO.test(a)) out.push(answer);
+      i += 1;
+      continue;
+    }
+    out.push(lines[i]);
+  }
+  return out.join("\n");
+};
+
 /** Facts read from the brief and the client's answers; deterministic, shared by every provider. */
 export const readFacts = ({ title = "", description = "", budget = null, answers = [], uiLanguage = null }) => {
   const answered = new Map(answers.filter((a) => a?.id && String(a.answer || "").trim()).map((a) => [a.id, String(a.answer).trim()]));
   const answerText = [...answered.values()].join("\n");
-  const text = `${title}\n${description}\n${answerText}`;
+  const text = `${title}\n${briefText(description)}\n${answerText}`;
   const lang = detectLanguage(`${title} ${description}`, uiLanguage);
   const concepts = findConcepts(text);
 
