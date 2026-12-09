@@ -5,6 +5,14 @@
 import { createRequire } from "node:module";
 import { codeAt, currentStep } from "../api/services/totp.js";
 
+// TOTP steps are 30 s long. Typing a code just before a step ends lets it go
+// stale on the way to the server, so wait until at least 8 s are left.
+const roomyStep = async () => {
+  const left = () => 30 - ((Date.now() / 1000) % 30);
+  while (left() < 8) await new Promise((r) => setTimeout(r, 500));
+  return currentStep();
+};
+
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = (process.env.BASE_URL || "http://localhost:5173").replace(/\/$/, "");
@@ -77,7 +85,7 @@ await step("turn on two-factor authentication", async () => {
   await page.locator('input[type="password"]').last().fill(PASSWORD);
   await page.getByRole("button", { name: "Continue" }).click();
   secret = (await page.getByTestId("mfa-secret").innerText()).trim();
-  await page.locator('input[autocomplete="one-time-code"]').fill(codeAt(secret, currentStep() - 1));
+  await page.locator('input[autocomplete="one-time-code"]').fill(codeAt(secret, (await roomyStep()) - 1));
   await page.getByRole("button", { name: "Turn on" }).click();
   await page.getByTestId("recovery-codes").waitFor();
   await page.getByRole("button", { name: "I saved them" }).click();
@@ -91,7 +99,7 @@ await step("log in again with password and authenticator code", async () => {
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('input[name="password"]').press("Enter");
   await page.getByText("Two-factor authentication").waitFor();
-  await page.locator("#mfa-code").fill(codeAt(secret, currentStep()));
+  await page.locator("#mfa-code").fill(codeAt(secret, await roomyStep()));
   await page.getByRole("button", { name: "Verify" }).click();
   await page.waitForURL((u) => !/\/login/.test(u.pathname));
 });
