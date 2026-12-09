@@ -99,7 +99,7 @@ case "${1:-}" in
     dc exec -T -e MU -e MP mongo sh -c "set -e; $MONGO_CFG; rm -rf /tmp/fs-dump
       mongodump $MONGO_AUTH --oplog --gzip --quiet --out /tmp/fs-dump
       rm -f /tmp/fs-mongo.yaml; tar cf - -C /tmp/fs-dump .; rm -rf /tmp/fs-dump" > "$dir/db.tar"
-    tar tf "$dir/db.tar" | grep -q "^./$DB/" || die "the dump has no '$DB' database"
+    tar tf "$dir/db.tar" | grep "^./$DB/" > /dev/null || die "the dump has no '$DB' database"
     counts="$(dc exec -T api node scripts/backupCheck.js counts)"
 
     # 2. Files (public uploads and private storage, quarantine included)
@@ -181,7 +181,7 @@ JSON
     trap 'rm -rf "$tmp"' EXIT
     decrypt "$dbf" > "$tmp/db.tar"
     decrypt "$ff" > "$tmp/files.tar.gz"
-    tar tf "$tmp/db.tar" | grep -q "^./$DB/" || die "the dump has no '$DB' database"
+    tar tf "$tmp/db.tar" | grep "^./$DB/" > /dev/null || die "the dump has no '$DB' database"
     gzip -t "$tmp/files.tar.gz" || die "the files archive is damaged"
 
     # Nothing may write while the data is replaced
