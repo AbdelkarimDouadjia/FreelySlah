@@ -59,6 +59,11 @@ const CANDIDATE_LIMIT = 3000;
 const CACHE_MS = env.isTest ? 0 : 60_000;
 let cache = { at: 0, docs: [], users: new Map(), index: null };
 
+/** Drop the cached index, so a profile that just changed is ranked on its new content. */
+export const forgetSellerCache = () => {
+  cache = { at: 0, docs: [], users: new Map(), index: null };
+};
+
 /** Every active seller as a ranking document, with a concept-expanded BM25 index (cached briefly). */
 const sellerDocs = async () => {
   if (cache.index && Date.now() - cache.at < CACHE_MS) return cache;

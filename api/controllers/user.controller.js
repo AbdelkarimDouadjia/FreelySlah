@@ -10,6 +10,7 @@ import bcrypt from "bcryptjs";
 import { deleteAccount, deletionBlockers, exportAccount } from "../services/accounts.js";
 import { clearAuthCookie } from "../middleware/jwt.js";
 import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
+import { forgetSellerCache } from "../services/matching.js";
 
 // Fields a user may change on their own profile
 export const EDITABLE_USER_FIELDS = [
@@ -149,6 +150,7 @@ export const updateUser = asyncHandler(async (req, res) => {
   }
   const user = await User.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true });
   if (!user) throw createError(404, "User not found");
+  if (user.isSeller || "isSeller" in data) forgetSellerCache();
   res.json(user);
 });
 
@@ -160,6 +162,7 @@ export const switchMode = asyncHandler(async (req, res) => {
     update.freelancerType = req.body.freelancerType;
   }
   const user = await User.findByIdAndUpdate(req.userId, update, { new: true });
+  forgetSellerCache();
   res.json(user);
 });
 
