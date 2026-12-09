@@ -197,7 +197,7 @@ test("capacity: a pending hire holds the time, an expired one doesn't, a paid on
   const h2 = await c2.agent.post(`/api/proposals/${prop2._id}/accept`).send({ provider: "mock" });
   assert.equal(h2.status, 409);
   assert.equal(h2.body.details.code, "CAPACITY_FULL");
-  assert.deepEqual(h2.body.details.capacity, { free: 5, need: 15 });
+  assert.deepEqual(h2.body.details.capacity, { free: 5, need: 15, estimated: false });
 
   // The first reservation expires (and the clean-up job hasn't run yet: a crash, say): it no longer holds
   await Order.updateOne({ _id: h1.body.orderId }, { reservedUntil: new Date(Date.now() - 1000) });

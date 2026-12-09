@@ -15,6 +15,7 @@ import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, formatDate, timeAgo, us
 import { Trans } from "react-i18next";
 import { t, N_ } from "../../i18n";
 import { FreelancerDiscovery } from "../../components/TeamDiscovery.jsx";
+import ScheduleAgreement from "../../components/ScheduleAgreement.jsx";
 
 export const PROPOSAL_STATUS = {
   pending: { label: N_("Pending"), color: "bg-yellow-100 text-yellow-800" },
@@ -361,6 +362,7 @@ const Project = () => {
                     {t("Sent {{date}}", { date: formatDate(p.createdAt) })} · {formatDZD(p.totalPrice)}
                   </p>
                   {p.recommendation?.by && <p className="text-sm text-green-700 mt-2">{t("★ Recommended by the project supervisor")}</p>}
+                  <ScheduleAgreement proposal={p} canAnswer onAnswered={() => mine.refetch()} />
                   <p className="text-sm whitespace-pre-line mt-3">{p.coverLetter}</p>
                   <Link to="/proposals" className="text-sm text-[#0E9F6E] underline mt-3 inline-block">
                     {t("Manage my proposals")}

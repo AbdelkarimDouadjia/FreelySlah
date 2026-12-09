@@ -33,6 +33,23 @@ const ProposalSchema = new mongoose.Schema(
       durationDays: { type: Number, default: null, min: 1, max: 730 },
       weeklyHours: { type: Number, default: null, min: 1, max: 80 },
     },
+    // The schedule the client chose for this proposal in team options. When it differs from what the
+    // freelancer offered (a later start, more days, other weekly hours) the freelancer must agree to it
+    // before the hire; the hire then reserves exactly these dates and hours.
+    schedule: {
+      status: { type: String, enum: ["none", "proposed", "agreed", "declined"], default: "none" },
+      start: { type: Date, default: null },
+      end: { type: Date, default: null }, // exclusive: the day after the last working day
+      weeklyHours: { type: Number, default: null },
+      durationDays: { type: Number, default: null },
+      asOffered: { type: Boolean, default: false },
+      changes: { type: [String], default: [] },
+      rev: { type: Number, default: 0 },
+      proposedAt: { type: Date, default: null },
+      respondedAt: { type: Date, default: null },
+    },
+    // Bumped by every hire attempt and schedule answer, so those conflict instead of interleaving
+    termsSeq: { type: Number, default: 0 },
     attachments: [{ fileName: String, fileType: String, url: String, size: Number }],
     status: {
       type: String,

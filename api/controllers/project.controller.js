@@ -311,8 +311,8 @@ export const applyTeamOption = asyncHandler(async (req, res) => {
   const project = await loadOwn(req);
   const picks = (Array.isArray(req.body.picks) ? req.body.picks : []).slice(0, 50).map((p) => ({ proposalId: String(p?.proposalId || "") }));
   for (const p of picks) assertId(p.proposalId, "Proposal");
-  const { project: saved, changes } = await applyTeam(project, picks);
-  res.json({ project: saved, changes });
+  const { project: saved, changes, schedules } = await applyTeam(project, picks);
+  res.json({ project: saved, changes, schedules });
 });
 
 // GET /projects/recommended – "Best matches" for the logged-in freelancer

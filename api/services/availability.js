@@ -159,10 +159,12 @@ export const candidateTiming = ({ plan = {}, hours = null, capacity, day0 }) => 
   return { schedulable: true, blocked: null, release, duration, absences, risk, weeklyHours: weekly, basis, issues };
 };
 
-/** The schedule a hire reserves: dates from the proposal's plan, starting no earlier than `from`. */
+/** The schedule a hire reserves: dates from the proposal's plan, starting no earlier than the day of `from`. */
 export const hirePlan = (proposal, { from = new Date(), hours = null, workPlan = null } = {}) => {
   const p = proposal?.plan || {};
-  const start = new Date(Math.max(from.getTime(), p.startDate ? new Date(p.startDate).getTime() : 0, workPlan?.earliestStart ? new Date(workPlan.earliestStart).getTime() : 0));
+  // Whole days, like the team optimizer: work starts on a day, not at the minute of hiring
+  const dayStart = (d) => Math.floor(new Date(d).getTime() / DAY) * DAY;
+  const start = new Date(Math.max(dayStart(from), p.startDate ? dayStart(p.startDate) : 0, workPlan?.earliestStart ? dayStart(workPlan.earliestStart) : 0));
   let duration = p.durationDays ?? null;
   let weekly = p.weeklyHours ?? null;
   if (duration == null && hours > 0 && (weekly ?? workPlan?.weeklyHours) > 0) duration = Math.ceil((hours / (weekly ?? workPlan.weeklyHours)) * 7);
@@ -190,13 +192,73 @@ export const reserveCapacity = async (freelancerId, plan, { session, exclude = {
     });
   }
   if (capacity.free != null) {
-    const need = plan?.weeklyHours ?? 1;
+    // A hire without planned hours is counted like any other unplanned job: the same estimate the
+    // capacity summary uses for running work, so a hire and the summary never disagree
+    const need = plan?.weeklyHours ?? ESTIMATED_HOURS_PER_JOB;
     if (need > capacity.free) {
       throw createError(409, `This freelancer has ${capacity.free} h a week free at that time and this job needs ${need} h.`, {
         code: "CAPACITY_FULL",
-        capacity: { free: capacity.free, need },
+        capacity: { free: capacity.free, need, estimated: plan?.weeklyHours == null },
       });
     }
   }
   return { checked: capacity.free != null || max != null, capacity };
+};
+
+const DONE_ORDER = ["completed", "delivered"];
+const LIVE_ORDER = ["pending_payment", "active", "delivered", "disputed", "completed"];
+
+/**
+ * When the work of hired roles that other roles depend on is expected to be finished.
+ * roleIds: the prerequisite roles to look up. Returns Map roleId -> one of
+ *   { state: "done" }                       – delivered or completed: no constraint
+ *   { state: "planned", end, tentative }    – running (or awaiting payment) with a known end date
+ *   { state: "unknown" | "overdue" | "disputed", ... } – no date can be promised after it
+ *   { state: "open" }                       – nobody holds the role yet
+ */
+export const prerequisiteStatus = async (project, roleIds, { session = null, now = new Date() } = {}) => {
+  const ids = [...new Set(roleIds.map(String))];
+  const out = new Map();
+  if (!ids.length) return out;
+  const pid = String(project._id);
+  const [orders, contracts] = await Promise.all([
+    Order.find({ projectId: pid, "seat.kind": "work", "seat.roleId": { $in: ids }, status: { $in: LIVE_ORDER } })
+      .select("seat status plan contractId reservedUntil createdAt")
+      .session(session)
+      .lean(),
+    Contract.find({ projectId: pid, "seat.kind": "work", "seat.roleId": { $in: ids }, status: { $in: ["pending", "active", "completed", "ended"] } })
+      .select("seat status plan createdAt")
+      .session(session)
+      .lean(),
+  ]);
+  for (const roleId of ids) {
+    const role = project.roles?.find((r) => String(r._id) === roleId);
+    const mine = (xs) => xs.filter((x) => String(x.seat?.roleId) === roleId).sort((a, b) => b.createdAt - a.createdAt);
+    const contract = mine(contracts)[0];
+    const contractOrders = contract ? mine(orders).filter((o) => String(o.contractId) === String(contract._id)) : [];
+    const order = mine(orders).find((o) => !o.contractId && (o.status !== "pending_payment" || (o.reservedUntil && o.reservedUntil > now)));
+    let hire = null;
+    if (contract && (!order || contract.createdAt >= order.createdAt)) {
+      if (["completed", "ended"].includes(contract.status)) hire = { state: "done" };
+      else if (contractOrders.some((o) => o.status === "disputed")) hire = { state: "disputed" };
+      else hire = { plan: contract.plan, tentative: contract.status === "pending" };
+    } else if (order) {
+      if (DONE_ORDER.includes(order.status)) hire = { state: "done" };
+      else if (order.status === "disputed") hire = { state: "disputed" };
+      else hire = { plan: order.plan, tentative: order.status === "pending_payment" };
+    }
+    if (!hire) {
+      out.set(roleId, { state: role?.freelancerId ? "unknown" : "open", title: role?.title || null });
+      continue;
+    }
+    if (hire.state) {
+      out.set(roleId, { ...hire, title: role?.title || null });
+      continue;
+    }
+    const end = hire.plan?.end ? new Date(hire.plan.end) : null;
+    if (!end) out.set(roleId, { state: "unknown", title: role?.title || null });
+    else if (end <= now) out.set(roleId, { state: "overdue", end, title: role?.title || null });
+    else out.set(roleId, { state: "planned", start: hire.plan?.start ? new Date(hire.plan.start) : null, end, tentative: hire.tentative, title: role?.title || null });
+  }
+  return out;
 };

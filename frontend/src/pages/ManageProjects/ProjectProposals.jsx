@@ -8,6 +8,7 @@ import PaymentMethods, { goToPayment } from "../../components/PaymentMethods.jsx
 import Contracts, { MilestoneEditor, cleanPlan } from "../../components/Contracts.jsx";
 import { BackLink, Card, Container, EmptyState, ErrorState, Modal, Spinner, Stars, StatusBadge, Tabs } from "../../components/ui";
 import { PROPOSAL_STATUS } from "../Project/Project.jsx";
+import ScheduleAgreement from "../../components/ScheduleAgreement.jsx";
 import { ClientDiscovery } from "../../components/TeamDiscovery.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, formatDate, rating, timeAgo, userName } from "../../utils/format";
@@ -184,6 +185,8 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
       const res = await newRequest.post(`/projects/${project._id}/team-options/apply`, { picks: option.picks.map((x) => ({ proposalId: x.candidateId })) });
       const moved = res.data.changes.map((c) => `${c.title}: ${formatDZD(c.from)} → ${formatDZD(c.to)}`).join(", ");
       toast.success(moved ? tr("Role budgets updated ({{changes}}). Now hire each freelancer.", { changes: moved }) : tr("Role budgets updated. Now hire each freelancer."));
+      const waiting = (res.data.schedules || []).filter((x) => x.status === "proposed").length;
+      if (waiting) toast.info(tr("{{count}} freelancer(s) must first agree to the dates of this plan; they have been notified.", { count: waiting }));
       onApplied();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -540,6 +543,7 @@ const ProjectProposals = () => {
                   <div className="mt-1"><StatusBadge status={x.status} map={PROPOSAL_STATUS} /></div>
                 </div>
               </div>
+              <ScheduleAgreement proposal={x} />
               <p className="text-sm whitespace-pre-line mt-4 text-[#444]">{x.coverLetter}</p>
               {x.attachments?.length > 0 && (
                 <div className="flex flex-wrap gap-3 mt-3">

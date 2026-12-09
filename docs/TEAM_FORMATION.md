@@ -44,7 +44,7 @@ The Team builder plans in time as well as money (`api/services/teamSchedule.js`,
 
 **On the project (client):**
 - an optional start date and deadline (the deadline is the last day work may happen);
-- per role, `dependsOn`: roles that must finish before it starts (finish-to-start). Cycles are refused (`DEPENDENCY_CYCLE`). A prerequisite already held by a hired freelancer no longer constrains the open roles.
+- per role, `dependsOn`: roles that must finish before it starts (finish-to-start). Cycles are refused (`DEPENDENCY_CYCLE`). A prerequisite already held by a hired freelancer is no longer a choice, but it still constrains the roles that wait for it (see "Hired prerequisites" below).
 
 **From the freelancer, three sources kept apart:**
 
@@ -133,6 +133,48 @@ This runs under the same per-project lock as hiring and editing (`hireSeq` in a 
 3. Each chosen role's budget becomes the chosen price. The other open roles keep their plan if it still fits; otherwise they share what is left in proportion to their plans.
 4. Filled roles never change.
 5. Finally it re-checks that role budgets plus the supervisor fee fit within the total, and that the total still covers what is committed.
+6. It schedules the chosen proposals together, on the server, with the same timing as the options, and stores each one's slot on the proposal (`schedule`: start, end, hours a week, days, `rev`). See "From the chosen schedule to the hire".
+
+## From the chosen schedule to the hire
+
+The dates the Team builder shows are the dates the hire reserves. Nothing is re-derived at hiring time.
+
+**Slots and agreement:**
+- A slot equal to what the freelancer offered is `agreed` at once. "Equal" means the same first day, the same number of days and the same hours a week.
+- Any other slot is `proposed`, and the freelancer is notified. Its `changes` say how it differs: `later_start`, `earlier_start`, `longer`, `shorter`, `fewer_hours`, `other_hours`, or `dates_set` (they gave no duration). Typical cases:
+  - a developer who offered to start today but waits for the designer;
+  - a freelancer with fewer free hours than offered, whose job is stretched over more days.
+- The freelancer answers with `POST /api/proposals/:id/schedule { rev, accept }`. They see it on the project page under "Schedule chosen by the client".
+  - The answer applies only to the revision they were shown. Choosing again creates a new revision, and an older answer is refused (409 `SCHEDULE_CHANGED`).
+  - Only that freelancer can answer.
+- A slot that can't be dated is stored as `none`. This happens when capacity or duration is unknown, when a prerequisite has no reliable end, or when a prerequisite role was not chosen. The hire then falls back to the freelancer's own offer, as before.
+- When the freelancer edits the proposal, any chosen slot is withdrawn (`none`): new terms need a new choice.
+
+**At hiring** (`POST /api/proposals/:id/accept`, in the hire's transaction):
+- `SCHEDULE_NOT_AGREED` (409) while the slot waits for the freelancer, and `SCHEDULE_DECLINED` (409) once they refused it.
+- With an agreed slot, the order or milestone contract reserves exactly its start, end and hours a week, after these re-checks:
+  - `SCHEDULE_STALE` when it starts before today or before the project's start date;
+  - `SCHEDULE_PAST_DEADLINE` when it ends after the deadline;
+  - `SCHEDULE_CONFLICT` when a role it waits for is now planned to end after its start, or has no reliable end (unknown, overdue or disputed);
+  - `SCHEDULE_CONFLICT` also when a hired role that waits for this one is planned to start before this one ends;
+  - the capacity check (`CAPACITY_FULL`, `CAPACITY_MAX_JOBS`) on the agreed hours.
+- Without a slot, the hire uses the freelancer's offer. The start is a whole day: the latest of today, the project start, the proposal start and the declared earliest start. It is still refused with `SCHEDULE_CONFLICT` when it would start before a hired prerequisite's planned end.
+- The hire locks the proposal (`termsSeq`). An edit or a schedule answer racing with it is refused rather than interleaved.
+- No money moves automatically. Every hire is still a separate, client-initiated, paid step.
+
+## Hired prerequisites
+
+When a role that open roles depend on is already held, the Team builder reads that hire:
+
+| Prerequisite hire | Effect on the roles that wait for it |
+|---|---|
+| Delivered or completed (order), completed or ended (contract) | None |
+| Running or awaiting payment, with a planned end | Candidates start no earlier than that end (`timing.waitsFor`) |
+| No planned end | Not schedulable: `prerequisite_unknown` |
+| Planned end passed, not delivered | Not schedulable: `prerequisite_overdue` |
+| Disputed (the order or a milestone of the contract) | Not schedulable: `prerequisite_disputed` |
+
+A non-schedulable candidate gets no promised date, exactly like one with unknown availability. The response also lists the prerequisites with their state (`prerequisites`).
 
 ## Team discovery before proposals (`api/services/teamDiscovery.js`)
 
@@ -175,12 +217,9 @@ Tests: `api/tests/discovery.test.js` (3) covers:
 Hiring (`POST /api/proposals/:id/accept`) works like this:
 1. Inside its transaction, it increments the freelancer's `capacitySeq`. Two clients hiring the same person at the same moment therefore conflict, and the retried one sees the first one's reservation.
 2. It then checks the limits the freelancer declared:
-   - `CAPACITY_FULL` (409, with free and needed hours) when the job's hours a week exceed what is free;
+   - `CAPACITY_FULL` (409, with free and needed hours) when the job's hours a week exceed what is free. A hire without planned hours counts as 10 h a week, the same estimate the capacity summary uses for running jobs without a plan (`estimated: true` in the details). Before, it counted as 1 h and could pass a check that the summary would then report as overbooked;
    - `CAPACITY_MAX_JOBS` (409) at their limit of jobs at once.
-3. The order (or milestone contract) stores the plan:
-   - start: the latest of now, the project start, the proposal start and the freelancer's earliest start;
-   - end: start + days;
-   - hours a week.
+3. The order (or milestone contract) stores the plan: the agreed slot when there is one, otherwise a slot from the freelancer's offer (see "From the chosen schedule to the hire").
 
 The rest of the lifecycle:
 - **Tentative:** a pending payment holds the time only until its reservation ends. An expired reservation stops counting even if the clean-up job never ran (a crash, say), because the check reads `reservedUntil` itself.
@@ -327,6 +366,12 @@ What this says, on synthetic data:
   - project dates and dependencies (positions → ids, cycle, past and reversed deadlines);
   - team options on a real project with a deadline, a dependency, time off, a fully booked and an unknown candidate, then an impossible deadline;
   - capacity: tentative, expired (crash), confirmed, a late payment refunded, two simultaneous hires (one yes, one no), the job limit, undeclared capacity, and milestone contracts.
+- `api/tests/scheduleAgreement.test.js` (4) covers the chosen schedule end to end through the API:
+  - a developer waiting on a designer gets a later slot that needs agreement, and both hires reserve exactly the chosen dates and hours;
+  - a job stretched by low capacity;
+  - a declined slot, a re-chosen slot with stale answers refused, a moved deadline, a start in the past, a prerequisite that now ends later, and an edited proposal falling back to the offer and clashing;
+  - team options with a hired prerequisite that is planned, unknown, overdue, disputed and delivered.
+  Mutation-checked: ignoring the agreed slot at hiring fails three tests; ignoring hired prerequisites fails the fourth.
 - `e2e/collaboration.mjs` drives the Team builder in a browser: the "no complete team" explanation, then "Use this team" on a partial team.
 
 ## Not done

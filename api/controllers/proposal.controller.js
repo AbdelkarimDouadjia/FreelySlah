@@ -15,7 +15,7 @@ import Contract from "../models/contract.model.js";
 import User from "../models/user.model.js";
 import { assertNoSeatConflict, relationships } from "../services/supervision.js";
 import { createContractHire, validatePlan } from "../services/contracts.js";
-import { hirePlan, reserveCapacity } from "../services/availability.js";
+import { DAY, hirePlan, prerequisiteStatus, reserveCapacity } from "../services/availability.js";
 
 /** Which seat a proposal targets on a project, and whether it is still free. */
 const seatFor = (project, { kind, roleId }) => {
@@ -133,15 +133,46 @@ export const updateProposal = asyncHandler(async (req, res) => {
   const data = validate(createSchema.partial().omit({ projectId: true, kind: true, roleId: true }), req.body);
   const project = await Project.findById(proposal.projectId);
   if (data.attachments) data.attachments = await claimFiles(data.attachments, req.userId, { kind: "proposal", id: proposal._id });
+  let set;
   if (proposal.kind === "supervisor") {
-    proposal.coverLetter = data.coverLetter ?? proposal.coverLetter;
-    if (data.attachments) proposal.attachments = data.attachments;
+    set = { coverLetter: data.coverLetter ?? proposal.coverLetter, ...(data.attachments ? { attachments: data.attachments } : {}) };
   } else {
-    Object.assign(proposal, data);
-    if (project) proposal.totalPrice = totalFor(project, proposal.hourlyPrice, proposal.estimatedHours);
+    set = { ...data };
+    const hourly = data.hourlyPrice ?? proposal.hourlyPrice;
+    const hours = data.estimatedHours ?? proposal.estimatedHours;
+    if (project) set.totalPrice = totalFor(project, hourly, hours);
+    // New terms: a schedule the client chose for the old ones no longer stands
+    if (proposal.schedule?.status && proposal.schedule.status !== "none") set.schedule = { status: "none", rev: (proposal.schedule.rev || 0) + 1 };
   }
-  await proposal.save();
-  res.json(proposal);
+  // Only while still pending, and never interleaved with a hire (which bumps termsSeq)
+  const saved = await Proposal.findOneAndUpdate(
+    { _id: proposal._id, status: "pending", termsSeq: proposal.termsSeq || 0 },
+    { $set: set, $inc: { termsSeq: 1 } },
+    { returnDocument: "after", runValidators: true }
+  );
+  if (!saved) throw createError(409, "This proposal changed meanwhile (a hire may be in progress). Reload and try again.");
+  res.json(saved);
+});
+
+// POST /proposals/:id/schedule { rev, accept } – the freelancer agrees to (or declines) the schedule
+// the client chose in team options. rev must be the schedule they were shown.
+export const answerSchedule = asyncHandler(async (req, res) => {
+  const { rev, accept } = validate(z.object({ rev: z.number().int().min(0), accept: z.boolean() }).strict(), req.body);
+  const proposal = await load(req.params.id);
+  if (proposal.sellerId !== req.userId) throw createError(403, "Only the freelancer who sent this proposal can answer.");
+  const saved = await Proposal.findOneAndUpdate(
+    { _id: proposal._id, status: "pending", "schedule.status": "proposed", "schedule.rev": rev },
+    { $set: { "schedule.status": accept ? "agreed" : "declined", "schedule.respondedAt": new Date() }, $inc: { termsSeq: 1 } },
+    { returnDocument: "after" }
+  );
+  if (!saved) throw createError(409, "This schedule is no longer the one waiting for your answer. Reload the page.", { code: "SCHEDULE_CHANGED" });
+  notify(saved.buyerId, {
+    type: "proposal",
+    title: accept ? "Schedule agreed" : "Schedule declined",
+    message: accept ? "The freelancer agreed to the schedule you chose. You can hire them now." : "The freelancer declined the schedule you chose. Pick another option or discuss the dates.",
+    link: `/project/${saved.projectId}`,
+  });
+  res.json(saved);
 });
 
 // Freelancer withdraws (soft) / client rejects
@@ -169,12 +200,75 @@ export const rejectProposal = asyncHandler(async (req, res) => {
   res.json(proposal);
 });
 
+const scheduleError = (code, message, details = {}) => createError(409, message, { code, ...details });
+
+/**
+ * The dates and hours a hire reserves, checked against what may have changed since they were chosen:
+ * the calendar, the project's deadline and start, and the roles this one waits for (or that wait
+ * for it). Throws 409 with a SCHEDULE_* code when the hire can't keep its promise.
+ */
+const hireTiming = async (project, proposal, session) => {
+  const sched = proposal.schedule || {};
+  if (sched.status === "proposed") {
+    throw scheduleError("SCHEDULE_NOT_AGREED", "The freelancer hasn't agreed to the schedule you chose yet.", { schedule: { start: sched.start, end: sched.end, weeklyHours: sched.weeklyHours } });
+  }
+  if (sched.status === "declined") throw scheduleError("SCHEDULE_DECLINED", "The freelancer declined the schedule you chose. Choose another option first.");
+  const agreed = sched.status === "agreed";
+  let timing;
+  if (agreed) {
+    timing = { start: new Date(sched.start), end: new Date(sched.end), weeklyHours: sched.weeklyHours ?? null };
+    const today = new Date(new Date().toISOString().slice(0, 10));
+    const startDay = project.startDate ? new Date(new Date(project.startDate).toISOString().slice(0, 10)) : null;
+    if (timing.start < today || (startDay && timing.start < startDay)) {
+      throw scheduleError("SCHEDULE_STALE", "The agreed schedule starts before the work can begin. Apply a team option again to choose new dates.");
+    }
+    if (project.deadline) {
+      const last = new Date(new Date(project.deadline).toISOString().slice(0, 10)).getTime() + DAY;
+      if (timing.end.getTime() > last) throw scheduleError("SCHEDULE_PAST_DEADLINE", "The agreed schedule ends after the project's deadline.");
+    }
+  } else {
+    const seller = await User.findById(proposal.sellerId).select("workPlan").session(session).lean();
+    timing = hirePlan(proposal, {
+      from: project.startDate && project.startDate > new Date() ? project.startDate : new Date(),
+      hours: project.budgetType === "hourly" ? proposal.estimatedHours : null,
+      workPlan: seller?.workPlan,
+    });
+  }
+  if (!project.isTeam || proposal.kind === "supervisor" || !proposal.roleId) return timing;
+
+  // Roles this one waits for: their hired work must end before this starts
+  const role = project.roles.id(proposal.roleId);
+  const before = (role?.dependsOn || []).map(String).filter((d) => project.roles.id(d));
+  const after = project.roles.filter((r) => (r.dependsOn || []).map(String).includes(String(proposal.roleId))).map((r) => String(r._id));
+  const status = await prerequisiteStatus(project, [...before, ...after], { session });
+  for (const d of before) {
+    const s = status.get(d);
+    if (!s || s.state === "done" || s.state === "open") continue;
+    if (s.state === "planned" && s.end > timing.start) {
+      throw scheduleError("SCHEDULE_CONFLICT", `"${role.title}" would start before "${s.title}", which it waits for, is planned to finish.`, { waitsFor: { roleId: d, end: s.end } });
+    }
+    if (s.state !== "planned" && agreed) {
+      throw scheduleError("SCHEDULE_CONFLICT", `"${s.title}", which "${role.title}" waits for, has no reliable end date (${s.state}). Choose the dates again.`, { waitsFor: { roleId: d, state: s.state } });
+    }
+  }
+  // Roles that wait for this one and are already hired: this work must end before theirs starts
+  for (const d of after) {
+    const s = status.get(d);
+    if (s?.state !== "planned" || !s.start || !timing.end) continue;
+    if (timing.end > s.start) {
+      throw scheduleError("SCHEDULE_CONFLICT", `"${role.title}" would end after "${s.title}", which waits for it, is planned to start.`, { blocks: { roleId: d, start: s.start } });
+    }
+  }
+  return timing;
+};
+
 /**
  * Client hires the freelancer: creates a project order and starts the escrow payment.
  * The proposal is marked accepted once the payment succeeds.
  */
 export const acceptProposal = asyncHandler(async (req, res) => {
-  const proposal = await load(req.params.id);
+  const loaded = await load(req.params.id);
+  const proposal = loaded;
   if (proposal.buyerId !== req.userId) throw createError(403, "Only the project owner can hire.");
   if (proposal.status !== "pending") throw createError(400, `This proposal is already ${proposal.status}.`);
   const sameSeat = await Proposal.find({ projectId: proposal.projectId, kind: proposal.kind, roleId: proposal.roleId }).select("_id").lean();
@@ -199,7 +293,10 @@ export const acceptProposal = asyncHandler(async (req, res) => {
   // simultaneous hires on the same project conflict, so the second one is retried and sees the
   // first one's reservation.
   const order = await withTransaction(async (session) => {
-    const project = await Project.findOneAndUpdate({ _id: proposal.projectId }, { $inc: { hireSeq: 1, workRev: 1 } }, { returnDocument: "after", session });
+    const project = await Project.findOneAndUpdate({ _id: loaded.projectId }, { $inc: { hireSeq: 1, workRev: 1 } }, { returnDocument: "after", session });
+    // The proposal's terms as they are now, locked against edits and schedule answers meanwhile
+    const proposal = await Proposal.findOneAndUpdate({ _id: loaded._id, status: "pending" }, { $inc: { termsSeq: 1 } }, { returnDocument: "after", session });
+    if (!proposal) throw createError(409, "This proposal changed meanwhile. Reload the page.");
     if (!project || !acceptingProposals(project)) throw createError(400, "This project is not open anymore.");
     const seat = seatFor(project, proposal);
     if (seat.filled) throw createError(400, `${seat.label} is already hired for this project.`);
@@ -241,14 +338,10 @@ export const acceptProposal = asyncHandler(async (req, res) => {
       }
     }
 
-    // The freelancer's time: take their capacity lock and check the limits they declared. A pending
-    // payment holds the capacity until the order's reservation ends; once paid it is confirmed.
-    const seller = await User.findById(proposal.sellerId).select("workPlan").session(session).lean();
-    const timing = hirePlan(proposal, {
-      from: project.startDate && project.startDate > new Date() ? project.startDate : new Date(),
-      hours: project.budgetType === "hourly" ? proposal.estimatedHours : null,
-      workPlan: seller?.workPlan,
-    });
+    // The freelancer's time: the schedule chosen in team options when there is one (and only once
+    // they agreed to it), otherwise their own offer. A pending payment holds the capacity until the
+    // order's reservation ends; once paid it is confirmed.
+    const timing = await hireTiming(project, proposal, session);
     await reserveCapacity(proposal.sellerId, timing, { session });
 
     if (plan) {
