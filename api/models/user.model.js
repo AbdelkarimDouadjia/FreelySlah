@@ -250,9 +250,8 @@ userSchema.post("findOneAndUpdate", async function afterUpdate(doc) {
 userSchema.post("save", async function afterSave(doc) {
   if (doc.$locals?.locationChanged) await syncGigLocation(doc._id);
 });
-userSchema.pre("save", function beforeSave(next) {
+userSchema.pre("save", function beforeSave() {
   this.$locals.locationChanged = this.isModified("state") || this.isModified("city") || this.isModified("isSeller");
-  next();
 });
 
 export default mongoose.model("User", userSchema);

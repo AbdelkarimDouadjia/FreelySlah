@@ -62,12 +62,11 @@ const GigSchema = new Schema(
 
 GigSchema.index({ title: "text", serviceDescription: "text", serviceSearchTags: "text" });
 
-GigSchema.pre("save", function denormalise(next) {
+GigSchema.pre("save", function denormalise() {
   const prices = (this.pricingTiers || []).map((t) => Number(t.price)).filter((p) => p > 0);
   this.startingPrice = prices.length ? Math.min(...prices) : 0;
   const days = (this.pricingTiers || []).map((t) => Number(t.deliveryDays)).filter((d) => d > 0);
   this.deliveryDays = days.length ? Math.min(...days) : 0;
-  next();
 });
 
 export default mongoose.model("Gig", GigSchema);

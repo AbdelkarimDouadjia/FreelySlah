@@ -23,8 +23,8 @@ const adminAuditSchema = new mongoose.Schema(
 );
 adminAuditSchema.index({ createdAt: -1 });
 
-const refuse = function refuse(next) {
-  next(new Error("The admin audit log is append-only."));
+const refuse = function refuse() {
+  throw new Error("The admin audit log is append-only.");
 };
 for (const op of ["updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "deleteOne", "deleteMany", "findOneAndDelete", "findOneAndReplace"]) {
   adminAuditSchema.pre(op, refuse);
