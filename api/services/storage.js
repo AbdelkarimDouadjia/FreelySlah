@@ -16,15 +16,20 @@ import { v2 as cloudinary } from "cloudinary";
 import env from "../config/env.js";
 import createError from "../utils/createError.js";
 import StoredFile from "../models/storedFile.model.js";
-import { matchesSignature } from "./fileSignature.js";
+import { inspectContent, matchesSignature } from "./fileSignature.js";
 
-export const PUBLIC_FOLDERS = new Set(["avatars", "gigs", "products", "portfolio", "news", "stores", "projects"]);
-export const PRIVATE_FOLDERS = new Set(["messages", "deliveries", "proposals", "workspace", "credentials", "misc"]);
+// "projects" (a client's brief attachments: specs, plans, contracts) moved to private storage;
+// files written to the public folder before that are refused by app.js and moved by
+// scripts/migratePrivateFiles.js.
+export const PUBLIC_FOLDERS = new Set(["avatars", "gigs", "products", "portfolio", "news", "stores"]);
+export const PRIVATE_FOLDERS = new Set(["messages", "deliveries", "proposals", "workspace", "credentials", "projects", "misc"]);
 export const FOLDERS = new Set([...PUBLIC_FOLDERS, ...PRIVATE_FOLDERS]);
 
-// What each public folder may hold: pictures (and video for service galleries, PDF for
-// portfolios and project briefs). Private folders take any allowed type.
-const PUBLIC_TYPES = {
+// What each folder may hold: pictures (and video for service galleries, PDF for portfolios,
+// documents for project briefs, PDF or a picture for credentials). Other private folders take
+// any allowed type.
+const FOLDER_TYPES = {
+  credentials: /^(image\/(png|jpe?g|webp)$|application\/pdf$)/,
   avatars: /^image\//,
   stores: /^image\//,
   news: /^image\//,
@@ -74,8 +79,10 @@ const assertContent = (file, folder) => {
   if (!matchesSignature(file.buffer, file.mimetype)) {
     throw createError(415, `“${safeName(file.originalname)}” is not a valid ${file.mimetype} file.`);
   }
-  const allowed = PUBLIC_TYPES[folder];
+  const allowed = FOLDER_TYPES[folder];
   if (allowed && !allowed.test(file.mimetype)) throw createError(415, `This kind of file can't be used here (${file.mimetype}).`);
+  const risk = inspectContent(file.buffer, file.mimetype);
+  if (risk) throw createError(415, `“${safeName(file.originalname)}”: ${risk}`);
 };
 
 const cloudUpload = (buffer, options) =>
@@ -166,7 +173,19 @@ export const deletePrivate = async (rec) => {
 /** Delete private uploads that were never attached to anything within `olderThanHours`. */
 export const purgeOrphanFiles = async ({ olderThanHours = 24 } = {}) => {
   const cutoff = new Date(Date.now() - olderThanHours * 3600_000);
-  const orphans = await StoredFile.find({ deletedAt: null, bindings: { $size: 0 }, createdAt: { $lt: cutoff } }).limit(500);
-  for (const rec of orphans) await deletePrivate(rec).catch(() => {});
-  return orphans.length;
+  const orphans = await StoredFile.find({ deletedAt: null, bindings: { $size: 0 }, createdAt: { $lt: cutoff } }).select("_id").limit(500).lean();
+  let purged = 0;
+  for (const { _id } of orphans) {
+    // Claim the record first, only if it is still unattached: a file attached at this very
+    // moment keeps its binding and its bytes (claimFiles only binds records not deleted).
+    const rec = await StoredFile.findOneAndUpdate(
+      { _id, deletedAt: null, bindings: { $size: 0 } },
+      { $set: { deletedAt: new Date() } },
+      { returnDocument: "after" }
+    );
+    if (!rec) continue;
+    await deletePrivate(rec).catch(() => {});
+    purged += 1;
+  }
+  return purged;
 };

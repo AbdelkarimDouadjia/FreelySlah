@@ -13,8 +13,8 @@ This file records the controls that are actually in the code, and the gaps that 
 | Rate limits | General API, auth (15 min window), strict (password reset, contact), AI (20 per hour) | `middleware/security.js` |
 | NoSQL injection | `$`- and dotted keys are stripped from body, params and query; query values forced to strings; zod validation on inputs | `middleware/security.js`, controllers |
 | Mass assignment | Explicit `pick` and zod schemas | controllers |
-| Uploads | Size and count limits, type allow-list checked against the file's bytes (no SVG, no executables), per-folder types for public assets | `middleware/upload.js`, `services/fileSignature.js` |
-| Private files | Messages, deliveries, proposals, workspace and credential documents are stored outside the public folder and served only by `/api/files/:id` after an access check at download time; short-lived signed links; attachments must be the user's own uploads; admin reads audited. See [FILE_STORAGE.md](FILE_STORAGE.md) | `services/storage.js`, `services/fileAccess.js`, `tests/files.test.js` |
+| Uploads | Size and count limits, type allow-list checked against the file's bytes (no SVG, no executables), per-folder types; contents inspected: zips with executables, nested archives, traversal paths, encryption or bombs, Office macros, PDFs with JavaScript or `/Launch` are refused; RAR and 7z not accepted | `middleware/upload.js`, `services/fileSignature.js` |
+| Private files | Messages, deliveries, proposals, workspace files, project briefs and credential documents are stored outside the public folder and served only by `/api/files/:id` after an access check at download time; short-lived signed links bound to their issuer and revoked with their access or sessions; attachments must be the user's own uploads for the same purpose, stored with server-built URLs; admin reads audited; legacy public copies migrated with a manifest, quarantine and restore. See [FILE_STORAGE.md](FILE_STORAGE.md) | `services/storage.js`, `services/fileAccess.js`, `services/fileMigration.js`, `tests/files.test.js` |
 | WebSocket | Handshake requires a valid JWT; typing and messages are checked against conversation membership | `services/socket.js` |
 | Authorization | Owner, participant and admin checks on orders, proposals, projects and payments; the supervisor sees proposals only on their own project | controllers; `marketplace.test.js` and `collaboration.test.js` cover 403 cases |
 | Payments | Signed webhooks, replay protection, amount, currency and reference checks, idempotent state changes, ledger with unique keys | [PAYMENTS.md](PAYMENTS.md) |
@@ -34,14 +34,15 @@ This file records the controls that are actually in the code, and the gaps that 
 | Account deletion | Anonymisation: name, contact details, profile, payout details and listings go; orders, payments and the ledger stay without personal data (accounting). Refused while orders, refunds, withdrawals or a wallet balance are open | `services/accounts.js` |
 | Data export | `GET /users/me/export`: profile, listings, orders, messages sent, ledger, withdrawals, reports (Settings → Password & security) | `services/accounts.js` |
 | Moderation | Users report services, products, projects, profiles, reviews and messages (a message only by a member of its conversation); one open report per person and target; moderators hide content or suspend the owner, which closes every report on that target and tells each reporter | `controllers/report.controller.js`, Admin → Reports |
+| Logs | One JSON line per request and per error in production, with a request id (`X-Request-Id`, also returned in 5xx responses); signed-link signatures, reset and verification tokens, email addresses in URLs, passwords, cookies, JWTs, API keys and database passwords are redacted in the API's access, error and mail logs; the nginx access log has no query strings or referrers; reset pages send `Referrer-Policy: strict-origin-when-cross-origin` | `services/log.js`, `services/redact.js`, `frontend/nginx.conf`, `tests/logging.test.js` |
 | Dependencies | API `npm audit`: 0. Frontend: 0 high or critical after React Router 7, Firebase 13, `react-quill-new` (Quill 2), Swiper removed; overrides for `@grpc/grpc-js` and `ws`. 2 low quill advisories remain upstream | `frontend/package.json` |
 
 ## Known gaps (open)
 
 | Gap | Risk | Plan |
 |---|---|---|
-| No virus scan on uploads (the content is checked against its declared type, executables are refused, private files are served as downloads in a sandbox) | Medium | ClamAV or Cloudinary moderation before opening uploads to the public |
-| No structured logs or error tracking | Medium | Sentry plus JSON logs |
+| No virus scan on uploads (the content is checked against its declared type and inspected for executables, macros and scripts; private files are served as downloads in a sandbox) | Medium | ClamAV or Cloudinary moderation before opening uploads to the public |
+| No error tracking (logs are structured and redacted, but nothing alerts) | Medium | Sentry or an equivalent, with the same redaction |
 
 ## Incidents
 

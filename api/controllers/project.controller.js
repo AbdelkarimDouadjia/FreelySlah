@@ -4,6 +4,7 @@ import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
 import { storeFile } from "../services/storage.js";
+import { bindFiles, unbindFiles } from "../services/fileAccess.js";
 import { attachUsers } from "../services/users.js";
 import { findMatches, notifyMatches, recommendProjects } from "../services/matching.js";
 import { budgetSummary, committedFor } from "../services/projectBudget.js";
@@ -114,10 +115,13 @@ const keptAttachments = (body) => {
 };
 
 export const createProject = asyncHandler(async (req, res) => {
-  const attachments = await Promise.all((req.files || []).map((f) => storeFile(f, "projects")));
+  const attachments = await Promise.all((req.files || []).map((f) => storeFile(f, "projects", { ownerId: req.userId })));
   const project = new Project({ ...normalise(req.body), attachments, userId: req.userId });
   checkBudget(project);
   await project.save();
+  // Private brief attachments become readable by the brief's audience (see fileAccess.js);
+  // if the save above failed they stay unattached and the orphan sweep removes them.
+  await bindFiles(attachments.map((a) => a.url), { kind: "project", id: project._id });
   // Present the requirements to the freelancers who can do the job
   notifyMatches(project).catch((e) => console.warn("[matching]", e.message));
   res.status(201).json(project);
@@ -140,6 +144,7 @@ export const deleteProject = asyncHandler(async (req, res) => {
   }
   await Proposal.deleteMany({ projectId: String(project._id), status: "pending" });
   await project.deleteOne();
+  await unbindFiles(project.attachments.map((a) => a.url), { kind: "project", id: project._id });
   res.status(200).json({ message: "Project has been deleted!" });
 });
 
@@ -169,11 +174,10 @@ export const updateProject = asyncHandler(async (req, res) => {
     project.status = req.body.status;
   }
   const keep = keptAttachments(req.body);
+  const dropped = keep ? project.attachments.filter((a) => !keep.includes(String(a._id))) : [];
   if (keep) project.attachments = project.attachments.filter((a) => keep.includes(String(a._id)));
-  if (req.files?.length) {
-    const added = await Promise.all(req.files.map((f) => storeFile(f, "projects")));
-    project.attachments.push(...added);
-  }
+  const added = req.files?.length ? await Promise.all(req.files.map((f) => storeFile(f, "projects", { ownerId: req.userId }))) : [];
+  project.attachments.push(...added);
   // Save under the same per-project lock as hiring, so the budget can't drop below what is
   // already committed or reserved by a hire happening at the same moment.
   await withTransaction(async (session) => {
@@ -184,6 +188,8 @@ export const updateProject = asyncHandler(async (req, res) => {
     }
     await project.save({ session });
   });
+  await bindFiles(added.map((a) => a.url), { kind: "project", id: project._id });
+  await unbindFiles(dropped.map((a) => a.url), { kind: "project", id: project._id });
   // Turning off an unfilled supervisor seat may be the last thing the project was waiting for
   if (project.status === "in_progress") await maybeCompleteProject(project._id);
   res.status(200).json(await Project.findById(project._id));
@@ -191,7 +197,7 @@ export const updateProject = asyncHandler(async (req, res) => {
 
 export const getProject = asyncHandler(async (req, res) => {
   assertId(req.params.id, "Project");
-  const project = await Project.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { new: true });
+  const project = await Project.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { returnDocument: "after" });
   if (!project) throw createError(404, "Project not found!");
   const out = await attachUsers(project, { as: "client" });
   // Team members (and supervisor) shown on the project page

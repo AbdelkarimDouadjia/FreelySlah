@@ -7,7 +7,8 @@ const ALLOWED = [
   /^image\/(png|jpe?g|gif|webp|avif)$/,
   /^application\/pdf$/,
   /^application\/(msword|vnd\.openxmlformats-officedocument\.[a-z.]+|vnd\.ms-excel|vnd\.ms-powerpoint)$/,
-  /^application\/(zip|x-zip-compressed|x-rar-compressed|vnd\.rar|x-7z-compressed)$/,
+  // zip only: its contents are listed and checked; RAR and 7z can't be (services/fileSignature.js)
+  /^application\/(zip|x-zip-compressed)$/,
   /^text\/(plain|csv)$/,
   /^video\/(mp4|webm|quicktime)$/,
   /^audio\/(mpeg|wav|ogg|mp4)$/,

@@ -9,6 +9,8 @@
 //   proposal ........................ its author, the project's client and supervisor
 //   workspace ....................... the project's current client, supervisor and hired freelancers
 //   credential ...................... nobody else (owner and admins only)
+//   project ......................... the brief's audience: client, supervisor, hired freelancers;
+//                                     signed-in freelancers too while the project is open
 import crypto from "node:crypto";
 import env from "../config/env.js";
 import createError from "../utils/createError.js";
@@ -19,7 +21,7 @@ import Order from "../models/order.model.js";
 import Proposal from "../models/proposal.model.js";
 import Project from "../models/project.model.js";
 import User from "../models/user.model.js";
-import { privateFileId } from "./storage.js";
+import { privateFileId, privateUrl } from "./storage.js";
 import { workspaceRole } from "./workspace.js";
 
 const supervisorOf = (project) => project?.supervisor?.userId || null;
@@ -53,6 +55,18 @@ const RULES = {
   },
   async credential() {
     return false;
+  },
+  // A client's brief attachments: the project's client, supervisor and hired freelancers; while
+  // the project is open for proposals, also signed-in freelancers (who need the brief to quote),
+  // invited or matched or not. Never anonymous visitors, and never anyone once it is staffed.
+  async project(id, userId) {
+    const project = await Project.findById(id).select("userId supervisor hiredFreelancerId roles status").lean().catch(() => null);
+    if (!project) return false;
+    const role = workspaceRole(project, userId, false);
+    if (role === "client" || role === "supervisor" || role === "member") return true;
+    if (project.status !== "open") return false;
+    const user = await User.findById(userId).select("isSeller isSuspended deletedAt").lean();
+    return !!user?.isSeller && !user.isSuspended && !user.deletedAt;
   },
 };
 
@@ -111,38 +125,88 @@ export const verifyLink = async (id, { exp, u, m, sig } = {}) => {
 
 // ---- Attaching uploads to the things that reference them ----
 
+/** The upload folder each kind of attachment comes from ("misc" is accepted for all but credentials). */
+export const FOLDER_FOR = { message: "messages", order: "deliveries", proposal: "proposals", workspace: "workspace", credential: "credentials", project: "projects" };
+const folderFits = (folder, kind) => folder === FOLDER_FOR[kind] || (folder === "misc" && kind !== "credential");
+
+/**
+ * The StoredFile id a client-supplied attachment URL refers to, or null. Only a path on this
+ * API (relative, or on API_PUBLIC_URL) counts: "https://elsewhere/api/files/<id>" is refused,
+ * so a stored reference can never point a viewer at another site.
+ */
+export const attachmentId = (url) => {
+  const raw = String(url || "");
+  const id = privateFileId(raw);
+  if (!id) return null;
+  if (raw.startsWith("/api/files/")) return id;
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  return u.origin === new URL(env.API_PUBLIC_URL).origin && u.pathname === `/api/files/${id}` ? id : null;
+};
+
 /**
  * Check every file a user attaches and bind it to `binding` ({ kind, id }).
- * Each must be a private upload of this user: someone else's file id, a public /uploads URL or an
- * outside link is refused, so nobody can pass off another person's upload as theirs or
- * smuggle a public URL into a private place. Returns the files with canonical metadata.
+ * Each must be a private upload of this user, uploaded for this kind of attachment (a credential
+ * document can't be dropped into a chat, nor a chat upload into a credential); someone else's
+ * file id, a public /uploads URL, a look-alike URL on another origin or an outside link is
+ * refused. A file listed twice is attached once. Returns the files with metadata and URLs
+ * rebuilt by the server from the stored record; nothing the client sent is echoed back.
  */
 export const claimFiles = async (files = [], userId, binding) => {
   if (!files?.length) return [];
-  const ids = files.map((f) => privateFileId(f?.url));
+  const ids = files.map((f) => attachmentId(f?.url));
   if (ids.some((id) => !id)) throw createError(400, "Attach files by uploading them here; outside links go in the links field.");
-  const recs = await StoredFile.find({ _id: { $in: ids }, deletedAt: null });
+  const unique = [...new Set(ids)];
+  const recs = await StoredFile.find({ _id: { $in: unique }, deletedAt: null });
   const byId = new Map(recs.map((r) => [String(r._id), r]));
-  for (const id of ids) {
+  for (const id of unique) {
     const rec = byId.get(id);
     if (!rec) throw createError(400, "One of the attached files no longer exists. Upload it again.");
     if (rec.ownerId !== String(userId)) throw createError(403, "You can only attach files you uploaded yourself.");
+    if (!folderFits(rec.folder, binding.kind) || (rec.folder === "credentials" && binding.kind !== "credential")) {
+      throw createError(400, "This file was uploaded for something else. Upload it again here.");
+    }
   }
+  const want = { kind: binding.kind, id: String(binding.id) };
   await StoredFile.updateMany(
-    { _id: { $in: ids }, bindings: { $not: { $elemMatch: { kind: binding.kind, id: String(binding.id) } } } },
-    { $push: { bindings: { kind: binding.kind, id: String(binding.id) } } }
+    { _id: { $in: unique }, deletedAt: null, bindings: { $not: { $elemMatch: want } } },
+    { $push: { bindings: want } }
   );
-  return ids.map((id, i) => {
+  // A file can be purged or deleted between the read above and the update; then it was not
+  // bound and must not be referenced.
+  const bound = await StoredFile.countDocuments({ _id: { $in: unique }, deletedAt: null, bindings: { $elemMatch: want } });
+  if (bound !== unique.length) throw createError(409, "One of the attached files was removed meanwhile. Upload it again.");
+  return unique.map((id) => {
     const r = byId.get(id);
-    return { fileName: r.fileName, fileType: r.fileType, size: r.size, url: files[i].url };
+    return { fileName: r.fileName, fileType: r.fileType, size: r.size, url: privateUrl(r._id) };
   });
 };
 
 /** Validate before the referencing document exists (its id is not known yet). */
-export const assertOwnFiles = async (files = [], userId) => {
+export const assertOwnFiles = async (files = [], userId, kind) => {
   if (!files?.length) return;
-  const ids = files.map((f) => privateFileId(f?.url));
+  const ids = files.map((f) => attachmentId(f?.url));
   if (ids.some((id) => !id)) throw createError(400, "Attach files by uploading them here; outside links go in the links field.");
-  const count = await StoredFile.countDocuments({ _id: { $in: ids }, ownerId: String(userId), deletedAt: null });
-  if (count !== new Set(ids).size) throw createError(403, "You can only attach files you uploaded yourself.");
+  const recs = await StoredFile.find({ _id: { $in: [...new Set(ids)] }, ownerId: String(userId), deletedAt: null }).select("folder").lean();
+  if (recs.length !== new Set(ids).size) throw createError(403, "You can only attach files you uploaded yourself.");
+  if (kind && recs.some((r) => !folderFits(r.folder, kind) || (r.folder === "credentials" && kind !== "credential"))) {
+    throw createError(400, "This file was uploaded for something else. Upload it again here.");
+  }
+};
+
+/** Attach (or detach) already-stored files to/from something by their private URLs. */
+export const bindFiles = async (urls, binding) => {
+  const ids = urls.map(privateFileId).filter(Boolean);
+  if (!ids.length) return;
+  const want = { kind: binding.kind, id: String(binding.id) };
+  await StoredFile.updateMany({ _id: { $in: ids }, bindings: { $not: { $elemMatch: want } } }, { $push: { bindings: want } });
+};
+export const unbindFiles = async (urls, binding) => {
+  const ids = urls.map(privateFileId).filter(Boolean);
+  if (!ids.length) return;
+  await StoredFile.updateMany({ _id: { $in: ids } }, { $pull: { bindings: { kind: binding.kind, id: String(binding.id) } } });
 };

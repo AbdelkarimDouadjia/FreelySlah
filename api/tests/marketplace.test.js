@@ -138,7 +138,9 @@ test("project → proposal → hire (escrow) → dispute → admin refund", asyn
     .attach("files", Buffer.from("%PDF-1.4 brief"), { filename: "brief.pdf", contentType: "application/pdf" });
   assert.equal(proj.status, 201, JSON.stringify(proj.body));
   assert.deepEqual(proj.body.skills, ["React", "Node.js"]);
-  assert.match(proj.body.attachments[0].url, /\/uploads\/projects\//);
+  // brief attachments are private files (only the brief's audience can open them)
+  assert.match(proj.body.attachments[0].url, /\/api\/files\/[a-f0-9]{24}$/);
+  assert.equal((await request(app).get(new URL(proj.body.attachments[0].url).pathname)).status, 401);
   const projectId = proj.body._id;
 
   const listed = (await request(app).get("/api/projects?search=e-commerce")).body;

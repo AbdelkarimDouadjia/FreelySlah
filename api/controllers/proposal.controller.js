@@ -81,7 +81,7 @@ export const createProposal = asyncHandler(async (req, res) => {
   }
   if (existing) await existing.deleteOne();
 
-  await assertOwnFiles(data.attachments, req.userId);
+  await assertOwnFiles(data.attachments, req.userId, "proposal");
   // The supervisor's price is the percentage the client set, not a bid
   const supervisorFee = data.kind === "supervisor" ? project.supervisorFee : 0;
   const proposal = await Proposal.create({
@@ -190,7 +190,7 @@ export const acceptProposal = asyncHandler(async (req, res) => {
   // simultaneous hires on the same project conflict, so the second one is retried and sees the
   // first one's reservation.
   const order = await withTransaction(async (session) => {
-    const project = await Project.findOneAndUpdate({ _id: proposal.projectId }, { $inc: { hireSeq: 1 } }, { new: true, session });
+    const project = await Project.findOneAndUpdate({ _id: proposal.projectId }, { $inc: { hireSeq: 1 } }, { returnDocument: "after", session });
     if (!project || !acceptingProposals(project)) throw createError(400, "This project is not open anymore.");
     const seat = seatFor(project, proposal);
     if (seat.filled) throw createError(400, `${seat.label} is already hired for this project.`);

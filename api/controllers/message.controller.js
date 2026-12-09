@@ -37,7 +37,7 @@ export const createMessage = asyncHandler(async (req, res) => {
     conv = await findOrCreate(req.userId, data.to);
   }
 
-  await assertOwnFiles(data.attachments, req.userId);
+  await assertOwnFiles(data.attachments, req.userId, "message");
   const message = await Message.create({
     conversationId: conv.id,
     userId: req.userId,

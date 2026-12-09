@@ -4,7 +4,7 @@
 // (see services/fileAccess.js).
 import mongoose from "mongoose";
 
-export const BINDING_KINDS = ["message", "order", "proposal", "workspace", "credential"];
+export const BINDING_KINDS = ["message", "order", "proposal", "workspace", "credential", "project"];
 
 const storedFileSchema = new mongoose.Schema(
   {
@@ -26,6 +26,9 @@ const storedFileSchema = new mongoose.Schema(
       type: [{ _id: false, kind: { type: String, enum: BINDING_KINDS, required: true }, id: { type: String, required: true } }],
       default: [],
     },
+    // Set by the legacy migration: the public URL this file was moved from (makes reruns
+    // reuse the record instead of copying the file again).
+    legacyUrl: { type: String, default: undefined, index: { sparse: true } },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true }
