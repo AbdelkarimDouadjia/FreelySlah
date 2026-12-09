@@ -25,9 +25,28 @@ const browser = await chromium.launch();
 const page = await (await browser.newContext({ locale: "en-GB" })).newPage();
 page.setDefaultTimeout(15000);
 page.on("pageerror", (e) => errors.push(`pageerror ${page.url()}: ${e.message}`));
+// SLOW_API_MS=1500 delays every API response, to reproduce a slow CI machine locally
+if (Number(process.env.SLOW_API_MS) > 0) {
+  await page.route("**/api/**", async (route) => {
+    await new Promise((r) => setTimeout(r, Number(process.env.SLOW_API_MS)));
+    await route.continue();
+  });
+}
 const expect = (cond, msg) => {
   if (!cond) throw new Error(msg);
 };
+/**
+ * Wait until the results show exactly this query and have finished loading. Waiting for the URL
+ * or for old cards to disappear isn't enough: before the first list loads there are no old cards,
+ * so such a wait passes at once and reads a spinner.
+ */
+const settled = (want) =>
+  page.waitForFunction((want) => {
+    const el = document.querySelector('[data-testid="results"]');
+    if (!el || el.dataset.status !== "ready") return false;
+    const q = new URLSearchParams(el.dataset.query);
+    return Object.entries(want).every(([k, v]) => (v === null ? !q.has(k) : q.get(k) === v));
+  }, want);
 const cardsText = async () => {
   await page.waitForLoadState("networkidle");
   return page.locator("main").innerText();
@@ -38,7 +57,8 @@ await step("services within 100 km of Algiers: Algiers and Blida, not Oran or Co
   await page.getByTestId("wilaya").selectOption("Algiers");
   await page.getByTestId("radius").selectOption("100");
   await page.waitForURL((u) => u.searchParams.get("near") === "Algiers" && u.searchParams.get("radius") === "100");
-  await page.getByTestId("distance").first().waitFor();
+  await settled({ near: "Algiers", radius: "100" });
+  expect((await page.getByTestId("distance").count()) > 0, "distance badges are shown");
   const text = await cardsText();
   expect(text.includes("📍 Algiers") && text.includes("📍 Blida"), "expected Algiers and Blida sellers");
   expect(!text.includes("📍 Oran") && !text.includes("📍 Constantine"), "Oran/Constantine are farther than 100 km");
@@ -56,7 +76,7 @@ await step("nearest first: Algiers results come before Blida", async () => {
 await step("anywhere, nearest first: Oran appears, after Blida", async () => {
   await page.getByTestId("radius").selectOption("any");
   await page.waitForURL((u) => u.searchParams.get("near") === "Algiers" && !u.searchParams.get("radius"));
-  await page.getByText("📍 Oran").first().waitFor();
+  await settled({ near: "Algiers", radius: null });
   const text = await cardsText();
   expect(text.indexOf("📍 Blida") < text.indexOf("📍 Oran"), "Blida (38 km) before Oran (≈350 km)");
 });
@@ -64,7 +84,7 @@ await step("anywhere, nearest first: Oran appears, after Blida", async () => {
 await step("this wilaya only: exact match, no distance badges", async () => {
   await page.getByTestId("radius").selectOption("same");
   await page.waitForURL((u) => u.searchParams.get("location") === "Algiers" && !u.searchParams.get("near"));
-  await page.getByText("📍 Blida").first().waitFor({ state: "detached" });
+  await settled({ location: "Algiers", near: null });
   const text = await cardsText();
   expect(text.includes("📍 Algiers") && !text.includes("📍 Blida"), "only Algiers");
   expect((await page.getByTestId("distance").count()) === 0, "no distance badges");
@@ -72,7 +92,7 @@ await step("this wilaya only: exact match, no distance badges", async () => {
 
 await step("talent within 50 km of Algiers", async () => {
   await page.goto(`${BASE}/findtalent?near=Algiers&radius=50&sort=distance`);
-  await page.getByText("Amina").first().waitFor();
+  await settled({ near: "Algiers", radius: "50" });
   const text = await cardsText();
   expect(text.includes("Leila"), "Leila (Blida) is within 50 km");
   expect(!text.includes("Samir"), "Samir (Oran) is not");
@@ -87,8 +107,7 @@ await step("Near me (client in Aïn Defla): products from Aïn Defla first, badg
   await page.goto(`${BASE}/findproduct`);
   await page.getByTestId("near-me").click();
   await page.waitForURL((u) => u.searchParams.get("near") === "Aïn Defla" && u.searchParams.get("radius") === "100");
-  // Tizi Ouzou (≈190 km) products are listed before the filter applies; wait for the new list
-  await page.locator("main p", { hasText: "📍 Tizi Ouzou" }).first().waitFor({ state: "detached" });
+  await settled({ near: "Aïn Defla", radius: "100" });
   const locs = await page.locator("main p", { hasText: "📍" }).allInnerTexts();
   expect(locs.length > 0, "some products nearby");
   expect(locs[0].includes("Aïn Defla"), `first is local: ${locs[0]}`);

@@ -60,7 +60,15 @@ const ListingLayout = ({
               <div className="bg-white border border-[#E9E9E9] rounded-xl p-5 space-y-5 lg:sticky lg:top-24">{filters}</div>
             </aside>
           )}
-          <section className="flex-1 min-w-0">
+          {/* data-status/data-query say which request the list shows and whether it is final, so
+              tests (and assistive tech, through aria-busy) don't read a list that is still loading */}
+          <section
+            className="flex-1 min-w-0"
+            data-testid="results"
+            data-status={query.isFetching || query.isLoading ? "loading" : query.isError ? "error" : "ready"}
+            data-query={new URLSearchParams(query.params || {}).toString()}
+            aria-busy={query.isFetching || query.isLoading}
+          >
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <p className="text-sm text-gray-500">
                 {query.isFetching ? t("Searching…") : t("{{count}} result", { count: total })}

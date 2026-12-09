@@ -19,6 +19,7 @@ export default function useList(key, url, params = {}, options = {}) {
   const limit = Number(clean.limit) || 24;
   return {
     ...query,
+    params: clean,
     items: query.data?.items || [],
     total: query.data?.total || 0,
     pages: Math.max(1, Math.ceil((query.data?.total || 0) / limit)),

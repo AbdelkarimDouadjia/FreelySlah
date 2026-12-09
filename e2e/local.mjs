@@ -42,6 +42,15 @@ const login = async ({ email, password }) => {
   await page.locator('button[type="submit"]').click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 };
+/** Wait until the results show exactly this query and have finished loading (see e2e/geo.mjs). */
+const settledOn = (pg, want) =>
+  pg.waitForFunction((want) => {
+    const el = document.querySelector('[data-testid="results"]');
+    if (!el || el.dataset.status !== "ready") return false;
+    const q = new URLSearchParams(el.dataset.query);
+    return Object.entries(want).every(([k, v]) => (v === null ? !q.has(k) : q.get(k) === v));
+  }, want);
+
 const TITLE = `Plumbing certificate ${Date.now()}`;
 let documentUrl = "";
 
@@ -52,8 +61,7 @@ await step("on-site search: professionals who travel to Algiers, nearest first",
   await page.getByRole("combobox").filter({ has: page.locator('option[value="onsite"]') }).selectOption("onsite");
   await page.getByTestId("covers").selectOption("Algiers");
   await page.waitForURL((u) => u.searchParams.get("covers") === "Algiers");
-  await page.getByText("I will move your furniture").waitFor();
-  await page.getByText(/karakou/).first().waitFor({ state: "detached" });
+  await settledOn(page, { covers: "Algiers" });
   const text = await page.locator("main").innerText();
   expect(text.includes("I will fix leaks") && text.includes("electrical wiring"), "plumber (Algiers) and electrician (Blida, 80 km radius)");
   expect(!text.includes("karakou"), "the tailor in Aïn Defla travels 30 km only");

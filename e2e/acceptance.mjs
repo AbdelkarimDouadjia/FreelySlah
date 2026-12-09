@@ -65,6 +65,15 @@ const dismissToasts = async (page) => {
   for (const b of await page.locator(".Toastify__close-button").all()) await b.click({ timeout: 2000 }).catch(() => {});
 };
 
+/** Wait until the results show exactly this query and have finished loading (see e2e/geo.mjs). */
+const settledOn = (pg, want) =>
+  pg.waitForFunction((want) => {
+    const el = document.querySelector('[data-testid="results"]');
+    if (!el || el.dataset.status !== "ready") return false;
+    const q = new URLSearchParams(el.dataset.query);
+    return Object.entries(want).every(([k, v]) => (v === null ? !q.has(k) : q.get(k) === v));
+  }, want);
+
 const client = await newPage();
 const writer = await newPage();
 let projectId = "";
@@ -80,9 +89,9 @@ await step("1. the client switches to French and finds local professionals who c
   await client.getByRole("heading", { name: "Trouver un service" }).waitFor();
   await client.getByRole("combobox").filter({ has: client.locator('option[value="onsite"]') }).selectOption("onsite");
   await client.getByTestId("covers").selectOption("Aïn Defla");
-  await client.getByText("karakou").first().waitFor();
-  await client.locator("a", { hasText: "I will fix leaks" }).first().waitFor({ state: "detached" });
+  await settledOn(client, { covers: "Aïn Defla" });
   const text = await client.locator("main").innerText();
+  expect(text.includes("karakou") && text.includes("electrical wiring"), "the tailor and the electrician are listed");
   expect(text.indexOf("karakou") < text.indexOf("electrical wiring"), "the tailor in Aïn Defla comes first");
   expect(!text.includes("I will fix leaks"), "the Algiers plumber (60 km) does not reach Aïn Defla (≈110 km)");
   expect(text.includes("Se déplace chez vous") || text.includes("En atelier ou chez vous"), "badges are in French");
