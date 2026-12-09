@@ -1,0 +1,12 @@
+// Copy to data/briefs.jsonl (or data/profiles.jsonl) and replace these comment lines with one JSON object per line.
+// Lines starting with // are ignored. No names, emails, phone numbers or addresses: anonymise first.
+//
+// A brief, as a client would write it (lang: fr | ar | darija-arab | darija-latn | en | mixed):
+// {"id": "d01", "lang": "darija-latn", "source": "contributed", "consent": true, "contributor": "c1", "title": "n7taj wa7ed ysla7li robinet f kouzina", "description": "rah ycoule men lbare7, f Blida", "location": "Blida"}
+// {"id": "d02", "lang": "darija-arab", "source": "written-for-eval", "title": "نحتاج واحد يدير لي سيت للحانوت", "description": "نبيع الحوايج تاع الدراري"}
+//
+// Optional brief fields: skills (list), category, subCategory (FreelySlah's categories), location (wilaya).
+// source: contributed (a real request, with the person's consent) | written-for-eval (written for this set) | public (already public, cite it in "note")
+//
+// A freelancer profile (same shape as FreelySlah's matching documents):
+// {"id": "f01", "lang": "fr", "source": "written-for-eval", "title": "Plombier sanitaire", "bio": "15 ans de métier, dépannage rapide.", "skills": ["Plomberie"], "gigs": [{"title": "Réparation de fuites", "category": "Construction & Crafts", "subCategory": "Plumbing", "tags": ["fuite", "robinet"]}], "wilaya": "Blida", "ratingSum": 0, "ratingCount": 0, "verified": false}

@@ -168,10 +168,9 @@ This checks the optimisation only, not whether the quality score picks good team
 
 ## Still to do
 
-1. **Real data:**
-   - collect consented, anonymised briefs and profiles once the beta runs;
-   - have two or more people who know the Algerian market label relevance, and report their agreement (Cohen's κ);
-   - replace `matching.v1-seed` with that set.
+1. **Real data:** the procedure and tooling are ready ([INDEPENDENT_EVALUATION.md](INDEPENDENT_EVALUATION.md)): format, consent and personal-data checks, blind pooled sheets, Cohen's κ, adjudication, and a runner that refuses to report without two annotators and κ ≥ 0.4. Still needed:
+   - consented, anonymised briefs (Darija in both scripts included) and profiles;
+   - two or more annotators who know the Algerian market and did not build the system.
 2. **Embeddings:** allow huggingface.co (or a hosted embedding API) and run the `embedding` system and a hybrid with it on the same split.
 3. **Requirements analysis:**
    - a labelled set of briefs, with expected needs, missing information and language;
