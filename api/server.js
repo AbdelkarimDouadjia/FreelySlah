@@ -10,6 +10,7 @@ import User from "./models/user.model.js";
 import Gig from "./models/gig.model.js";
 import { supportsTransactions } from "./services/db.js";
 import { paymentMaintenance } from "./services/orders.js";
+import { pruneSellerIndex, syncSellerIndex } from "./services/sellerIndex.js";
 
 // One-off for gigs created before locations were copied from the seller's profile
 const backfillGigLocations = async () => {
@@ -45,6 +46,11 @@ const start = async () => {
   // Hourly: erase private uploads that were never attached to anything within a day
   const purge = () => purgeOrphanFiles().catch((e) => console.warn("[files] orphan purge:", e.message));
   setInterval(purge, 60 * 60000).unref();
+
+  // Matching index: built (or rebuilt for a new INDEX_VERSION) in the background at start, pruned hourly
+  syncSellerIndex({ force: true }).catch((e) => console.warn("[matching] index sync:", e.message));
+  const prune = () => pruneSellerIndex().catch((e) => console.warn("[matching] index prune:", e.message));
+  setInterval(prune, 60 * 60000).unref();
 
   const app = createApp();
   const server = http.createServer(app);

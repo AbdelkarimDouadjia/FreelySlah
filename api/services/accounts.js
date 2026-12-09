@@ -21,6 +21,7 @@ import StoredFile from "../models/storedFile.model.js";
 import createError from "../utils/createError.js";
 import { deletePrivate } from "./storage.js";
 import { withTransaction } from "./db.js";
+import { sellerChanged } from "./sellerIndex.js";
 
 const OPEN_ORDER_STATUSES = ["pending_payment", "active", "delivered", "disputed"];
 
@@ -109,6 +110,7 @@ export const deleteAccount = async (userId, { by = "self" } = {}) => {
     await Proposal.updateMany({ sellerId: id, status: "pending" }, { status: "withdrawn" }, { session });
     await Notification.deleteMany({ userId: id }, { session });
   });
+  await sellerChanged(id); // out of matching at once
 
   // Private files that only served this account (credential documents, uploads never attached)
   // are erased. Files shared in messages, deliveries, proposals or a workspace stay with the

@@ -3,12 +3,11 @@
 // plus category, reputation and proximity. `scoreProfile` is the original hand-weighted score, kept as
 // the evaluation baseline (api/eval/run-matching.js).
 import User, { USER_CARD_FIELDS } from "../models/user.model.js";
-import Gig from "../models/gig.model.js";
 import Project from "../models/project.model.js";
 import { notify } from "./notify.js";
 import { bm25, buildIndex, hybridDetails, projectText } from "./ranking.js";
 import { findConcepts } from "./ai/lexicon.js";
-import env from "../config/env.js";
+import { ELIGIBLE, ensureIndexed, forgetSync, refreshSellers, retrieveCandidates, sellerProfile, syncSellerIndex } from "./sellerIndex.js";
 
 const norm = (s) => String(s || "").trim().toLowerCase();
 const uniq = (arr) => [...new Set(arr.map(norm).filter(Boolean))];
@@ -54,45 +53,20 @@ export const scoreProfile = (project, profile, wanted) => {
 };
 
 // ---------- production ranking (see docs/AI_EVALUATION.md for why the hybrid replaced the baseline) ----------
+// Candidates come from the seller index (services/sellerIndex.js), not from an in-memory list.
 
-const CANDIDATE_LIMIT = 3000;
-const CACHE_MS = env.isTest ? 0 : 60_000;
-let cache = { at: 0, docs: [], users: new Map(), index: null };
+/** Kept for callers and tests: the next matching call syncs the index first. */
+export const forgetSellerCache = () => forgetSync();
 
-/** Drop the cached index, so a profile that just changed is ranked on its new content. */
-export const forgetSellerCache = () => {
-  cache = { at: 0, docs: [], users: new Map(), index: null };
-};
+const CARD = `${USER_CARD_FIELDS} state desc profileTitle userProfile.userSkills isIdVerified`;
 
-/** Every active seller as a ranking document, with a concept-expanded BM25 index (cached briefly). */
-const sellerDocs = async () => {
-  if (cache.index && Date.now() - cache.at < CACHE_MS) return cache;
-  const users = await User.find({ isSeller: true, isSuspended: { $ne: true } })
-    .sort({ updatedAt: -1 })
-    .limit(CANDIDATE_LIMIT)
-    .select(`${USER_CARD_FIELDS} state desc profileTitle userProfile.userSkills isIdVerified`)
-    .lean();
-  const gigs = await Gig.find({ userId: { $in: users.map((u) => String(u._id)) }, isActive: true })
-    .select("userId category subCategory serviceSearchTags title")
-    .lean();
-  const gigsBy = new Map();
-  for (const g of gigs) gigsBy.set(g.userId, [...(gigsBy.get(g.userId) || []), g]);
-  const docs = users.map((u) => {
-    const own = gigsBy.get(String(u._id)) || [];
-    return {
-      id: String(u._id),
-      title: [u.profileTitle, u.userOccupation].filter(Boolean).join(" · "),
-      bio: u.desc || "",
-      skills: (u.userProfile || []).flatMap((p) => (p.userSkills || []).map((x) => x.skill)).filter(Boolean),
-      gigs: own.map((g) => ({ title: g.title, category: g.category, subCategory: g.subCategory, tags: g.serviceSearchTags || [] })),
-      wilaya: u.state || u.city || "",
-      ratingSum: u.ratingSum || 0,
-      ratingCount: u.ratingCount || 0,
-      verified: Boolean(u.isIdVerified),
-    };
-  });
-  cache = { at: Date.now(), docs, users: new Map(users.map((u) => [String(u._id), u])), index: buildIndex(docs, { concepts: true }) };
-  return cache;
+/** Load the cards of these sellers if they are still eligible; refresh the index entries of the others. */
+const eligibleCards = async (ids) => {
+  const users = await User.find({ _id: { $in: ids }, ...ELIGIBLE }).select(CARD).lean();
+  const byId = new Map(users.map((u) => [String(u._id), u]));
+  const stale = ids.filter((id) => !byId.has(id));
+  if (stale.length) await refreshSellers(stale);
+  return byId;
 };
 
 /** What to search for: the whole project, or one team role (its title and skills, not the other roles'). */
@@ -108,15 +82,16 @@ const projectQuery = (project, roleId) => {
  * Darija) plus category, reputation and proximity. A match must share a skill, a need found by the
  * lexicon, or the project's category; text similarity alone isn't enough to notify anyone.
  */
-export const findMatches = async (project, { roleId, limit = 20, excludeIds = [] } = {}) => {
-  const { docs, users, index } = await sellerDocs();
-  const exclude = new Set([String(project.userId), ...excludeIds.map(String)]);
-  const candidates = docs.filter((d) => !exclude.has(d.id));
-  if (!candidates.length) return [];
+export const findMatches = async (project, { roleId, limit = 20, excludeIds = [], poolLimit } = {}) => {
+  await syncSellerIndex();
   const query = projectQuery(project, roleId);
+  const { index, profiles } = await retrieveCandidates(query, { poolLimit });
+  const exclude = new Set([String(project.userId), ...excludeIds.map(String)]);
+  const candidates = profiles.filter((d) => !exclude.has(d.id));
+  if (!candidates.length) return [];
   const wanted = uniq(query.skills);
   const details = hybridDetails(index, query, candidates);
-  return candidates
+  const ranked = candidates
     .map((d) => {
       const x = details.get(d.id);
       const have = uniq([...d.skills, ...d.gigs.flatMap((g) => g.tags)]);
@@ -130,12 +105,18 @@ export const findMatches = async (project, { roleId, limit = 20, excludeIds = []
         ...(rating ? [`rated ${rating.toFixed(1)}★`] : []),
         ...(x.near ? [`based in ${d.wilaya}`] : []),
       ];
-      return { freelancer: users.get(d.id), score: Math.round((x.score || 0) * 10) / 10, matchedSkills, reasons, relevant };
+      return { id: d.id, score: Math.round((x.score || 0) * 10) / 10, matchedSkills, reasons, relevant };
     })
     .filter((m) => m.relevant)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map(({ relevant: _r, ...m }) => m);
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  // Read-time eligibility: a seller suspended or deleted since their entry was written is skipped
+  const out = [];
+  for (let i = 0; i < ranked.length && out.length < limit; i += limit * 2) {
+    const chunk = ranked.slice(i, i + limit * 2);
+    const cards = await eligibleCards(chunk.map((m) => m.id));
+    for (const { id, relevant: _r, ...m } of chunk) if (cards.has(id) && out.length < limit) out.push({ freelancer: cards.get(id), ...m });
+  }
+  return out;
 };
 
 /**
@@ -164,8 +145,7 @@ export const notifyMatches = async (project, { limit = 25 } = {}) => {
  * category and invitations. (This direction is not separately evaluated yet.)
  */
 export const recommendProjects = async (userId, { limit = 20 } = {}) => {
-  const { docs } = await sellerDocs();
-  const me = docs.find((d) => d.id === String(userId)) || (await sellerDocsFor(userId));
+  const me = await sellerProfile(userId);
   if (!me) return [];
   const projects = (
     await Project.find({ status: { $in: ["open", "in_progress"] }, userId: { $ne: String(userId) } })
@@ -212,30 +192,21 @@ export const recommendProjects = async (userId, { limit = 20 } = {}) => {
     .map(({ relevant: _r, ...r }) => r);
 };
 
-/** A seller missing from the cached candidates (just created, or beyond the candidate limit). */
-const sellerDocsFor = async (userId) => {
-  cache.at = 0;
-  const { docs } = await sellerDocs();
-  return docs.find((d) => d.id === String(userId)) || null;
-};
-
 /**
  * How well each applicant fits one role (team formation, services/teamOptions.js): 0–1 from the text
  * relevance of their profile to the role (scaled by the best profile on the platform) and the share of
  * the role's skills they list. Sharing a trade the lexicon recognises counts as at least a half fit.
  */
 export const roleFit = async (project, roleId, sellerIds) => {
-  const { docs, index } = await sellerDocs();
+  await syncSellerIndex();
+  await ensureIndexed(sellerIds);
   const ids = new Set(sellerIds.map(String));
-  let pool = docs.filter((d) => ids.has(d.id));
-  if (pool.length < ids.size) {
-    // An applicant missing from the cache (new account): rebuild once
-    cache.at = 0;
-    pool = (await sellerDocs()).docs.filter((d) => ids.has(d.id));
-  }
   const query = projectQuery(project, roleId);
+  // The text score is scaled by the best profile on the platform, so the whole pool is scored
+  const { index, profiles } = await retrieveCandidates(query, { extraIds: [...ids] });
+  const pool = profiles.filter((d) => ids.has(d.id));
   const wanted = uniq(query.skills);
-  const details = hybridDetails(cache.index || index, query, pool);
+  const details = hybridDetails(index, query, pool);
   const out = new Map();
   for (const d of pool) {
     const x = details.get(d.id) || {};

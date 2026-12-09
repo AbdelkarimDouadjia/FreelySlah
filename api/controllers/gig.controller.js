@@ -6,6 +6,7 @@ import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
 import { attachUsers } from "../services/users.js";
 import { ON_SITE_CATEGORIES } from "../config/catalog.js";
+import { sellerChanged } from "../services/sellerIndex.js";
 
 const GIG_FIELDS = [
   "title",
@@ -36,6 +37,7 @@ export const createGig = asyncHandler(async (req, res) => {
   const seller = await User.findById(req.userId).select("state city");
   const gig = new Gig({ ...withMode(pick(req.body, GIG_FIELDS), { creating: true }), userId: req.userId, location: seller?.state || seller?.city || "" });
   await gig.save();
+  await sellerChanged(req.userId);
   res.status(201).json(gig);
 });
 
@@ -52,6 +54,7 @@ export const deleteGig = asyncHandler(async (req, res) => {
   const open = await Order.countDocuments({ gigId: String(gig._id), status: { $in: ["active", "delivered", "disputed"] } });
   if (open) throw createError(400, "This gig has orders in progress. Pause it instead of deleting it.");
   await gig.deleteOne();
+  await sellerChanged(gig.userId);
   res.status(200).json({ message: "Gig has been deleted!" });
 });
 
@@ -59,6 +62,7 @@ export const updateGig = asyncHandler(async (req, res) => {
   const gig = await loadOwnGig(req);
   gig.set(withMode(pick(req.body, GIG_FIELDS)));
   await gig.save(); // runs pre-save hook (startingPrice, deliveryDays)
+  await sellerChanged(gig.userId);
   res.status(200).json(gig);
 });
 

@@ -90,6 +90,62 @@ P@5 is low for every system because most briefs have only two to four relevant f
 - **Synthetic.** The profiles are short and clean; real profiles are noisier, often empty, and mix languages.
 - **No embeddings.** A multilingual embedding model (for example multilingual-e5 or BGE-M3) might close the gap without a hand-written lexicon. That remains untested.
 
+## Matching at scale (`api/services/sellerIndex.js`)
+
+**Before:** matching loaded the 3000 most recently updated sellers into memory (refreshed every minute) and ranked only those. A seller past that cap could never be suggested or notified, however good the fit. A suspended or deleted seller could stay in the cached list for up to a minute.
+
+**Now:** each eligible seller has a stored ranking document (`SellerIndex`). It holds:
+- the profile as matching sees it;
+- its BM25 terms, including the multilingual concept tokens;
+- its term frequencies and length;
+- its gig categories.
+
+A query works like this:
+1. Count, per query term, the sellers who have it (an indexed count). These counts are the exact document frequencies over every seller.
+2. Retrieve every seller who shares a term or the category with the query.
+   - Everyone else would score zero, so the ranking equals a ranking over all sellers.
+   - The score scale is unchanged too: the best score in the pool is the best on the platform.
+3. Score the pool with the same `hybridDetails` used in the evaluation.
+
+When the pool would exceed `MATCH_POOL_LIMIT` (5000):
+- The most common query terms (lowest IDF) are left out of retrieval, starting with the most common.
+- Sellers retrieved by the rarer terms are still scored on every term.
+- Only sellers who share nothing but very common words (and not the category) can be missed.
+- The truncation is logged and reported in `coverage`.
+
+**Eligibility** means a seller, not suspended, not deleted. It is enforced three ways:
+
+| Layer | When | Catches |
+|---|---|---|
+| Write-through | Profile edit, mode switch, gig create/edit/delete, admin gig toggle, suspension (admin or report), account deletion | The usual paths, at once |
+| Incremental sync | Before matching, at most every 10 s. Sellers and gigs updated since the last sync (with a 60 s overlap) are refreshed; a new `INDEX_VERSION` rebuilds everything. | Writes made by scripts or other instances that still stamp `updatedAt` (ratings, for example) |
+| Read time | `findMatches` loads the sellers it returns with the eligibility filter. A stale entry is skipped and refreshed, never shown or notified. An hourly prune removes the rest. | Writes that skip everything |
+
+Tests (`api/tests/sellerIndex.test.js`):
+- 3201 sellers, the right one the least recently updated (outside the old cap): found first.
+- Same order and scores as an in-memory ranking over all sellers, on three queries.
+- The pool is only the sellers who share a term.
+- Truncation keeps the rare term, and the result says so.
+- Eligibility through the API: profile, gig on and off, suspension and reinstatement, account deletion.
+- A raw write with an old `updatedAt` that the sync can't see is caught at read time. A mutation check confirms this: removing the read-time filter makes the test fail.
+- `roleFit` and the prune.
+
+Benchmark (`node api/eval/matching-scale.js --sizes 3000,10000,50000`, local MongoDB 7, results in `api/eval/results/matching-scale-v1.json`). Sellers are copies of the 61 evaluation profiles with varied skills, wilayas and ratings. The 24 queries are the evaluation briefs.
+
+| Sellers | Index build | `findMatches` p50 / p95 | Old way without the cap: load / rank p50 | Pool median (% of sellers) | Truncated pools | Same top-20 scores as ranking every seller |
+|---|---|---|---|---|---|---|
+| 3,000 | 2.9 s | 29 / 47 ms | 1.0 s / 6 ms | 738 (24.6 %) | 0/24 | 24/24 |
+| 10,000 | 8.2 s | 57 / 85 ms | 3.5 s / 26 ms | 1,804 (18 %) | 6/24 | 24/24 |
+| 50,000 | 38 s | 97 / 135 ms | 18.6 s / 174 ms | 2,460 (4.9 %) | 24/24 | 24/24 |
+
+How to read it:
+- For one query on a small platform, the old in-memory way is faster: 6 ms against 29 ms. But it held every seller in memory, reloaded them every minute (18.6 s at 50k), and was capped at 3000.
+- The index answers in about 0.1 s at 50,000 sellers without holding them in memory.
+- The index build is a one-off at deploy or after an `INDEX_VERSION` bump; it runs in the background at start.
+- "Same top-20 scores" compares scores, not ids. Copies of 61 profiles create many exact ties, and the order among them can differ.
+- At 50k every pool was truncated: copies make every word common. The top 20 were still the same, because the sellers dropped by the truncation share only common words.
+- **Not measured:** real profile distributions, concurrent load, or MongoDB on separate hardware.
+
 ## Team formation evaluation
 
 Details are in [TEAM_FORMATION.md](TEAM_FORMATION.md). To reproduce:
@@ -121,7 +177,7 @@ This checks the optimisation only, not whether the quality score picks good team
    - a labelled set of briefs, with expected needs, missing information and language;
    - precision and recall of the needs found and of the questions asked, for the rules and for Claude;
    - cost and latency per call.
-4. **The other direction** (projects for a freelancer): labels and the same metrics.
+4. **The other direction** (projects for a freelancer): labels and the same metrics. It still ranks the 300 newest open projects; an index like the sellers' is needed when there are more.
 5. **Team formation:**
    - done: greedy vs exact vs CP-SAT, infeasibility reports;
    - left: validate the quality weights against real hiring outcomes.

@@ -10,6 +10,7 @@ import Withdrawal from "../models/withdrawal.model.js";
 import Contact from "../models/contact.model.js";
 import { assertPassword } from "../services/passwordPolicy.js";
 import { deleteAccount } from "../services/accounts.js";
+import { sellerChanged } from "../services/sellerIndex.js";
 import AdminAudit from "../models/adminAudit.model.js";
 import Report, { REPORT_STATUSES } from "../models/report.model.js";
 import createError from "../utils/createError.js";
@@ -136,6 +137,7 @@ export const updateUser = asyncHandler(async (req, res) => {
   }
   const user = await User.findByIdAndUpdate(req.params.id, data, { returnDocument: "after" });
   if (!user) throw createError(404, "User not found");
+  await sellerChanged(user._id); // a suspension takes the seller out of matching at once
   if (data.isSuspended !== undefined) {
     notify(user._id, {
       type: "system",
@@ -290,6 +292,7 @@ export const setGigActive = asyncHandler(async (req, res) => {
   assertId(req.params.id, "Gig");
   const gig = await Gig.findByIdAndUpdate(req.params.id, { isActive: !!req.body.isActive }, { returnDocument: "after" });
   if (!gig) throw createError(404, "Gig not found");
+  await sellerChanged(gig.userId);
   res.json(gig);
 });
 
@@ -377,6 +380,7 @@ export const handleReport = asyncHandler(async (req, res) => {
   if (data.action === "hide_content") {
     const models = { gig: Gig, product: Product };
     if (models[report.targetType]) await models[report.targetType].updateOne({ _id: report.targetId }, { isActive: false });
+    if (report.targetType === "gig" && report.targetOwnerId) await sellerChanged(report.targetOwnerId);
     else if (report.targetType === "project") await Project.updateOne({ _id: report.targetId }, { status: "closed" });
     else throw createError(400, "This kind of content can't be hidden from here; suspend the user instead.");
   }
@@ -384,6 +388,7 @@ export const handleReport = asyncHandler(async (req, res) => {
     if (!report.targetOwnerId) throw createError(400, "No user to suspend for this report.");
     if (report.targetOwnerId === req.userId) throw createError(400, "You can't suspend yourself.");
     await User.updateOne({ _id: report.targetOwnerId, role: { $ne: "admin" } }, { isSuspended: true, suspendedReason: data.resolution || `Report: ${report.reason}` });
+    await sellerChanged(report.targetOwnerId);
   }
   // Close every open report on the same target with the same decision, and tell each reporter
   const reporters = await Report.distinct("reporterId", { targetType: report.targetType, targetId: report.targetId, status: "open" });

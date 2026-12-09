@@ -11,7 +11,7 @@ import bcrypt from "bcryptjs";
 import { deleteAccount, deletionBlockers, exportAccount } from "../services/accounts.js";
 import { clearAuthCookie } from "../middleware/jwt.js";
 import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber, validate } from "../utils/helpers.js";
-import { forgetSellerCache } from "../services/matching.js";
+import { sellerChanged } from "../services/sellerIndex.js";
 
 // Fields a user may change on their own profile
 export const EDITABLE_USER_FIELDS = [
@@ -177,7 +177,7 @@ export const updateUser = asyncHandler(async (req, res) => {
   }
   const user = await User.findByIdAndUpdate(id, { $set: data }, { returnDocument: "after", runValidators: true });
   if (!user) throw createError(404, "User not found");
-  if (user.isSeller || "isSeller" in data) forgetSellerCache();
+  if (user.isSeller || "isSeller" in data) await sellerChanged(user._id);
   res.json(user);
 });
 
@@ -189,7 +189,7 @@ export const switchMode = asyncHandler(async (req, res) => {
     update.freelancerType = req.body.freelancerType;
   }
   const user = await User.findByIdAndUpdate(req.userId, update, { returnDocument: "after" });
-  forgetSellerCache();
+  await sellerChanged(req.userId);
   res.json(user);
 });
 

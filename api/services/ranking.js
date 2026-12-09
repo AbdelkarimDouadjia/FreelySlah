@@ -47,14 +47,26 @@ export const projectText = (q) => [q.title, q.description, ...(q.skills || [])].
 const K1 = 1.2;
 const B = 0.75;
 
+/** A profile's term frequencies and length, as BM25 sees them (also stored in the seller index). */
+export const documentTerms = (p, { concepts = false } = {}) => {
+  const text = profileText(p);
+  const tokens = [...tokenize(text), ...(concepts ? conceptTokens(text) : [])];
+  const tf = new Map();
+  for (const t of tokens) tf.set(t, (tf.get(t) || 0) + 1);
+  return { id: p.id, len: tokens.length, tf };
+};
+
+/** A query's terms with their weights: concept tokens count `conceptWeight` times. */
+export const queryTerms = (project, { concepts = true, conceptWeight = 3 } = {}) => {
+  const text = projectText(project);
+  const terms = new Map();
+  for (const t of tokenize(text)) terms.set(t, (terms.get(t) || 0) + 1);
+  if (concepts) for (const t of conceptTokens(text)) terms.set(t, (terms.get(t) || 0) + conceptWeight);
+  return terms;
+};
+
 export const buildIndex = (profiles, { concepts = false } = {}) => {
-  const docs = profiles.map((p) => {
-    const text = profileText(p);
-    const tokens = [...tokenize(text), ...(concepts ? conceptTokens(text) : [])];
-    const tf = new Map();
-    for (const t of tokens) tf.set(t, (tf.get(t) || 0) + 1);
-    return { id: p.id, len: tokens.length, tf };
-  });
+  const docs = profiles.map((p) => documentTerms(p, { concepts }));
   const df = new Map();
   for (const d of docs) for (const t of d.tf.keys()) df.set(t, (df.get(t) || 0) + 1);
   const avgLen = docs.reduce((s, d) => s + d.len, 0) / Math.max(docs.length, 1);
@@ -63,12 +75,7 @@ export const buildIndex = (profiles, { concepts = false } = {}) => {
 
 /** BM25 scores of every document for a query (a project). Concept tokens count `conceptWeight` times. */
 export const bm25 = (index, project, { conceptWeight = 3 } = {}) => {
-  const text = projectText(project);
-  const q = tokenize(text);
-  const qc = index.concepts ? conceptTokens(text) : [];
-  const terms = new Map();
-  for (const t of q) terms.set(t, (terms.get(t) || 0) + 1);
-  for (const t of qc) terms.set(t, (terms.get(t) || 0) + conceptWeight);
+  const terms = queryTerms(project, { concepts: index.concepts, conceptWeight });
   const scores = new Map();
   for (const d of index.docs) {
     let s = 0;

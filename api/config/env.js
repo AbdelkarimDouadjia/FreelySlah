@@ -17,6 +17,8 @@ const env = {
   isProd,
   isTest,
   PORT: num(process.env.PORT, 8800),
+  // Matching: most sellers scored per query (see services/sellerIndex.js)
+  MATCH_POOL_LIMIT: num(process.env.MATCH_POOL_LIMIT, 5000),
   MONGO: process.env.MONGO || process.env.MONGO_URI || "mongodb://127.0.0.1:27017/freelyslah",
   JWT_KEY: process.env.JWT_KEY || (isProd ? "" : "dev-only-insecure-jwt-key-change-me"),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",
