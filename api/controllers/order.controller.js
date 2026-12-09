@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { claimFiles } from "../services/fileAccess.js";
 import Order from "../models/order.model.js";
 import Gig from "../models/gig.model.js";
 import Product from "../models/product.model.js";
@@ -298,8 +299,9 @@ export const deliverOrder = asyncHandler(async (req, res) => {
   if (order.type !== "product" && !message && !files.length) {
     throw createError(400, "Add a message or files to your delivery.");
   }
+  const delivery = await claimFiles(files, req.userId, { kind: "order", id: order._id });
   const delivered = await transition(order, ["active"], {
-    $push: { deliveries: { message: message || (order.type === "product" ? "Order shipped" : ""), files, createdAt: new Date() } },
+    $push: { deliveries: { message: message || (order.type === "product" ? "Order shipped" : ""), files: delivery, createdAt: new Date() } },
     $set: { status: "delivered", deliveredAt: new Date(), ...(order.type !== "product" && { progress: 100 }) },
   });
   notify(order.buyerId, {

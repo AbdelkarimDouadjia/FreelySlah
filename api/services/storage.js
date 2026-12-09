@@ -1,8 +1,40 @@
+// File storage.
+//
+// Public assets (avatars, service, product, store and news images, portfolio, project listing
+// attachments) are stored as before: Cloudinary when configured, else UPLOAD_DIR served at
+// /uploads. Anyone with the URL may see them; that is their purpose.
+//
+// Private files (messages, deliveries, proposals, workspace, credentials, anything unclassified)
+// are never reachable by URL alone. On disk they live in PRIVATE_UPLOAD_DIR, which is not served;
+// on Cloudinary they are `authenticated` assets. Each one has a StoredFile record, and the only
+// way to read it is /api/files/:id, which checks who is asking (services/fileAccess.js).
 import fs from "node:fs/promises";
+import { createReadStream } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { v2 as cloudinary } from "cloudinary";
 import env from "../config/env.js";
+import createError from "../utils/createError.js";
+import StoredFile from "../models/storedFile.model.js";
+import { matchesSignature } from "./fileSignature.js";
+
+export const PUBLIC_FOLDERS = new Set(["avatars", "gigs", "products", "portfolio", "news", "stores", "projects"]);
+export const PRIVATE_FOLDERS = new Set(["messages", "deliveries", "proposals", "workspace", "credentials", "misc"]);
+export const FOLDERS = new Set([...PUBLIC_FOLDERS, ...PRIVATE_FOLDERS]);
+
+// What each public folder may hold: pictures (and video for service galleries, PDF for
+// portfolios and project briefs). Private folders take any allowed type.
+const PUBLIC_TYPES = {
+  avatars: /^image\//,
+  stores: /^image\//,
+  news: /^image\//,
+  products: /^image\//,
+  gigs: /^(image|video)\//,
+  portfolio: /^(image\/|video\/|application\/pdf$)/,
+  projects: /^(image\/|application\/pdf$|application\/vnd\.openxmlformats|application\/msword$|text\/plain$)/,
+};
+
+export const isPrivateFolder = (folder) => !PUBLIC_FOLDERS.has(folder);
 
 export const useCloudinary = () =>
   !!(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET);
@@ -20,35 +52,121 @@ const ensureCloudinary = () => {
 };
 
 export const uploadRoot = () => path.resolve(process.cwd(), env.UPLOAD_DIR);
+export const privateRoot = () => path.resolve(process.cwd(), env.PRIVATE_UPLOAD_DIR);
 
-const safeName = (name = "file") =>
+export const safeName = (name = "file") =>
   path
-    .basename(name)
+    .basename(String(name))
     .replace(/[^a-zA-Z0-9._-]+/g, "_")
+    .replace(/^\.+/, "")
     .slice(-80) || "file";
 
-/**
- * Persist a multer memory file and return { url, fileName, fileType, size }.
- * Uses Cloudinary when configured, otherwise the local uploads folder served at /uploads.
- */
-export const storeFile = async (file, folder = "misc") => {
-  const meta = { fileName: file.originalname, fileType: file.mimetype, size: file.size };
+/** URL of a private file: the access-checked download route. */
+export const privateUrl = (id) => `${env.API_PUBLIC_URL}/api/files/${id}`;
 
-  if (useCloudinary()) {
+/** The StoredFile id in a private file URL, or null for any other URL. */
+export const privateFileId = (url) => {
+  const m = /\/api\/files\/([a-f0-9]{24})(?:[/?#]|$)/.exec(String(url || ""));
+  return m ? m[1] : null;
+};
+
+const assertContent = (file, folder) => {
+  if (!matchesSignature(file.buffer, file.mimetype)) {
+    throw createError(415, `“${safeName(file.originalname)}” is not a valid ${file.mimetype} file.`);
+  }
+  const allowed = PUBLIC_TYPES[folder];
+  if (allowed && !allowed.test(file.mimetype)) throw createError(415, `This kind of file can't be used here (${file.mimetype}).`);
+};
+
+const cloudUpload = (buffer, options) =>
+  new Promise((resolve, reject) => {
     ensureCloudinary();
-    const result = await new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        { folder: `freelyslah/${folder}`, resource_type: "auto", use_filename: true },
-        (err, res) => (err ? reject(err) : resolve(res))
-      );
-      stream.end(file.buffer);
-    });
+    const stream = cloudinary.uploader.upload_stream(options, (err, res) => (err ? reject(err) : resolve(res)));
+    stream.end(buffer);
+  });
+
+const storePublic = async (file, folder, meta) => {
+  if (useCloudinary()) {
+    const result = await cloudUpload(file.buffer, { folder: `freelyslah/${folder}`, resource_type: "auto", use_filename: true });
     return { ...meta, url: result.secure_url };
   }
-
   const dir = path.join(uploadRoot(), folder);
   await fs.mkdir(dir, { recursive: true });
   const name = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}-${safeName(file.originalname)}`;
   await fs.writeFile(path.join(dir, name), file.buffer);
   return { ...meta, url: `${env.API_PUBLIC_URL}/uploads/${folder}/${name}` };
+};
+
+/** Write private bytes and create their record. */
+export const storePrivateBuffer = async ({ buffer, fileName, fileType, ownerId, folder }) => {
+  const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
+  const base = { ownerId: String(ownerId), folder, fileName: String(fileName).slice(0, 300), fileType, size: buffer.length, sha256 };
+  if (useCloudinary()) {
+    const result = await cloudUpload(buffer, {
+      folder: `freelyslah-private/${folder}`,
+      resource_type: "auto",
+      type: "authenticated",
+      use_filename: false,
+    });
+    return StoredFile.create({ ...base, backend: "cloudinary", key: result.public_id, resourceType: result.resource_type, format: result.format || "" });
+  }
+  const rel = path.join(folder, `${crypto.randomBytes(16).toString("hex")}`);
+  await fs.mkdir(path.join(privateRoot(), folder), { recursive: true, mode: 0o700 });
+  await fs.writeFile(path.join(privateRoot(), rel), buffer, { mode: 0o600 });
+  return StoredFile.create({ ...base, backend: "disk", key: rel });
+};
+
+/**
+ * Persist a multer memory file and return { url, fileName, fileType, size } (plus `id` for a
+ * private file). The bytes must match the declared type.
+ */
+export const storeFile = async (file, folder = "misc", { ownerId } = {}) => {
+  if (!FOLDERS.has(folder)) folder = "misc";
+  assertContent(file, folder);
+  const meta = { fileName: safeName(file.originalname), fileType: file.mimetype, size: file.size };
+  if (!isPrivateFolder(folder)) return storePublic(file, folder, meta);
+  if (!ownerId) throw createError(401, "You are not authenticated!");
+  const rec = await storePrivateBuffer({ buffer: file.buffer, fileName: meta.fileName, fileType: file.mimetype, ownerId, folder });
+  return { ...meta, id: String(rec._id), url: privateUrl(rec._id) };
+};
+
+/** Where to read a private file: a stream (disk) or a short-lived provider URL (Cloudinary). */
+export const openPrivate = async (rec, ttlSec = env.FILE_LINK_TTL_SEC) => {
+  if (rec.backend === "cloudinary") {
+    ensureCloudinary();
+    const url = cloudinary.utils.private_download_url(rec.key, rec.format, {
+      type: "authenticated",
+      resource_type: rec.resourceType,
+      expires_at: Math.floor(Date.now() / 1000) + ttlSec,
+      attachment: true,
+    });
+    return { redirect: url };
+  }
+  const full = path.resolve(privateRoot(), rec.key);
+  if (!full.startsWith(privateRoot() + path.sep)) throw createError(404, "File not found.");
+  await fs.access(full).catch(() => {
+    throw createError(404, "File not found.");
+  });
+  return { stream: createReadStream(full) };
+};
+
+/** Remove a private file's bytes and mark its record deleted. */
+export const deletePrivate = async (rec) => {
+  if (rec.backend === "cloudinary") {
+    ensureCloudinary();
+    await cloudinary.uploader.destroy(rec.key, { type: "authenticated", resource_type: rec.resourceType }).catch(() => {});
+  } else {
+    const full = path.resolve(privateRoot(), rec.key);
+    if (full.startsWith(privateRoot() + path.sep)) await fs.rm(full, { force: true });
+  }
+  rec.deletedAt = new Date();
+  await rec.save();
+};
+
+/** Delete private uploads that were never attached to anything within `olderThanHours`. */
+export const purgeOrphanFiles = async ({ olderThanHours = 24 } = {}) => {
+  const cutoff = new Date(Date.now() - olderThanHours * 3600_000);
+  const orphans = await StoredFile.find({ deletedAt: null, bindings: { $size: 0 }, createdAt: { $lt: cutoff } }).limit(500);
+  for (const rec of orphans) await deletePrivate(rec).catch(() => {});
+  return orphans.length;
 };

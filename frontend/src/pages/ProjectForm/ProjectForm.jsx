@@ -581,7 +581,7 @@ const ProjectForm = () => {
         </Card>
 
         <Card className="mb-6">
-          <Field label={tr("Attachments (optional)")} hint={tr("Briefs, examples, plans… up to 10 files.")}>
+          <Field label={tr("Attachments (optional)")} hint={tr("Briefs, examples, plans… up to 10 files. Everyone who views the listing can open them: share confidential files in the workspace after hiring.")}>
             <input type="file" multiple onChange={(e) => setFiles([...e.target.files])} className="text-sm" />
           </Field>
           {editing && existing.data?.attachments?.length > 0 && (

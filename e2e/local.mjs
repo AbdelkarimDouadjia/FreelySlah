@@ -43,6 +43,7 @@ const login = async ({ email, password }) => {
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 };
 const TITLE = `Plumbing certificate ${Date.now()}`;
+let documentUrl = "";
 
 await fresh();
 
@@ -82,9 +83,24 @@ await step("plumber declares a certificate (pending, private number)", async () 
   await page.locator('input[name="issuer"]').fill("Vocational training centre (e2e)");
   await page.locator('input[name="number"]').fill("E2E-42");
   await page.getByRole("checkbox", { name: "Plumbing" }).check();
+  // a real PDF, uploaded to private storage
+  await page.locator('input[type="file"]').setInputFiles({ name: "certificate.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% e2e certificate\n%%EOF\n") });
+  await page.getByText("Document attached").waitFor();
   await page.getByRole("button", { name: "Send for review" }).click();
   await page.getByText(TITLE).waitFor();
   await page.getByText("Waiting for review").first().waitFor();
+  const mine = await page.request.get(`${BASE}/api/users/me/credentials`);
+  documentUrl = (await mine.json()).find((c) => c.title === TITLE)?.documentUrl || "";
+  expect(/\/api\/files\/[a-f0-9]{24}$/.test(documentUrl), `document stored privately (${documentUrl})`);
+  expect((await page.request.get(documentUrl)).status() === 200, "the plumber can open it");
+});
+
+await step("the certificate can't be opened without the right account", async () => {
+  const anon = await (await browser.newContext()).request;
+  expect((await anon.get(documentUrl)).status() === 401, "anonymous");
+  await fresh();
+  await login({ email: "client@demo.freelyslah.com", password: "password123" });
+  expect((await page.request.get(documentUrl)).status() === 404, "another user");
 });
 
 if (ADMIN.email && ADMIN.password) {
@@ -95,6 +111,9 @@ if (ADMIN.email && ADMIN.password) {
     const row = page.locator("tr", { hasText: TITLE });
     await row.waitFor();
     expect((await row.innerText()).includes("E2E-42"), "admins see the number");
+    const href = await row.getByRole("link", { name: "Open document" }).getAttribute("href");
+    expect(href === documentUrl, "admins get the document link");
+    expect((await page.request.get(href)).status() === 200, "and can open it");
     await row.getByTestId("verify-credential").click();
     await row.waitFor({ state: "detached" });
 

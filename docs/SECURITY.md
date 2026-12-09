@@ -13,7 +13,8 @@ This file records the controls that are actually in the code, and the gaps that 
 | Rate limits | General API, auth (15 min window), strict (password reset, contact), AI (20 per hour) | `middleware/security.js` |
 | NoSQL injection | `$`- and dotted keys are stripped from body, params and query; query values forced to strings; zod validation on inputs | `middleware/security.js`, controllers |
 | Mass assignment | Explicit `pick` and zod schemas | controllers |
-| Uploads | Size and count limits, MIME allow-list, stored outside the code or on Cloudinary | `middleware/upload.js`, `services/storage.js` |
+| Uploads | Size and count limits, type allow-list checked against the file's bytes (no SVG, no executables), per-folder types for public assets | `middleware/upload.js`, `services/fileSignature.js` |
+| Private files | Messages, deliveries, proposals, workspace and credential documents are stored outside the public folder and served only by `/api/files/:id` after an access check at download time; short-lived signed links; attachments must be the user's own uploads; admin reads audited. See [FILE_STORAGE.md](FILE_STORAGE.md) | `services/storage.js`, `services/fileAccess.js`, `tests/files.test.js` |
 | WebSocket | Handshake requires a valid JWT; typing and messages are checked against conversation membership | `services/socket.js` |
 | Authorization | Owner, participant and admin checks on orders, proposals, projects and payments; the supervisor sees proposals only on their own project | controllers; `marketplace.test.js` and `collaboration.test.js` cover 403 cases |
 | Payments | Signed webhooks, replay protection, amount, currency and reference checks, idempotent state changes, ledger with unique keys | [PAYMENTS.md](PAYMENTS.md) |

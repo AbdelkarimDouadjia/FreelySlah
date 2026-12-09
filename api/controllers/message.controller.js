@@ -7,6 +7,7 @@ import { asyncHandler, assertId, validate } from "../utils/helpers.js";
 import { emitToUser } from "../services/socket.js";
 import { notify } from "../services/notify.js";
 import { findOrCreate } from "./conversation.controller.js";
+import { assertOwnFiles, claimFiles } from "../services/fileAccess.js";
 
 const schema = z
   .object({
@@ -36,12 +37,17 @@ export const createMessage = asyncHandler(async (req, res) => {
     conv = await findOrCreate(req.userId, data.to);
   }
 
+  await assertOwnFiles(data.attachments, req.userId);
   const message = await Message.create({
     conversationId: conv.id,
     userId: req.userId,
     desc: data.desc,
     attachments: data.attachments,
   });
+  if (data.attachments.length) {
+    message.attachments = await claimFiles(data.attachments, req.userId, { kind: "message", id: message._id });
+    await message.save();
+  }
 
   const others = conv.participants.filter((p) => p !== req.userId);
   const preview = data.desc || `📎 ${data.attachments.length} attachment(s)`;

@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { app, setupDb, teardownDb, newUser, gigPayload } from "./helpers.js";
+import { app, setupDb, teardownDb, newUser, gigPayload, uploadFile, PNG } from "./helpers.js";
 import User from "../models/user.model.js";
 import Product from "../models/product.model.js";
 import Notification from "../models/notification.model.js";
@@ -70,7 +70,7 @@ test("gig order: escrow, delivery, completion, wallet, review, withdrawal", asyn
 
   assert.equal((await buyer.agent.put(`/api/orders/${orderId}/progress`).send({ progress: 50 })).status, 403);
   assert.equal((await seller.agent.put(`/api/orders/${orderId}/progress`).send({ progress: 50, note: "halfway" })).status, 200);
-  assert.equal((await seller.agent.post(`/api/orders/${orderId}/deliver`).send({ message: "Here is your site", files: [{ fileName: "site.zip", url: "https://example.com/site.zip" }] })).status, 200);
+  assert.equal((await seller.agent.post(`/api/orders/${orderId}/deliver`).send({ message: "Here is your site", files: [await uploadFile(seller.agent, { folder: "deliveries", name: "site.pdf" })] })).status, 200);
   assert.equal((await buyer.agent.post(`/api/orders/${orderId}/revision`).send({ message: "Change the color" })).status, 200);
   assert.equal((await seller.agent.post(`/api/orders/${orderId}/deliver`).send({ message: "v2" })).status, 200);
   const done = await buyer.agent.post(`/api/orders/${orderId}/complete`);
@@ -244,7 +244,7 @@ test("messaging: conversations, unread counters, privacy", async () => {
   const id = convs[0].id;
   assert.equal((await c.agent.get(`/api/messages/${id}`)).status, 404);
   assert.equal((await c.agent.post("/api/messages").send({ conversationId: id, desc: "intrude" })).status, 404);
-  assert.equal((await b.agent.post("/api/messages").send({ conversationId: id, desc: "Yes!", attachments: [{ fileName: "cv.pdf", url: "https://example.com/cv.pdf" }] })).status, 201);
+  assert.equal((await b.agent.post("/api/messages").send({ conversationId: id, desc: "Yes!", attachments: [await uploadFile(b.agent, { folder: "messages", name: "cv.pdf" })] })).status, 201);
   const msgs = (await a.agent.get(`/api/messages/${id}`)).body;
   assert.equal(msgs.length, 2);
   assert.equal(msgs[1].attachments[0].fileName, "cv.pdf");
@@ -287,7 +287,7 @@ test("notifications, news, contact, admin moderation", async () => {
 
 test("uploads are stored and type-checked", async () => {
   const u = await newUser();
-  const ok = await u.agent.post("/api/uploads?folder=avatars").attach("file", Buffer.from([0x89, 0x50, 0x4e, 0x47]), { filename: "me.png", contentType: "image/png" });
+  const ok = await u.agent.post("/api/uploads?folder=avatars").attach("file", PNG, { filename: "me.png", contentType: "image/png" });
   assert.equal(ok.status, 201, JSON.stringify(ok.body));
   assert.match(ok.body.url, /\/uploads\/avatars\/.*me\.png$/);
   const served = await request(app).get(new URL(ok.body.url).pathname);

@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { app, setupDb, teardownDb, newUser, gigPayload } from "./helpers.js";
+import { app, setupDb, teardownDb, newUser, gigPayload, uploadFile } from "./helpers.js";
 import User from "../models/user.model.js";
 import { analyzeRequirements } from "../services/ai/index.js";
 
@@ -73,7 +73,7 @@ test("credentials: declared privately, verified by an admin, then shown without 
     issuer: "Issuing body (test)",
     number: "AB-1234",
     year: 2021,
-    documentUrl: "http://localhost:8800/uploads/misc/approval.pdf",
+    documentUrl: (await uploadFile(agent, { folder: "credentials", name: "approval.pdf" })).url,
     trades: ["Electrical"],
   });
   assert.equal(declared.status, 201, JSON.stringify(declared.body));

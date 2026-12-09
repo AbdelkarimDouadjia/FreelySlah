@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertOwnFiles, claimFiles } from "../services/fileAccess.js";
 import Proposal from "../models/proposal.model.js";
 import Project from "../models/project.model.js";
 import Order from "../models/order.model.js";
@@ -80,6 +81,7 @@ export const createProposal = asyncHandler(async (req, res) => {
   }
   if (existing) await existing.deleteOne();
 
+  await assertOwnFiles(data.attachments, req.userId);
   // The supervisor's price is the percentage the client set, not a bid
   const supervisorFee = data.kind === "supervisor" ? project.supervisorFee : 0;
   const proposal = await Proposal.create({
@@ -91,6 +93,10 @@ export const createProposal = asyncHandler(async (req, res) => {
     buyerId: project.userId.toString(),
     totalPrice: data.kind === "supervisor" ? supervisorFee : totalFor(project, data.hourlyPrice, data.estimatedHours),
   });
+  if (data.attachments?.length) {
+    proposal.attachments = await claimFiles(data.attachments, req.userId, { kind: "proposal", id: proposal._id });
+    await proposal.save();
+  }
   await Project.updateOne({ _id: project._id }, { $inc: { proposalsCount: 1 } });
   const notice = {
     type: "proposal",
@@ -117,6 +123,7 @@ export const updateProposal = asyncHandler(async (req, res) => {
   if (proposal.status !== "pending") throw createError(400, "Only pending proposals can be edited.");
   const data = validate(createSchema.partial().omit({ projectId: true, kind: true, roleId: true }), req.body);
   const project = await Project.findById(proposal.projectId);
+  if (data.attachments) data.attachments = await claimFiles(data.attachments, req.userId, { kind: "proposal", id: proposal._id });
   if (proposal.kind === "supervisor") {
     proposal.coverLetter = data.coverLetter ?? proposal.coverLetter;
     if (data.attachments) proposal.attachments = data.attachments;

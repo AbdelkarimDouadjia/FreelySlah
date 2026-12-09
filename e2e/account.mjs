@@ -96,13 +96,17 @@ await step("log in again with password and authenticator code", async () => {
   await page.waitForURL((u) => !/\/login/.test(u.pathname));
 });
 
+let reportedGigId = "";
+const REPORT = `E2E ${Date.now().toString(36)}: the seller asked me to pay by BaridiMob outside the site.`;
 await step("report a service", async () => {
   // A fixed demo service that no other browser test uses (the admin step hides it)
   await page.goto(`${BASE}/findservice?search=${encodeURIComponent("digital illustrations")}`);
   await page.locator('a[href^="/service/"]', { hasText: "illustrations" }).first().click();
+  await page.waitForURL(/\/service\/[a-f0-9]{24}/);
+  reportedGigId = page.url().match(/\/service\/([a-f0-9]{24})/)[1];
   await page.getByRole("button", { name: /Report/ }).click();
   await page.getByLabel("Reason").selectOption("off_platform_payment");
-  await page.locator("textarea").last().fill("E2E: the seller asked me to pay by BaridiMob outside the site.");
+  await page.locator("textarea").last().fill(REPORT);
   await page.getByRole("button", { name: "Send report" }).click();
   await page.getByText(/Our team will review your report/).waitFor();
 });
@@ -119,11 +123,14 @@ if (ADMIN.email && ADMIN.password) {
     await admin.locator('input[name="password"]').press("Enter");
     await admin.waitForURL((u) => !/\/login/.test(u.pathname));
     await admin.goto(`${BASE}/admin?tab=reports`);
-    const row = admin.locator("tr", { hasText: "E2E: the seller asked me" });
+    const row = admin.locator("tr", { hasText: REPORT.slice(0, 40) });
     await row.getByRole("button", { name: "Hide content" }).click();
     await admin.getByText("Report handled").waitFor();
     await admin.goto(`${BASE}/admin?tab=audit`);
     await admin.getByText("PUT /api/admin/reports/:id").first().waitFor();
+    // Reinstate it afterwards, so the suite can run again on the same database
+    const r = await admin.request.put(`${BASE}/api/admin/gigs/${reportedGigId}`, { data: { isActive: true } });
+    if (!r.ok()) throw new Error(`reinstating the service failed: ${r.status()}`);
   });
 } else {
   results.push("  skip admin moderation (set ADMIN_EMAIL and ADMIN_PASSWORD)");

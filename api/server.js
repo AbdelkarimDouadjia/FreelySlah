@@ -1,4 +1,5 @@
 import http from "node:http";
+import { purgeOrphanFiles } from "./services/storage.js";
 import mongoose from "mongoose";
 import env, { assertProductionConfig } from "./config/env.js";
 import { createApp } from "./app.js";
@@ -39,6 +40,10 @@ const start = async () => {
   const sweep = () => paymentMaintenance().catch((e) => console.warn("[payments] maintenance:", e.message));
   setInterval(sweep, 5 * 60000).unref();
   sweep();
+
+  // Hourly: erase private uploads that were never attached to anything within a day
+  const purge = () => purgeOrphanFiles().catch((e) => console.warn("[files] orphan purge:", e.message));
+  setInterval(purge, 60 * 60000).unref();
 
   const app = createApp();
   const server = http.createServer(app);

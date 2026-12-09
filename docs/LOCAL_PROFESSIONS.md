@@ -91,7 +91,7 @@ The seed now includes:
 ## Limits
 
 - **Manual verification.** An admin has to check each credential with the issuer. There is no connection to any official registry, and the badge is only as good as that check.
-- **Documents use public URLs.** Uploaded documents are stored like other uploads: under a random name, but readable by anyone who has the URL. Only the owner and admins are ever given the URL. Before launch they should move to private storage with signed links.
+- **Documents are private files.** A credential document is stored in private storage and served only to its owner and to admins (each admin read is audited). See [FILE_STORAGE.md](FILE_STORAGE.md).
 - **No custom offer or quote after a visit.** The price of the work after the visit goes through a project or a package.
 - **No availability calendar or booking of time slots.**
 - **Coverage is approximate.** Radius is measured between wilaya capitals, as the crow flies. See [GEO_SEARCH.md](GEO_SEARCH.md).

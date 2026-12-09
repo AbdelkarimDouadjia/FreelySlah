@@ -181,7 +181,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
   };
   const submit = () =>
     act(async () => {
-      const uploaded = files.length ? await uploadMany(files, "deliveries") : [];
+      const uploaded = files.length ? await uploadMany(files, "workspace") : [];
       await newRequest.post(`/workspace/${pid}/tasks/${task._id}/submit`, { note, files: uploaded, links: link ? [link] : [] });
       setNote("");
       setFiles([]);
@@ -394,7 +394,7 @@ const Documents = ({ ws, refresh }) => {
   const member = (id) => ws.members.find((m) => m._id === id);
   const add = () =>
     act(async () => {
-      const [f] = await uploadMany([file], "projects");
+      const [f] = await uploadMany([file], "workspace");
       await newRequest.post(`/workspace/${pid}/documents`, { title, kind, file: f });
       setTitle("");
       setFile(null);
@@ -402,7 +402,7 @@ const Documents = ({ ws, refresh }) => {
   const newVersion = (doc, f) =>
     act(async () => {
       const note = window.prompt(tr("What changed in this version?"), "") ?? "";
-      const [up] = await uploadMany([f], "projects");
+      const [up] = await uploadMany([f], "workspace");
       await newRequest.post(`/workspace/${pid}/documents/${doc._id}/versions`, { file: up, note });
     }, "New version uploaded");
   return (

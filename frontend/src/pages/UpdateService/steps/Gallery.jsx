@@ -100,7 +100,7 @@ const Gallery = () => {
 
   // Function to upload a single file and return its URL
   const upload1 = async (file) => {
-    const url = await upload(file);
+    const url = await upload(file, "gigs");
     return url;
   };
 

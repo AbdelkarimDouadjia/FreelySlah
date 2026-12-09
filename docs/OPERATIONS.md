@@ -54,7 +54,7 @@ Tested on 2026-12-08:
 3. Deleted the orders and the ledger.
 4. Restored: 3 orders, 3 ledger entries, and reconcile reported no drift.
 
-Uploaded files live in the `uploads` volume (or on Cloudinary). Back that volume up too if you don't use Cloudinary.
+Uploaded files live in two volumes: `uploads` (public images) and `private-uploads` (messages, deliverables, proposals, workspace and credential documents; see [FILE_STORAGE.md](FILE_STORAGE.md)). `deploy/backup.sh backup` archives both next to the database dump; set `BACKUP_GPG_RECIPIENT` so that archive is encrypted, because it holds private documents. To restore them: `gpg -d <file>.gpg | docker compose exec -T api tar xzf - -C /app` (or without `gpg -d` for an unencrypted archive).
 
 ## Background jobs (inside the API)
 

@@ -25,7 +25,7 @@ const FormSix6 = () => {
   const [file, setFile] = useState(null);
 
   const upload1 = async (file) => {
-    const url = await upload(file);
+    const url = await upload(file, "stores");
     return url;
   };
 

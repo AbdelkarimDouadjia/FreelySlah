@@ -3,8 +3,15 @@ import request from "supertest";
 import { createApp } from "../app.js";
 import User from "../models/user.model.js";
 import { capturedMail } from "../services/mailer.js";
+import os from "node:os";
+import path from "node:path";
+import env from "../config/env.js";
 
 process.env.NODE_ENV = "test";
+// Test uploads go to a throwaway folder, never into the working tree
+const TMP = path.join(os.tmpdir(), `freelyslah-test-${process.pid}`);
+env.UPLOAD_DIR = path.join(TMP, "uploads");
+env.PRIVATE_UPLOAD_DIR = path.join(TMP, "private");
 const MONGO = process.env.MONGO_TEST || "mongodb://127.0.0.1:27017/freelyslah_test";
 
 export const app = createApp();
@@ -86,3 +93,13 @@ export const gigPayload = (overrides = {}) => ({
   ],
   ...overrides,
 });
+
+export const PDF = Buffer.from("%PDF-1.4\n% FreelySlah test file\n%%EOF\n");
+export const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
+
+/** Upload a file as this user (private folders by default) and return { url, fileName, fileType, size, id }. */
+export const uploadFile = async (agent, { folder = "misc", name = "doc.pdf", buffer = PDF, type = "application/pdf" } = {}) => {
+  const r = await agent.post(`/api/uploads?folder=${folder}`).attach("file", buffer, { filename: name, contentType: type });
+  if (r.status !== 201) throw new Error(`upload failed: ${r.status} ${JSON.stringify(r.body)}`);
+  return r.body.files[0];
+};

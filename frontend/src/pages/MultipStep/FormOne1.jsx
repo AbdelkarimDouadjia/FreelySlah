@@ -14,7 +14,7 @@ const FormOne = () => {
   const [uploading, setUploading] = useState(false);
 
   const upload1 = async (file) => {
-    const url = await upload(file);
+    const url = await upload(file, "avatars");
     return url;
   };
 

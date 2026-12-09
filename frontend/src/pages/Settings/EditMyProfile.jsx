@@ -697,7 +697,7 @@ const EditMyProfile = () => {
       const uploadedImageURLs = await Promise.all(
         images.map(async (image) => {
           if (image instanceof File) {
-            const url = await upload(image);
+            const url = await upload(image, "portfolio");
             return url;
           }
           return image; // If it's already a URL, return it as is
@@ -760,7 +760,7 @@ const EditMyProfile = () => {
       const uploadedImageURLs = await Promise.all(
         images.map(async (image) => {
           if (image instanceof File) {
-            const url = await upload(image);
+            const url = await upload(image, "portfolio");
             return url;
           }
           return image.url; // If it's already a URL, return the URL
@@ -976,7 +976,7 @@ const EditMyProfile = () => {
 
     try {
       setUploading(true);
-      const imageUrl = await upload(newProfileImage);
+      const imageUrl = await upload(newProfileImage, "avatars");
       const res = await newRequest.put(`/users/${currentUser._id}`, {
         isOnline,
         img: imageUrl,

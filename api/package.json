@@ -10,7 +10,8 @@
     "test": "NODE_ENV=test node --test --test-concurrency=1 tests/*.test.js",
     "seed": "node scripts/seed.js",
     "create-admin": "node scripts/createAdmin.js",
-    "reconcile": "node scripts/reconcile.js"
+    "reconcile": "node scripts/reconcile.js",
+    "migrate:files": "node scripts/migratePrivateFiles.js"
   },
   "keywords": [],
   "author": "",

@@ -3,14 +3,14 @@
 // member replacement and the client's final acceptance.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { setupDb, teardownDb, newUser } from "./helpers.js";
+import { setupDb, teardownDb, newUser, uploadFile } from "./helpers.js";
 import { Activity } from "../models/workspace.model.js";
 
 before(setupDb);
 after(teardownDb);
 
 const pay = (agent, paymentId) => agent.post(`/api/payments/${paymentId}/mock`).send({ outcome: "success" });
-const FILE = { fileName: "brief.pdf", fileType: "application/pdf", url: "https://files.example.com/brief.pdf", size: 1200 };
+const FILE = (agent, name = "brief.pdf") => uploadFile(agent, { folder: "workspace", name });
 
 /** Team project with a developer, a designer and a supervisor, all hired with test payments. */
 const team = async () => {
@@ -104,7 +104,7 @@ test("tasks: dependencies, cycles, submission, review with changes, approval", a
   assert.equal((await designer.agent.post(ws(`/tasks/${design._id}/move`)).send({ to: "in_progress" })).status, 200);
   assert.equal((await client.agent.post(ws(`/tasks/${design._id}/submit`)).send({ note: "x" })).status, 403);
   assert.equal((await designer.agent.post(ws(`/tasks/${design._id}/submit`)).send({})).status, 400);
-  const sub = await designer.agent.post(ws(`/tasks/${design._id}/submit`)).send({ note: "Home page v1", files: [FILE], links: ["https://figma.com/file/abc"] });
+  const sub = await designer.agent.post(ws(`/tasks/${design._id}/submit`)).send({ note: "Home page v1", files: [await FILE(designer.agent)], links: ["https://figma.com/file/abc"] });
   assert.equal(sub.status, 200, JSON.stringify(sub.body));
   assert.equal(sub.body.status, "review");
   // "done" only through a review; freelancers don't review
@@ -133,9 +133,9 @@ test("tasks: dependencies, cycles, submission, review with changes, approval", a
 
 test("documents keep their versions; scope changes get supervisor advice and a client decision", async () => {
   const { client, dev, supervisor, ws } = await team();
-  const doc = await dev.agent.post(ws("/documents")).send({ title: "Technical spec", kind: "spec", file: FILE });
+  const doc = await dev.agent.post(ws("/documents")).send({ title: "Technical spec", kind: "spec", file: await FILE(dev.agent) });
   assert.equal(doc.status, 201, JSON.stringify(doc.body));
-  const v2 = await client.agent.post(ws(`/documents/${doc.body._id}/versions`)).send({ file: { ...FILE, fileName: "spec-v2.pdf" }, note: "Added the payment section" });
+  const v2 = await client.agent.post(ws(`/documents/${doc.body._id}/versions`)).send({ file: await FILE(client.agent, "spec-v2.pdf"), note: "Added the payment section" });
   assert.equal(v2.body.versions.length, 2);
   assert.equal((await supervisor.agent.post(ws(`/documents/${doc.body._id}/archive`)).send({})).status, 403);
   assert.equal((await dev.agent.post(ws(`/documents/${doc.body._id}/archive`)).send({})).status, 200);

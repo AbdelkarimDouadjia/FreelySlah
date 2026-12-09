@@ -3,7 +3,8 @@ import env from "../config/env.js";
 import createError from "../utils/createError.js";
 
 const ALLOWED = [
-  /^image\/(png|jpe?g|gif|webp|svg\+xml|avif)$/,
+  // No SVG: it can carry scripts. The bytes are checked against the type in services/fileSignature.js
+  /^image\/(png|jpe?g|gif|webp|avif)$/,
   /^application\/pdf$/,
   /^application\/(msword|vnd\.openxmlformats-officedocument\.[a-z.]+|vnd\.ms-excel|vnd\.ms-powerpoint)$/,
   /^application\/(zip|x-zip-compressed|x-rar-compressed|vnd\.rar|x-7z-compressed)$/,

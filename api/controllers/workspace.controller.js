@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { claimFiles } from "../services/fileAccess.js";
 import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import Contract from "../models/contract.model.js";
 import SupervisorReport from "../models/supervisorReport.model.js";
@@ -216,6 +217,7 @@ export const submitTask = asyncHandler(async (req, res) => {
     req.body
   );
   if (!sub.note && !sub.files.length && !sub.links.length) throw createError(400, "Describe the work or attach a file or link.");
+  sub.files = await claimFiles(sub.files, req.userId, { kind: "workspace", id: project._id });
   const updated = await Task.findOneAndUpdate(
     { _id: task._id, status: task.status, rev: task.rev },
     { $set: { status: "review" }, $push: { submissions: { ...sub, by: req.userId } }, $inc: { rev: 1 } },
@@ -281,6 +283,7 @@ export const createDocument = asyncHandler(async (req, res) => {
     req.body
   );
   if (data.taskId) await findIn(Task, data.taskId, project, "Task");
+  [data.file] = await claimFiles([data.file], req.userId, { kind: "workspace", id: project._id });
   const doc = await ProjectDocument.create({
     projectId: String(project._id),
     title: data.title,
@@ -299,6 +302,7 @@ export const addVersion = asyncHandler(async (req, res) => {
   if (doc.archived) throw createError(400, "This document is archived.");
   const v = validate(z.object({ file, note: z.string().trim().max(1000).optional().default("") }), req.body);
   if (doc.versions.length >= 50) throw createError(400, "A document keeps at most 50 versions.");
+  [v.file] = await claimFiles([v.file], req.userId, { kind: "workspace", id: project._id });
   doc.versions.push({ ...v, by: req.userId });
   await doc.save();
   log(project._id, req.userId, "doc.version", `uploaded version ${doc.versions.length} of “${doc.title}”${v.note ? `: ${v.note}` : ""}`, {

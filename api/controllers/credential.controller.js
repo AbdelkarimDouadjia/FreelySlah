@@ -5,6 +5,9 @@
 // The platform records what was checked and by whom; it does not decide which trades legally
 // require which document (see docs/LOCAL_PROFESSIONS.md).
 import { z } from "zod";
+import StoredFile from "../models/storedFile.model.js";
+import { claimFiles } from "../services/fileAccess.js";
+import { deletePrivate, privateFileId } from "../services/storage.js";
 import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, paginate, validate } from "../utils/helpers.js";
@@ -24,7 +27,7 @@ const declareSchema = z.object({
     .string()
     .trim()
     .max(500)
-    .refine((u) => !u || /^https?:\/\/\S+$/.test(u), "The document must be an uploaded file.")
+    .refine((u) => !u || privateFileId(u), "Upload the document here; links to other sites aren't accepted.")
     .optional()
     .default(""),
   trades: z
@@ -61,6 +64,8 @@ export const declareCredential = asyncHandler(async (req, res) => {
   const data = validate(declareSchema, req.body);
   const user = await loadWithCredentials(req.userId);
   if (user.credentials.length >= MAX_CREDENTIALS) throw createError(400, `You can declare up to ${MAX_CREDENTIALS} credentials.`);
+  // The document must be a private upload of this user; it stays visible to them and admins only
+  if (data.documentUrl) await claimFiles([{ url: data.documentUrl }], req.userId, { kind: "credential", id: req.userId });
   user.credentials.push({ ...data, status: "pending" });
   await user.save();
   await notifyAdmins({ type: "system", title: "Credential to check", message: `${data.title} (${data.issuer})`, link: "/admin?tab=credentials" });
@@ -73,7 +78,12 @@ export const removeCredential = asyncHandler(async (req, res) => {
   const user = await loadWithCredentials(req.userId);
   const c = user.credentials.id(req.params.cid);
   if (!c) throw createError(404, "Credential not found");
+  const fileId = privateFileId(c.documentUrl);
   c.deleteOne();
+  if (fileId) {
+    const rec = await StoredFile.findOne({ _id: fileId, ownerId: req.userId, deletedAt: null });
+    if (rec) await deletePrivate(rec);
+  }
   user.verifiedTrades = verifiedTradesOf(user.credentials);
   await user.save();
   res.json(user.credentials);

@@ -17,7 +17,9 @@ import Notification from "../models/notification.model.js";
 import Transaction from "../models/transaction.model.js";
 import Withdrawal from "../models/withdrawal.model.js";
 import Report from "../models/report.model.js";
+import StoredFile from "../models/storedFile.model.js";
 import createError from "../utils/createError.js";
+import { deletePrivate } from "./storage.js";
 import { withTransaction } from "./db.js";
 
 const OPEN_ORDER_STATUSES = ["pending_payment", "active", "delivered", "disputed"];
@@ -107,6 +109,14 @@ export const deleteAccount = async (userId, { by = "self" } = {}) => {
     await Proposal.updateMany({ sellerId: id, status: "pending" }, { status: "withdrawn" }, { session });
     await Notification.deleteMany({ userId: id }, { session });
   });
+
+  // Private files that only served this account (credential documents, uploads never attached)
+  // are erased. Files shared in messages, deliveries, proposals or a workspace stay with the
+  // people they were shared with, as part of their records.
+  const own = await StoredFile.find({ ownerId: id, deletedAt: null });
+  for (const rec of own) {
+    if (rec.bindings.every((b) => b.kind === "credential")) await deletePrivate(rec).catch(() => {});
+  }
 };
 
 /** Everything FreelySlah holds about a user, as JSON (right of access / portability). */

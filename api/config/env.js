@@ -71,6 +71,11 @@ const env = {
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "",
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || "",
   UPLOAD_DIR: process.env.UPLOAD_DIR || "uploads",
+  // Private files (deliverables, messages, credentials…) live outside the public folder and
+  // are only served through /api/files/:id after an access check.
+  PRIVATE_UPLOAD_DIR: process.env.PRIVATE_UPLOAD_DIR || "private_uploads",
+  // Lifetime of a signed download link (seconds)
+  FILE_LINK_TTL_SEC: num(process.env.FILE_LINK_TTL_SEC, 300),
   MAX_UPLOAD_MB: num(process.env.MAX_UPLOAD_MB, 10),
 
   // Email

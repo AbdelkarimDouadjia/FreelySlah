@@ -9,7 +9,8 @@ import env from "./config/env.js";
 import { capturedMail } from "./services/mailer.js";
 import { sanitize, apiLimiter } from "./middleware/security.js";
 import { notFound, errorHandler } from "./middleware/error.js";
-import { uploadRoot } from "./services/storage.js";
+import { PUBLIC_FOLDERS, uploadRoot } from "./services/storage.js";
+import fileRoute from "./routes/file.route.js";
 
 import authRoute from "./routes/auth.route.js";
 import userRoute from "./routes/user.route.js";
@@ -65,9 +66,22 @@ export const createApp = () => {
   app.use(cookieParser());
   app.use(sanitize);
 
+  // Only public folders are served as static files. Anything else under /uploads (including
+  // files written there before private storage existed) is refused; private files go through
+  // /api/files/:id. Served files can't run scripts or be sniffed into HTML.
+  app.use("/uploads/:folder", (req, res, next) => (PUBLIC_FOLDERS.has(req.params.folder) ? next() : res.status(404).end()));
   app.use(
     "/uploads",
-    express.static(uploadRoot(), { maxAge: "7d", index: false, dotfiles: "deny" })
+    express.static(uploadRoot(), {
+      maxAge: "7d",
+      index: false,
+      dotfiles: "deny",
+      redirect: false,
+      setHeaders: (res) => {
+        res.set("X-Content-Type-Options", "nosniff");
+        res.set("Content-Security-Policy", "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+      },
+    })
   );
 
   app.get("/api/health", (req, res) =>
@@ -95,6 +109,7 @@ export const createApp = () => {
   app.use("/api/news", newsRoute);
   app.use("/api/contact", contactRoute);
   app.use("/api/uploads", uploadRoute);
+  app.use("/api/files", fileRoute);
   app.use("/api/wallet", walletRoute);
   app.use("/api/admin", adminRoute);
   app.use("/api/reports", reportRoute);
