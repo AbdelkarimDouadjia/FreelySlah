@@ -56,11 +56,13 @@ jobs:
           /tmp/ortools/bin/python eval/cpsat_schedule.py /tmp/sched.json /tmp/sched-cpsat.json
           node eval/run-schedule.js --count 100 --check /tmp/sched-cpsat.json
         working-directory: api
-      - name: Embedding plumbing (export, the Python encoder in fake mode, the evaluation with vectors)
+      - name: Embedding plumbing (export, the Python encoder in fake mode, the evaluation with vectors, the GPU check, the Windows runner parses)
         run: |
           node eval/embeddings/export-texts.js --out /tmp/texts.json
           python3 eval/embeddings/embed.py --fake --texts /tmp/texts.json --out /tmp/vectors.json
           node eval/run-matching.js --vectors /tmp/vectors.json | grep -q "hybrid+emb"
+          python3 eval/embeddings/gpu_check.py || test $? -eq 5   # no torch on the runner: "torch_missing"
+          pwsh -NoProfile -Command '$e = $null; [System.Management.Automation.Language.Parser]::ParseFile("eval/embeddings/run-windows.ps1", [ref]$null, [ref]$e) | Out-Null; if ($e) { $e | ForEach-Object { $_.Message + " line " + $_.Extent.StartLineNumber }; exit 1 }'
         working-directory: api
       - name: Dependency audit (fails on high or critical)
         run: npm audit --omit=dev --audit-level=high

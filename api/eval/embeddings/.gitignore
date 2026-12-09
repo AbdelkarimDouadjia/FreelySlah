@@ -1,3 +1,4 @@
 texts.json
 vectors-*.json
 .venv/
+__pycache__/

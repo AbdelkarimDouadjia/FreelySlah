@@ -47,3 +47,27 @@ test("with vectors, embedding and hybrid+emb are evaluated; the weight comes fro
   const again = await runMatching({ embed });
   assert.equal(again.embeddingWeight, r.embeddingWeight);
 });
+
+// The GPU check's verdict (eval/embeddings/gpu_check.py --assess): no GPU needed to test it
+test("gpu check: an RTX 50-series (sm_120) needs CUDA 12.8 wheels; a real computation must pass", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const python = ["python3", "python"].find((p) => spawnSync(p, ["--version"]).status === 0);
+  assert.ok(python, "Python is needed for the embedding tools");
+  const verdict = (info) => {
+    const r = spawnSync(python, ["eval/embeddings/gpu_check.py", "--assess", write(info)], { encoding: "utf8" });
+    return [r.status, JSON.parse(r.stdout).verdict];
+  };
+  const rtx5060 = { torch: "2.7.1+cu128", cuda_build: "12.8", available: true, device: "NVIDIA GeForce RTX 5060", capability: [12, 0], arch_list: ["sm_75", "sm_80", "sm_86", "sm_90", "sm_100", "sm_120", "compute_120"], tensor_test: { ok: true } };
+  assert.deepEqual(verdict(rtx5060), [0, "ok"]);
+  // Older wheels on the same card: refused before anything runs
+  assert.deepEqual(verdict({ ...rtx5060, torch: "2.5.1+cu124", cuda_build: "12.4", arch_list: ["sm_50", "sm_80", "sm_86", "sm_90"] }), [3, "cuda_build_too_old"]);
+  // A build that claims CUDA 12.8 but has no kernels (nor PTX) for sm_120
+  assert.deepEqual(verdict({ ...rtx5060, arch_list: ["sm_80", "sm_86", "sm_90"] }), [3, "arch_not_in_build"]);
+  // The tensor test is the last word
+  assert.deepEqual(verdict({ ...rtx5060, tensor_test: { ok: false, error: "no kernel image is available for execution on the device" } }), [4, "tensor_test_failed"]);
+  assert.deepEqual(verdict({ torch: "2.7.1+cpu", cuda_build: null, available: false }), [2, "cpu_build"]);
+  assert.deepEqual(verdict({ torch: "2.7.1+cu128", cuda_build: "12.8", available: false }), [2, "no_gpu"]);
+  assert.deepEqual(verdict({ torch: null }), [5, "torch_missing"]);
+  // An older card (RTX 3060, sm_86) is fine on older wheels
+  assert.deepEqual(verdict({ torch: "2.5.1+cu124", cuda_build: "12.4", available: true, capability: [8, 6], arch_list: ["sm_80", "sm_86", "sm_90"], tensor_test: { ok: true } }), [0, "ok"]);
+});
