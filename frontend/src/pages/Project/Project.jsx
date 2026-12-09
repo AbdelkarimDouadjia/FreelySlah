@@ -76,7 +76,7 @@ const ProposalForm = ({ project, seat, onSent }) => {
         label={t("Cover letter")}
         hint={supervisor ? t("Describe your experience managing similar projects and how you will coordinate the work.") : t("Explain why you are the right person (min. 20 characters).")}
       >
-        <textarea className="form-input min-h-[160px]" required minLength={20} value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} />
+        <textarea className="form-input min-h-[160px]" name="coverLetter" required minLength={20} value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} />
       </Field>
       {seat.role && (
         <p className="text-sm text-gray-500 mb-3">

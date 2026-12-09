@@ -117,7 +117,7 @@ await step("the supervisor applies with a conflict-of-interest declaration", asy
   await sup.getByText("Submit a proposal").waitFor();
   await sup.getByRole("button", { name: "Apply as Supervisor" }).click();
   await sup.locator('textarea[name="declaration"]').waitFor();
-  await sup.locator("form textarea").first().fill("I will plan the sprints, review each delivery and report to you every week.");
+  await sup.locator('textarea[name="coverLetter"]').fill("I will plan the sprints, review each delivery and report to you every week.");
   await sup.locator('textarea[name="declaration"]').fill("None: I have not worked with this client before.");
   await sup.getByRole("button", { name: "Send proposal" }).click();
   await sup.getByText("Proposal sent", { exact: false }).first().waitFor();

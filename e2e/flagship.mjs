@@ -303,7 +303,7 @@ await step("10–11. she picks a supervisor from the directory; the supervisor a
   await sup.goto(`${BASE}/project/${projectId}`);
   await sup.getByRole("button", { name: "Apply as Supervisor" }).click();
   await sup.locator('textarea[name="declaration"]').waitFor();
-  await sup.locator("form textarea").first().fill("Je planifie, je relis chaque livraison et je vous envoie un rapport chaque semaine.");
+  await sup.locator('textarea[name="coverLetter"]').fill("Je planifie, je relis chaque livraison et je vous envoie un rapport chaque semaine.");
   await sup.locator('textarea[name="declaration"]').fill("Aucun : je ne connais ni la cliente ni les freelances de ce projet.");
   await sup.getByRole("button", { name: "Send proposal" }).click();
   await sup.getByText("Proposal sent", { exact: false }).first().waitFor();
