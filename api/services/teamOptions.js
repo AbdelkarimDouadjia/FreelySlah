@@ -17,15 +17,16 @@ import { withTransaction } from "./db.js";
 
 // Quality = 50 % fit to the role + 30 % reputation + 10 % experience + 10 % supervisor recommendation
 export const QUALITY_WEIGHTS = { fit: 0.5, rating: 0.3, experience: 0.1, recommended: 0.1 };
-const PRIOR_MEAN = 3.5; // Bayesian average: a new freelancer starts at 3.5★ …
-const PRIOR_WEIGHT = 3; // … worth three reviews, so one 5★ review doesn't beat twenty 4.8★ ones
+export const PRIOR_MEAN = 3.5; // Bayesian average: a new freelancer starts at 3.5★ …
+export const PRIOR_WEIGHT = 3; // … worth three reviews, so one 5★ review doesn't beat twenty 4.8★ ones
 const EXPERIENCE_CAP = 20; // completed jobs beyond which experience stops adding
 
-export const qualityParts = ({ fit, ratingSum = 0, ratingCount = 0, completed = 0, recommended = false }) => {
-  const rating = (PRIOR_MEAN * PRIOR_WEIGHT + ratingSum) / (PRIOR_WEIGHT + ratingCount) / 5;
+/** Quality 1–100 and its parts. `opts` exists for the sensitivity study (eval/team-sensitivity.js). */
+export const qualityParts = ({ fit, ratingSum = 0, ratingCount = 0, completed = 0, recommended = false }, { weights = QUALITY_WEIGHTS, priorMean = PRIOR_MEAN, priorWeight = PRIOR_WEIGHT } = {}) => {
+  const rating = (priorMean * priorWeight + ratingSum) / (priorWeight + ratingCount) / 5;
   const experience = Math.min(1, Math.log1p(completed) / Math.log1p(EXPERIENCE_CAP));
   const parts = { fit, rating, experience, recommended: recommended ? 1 : 0 };
-  const score = Object.entries(QUALITY_WEIGHTS).reduce((s, [k, w]) => s + w * parts[k], 0);
+  const score = Object.entries(weights).reduce((s, [k, w]) => s + w * parts[k], 0);
   return { quality: Math.max(1, Math.round(100 * score)), parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v * 100) / 100])) };
 };
 

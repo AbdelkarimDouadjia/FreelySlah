@@ -254,6 +254,55 @@ The CP-SAT reference was run on all 300 locally. CI runs it on the first 100. Me
 - The safest plan does not exist on 38 % of the feasible instances: keeping 10 % aside and absorbing the slip is often impossible.
 - The slip model (uniform up to 2 × risk), the risk levels and the balanced weights are assumptions, not measurements. **All of this is synthetic data: it describes the algorithms, not the marketplace.**
 
+## Sensitivity of the quality weights, and newcomers (`api/eval/team-sensitivity.js`)
+
+The weights (50 % fit, 30 % reputation, 10 % experience, 10 % recommendation) and the rating prior (3.5★ worth three reviews) are judgement calls, not fitted to hiring outcomes. The study measures two things:
+- how much the chosen team depends on these choices;
+- whether newcomers get a fair chance.
+
+**Set-up:**
+- the 400 seeded team-formation instances (roles, prices, budgets);
+- each candidate gets a fit to the role, reviews, completed jobs and sometimes a recommendation;
+- 39 % of candidates are newcomers, with no review and no job;
+- for each variant, the exact solver picks the best team within budget, which is compared with the team the production weights pick.
+
+**Newcomer ratio:** a newcomer's chance of being picked divided by an experienced freelancer's chance, among candidates with a similar fit to the role (three fit buckets).
+
+**The control:** with quality = fit alone, the ratio must be near 1. It is (0.85–0.94 in the two upper buckets), and a test keeps it so. A biased random generator once made it 0.46, and the test catches that.
+
+Results (`node api/eval/team-sensitivity.js --count 400`, `api/eval/results/team-sensitivity-v1.json`):
+
+| Variant | Team changes | Members changed | Production's quality loss if this variant were right (mean / max) | Newcomers among picks | Newcomer ratio (fit low / mid / high) |
+|---|---|---|---|---|---|
+| **production** | — | — | — | 16.7 % | 0.70 / **0.37 / 0.26** |
+| fit ×1.5 | 27.5 % | 9.2 % | 0.2 % / 4.5 % | 21.2 % | 0.92 / 0.50 / 0.36 |
+| fit ×0.5 | 44.1 % | 17.8 % | 0.8 % / 7.0 % | 11.5 % | 0.37 / 0.20 / 0.17 |
+| rating ×0.5 / ×1.5 | 15.9 % / 15.9 % | 5.2 % / 5.9 % | 0.1 % / 0.1 % | 18.4 % / 15.4 % | 0.43 / 0.33 (mid) |
+| experience ×0.5 / ×1.5 | 21.7 % / 13.2 % | 6.9 % / 4.8 % | 0.2 % / 0.1 % | 21.9 % / 14.0 % | 0.48 / 0.28 (mid) |
+| **no experience term** | 42.4 % | 16.7 % | 0.8 % / 7.2 % | 29.8 % | 1.01 / **0.66 / 0.61** |
+| prior worth 1 / 10 reviews | 6.1 % / 9.8 % | 1.7 % / 3.0 % | 0.0 % / 0.0 % | 16.4 % / 17.4 % | 0.36 / 0.40 (mid) |
+| prior mean 3.0 / 4.0 | 9.5 % / 11.9 % | 3.3 % / 3.7 % | 0.0 % / 0.0 % | 15.1 % / 18.9 % | 0.32 / 0.43 (mid) |
+| fit only (control) | 69.8 % | 34.4 % | 4.0 % / 22.7 % | 38.6 % | 1.34 / 0.85 / 0.94 |
+| reputation first | 49.8 % | 20.3 % | 0.8 % / 6.5 % | 10.8 % | 0.36 / 0.19 / 0.15 |
+| equal weights | 63.4 % | 30.0 % | 4.4 % / 21.7 % | 11.0 % | 0.22 / 0.19 / 0.18 |
+
+What this says, on synthetic data:
+- **Robust in quality, not in membership.** Moving any single weight by ±50 % changes the team in 13–44 % of instances. But the production team then loses only 0.1–0.8 % of quality on average, measured with the other weights. Small changes swap near-equivalent people.
+- **Newcomers are strongly disadvantaged.** At the same fit, a newcomer is picked about a third as often as an experienced freelancer in the middle and top buckets: 0.37 and 0.26, far below the usual four-fifths (0.8) guideline. Two causes:
+  - the experience term gives newcomers 0 by construction;
+  - the rating prior (3.5★) sits below the typical experienced average.
+- **Experience is the main lever.** Without the experience term, the ratio rises to 0.61–0.66, newcomers' share of picks goes from 16.7 % to 29.8 %, and the production weights' mean quality loss is 0.8 %. The prior's settings barely matter.
+
+**Not changed in production: this is a product decision.** Options, from least to most change:
+1. Drop the experience term and show experience as a separate badge. The table above gives its cost.
+2. Keep the weights, and include in every set of options a team with the best-fitting newcomer, labelled as such.
+3. Adopt a selection ratio of at least 0.8 as a requirement, and tune the weights or the prior until the study meets it.
+
+**Limits:**
+- Synthetic population; real fit, review and price distributions will differ.
+- Fairness is measured only between newcomers and experienced freelancers. FreelySlah records no gender or other protected attribute, so nothing else can be measured. Wilaya is not part of the quality score.
+- No hiring outcomes exist yet to say which weights predict a good result.
+
 ## Tests
 
 - `api/tests/teams.test.js` (6) covers:
