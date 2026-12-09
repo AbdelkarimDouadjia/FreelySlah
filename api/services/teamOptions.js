@@ -29,11 +29,11 @@ export const qualityParts = ({ fit, ratingSum = 0, ratingCount = 0, completed = 
   return { quality: Math.max(1, Math.round(100 * score)), parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v * 100) / 100])) };
 };
 
-const priceOf = (project, p) =>
+export const priceOf = (project, p) =>
   roundMoney(p.totalPrice || (project.budgetType === "hourly" ? p.hourlyPrice * (p.estimatedHours || 1) : p.hourlyPrice));
 
 /** Roles nobody holds and with no hire waiting for payment. */
-const openRoles = async (project, session = null) => {
+export const openRoles = async (project, session = null) => {
   const pid = String(project._id);
   const [orders, contracts] = await Promise.all([
     Order.find({ type: "project", projectId: pid, status: "pending_payment", "seat.kind": "work" }).select("seat").session(session).lean(),
@@ -44,7 +44,7 @@ const openRoles = async (project, session = null) => {
 };
 
 /** Money the open roles can share: what is free in the budget, and what the other roles' plans leave. */
-const moneyFor = async (project, open, session = null) => {
+export const moneyFor = async (project, open, session = null) => {
   const summary = await budgetSummary(project, session);
   const openIds = new Set(open.map((r) => String(r._id)));
   const otherPlans = project.roles.filter((r) => !openIds.has(String(r._id))).reduce((s, r) => s + r.budget, 0);

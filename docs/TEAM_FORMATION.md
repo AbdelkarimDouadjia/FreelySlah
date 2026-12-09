@@ -134,6 +134,42 @@ This runs under the same per-project lock as hiring and editing (`hireSeq` in a 
 4. Filled roles never change.
 5. Finally it re-checks that role budgets plus the supervisor fee fit within the total, and that the total still covers what is committed.
 
+## Team discovery before proposals (`api/services/teamDiscovery.js`)
+
+A team can be put together before anyone bids. There are three states, never mixed up:
+
+| State | Who | Stored | Binding? |
+|---|---|---|---|
+| **Suggested** | The platform: the best matches per open role (same ranking as matching), with their timing and capacity | No, computed on each view | No; the freelancer is not told anything |
+| **Interested** | The freelancer: "I'd take this role", with an indicative price, a schedule and a pitch (20+ characters) | `TeamInterest` | No; one role per freelancer per project, withdrawable |
+| **Confirmed** | The client proposes a team made only of interested freelancers. It is confirmed when every member accepts. | `TeamDraft` | No money, no hire |
+
+The client's view ("Find a team" tab, `GET /api/projects/:id/discovery`) shows:
+- each open role's suggested and interested freelancers;
+- the best team from the interested freelancers only (one that can be proposed now);
+- a team from everyone. Where nobody quoted, the role's planned budget stands in, flagged `priceEstimated`;
+- teams found with the same scheduling optimizer, so suggested freelancers who said nothing about their time get no date.
+
+The rules for a proposed team:
+- **Proposing** (`POST /api/projects/:id/teams`, client only) is refused unless:
+  - every member is interested;
+  - there is one member per open role and one role per freelancer;
+  - the total fits the money free for the open roles.
+- One team is active at a time. A new proposal replaces a team still waiting for answers, but not a confirmed one (`TEAM_CONFIRMED`).
+- **Answers** (`POST /api/projects/teams/:id/respond`) are conditional updates. Simultaneous answers can't both "win", and the team is confirmed exactly once. One "no" declines it.
+- A member withdrawing their interest, or switching role, cancels any team they are in, confirmed or not. The client can cancel too.
+- Once the team is **confirmed**, each member turns their interest into a normal proposal with the same price, schedule and pitch (`POST /api/projects/teams/:id/proposal`, idempotent). The client then hires through the usual paid flow, which re-checks the budget, the seat and the freelancer's capacity.
+
+Tests: `api/tests/discovery.test.js` (3) covers:
+- suggestions before any application, with estimated prices and no promised dates;
+- validation of interest;
+- one role per freelancer;
+- teams from the interested;
+- refusing non-interested members, over-budget teams and a second confirmed team;
+- simultaneous acceptance;
+- declining, withdrawing and cancelling;
+- proposal from a confirmed team, then a paid hire.
+
 ## Capacity reservations during hiring and payment
 
 Hiring (`POST /api/proposals/:id/accept`) works like this:

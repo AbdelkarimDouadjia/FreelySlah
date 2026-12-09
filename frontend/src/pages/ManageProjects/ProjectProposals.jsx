@@ -8,6 +8,7 @@ import PaymentMethods, { goToPayment } from "../../components/PaymentMethods.jsx
 import Contracts, { MilestoneEditor, cleanPlan } from "../../components/Contracts.jsx";
 import { BackLink, Card, Container, EmptyState, ErrorState, Modal, Spinner, Stars, StatusBadge, Tabs } from "../../components/ui";
 import { PROPOSAL_STATUS } from "../Project/Project.jsx";
+import { ClientDiscovery } from "../../components/TeamDiscovery.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, formatDate, rating, timeAgo, userName } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
@@ -327,7 +328,7 @@ const ProjectProposals = () => {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { currentUser } = useContext(AuthContext);
-  const [tab, setTab] = useState("pending");
+  const [tab, setTab] = useState(new URLSearchParams(window.location.search).get("tab") || "pending");
   const [seat, setSeat] = useState("all");
   const [hiring, setHiring] = useState(null);
   const [provider, setProvider] = useState("");
@@ -469,6 +470,7 @@ const ProjectProposals = () => {
           { value: "accepted", label: tr("Hired"), count: inSeat.filter((x) => x.status === "accepted").length },
           { value: "rejected", label: tr("Declined"), count: inSeat.filter((x) => x.status === "rejected").length },
           { value: "all", label: tr("All"), count: inSeat.length },
+          ...(accepting && p.isTeam ? [{ value: "discovery", label: tr("Find a team") }] : []),
           ...(accepting && p.isTeam && p.budget ? [{ value: "teams", label: tr("Team builder") }] : []),
           ...(accepting ? [{ value: "matches", label: tr("Recommended freelancers") }] : []),
         ]}
@@ -483,6 +485,8 @@ const ProjectProposals = () => {
             setTab("pending");
           }}
         />
+      ) : tab === "discovery" ? (
+        <ClientDiscovery project={p} isOwner={isOwner} />
       ) : tab === "matches" ? (
         <Matches project={p} />
       ) : list.length === 0 ? (

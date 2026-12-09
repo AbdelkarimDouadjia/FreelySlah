@@ -14,6 +14,7 @@ import { uploadMany } from "../../utils/upload";
 import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, formatDate, timeAgo, userName } from "../../utils/format";
 import { Trans } from "react-i18next";
 import { t, N_ } from "../../i18n";
+import { FreelancerDiscovery } from "../../components/TeamDiscovery.jsx";
 
 export const PROPOSAL_STATUS = {
   pending: { label: N_("Pending"), color: "bg-yellow-100 text-yellow-800" },
@@ -320,6 +321,9 @@ const Project = () => {
             </Card>
           )}
           {currentUser && (isOwner || isMember) && <Contracts projectId={project._id} />}
+          {project.isTeam && currentUser && !isOwner && !isMember && !isSupervisor && ["open", "in_progress"].includes(project.status) && (
+            <FreelancerDiscovery project={project} currentUser={currentUser} />
+          )}
 
           {!seats.length && !isOwner && !isMember && (
             <Card className="!bg-gray-50">

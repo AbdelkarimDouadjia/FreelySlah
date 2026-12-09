@@ -9,6 +9,8 @@
  "The earliest any complete team can finish is {{date}}, {{count}} day after the deadline._other": "The earliest any complete team can finish is {{date}}, {{count}} days after the deadline.",
  "{{count}} job done_one": "{{count}} job done",
  "{{count}} job done_other": "{{count}} jobs done",
+ "{{count}} member_one": "{{count}} member",
+ "{{count}} member_other": "{{count}} members",
  "{{count}} open role_one": "{{count}} open role",
  "{{count}} open role_other": "{{count}} open roles",
  "{{count}} pending proposal_one": "{{count}} pending proposal",

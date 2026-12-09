@@ -12,6 +12,16 @@ import {
   applyTeamOption,
 } from "../controllers/project.controller.js";
 import { verifyToken, optionalAuth, requireVerified } from "../middleware/jwt.js";
+import {
+  deleteInterest,
+  getDiscovery,
+  getMyDiscovery,
+  postInterest,
+  postTeam,
+  postTeamCancel,
+  postTeamProposal,
+  postTeamResponse,
+} from "../controllers/teamDiscovery.controller.js";
 import { uploadMiddleware } from "../middleware/upload.js";
 
 const router = express.Router();
@@ -21,6 +31,15 @@ router.post("/", verifyToken, requireVerified, files, createProject);
 router.delete("/:id", verifyToken, deleteProject);
 router.put("/:id", verifyToken, files, updateProject);
 router.get("/recommended", verifyToken, getRecommended);
+// Team discovery before proposals: suggested → interested → confirmed
+router.post("/teams/:draftId/respond", verifyToken, requireVerified, postTeamResponse);
+router.post("/teams/:draftId/cancel", verifyToken, postTeamCancel);
+router.post("/teams/:draftId/proposal", verifyToken, requireVerified, postTeamProposal);
+router.get("/:id/discovery", verifyToken, getDiscovery);
+router.get("/:id/discovery/mine", verifyToken, getMyDiscovery);
+router.post("/:id/interest", verifyToken, requireVerified, postInterest);
+router.delete("/:id/interest", verifyToken, deleteInterest);
+router.post("/:id/teams", verifyToken, requireVerified, postTeam);
 router.get("/:id/matches", verifyToken, getMatches);
 router.get("/:id/team-options", verifyToken, getTeamOptions);
 router.post("/:id/team-options/apply", verifyToken, requireVerified, applyTeamOption);
