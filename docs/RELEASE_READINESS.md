@@ -15,13 +15,14 @@ The assessment is a judgement per release level, not a percentage score. Every "
 
 ## Implemented and verified
 
-Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `b9757a5`; the current state is in the commit history.
+Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `5557f3b` (the scheduling change); the current state is in the commit history.
 
 | Area | Evidence |
 |---|---|
-| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits | `cd api && npm test`, 194 tests on a MongoDB replica set |
+| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits | `cd api && npm test`, 197 tests on a MongoDB replica set |
 | Hiring reserves exactly the schedule chosen in team options, after the freelancer agrees to any change. Start, deadline, dependencies and capacity are re-checked at hiring. | `api/tests/scheduleAgreement.test.js`, mutation-checked ([TEAM_FORMATION.md](TEAM_FORMATION.md)) |
 | Team discovery: versioned terms, reconfirmation after a member's price or schedule changes, one active team per project (enforced by a unique index), proposal conversion in one transaction, eligibility re-checked at every step | `api/tests/discovery.test.js`, mutation-checked |
+| Ranking policy without experience (equal to the studied variant) and an "Emerging talent" option within all constraints | `api/tests/teamPolicy.test.js` |
 | Matching past 3,000 sellers, with an exact index and eligibility enforced at write, sync, read and prune | `api/tests/sellerIndex.test.js`; scale benchmark `api/eval/matching-scale.js` (synthetic sellers) |
 | Team solver: exact vs greedy, cross-checked with OR-Tools CP-SAT | CI evaluation steps (synthetic instances) |
 | Browser journeys | CI suites:<ul><li>smoke;</li><li>collaboration;</li><li>account security (verification email, 2FA);</li><li>milestones;</li><li>workspace;</li><li>supervision;</li><li>Arabic RTL and French;</li><li>geo search;</li><li>local professions;</li><li>FR acceptance scenario;</li><li>flagship team scenario with negative checks.</li></ul> |
@@ -38,7 +39,7 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 - **Distances** are between wilaya capitals, not addresses or roads.
 - **Self-declared timing:** freelancers declare their own timing, and nothing measures whether they keep to it.
 - **Quality weights** in team formation are set by hand. A sensitivity study exists (`api/eval/team-sensitivity.js`, synthetic), but nothing has been learned from outcomes.
-- **Experience term:** the production quality score includes experience, which disadvantages newcomers (measured on synthetic data, see [TEAM_FORMATION.md](TEAM_FORMATION.md)). An alternative policy is planned and has not shipped yet.
+- **Experience term:** the default quality score includes experience, which disadvantages newcomers (measured on synthetic data, see [TEAM_FORMATION.md](TEAM_FORMATION.md)). The client can choose a ranking without it, and an "Emerging talent" option is offered. The default stays unchanged until real hiring data supports a change.
 - **Translations** are by the developer and not native-reviewed. Pages outside the core flows are only partly translated.
 
 ## Externally untested
@@ -53,7 +54,6 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 
 ## Missing (engineering work still to do)
 
-- Newcomer-friendly ranking option and an "Emerging talent" team option.
 - A GPU runner check for recent NVIDIA cards (CUDA 12.8 wheels, a real tensor test).
 - Booking and appointments, paid inspection visits and quotations, custom offers and negotiation.
 - Product variants, delivery states, returns, partial refunds and cash-on-delivery reconciliation.

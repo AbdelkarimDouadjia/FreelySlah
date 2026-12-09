@@ -303,7 +303,7 @@ export const inviteFreelancer = asyncHandler(async (req, res) => {
 // GET /projects/:id/team-options – best teams from the pending proposals within the money left
 export const getTeamOptions = asyncHandler(async (req, res) => {
   const { project } = await loadForTeam(req);
-  res.json(await teamOptions(project));
+  res.json(await teamOptions(project, { policy: typeof req.query.policy === "string" && req.query.policy ? req.query.policy : "standard" }));
 });
 
 // POST /projects/:id/team-options/apply { picks: [{ proposalId }] } – re-split role budgets for a team

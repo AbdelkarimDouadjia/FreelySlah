@@ -378,10 +378,11 @@ const stressed = (c) => ({ ...c, duration: Math.ceil((c.duration || 0) * (1 + (c
  * Team options with a schedule, or an explanation of why no complete team fits.
  * roles: [{ id, title, plannedBudget, dependsOn }]
  * candidates: [{ id, roleId, freelancerId, price, quality, release, duration, absences, risk, schedulable }]
- * Options: best (quality), cheapest, earliest, balanced, robust (+ partial when no complete team).
+ * Options: best (quality), cheapest, earliest, balanced, robust, emerging (with a newcomer, when there
+ * are newcomers) (+ partial when no complete team).
  * An option found by several objectives is listed once, with the other kinds in `also`.
  */
-export const formScheduledTeams = ({ roles, candidates, budget = Infinity, deadline = Infinity }) => {
+export const formScheduledTeams = ({ roles, candidates, budget = Infinity, deadline = Infinity, emergingLimit = 12 }) => {
   const t0 = Date.now();
   const { order, cycle } = topoOrder(roles);
   if (!order) return { budget, deadline, options: [], infeasible: { reasons: [{ kind: "dependency_cycle", roles: cycle }], remedies: [] }, ms: 0 };
@@ -447,6 +448,23 @@ export const formScheduledTeams = ({ roles, candidates, budget = Infinity, deadl
     const planned = known.filter((c) => ids.has(c.id));
     const schedule = scheduleTeam(roles, planned);
     add({ ...rough, picks: planned, makespan: schedule.makespan, schedule }, "robust", { stressedFinish: rough.makespan });
+  }
+
+  // Emerging talent: the best complete team, within every constraint, that gives at least one
+  // newcomer (candidates flagged `newcomer`) a place. Found by fixing each of the strongest newcomers
+  // in turn on their role and solving again; the best of those is offered. Never replaces "best".
+  if (best && pool.some((c) => c.newcomer)) {
+    if (best.picks.some((c) => c.newcomer)) add(best, "emerging");
+    else {
+      let top = null;
+      const newcomers = pool.filter((c) => c.newcomer).sort((a, b) => b.quality - a.quality || a.price - b.price).slice(0, emergingLimit);
+      for (const n of newcomers) {
+        const fixed = pool.filter((c) => String(c.roleId) !== String(n.roleId) || c.id === n.id);
+        const sol = solveSchedule({ ...base, candidates: fixed, objective: "quality" });
+        if (sol && (!top || sol.quality > top.quality)) top = sol;
+      }
+      add(top, "emerging");
+    }
   }
 
   let infeasible = null;

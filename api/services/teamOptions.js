@@ -21,7 +21,22 @@ import { withTransaction } from "./db.js";
 export const QUALITY_WEIGHTS = { fit: 0.5, rating: 0.3, experience: 0.1, recommended: 0.1 };
 export const PRIOR_MEAN = 3.5; // Bayesian average: a new freelancer starts at 3.5★ …
 export const PRIOR_WEIGHT = 3; // … worth three reviews, so one 5★ review doesn't beat twenty 4.8★ ones
-const EXPERIENCE_CAP = 20; // completed jobs beyond which experience stops adding
+const EXPERIENCE_CAP = 20;
+const normalise = (w) => {
+  const t = Object.values(w).reduce((a, b) => a + b, 0);
+  return Object.fromEntries(Object.entries(w).map(([k, v]) => [k, v / t]));
+};
+/**
+ * Ranking policies the client can choose. "standard" is the default and unchanged. "no_experience"
+ * drops the experience term (the others keep their proportions): in the sensitivity study it lifted
+ * newcomers' selection most at the smallest quality cost (synthetic data, see docs/TEAM_FORMATION.md).
+ */
+export const QUALITY_POLICIES = {
+  standard: QUALITY_WEIGHTS,
+  no_experience: normalise({ ...QUALITY_WEIGHTS, experience: 0 }),
+};
+/** No completed job and no review on the platform. */
+export const isNewcomer = ({ completed = 0, ratingCount = 0 }) => !completed && !ratingCount; // completed jobs beyond which experience stops adding
 
 /** Quality 1–100 and its parts. `opts` exists for the sensitivity study (eval/team-sensitivity.js). */
 export const qualityParts = ({ fit, ratingSum = 0, ratingCount = 0, completed = 0, recommended = false }, { weights = QUALITY_WEIGHTS, priorMean = PRIOR_MEAN, priorWeight = PRIOR_WEIGHT } = {}) => {
@@ -122,7 +137,9 @@ export const timeContext = async (project, open, proposals, { session = null } =
   return { day0, deadline, date, roles, timingFor, prerequisites };
 };
 
-export const teamOptions = async (project) => {
+export const teamOptions = async (project, { policy = "standard" } = {}) => {
+  const weights = QUALITY_POLICIES[policy];
+  if (!weights) throw createError(400, `Unknown ranking policy. Use one of: ${Object.keys(QUALITY_POLICIES).join(", ")}.`);
   if (!project.isTeam) throw createError(400, "Team options are for team projects.");
   if (!project.budget) throw createError(400, "Set a total budget first.");
   const open = await openRoles(project);
@@ -151,7 +168,8 @@ export const teamOptions = async (project) => {
     if (!u) continue;
     const f = fits.get(p.roleId).get(p.sellerId) || { fit: 0, matchedSkills: [], trades: [] };
     const recommended = Boolean(p.recommendation?.by && p.recommendation.by === project.supervisor?.userId);
-    const { quality, parts } = qualityParts({ fit: f.fit, ratingSum: u.ratingSum, ratingCount: u.ratingCount, completed: doneBy.get(p.sellerId) || 0, recommended });
+    const completed = doneBy.get(p.sellerId) || 0;
+    const { quality, parts } = qualityParts({ fit: f.fit, ratingSum: u.ratingSum, ratingCount: u.ratingCount, completed, recommended }, { weights });
     candidates.push({
       id: String(p._id),
       roleId: p.roleId,
@@ -160,7 +178,8 @@ export const teamOptions = async (project) => {
       quality,
       parts,
       matchedSkills: f.matchedSkills,
-      completed: doneBy.get(p.sellerId) || 0,
+      completed,
+      newcomer: isNewcomer({ completed, ratingCount: u.ratingCount || 0 }),
       freelancer: u,
     });
   }
@@ -191,6 +210,8 @@ export const teamOptions = async (project) => {
   return {
     ...result,
     day0: date(0),
+    policy,
+    policies: Object.keys(QUALITY_POLICIES),
     prerequisites: time.prerequisites,
     deadlineDate: project.deadline ? new Date(project.deadline).toISOString().slice(0, 10) : null,
     summary,

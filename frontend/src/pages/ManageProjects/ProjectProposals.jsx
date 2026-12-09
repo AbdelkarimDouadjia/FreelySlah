@@ -131,6 +131,7 @@ const OPTION_LABELS = {
   earliest: [N_("Earliest finish"), N_("The team that can deliver soonest, within the money.")],
   balanced: [N_("Balanced"), N_("Weighs quality (half), money (a quarter) and time (a quarter).")],
   robust: [N_("Safest plan"), N_("Keeps 10 % of the money aside and still meets the deadline if work runs late.")],
+  emerging: [N_("Emerging talent"), N_("The best team that gives a newcomer (no job or review here yet) a place, within the same money, deadline and order of work.")],
   partial: [N_("Start with part of the team"), N_("No complete team fits yet: the best team for the roles that can be covered.")],
 };
 const BASIS_LABELS = {
@@ -144,15 +145,19 @@ const ISSUE_LABELS = {
   full: N_("fully booked"),
   max_jobs: N_("at their limit of jobs at once"),
   no_schedule: N_("no start, duration or weekly hours given"),
+  prerequisite_unknown: N_("waits for a hired role with no end date"),
+  prerequisite_overdue: N_("waits for a hired role that is late"),
+  prerequisite_disputed: N_("waits for a hired role in dispute"),
 };
 const PART_LABELS = { fit: N_("fit to the role"), rating: N_("reputation"), experience: N_("experience"), recommended: N_("supervisor recommendation") };
 
 /** Budget-constrained team formation: complete teams from the pending proposals, or why none fits. */
 const TeamBuilder = ({ project, isOwner, onApplied }) => {
   const [busy, setBusy] = useState("");
+  const [policy, setPolicy] = useState("standard");
   const q = useQuery({
-    queryKey: ["team-options", project._id],
-    queryFn: async () => (await newRequest.get(`/projects/${project._id}/team-options`)).data,
+    queryKey: ["team-options", project._id, policy],
+    queryFn: async () => (await newRequest.get(`/projects/${project._id}/team-options`, { params: { policy } })).data,
   });
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorState error={q.error} onRetry={q.refetch} />;
@@ -197,10 +202,19 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
 
   return (
     <div data-testid="team-builder">
+      <label className="text-sm flex items-center gap-2 mb-3">
+        {tr("Ranking")}
+        <select className="input !w-auto !py-1" value={policy} onChange={(e) => setPolicy(e.target.value)} data-testid="team-policy">
+          <option value="standard">{tr("Standard (counts experience on the platform)")}</option>
+          <option value="no_experience">{tr("Without experience (fairer to newcomers)")}</option>
+        </select>
+      </label>
       <p className="text-sm text-gray-600 mb-4">
         {tr("{{count}} open role", { count: roles.length })} ({roles.map((r) => r.title).join(", ")}) · {tr("{{count}} pending proposal", { count: candidates.length })} ·{" "}
         <Trans i18nKey="<b>{{amount}}</b> free for these roles." values={{ amount: formatDZD(budget) }} components={{ b: <b /> }} />{" "}
-        {tr("Quality combines fit to the role (50 %), reputation (30 %), experience (10 %) and the supervisor's recommendation (10 %). A freelancer holds one role at most.")}{" "}
+        {policy === "no_experience"
+          ? tr("Ranking without experience: quality combines fit to the role (56 %), reputation (33 %) and the supervisor's recommendation (11 %). A freelancer holds one role at most.")
+          : tr("Quality combines fit to the role (50 %), reputation (30 %), experience (10 %) and the supervisor's recommendation (10 %). A freelancer holds one role at most.")}{" "}
         {deadlineDate
           ? tr("Every team must finish by {{date}}, with roles that wait for others starting after them.", { date: formatDate(deadlineDate) })
           : tr("No deadline set: dates are shown where freelancers gave them.")}{" "}

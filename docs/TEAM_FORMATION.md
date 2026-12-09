@@ -357,10 +357,20 @@ What this says, on synthetic data:
   - the rating prior (3.5★) sits below the typical experienced average.
 - **Experience is the main lever.** Without the experience term, the ratio rises to 0.61–0.66, newcomers' share of picks goes from 16.7 % to 29.8 %, and the production weights' mean quality loss is 0.8 %. The prior's settings barely matter.
 
-**Not changed in production: this is a product decision.** Options, from least to most change:
-1. Drop the experience term and show experience as a separate badge. The table above gives its cost.
-2. Keep the weights, and include in every set of options a team with the best-fitting newcomer, labelled as such.
-3. Adopt a selection ratio of at least 0.8 as a requirement, and tune the weights or the prior until the study meets it.
+**What shipped (the default ranking is unchanged):**
+- **A ranking policy the client chooses** in the Team builder (`GET /api/projects/:id/team-options?policy=`):
+  - `standard`, the default, is the production weights above;
+  - `no_experience` drops the experience term and keeps the others' proportions (fit 0.56, reputation 0.33, recommendation 0.11). It is exactly the "no experience term" row of the table; a test checks the two are equal.
+  The response names the policy used.
+- **An "Emerging talent" option** in every set of options where a newcomer applied. A newcomer has no completed job and no review on the platform; candidates carry a `newcomer` flag.
+  - The option is the best team, by the chosen policy's quality, that gives at least one newcomer a place.
+  - It satisfies the same money, deadline, dependency and one-role-per-person constraints as every other option.
+  - It is found by fixing each of the 12 strongest newcomers on their role in turn and solving again.
+  - When the best team already includes a newcomer, that team is also labelled "emerging".
+  - When no newcomer fits every constraint, no such option is invented.
+  - Its quality is shown, so the cost of the choice is visible.
+
+Still open: whether to make `no_experience` the default, or to require a selection ratio of 0.8. Both need evidence from real hires, not only the synthetic study.
 
 **Limits:**
 - Synthetic population; real fit, review and price distributions will differ.
@@ -397,6 +407,10 @@ What this says, on synthetic data:
   - a declined slot, a re-chosen slot with stale answers refused, a moved deadline, a start in the past, a prerequisite that now ends later, and an edited proposal falling back to the offer and clashing;
   - team options with a hired prerequisite that is planned, unknown, overdue, disputed and delivered.
   Mutation-checked: ignoring the agreed slot at hiring fails three tests; ignoring hired prerequisites fails the fourth.
+- `api/tests/teamPolicy.test.js` (3) covers:
+  - the policies against the studied weights;
+  - the emerging option: chosen within budget, deadline and dependencies; not invented when none fits; merged with "best" when that already includes a newcomer;
+  - the policy on a real project: standard unchanged, equal quality without experience, unknown policy refused, and the emerging option picking the newcomer.
 - `e2e/collaboration.mjs` drives the Team builder in a browser: the "no complete team" explanation, then "Use this team" on a partial team.
 
 ## Not done
