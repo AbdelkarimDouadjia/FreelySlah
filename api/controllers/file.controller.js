@@ -5,7 +5,8 @@ import { asyncHandler, assertId } from "../utils/helpers.js";
 import StoredFile from "../models/storedFile.model.js";
 import AdminAudit from "../models/adminAudit.model.js";
 import { openPrivate, privateUrl } from "../services/storage.js";
-import { accessReason, signLink, verifyLink } from "../services/fileAccess.js";
+import { accessReason, linkable, signLink, verifyLink } from "../services/fileAccess.js";
+import User from "../models/user.model.js";
 import { INLINE_TYPES } from "../services/fileSignature.js";
 
 // Same answer for "doesn't exist" and "not yours", so ids can't be probed.
@@ -46,7 +47,12 @@ const contentDisposition = (rec, inline) => {
 export const downloadFile = asyncHandler(async (req, res) => {
   const rec = await load(req.params.id);
   if (req.query.sig !== undefined || req.query.exp !== undefined) {
-    if (!verifyLink(String(rec._id), req.query.exp, req.query.sig)) throw createError(403, "This download link has expired. Open the file again.");
+    // a link stands for its issuer: their access is checked now, exactly as for their session
+    const issuer = linkable(rec) ? await verifyLink(String(rec._id), req.query) : null;
+    if (!issuer) throw createError(403, "This download link has expired. Open the file again.");
+    await authorize(rec, { ...issuer, ip: req.ip, headers: req.headers }).catch(() => {
+      throw createError(403, "This download link has expired. Open the file again.");
+    });
   } else {
     await authorize(rec, req);
   }
@@ -70,8 +76,10 @@ export const downloadFile = asyncHandler(async (req, res) => {
 export const fileLink = asyncHandler(async (req, res) => {
   const rec = await load(req.params.id);
   await authorize(rec, req);
-  const { exp, sig } = signLink(String(rec._id));
-  res.json({ url: `${privateUrl(rec._id)}?exp=${exp}&sig=${sig}`, expiresAt: new Date(exp * 1000) });
+  if (!linkable(rec)) throw createError(400, "Identity and qualification documents open only in your session; no link can be shared.");
+  const me = await User.findById(req.userId).select("tokenVersion").lean();
+  const { exp, u, m, sig } = signLink(String(rec._id), { userId: req.userId, tokenVersion: me?.tokenVersion || 0, mfa: !!req.auth?.mfa });
+  res.json({ url: `${privateUrl(rec._id)}?exp=${exp}&u=${u}&m=${m}&sig=${sig}`, expiresAt: new Date(exp * 1000) });
 });
 
 // GET /files/:id/meta → name, type, size (same access rule)

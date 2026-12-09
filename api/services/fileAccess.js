@@ -18,6 +18,7 @@ import Conversation from "../models/conversation.model.js";
 import Order from "../models/order.model.js";
 import Proposal from "../models/proposal.model.js";
 import Project from "../models/project.model.js";
+import User from "../models/user.model.js";
 import { privateFileId } from "./storage.js";
 import { workspaceRole } from "./workspace.js";
 
@@ -70,22 +71,42 @@ export const accessReason = async (rec, req) => {
 };
 
 // ---- Signed links: a short-lived URL for one file, for a viewer that can't send the cookie ----
+//
+// A link is bound to the user who asked for it: the signature covers the file, the expiry, that
+// user's id, their session version and (for admins) whether their session passed two-factor.
+// Every download re-checks, at that moment, that the user still exists, isn't suspended, hasn't
+// had their sessions revoked, and still has access to the file. So a link stops working as soon
+// as its issuer is removed from the project, replaced, suspended, deleted or logged out
+// everywhere. Until then it is a bearer link: whoever holds it can open the file, for at most
+// FILE_LINK_TTL_SEC (5 minutes by default). Credential documents never get links.
 
 const signingKey = () => crypto.createHash("sha256").update(`file-links:${env.JWT_KEY}`).digest();
-const mac = (id, exp) => crypto.createHmac("sha256", signingKey()).update(`${id}.${exp}`).digest("base64url");
+const mac = (id, exp, uid, v, m) => crypto.createHmac("sha256", signingKey()).update(`${id}.${exp}.${uid}.${v}.${m}`).digest("base64url");
 
-export const signLink = (id, ttlSec = env.FILE_LINK_TTL_SEC) => {
+/** Kinds of document that are only ever streamed to a logged-in session. */
+export const linkable = (rec) => !(rec.bindings || []).some((b) => b.kind === "credential") && rec.folder !== "credentials";
+
+export const signLink = (id, { userId, tokenVersion = 0, mfa = false }, ttlSec = env.FILE_LINK_TTL_SEC) => {
   const exp = Math.floor(Date.now() / 1000) + ttlSec;
-  return { exp, sig: mac(String(id), exp) };
+  const m = mfa ? 1 : 0;
+  return { exp, u: String(userId), m, sig: mac(String(id), exp, String(userId), tokenVersion, m) };
 };
 
-/** True for an untampered, unexpired signature over this file id. */
-export const verifyLink = (id, exp, sig) => {
+/**
+ * The request a valid link stands for ({ userId, isAdmin, auth }), or null when the link is
+ * forged, expired, or its issuer has since lost their account or their sessions.
+ */
+export const verifyLink = async (id, { exp, u, m, sig } = {}) => {
   const e = Number(exp);
-  if (!Number.isInteger(e) || e < Math.floor(Date.now() / 1000) || typeof sig !== "string") return false;
-  const want = Buffer.from(mac(String(id), e));
+  if (!Number.isInteger(e) || e < Math.floor(Date.now() / 1000) || typeof sig !== "string" || typeof u !== "string") return null;
+  if (!/^[a-f0-9]{24}$/.test(u)) return null;
+  const user = await User.findById(u).select("role isSuspended deletedAt tokenVersion").lean();
+  if (!user || user.deletedAt || user.isSuspended) return null;
+  const mfa = m === "1" ? 1 : 0;
+  const want = Buffer.from(mac(String(id), e, u, user.tokenVersion || 0, mfa));
   const got = Buffer.from(sig);
-  return want.length === got.length && crypto.timingSafeEqual(want, got);
+  if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
+  return { userId: u, isAdmin: user.role === "admin", auth: { mfa: !!mfa } };
 };
 
 // ---- Attaching uploads to the things that reference them ----

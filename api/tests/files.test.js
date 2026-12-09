@@ -10,6 +10,7 @@ import Message from "../models/message.model.js";
 import Order from "../models/order.model.js";
 import StoredFile from "../models/storedFile.model.js";
 import AdminAudit from "../models/adminAudit.model.js";
+import User from "../models/user.model.js";
 import { signLink } from "../services/fileAccess.js";
 import { privateRoot, purgeOrphanFiles, uploadRoot } from "../services/storage.js";
 import { migratePrivateFiles } from "../services/fileMigration.js";
@@ -189,19 +190,74 @@ test("signed links: work without a session until they expire; can't be forged or
   const f = await uploadFile(u.agent, { folder: "misc", name: "a.pdf" });
   const g = await uploadFile(u.agent, { folder: "misc", name: "b.pdf" });
   const link = (await u.agent.get(`/api/files/${f.id}/link`)).body;
-  assert.match(link.url, /\?exp=\d+&sig=/);
+  assert.match(link.url, /\?exp=\d+&u=[a-f0-9]{24}&m=0&sig=/);
   assert.equal((await get(null, link.url)).status, 200);
 
-  const q = new URL(link.url).search;
-  assert.equal((await request(app).get(`/api/files/${g.id}${q}`)).status, 403, "signature is bound to one file");
-  const tampered = q.replace(/sig=(.)/, (m, ch) => `sig=${ch === "A" ? "B" : "A"}`);
-  assert.equal((await request(app).get(`/api/files/${f.id}${tampered}`)).status, 403, "tampered");
-  const exp = Number(new URL(link.url).searchParams.get("exp")) + 3600;
-  assert.equal((await request(app).get(`/api/files/${f.id}?exp=${exp}&sig=${new URL(link.url).searchParams.get("sig")}`)).status, 403, "extended expiry");
-  const expired = signLink(f.id, -10);
-  assert.equal((await request(app).get(`/api/files/${f.id}?exp=${expired.exp}&sig=${expired.sig}`)).status, 403, "expired");
+  const q = new URL(link.url).searchParams;
+  const qs = (over) => `?${new URLSearchParams({ ...Object.fromEntries(q), ...over })}`;
+  assert.equal((await request(app).get(`/api/files/${g.id}${qs({})}`)).status, 403, "signature is bound to one file");
+  const sig = q.get("sig");
+  assert.equal((await request(app).get(`/api/files/${f.id}${qs({ sig: `${sig[0] === "A" ? "B" : "A"}${sig.slice(1)}` })}`)).status, 403, "tampered");
+  assert.equal((await request(app).get(`/api/files/${f.id}${qs({ exp: String(Number(q.get("exp")) + 3600) })}`)).status, 403, "extended expiry");
+  const other = await newUser();
+  assert.equal((await request(app).get(`/api/files/${f.id}${qs({ u: other.user._id })}`)).status, 403, "issuer swapped");
+  assert.equal((await request(app).get(`/api/files/${f.id}${qs({ m: "1" })}`)).status, 403, "two-factor flag forged");
+  const expired = signLink(f.id, { userId: u.user._id }, -10);
+  assert.equal((await request(app).get(`/api/files/${f.id}?exp=${expired.exp}&u=${expired.u}&m=0&sig=${expired.sig}`)).status, 403, "expired");
+  // links in the old format (no issuer) are refused
+  assert.equal((await request(app).get(`/api/files/${f.id}?exp=${q.get("exp")}&sig=${sig}`)).status, 403, "old format");
   // anonymous users can't mint links
   assert.equal((await request(app).get(`/api/files/${f.id}/link`)).status, 401);
+});
+
+test("signed links stop working when their issuer loses access, is suspended, deleted or logged out everywhere", async () => {
+  const client = await newUser();
+  const dev = await newUser({ seller: true });
+  const p = await client.agent.post("/api/projects").send({
+    title: "Link revocation project",
+    description: "Checks that a forwarded link dies with its issuer's access.",
+    category: "Programming & Tech",
+    budgetType: "fixed",
+    fixedPrice: 50000,
+  });
+  const pid = p.body._id;
+  await Project.updateOne({ _id: pid }, { hiredFreelancerId: dev.user._id, status: "in_progress" });
+  const spec = await uploadFile(client.agent, { folder: "workspace", name: "spec.pdf" });
+  assert.equal((await client.agent.post(`/api/workspace/${pid}/documents`).send({ title: "Spec", file: spec })).status, 201);
+  const devLink = async () => (await dev.agent.get(`/api/files/${spec.id}/link`)).body.url;
+
+  // removed from the project: the link they had forwarded dies at once
+  let url = await devLink();
+  assert.equal((await get(null, url)).status, 200, "forwarded link works while the issuer is a member");
+  await Project.updateOne({ _id: pid }, { hiredFreelancerId: null });
+  assert.equal((await get(null, url)).status, 403, "removed member");
+  await Project.updateOne({ _id: pid }, { hiredFreelancerId: dev.user._id });
+
+  // "log out everywhere" revokes links too
+  url = await devLink();
+  assert.equal((await dev.agent.post("/api/auth/logout-all")).status, 200);
+  assert.equal((await get(null, url)).status, 403, "sessions revoked");
+  assert.equal((await dev.agent.post("/api/auth/login").send({ email: dev.email, password: dev.password })).status, 200);
+
+  // suspended
+  url = await devLink();
+  await User.updateOne({ _id: dev.user._id }, { isSuspended: true });
+  assert.equal((await get(null, url)).status, 403, "suspended issuer");
+  await User.updateOne({ _id: dev.user._id }, { isSuspended: false });
+
+  // deleted
+  url = await devLink();
+  await User.updateOne({ _id: dev.user._id }, { deletedAt: new Date() });
+  assert.equal((await get(null, url)).status, 403, "deleted issuer");
+});
+
+test("identity and qualification documents never get shareable links", async () => {
+  const pro = await newUser({ seller: true });
+  const doc = await uploadFile(pro.agent, { folder: "credentials", name: "licence.pdf" });
+  assert.equal((await pro.agent.get(`/api/files/${doc.id}/link`)).status, 400);
+  const forged = signLink(doc.id, { userId: pro.user._id });
+  assert.equal((await request(app).get(`/api/files/${doc.id}?exp=${forged.exp}&u=${forged.u}&m=0&sig=${forged.sig}`)).status, 403);
+  assert.equal((await get(pro.agent, doc.url)).status, 200, "the owner still opens it in their session");
 });
 
 test("housekeeping: unattached uploads are purged; account deletion erases private documents", async () => {
