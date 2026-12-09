@@ -11,7 +11,8 @@ import { t as tr, N_ } from "../../i18n";
 const LEVELS = { entry: N_("Entry level"), intermediate: N_("Intermediate level"), expert: N_("Expert level") };
 const DURATIONS = [N_("Less than 1 month"), N_("1 to 3 months"), N_("3 to 6 months"), N_("More than 6 months")];
 const HIRING = [N_("Not planning to hire full time"), N_("Planning to hire full time")];
-const emptyRole = () => ({ key: Math.random().toString(36).slice(2), title: "", skills: "", budget: "" });
+const emptyRole = () => ({ key: Math.random().toString(36).slice(2), title: "", skills: "", budget: "", dependsOn: [] });
+const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : "");
 
 const SkillInput = ({ value, onChange, placeholder = "Type a skill and press Enter" }) => {
   const [text, setText] = useState("");
@@ -228,6 +229,8 @@ const ProjectForm = () => {
     scopeLevel: "Intermediate level",
     scopeHiring: HIRING[0],
     location: "",
+    startDate: "",
+    deadline: "",
     isTeam: false,
     roles: [emptyRole(), emptyRole()],
     supervisorEnabled: false,
@@ -259,9 +262,11 @@ const ProjectForm = () => {
       scopeLevel: p.scopeLevel || "Intermediate level",
       scopeHiring: p.scopeHiring || HIRING[0],
       location: p.location || "",
+      startDate: day(p.startDate),
+      deadline: day(p.deadline),
       isTeam: Boolean(p.isTeam),
       roles: p.roles?.length
-        ? p.roles.map((r) => ({ key: r._id, _id: r._id, title: r.title, skills: (r.skills || []).join(", "), budget: r.budget, filled: Boolean(r.freelancerId) }))
+        ? p.roles.map((r) => ({ key: r._id, _id: r._id, title: r.title, skills: (r.skills || []).join(", "), budget: r.budget, dependsOn: r.dependsOn || [], filled: Boolean(r.freelancerId) }))
         : [emptyRole(), emptyRole()],
       supervisorEnabled: Boolean(p.supervisor?.enabled),
       feePercent: p.supervisor?.feePercent || 10,
@@ -360,6 +365,8 @@ const ProjectForm = () => {
       scopeLevel: f.scopeLevel,
       scopeHiring: f.scopeHiring,
       location: f.location,
+      startDate: f.startDate,
+      deadline: f.deadline,
       isTeam: f.isTeam,
       budget: totalBudget || "",
       ...(f.budgetType === "fixed" ? { fixedPrice: f.fixedPrice } : { hourlyRateFrom: f.hourlyRateFrom, hourlyRateTo: f.hourlyRateTo }),
@@ -370,7 +377,17 @@ const ProjectForm = () => {
       "roles",
       JSON.stringify(
         f.isTeam
-          ? f.roles.map((r) => ({ ...(r._id && { _id: r._id }), title: r.title, skills: r.skills, budget: Number(r.budget) || 0 }))
+          ? f.roles.map((r) => ({
+              ...(r._id && { _id: r._id }),
+              title: r.title,
+              skills: r.skills,
+              budget: Number(r.budget) || 0,
+              // Saved roles by id; new ones by their position in this list
+              dependsOn: (r.dependsOn || [])
+                .map((k) => f.roles.findIndex((x) => x.key === k))
+                .filter((j) => j >= 0)
+                .map((j) => f.roles[j]._id || String(j)),
+            }))
           : []
       )
     );
@@ -463,6 +480,12 @@ const ProjectForm = () => {
                 ))}
               </select>
             </Field>
+            <Field label={tr("Start date (optional)")}>
+              <input className="form-input" type="date" name="startDate" value={f.startDate} onChange={set("startDate")} />
+            </Field>
+            <Field label={tr("Deadline (optional)")} hint={tr("Team options must finish by this day.")}>
+              <input className="form-input" type="date" name="deadline" value={f.deadline} min={f.startDate || undefined} onChange={set("deadline")} />
+            </Field>
             <Field label={tr("Experience level")}>
               <select className="form-input" value={f.scopeLevel} onChange={set("scopeLevel")}>
                 {Object.values(LEVELS).map((d) => (
@@ -534,9 +557,29 @@ const ProjectForm = () => {
                   {r.filled ? (
                     <span className="text-xs text-green-700 self-center px-2">{tr("Filled")}</span>
                   ) : (
-                    <button type="button" className="text-gray-400 hover:text-red-500 self-center px-2 text-xl" aria-label={tr("Remove role")} disabled={f.roles.length <= 2} onClick={() => setF((s) => ({ ...s, roles: s.roles.filter((x) => x.key !== r.key) }))}>
+                    <button type="button" className="text-gray-400 hover:text-red-500 self-center px-2 text-xl" aria-label={tr("Remove role")} disabled={f.roles.length <= 2} onClick={() => setF((s) => ({ ...s, roles: s.roles.filter((x) => x.key !== r.key).map((x) => ({ ...x, dependsOn: (x.dependsOn || []).filter((k) => k !== r.key) })) }))}>
                       ×
                     </button>
+                  )}
+                  {f.roles.length > 1 && (
+                    <div className="md:col-span-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600" data-testid={`role-deps-${i}`}>
+                      <span>{tr("Starts after:")}</span>
+                      {f.roles
+                        .filter((x) => x.key !== r.key)
+                        .map((x) => (
+                          <label key={x.key} className="flex items-center gap-1 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              className="accent-[#5BBB7B]"
+                              checked={(r.dependsOn || []).includes(x.key)}
+                              onChange={(e) =>
+                                updateRole(r.key, "dependsOn", e.target.checked ? [...(r.dependsOn || []), x.key] : (r.dependsOn || []).filter((k) => k !== x.key))
+                              }
+                            />
+                            {x.title || tr("Role {{n}}", { n: f.roles.indexOf(x) + 1 })}
+                          </label>
+                        ))}
+                    </div>
                   )}
                 </div>
               ))}

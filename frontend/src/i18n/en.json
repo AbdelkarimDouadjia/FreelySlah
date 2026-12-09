@@ -1,4 +1,12 @@
 {
+ "Done by {{date}} · {{count}} day to spare_one": "Done by {{date}} · {{count}} day to spare",
+ "Done by {{date}} · {{count}} day to spare_other": "Done by {{date}} · {{count}} days to spare",
+ "Move the deadline to {{date}} ({{count}} day later)._one": "Move the deadline to {{date}} ({{count}} day later).",
+ "Move the deadline to {{date}} ({{count}} day later)._other": "Move the deadline to {{date}} ({{count}} days later).",
+ "Raise the budget by {{amount}} and move the deadline back by {{count}} day._one": "Raise the budget by {{amount}} and move the deadline back by {{count}} day.",
+ "Raise the budget by {{amount}} and move the deadline back by {{count}} day._other": "Raise the budget by {{amount}} and move the deadline back by {{count}} days.",
+ "The earliest any complete team can finish is {{date}}, {{count}} day after the deadline._one": "The earliest any complete team can finish is {{date}}, {{count}} day after the deadline.",
+ "The earliest any complete team can finish is {{date}}, {{count}} day after the deadline._other": "The earliest any complete team can finish is {{date}}, {{count}} days after the deadline.",
  "{{count}} job done_one": "{{count}} job done",
  "{{count}} job done_other": "{{count}} jobs done",
  "{{count}} open role_one": "{{count}} open role",

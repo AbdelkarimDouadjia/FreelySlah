@@ -15,6 +15,7 @@ import Contract from "../models/contract.model.js";
 import User from "../models/user.model.js";
 import { assertNoSeatConflict, relationships } from "../services/supervision.js";
 import { createContractHire, validatePlan } from "../services/contracts.js";
+import { hirePlan, reserveCapacity } from "../services/availability.js";
 
 /** Which seat a proposal targets on a project, and whether it is still free. */
 const seatFor = (project, { kind, roleId }) => {
@@ -45,6 +46,14 @@ const createSchema = z.object({
   attachments: z.array(z.object({ fileName: z.string(), fileType: z.string().optional(), url: z.string(), size: z.number().optional() })).optional(),
   // Supervisor applicants: anything the client should know (earlier work with them or the team)
   conflictDeclaration: z.string().trim().max(1000).optional().default(""),
+  // The freelancer's own schedule for this job; each part may be left out (then it is unknown)
+  plan: z
+    .object({
+      startDate: z.coerce.date().nullable().optional(),
+      durationDays: z.coerce.number().int().min(1).max(730).nullable().optional(),
+      weeklyHours: z.coerce.number().min(1).max(80).nullable().optional(),
+    })
+    .optional(),
 });
 
 export const createProposal = asyncHandler(async (req, res) => {
@@ -232,6 +241,16 @@ export const acceptProposal = asyncHandler(async (req, res) => {
       }
     }
 
+    // The freelancer's time: take their capacity lock and check the limits they declared. A pending
+    // payment holds the capacity until the order's reservation ends; once paid it is confirmed.
+    const seller = await User.findById(proposal.sellerId).select("workPlan").session(session).lean();
+    const timing = hirePlan(proposal, {
+      from: project.startDate && project.startDate > new Date() ? project.startDate : new Date(),
+      hours: project.budgetType === "hourly" ? proposal.estimatedHours : null,
+      workPlan: seller?.workPlan,
+    });
+    await reserveCapacity(proposal.sellerId, timing, { session });
+
     if (plan) {
       if (proposal.kind === "supervisor") throw createError(400, "The supervision fee is paid in one go; milestones are for work seats.");
       const { order: first } = await createContractHire(
@@ -244,6 +263,7 @@ export const acceptProposal = asyncHandler(async (req, res) => {
           buyerId: req.userId,
           provider: req.body.provider || "chargily",
           title: project.isTeam ? `${project.title} – ${seat.label}` : project.title,
+          timing,
         },
         session
       );
@@ -271,6 +291,7 @@ export const acceptProposal = asyncHandler(async (req, res) => {
           paymentMethod: req.body.provider || "chargily",
           tier: { title: tierTitle, price },
           reservedUntil: reservationEnd(),
+          plan: timing,
         },
       ],
       { session }

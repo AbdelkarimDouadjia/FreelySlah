@@ -9,7 +9,7 @@ import Contracts, { MilestoneEditor, cleanPlan } from "../../components/Contract
 import { BackLink, Card, Container, EmptyState, ErrorState, Modal, Spinner, Stars, StatusBadge, Tabs } from "../../components/ui";
 import { PROPOSAL_STATUS } from "../Project/Project.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, rating, timeAgo, userName } from "../../utils/format";
+import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, formatDate, rating, timeAgo, userName } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
 
 const seatOf = (proposal) => (proposal.kind === "supervisor" ? "supervisor" : proposal.roleId || "work");
@@ -126,8 +126,22 @@ const Matches = ({ project }) => {
 const OPTION_LABELS = {
   best: [N_("Best team"), N_("The highest overall quality that fits the money left.")],
   cheapest: [N_("Lowest cost"), N_("Every role covered for the least money.")],
-  reserve: [N_("Best with a 10 % reserve"), N_("Keeps a tenth of the money aside for surprises.")],
+  earliest: [N_("Earliest finish"), N_("The team that can deliver soonest, within the money.")],
+  balanced: [N_("Balanced"), N_("Weighs quality (half), money (a quarter) and time (a quarter).")],
+  robust: [N_("Safest plan"), N_("Keeps 10 % of the money aside and still meets the deadline if work runs late.")],
   partial: [N_("Start with part of the team"), N_("No complete team fits yet: the best team for the roles that can be covered.")],
+};
+const BASIS_LABELS = {
+  declared: N_("availability declared on the profile"),
+  declared_with_estimates: N_("declared, other jobs estimated"),
+  proposal_only: N_("only the proposal's schedule (capacity not declared)"),
+  unknown: N_("availability unknown"),
+};
+const ISSUE_LABELS = {
+  stretched: N_("takes longer: fewer free hours than offered"),
+  full: N_("fully booked"),
+  max_jobs: N_("at their limit of jobs at once"),
+  no_schedule: N_("no start, duration or weekly hours given"),
 };
 const PART_LABELS = { fit: N_("fit to the role"), rating: N_("reputation"), experience: N_("experience"), recommended: N_("supervisor recommendation") };
 
@@ -140,10 +154,28 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
   });
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorState error={q.error} onRetry={q.refetch} />;
-  const { roles, options, infeasible, candidates, budget } = q.data;
+  const { roles, options, infeasible, candidates, budget, deadlineDate } = q.data;
   if (!roles.length) return <EmptyState title={tr("Every role is filled or being hired")} />;
   const cand = new Map(candidates.map((c) => [c.id, c]));
   const roleTitle = (id) => roles.find((r) => r.id === id)?.title;
+  const placed = new Set(options.flatMap((o) => o.picks.map((x) => x.candidateId)));
+  const aside = candidates.filter((c) => !placed.has(c.id) && (c.timing?.blocked || (deadlineDate && c.schedulable === false)));
+  const reason = (r) => {
+    switch (r.kind) {
+      case "deadline":
+        return tr("The earliest any complete team can finish is {{date}}, {{count}} day after the deadline.", { date: formatDate(r.earliestFinishDate), count: r.late });
+      case "too_late":
+        return tr("Nobody can finish “{{role}}” by the deadline (earliest: {{date}}).", { role: r.title, date: formatDate(r.earliestFinishDate) });
+      case "availability_unknown":
+        return tr("Nobody who applied for “{{role}}” has said when they can work.", { role: r.title });
+      case "search_stopped":
+        return tr("The search stopped before checking every combination: a team may exist. Try again with fewer proposals.");
+      case "combination":
+        return tr("The same freelancers are the only ones who fit several roles.");
+      default:
+        return null;
+    }
+  };
 
   const apply = async (option) => {
     setBusy(option.kind);
@@ -164,7 +196,11 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
       <p className="text-sm text-gray-600 mb-4">
         {tr("{{count}} open role", { count: roles.length })} ({roles.map((r) => r.title).join(", ")}) · {tr("{{count}} pending proposal", { count: candidates.length })} ·{" "}
         <Trans i18nKey="<b>{{amount}}</b> free for these roles." values={{ amount: formatDZD(budget) }} components={{ b: <b /> }} />{" "}
-        {tr("Quality combines fit to the role (50 %), reputation (30 %), experience (10 %) and the supervisor's recommendation (10 %). A freelancer holds one role at most.")}
+        {tr("Quality combines fit to the role (50 %), reputation (30 %), experience (10 %) and the supervisor's recommendation (10 %). A freelancer holds one role at most.")}{" "}
+        {deadlineDate
+          ? tr("Every team must finish by {{date}}, with roles that wait for others starting after them.", { date: formatDate(deadlineDate) })
+          : tr("No deadline set: dates are shown where freelancers gave them.")}{" "}
+        {tr("Missing availability is never taken as “free any time”.")}
       </p>
       {infeasible && (
         <Card className="mb-4 !border-orange-300" data-testid="team-infeasible">
@@ -176,9 +212,13 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
                 {tr("The cheapest complete team costs {{cost}}, {{shortfall}} more than what is free.", { cost: formatDZD(infeasible.cheapestComplete), shortfall: formatDZD(infeasible.shortfall) })}
               </li>
             )}
+            {(infeasible.reasons || []).map((r, i) => reason(r) && <li key={`r${i}`}>{reason(r)}</li>)}
             {infeasible.remedies.map((r, i) => (
               <li key={i}>
                 {r.kind === "raise_budget" && tr("Raise the budget by {{amount}}.", { amount: formatDZD(r.amount) })}
+                {r.kind === "extend_deadline" && tr("Move the deadline to {{date}} ({{count}} day later).", { date: formatDate(r.finishDate), count: r.days })}
+                {r.kind === "raise_budget_and_extend" && tr("Raise the budget by {{amount}} and move the deadline back by {{count}} day.", { amount: formatDZD(r.amount), count: r.days })}
+                {r.kind === "confirm_availability" && tr("Ask the applicants for “{{role}}” to add their start date, duration and weekly hours.", { role: r.title })}
                 {r.kind === "drop_role" && tr("Or drop “{{role}}”: the other roles fit for {{amount}}.", { role: r.title, amount: formatDZD(r.total) })}
                 {r.kind === "more_proposals" &&
                   (r.cheapest
@@ -196,10 +236,22 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
               <div>
                 <p className="font-semibold">{tr(OPTION_LABELS[o.kind][0])}</p>
                 <p className="text-xs text-gray-500">{tr(OPTION_LABELS[o.kind][1])}</p>
+                {o.also?.length > 0 && (
+                  <p className="text-xs text-[#1F4B3F] mt-1" data-testid="team-option-also">
+                    {tr("Also the: {{list}}", { list: o.also.map((k) => tr(OPTION_LABELS[k][0])).join(", ") })}
+                  </p>
+                )}
               </div>
               <div className="text-end">
                 <p className="text-xl font-semibold">{formatDZD(o.total)}</p>
                 <p className="text-xs text-gray-500">{tr("{{amount}} left · quality {{score}}/100", { amount: formatDZD(o.leftover), score: Math.round(o.quality / Math.max(1, o.picks.length)) })}</p>
+                <p className="text-xs text-gray-500" data-testid="team-option-finish">
+                  {o.finishDate
+                    ? o.slack != null
+                      ? tr("Done by {{date}} · {{count}} day to spare", { date: formatDate(o.finishDate), count: o.slack })
+                      : tr("Done by {{date}}", { date: formatDate(o.finishDate) })
+                    : tr("Finish date unknown")}
+                </p>
               </div>
             </div>
             <div className="mt-4 space-y-3">
@@ -214,6 +266,12 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
                       </span>
                       <span className="font-medium">{formatDZD(x.price)}</span>
                     </div>
+                    <p className="text-xs text-gray-600 mt-1">
+                      {x.startDate ? tr("{{from}} → {{to}}", { from: formatDate(x.startDate), to: formatDate(x.finishDate) }) : tr("Dates unknown")}
+                      {c?.timing && ` · ${tr(BASIS_LABELS[c.timing.basis] || BASIS_LABELS.unknown)}`}
+                      {c?.timing?.issues?.includes("stretched") && ` · ${tr(ISSUE_LABELS.stretched)}`}
+                      {o.critical?.includes(x.roleId) && o.picks.length > 1 && ` · ${tr("on the critical path")}`}
+                    </p>
                     {c && (
                       <p className="text-xs text-gray-500 mt-1">
                         {c.quality}/100 ·{" "}
@@ -246,6 +304,18 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
           </Card>
         ))}
       </div>
+      {aside.length > 0 && (
+        <Card className="mt-4" data-testid="team-aside">
+          <p className="font-semibold text-sm">{tr("Not placed in any team")}</p>
+          <ul className="text-sm mt-2 space-y-1">
+            {aside.map((c) => (
+              <li key={c.id}>
+                {userName(c.freelancer)} ({roleTitle(c.roleId)}): {(c.timing?.blocked ? [c.timing.blocked] : c.timing?.issues || []).map((k) => tr(ISSUE_LABELS[k] || BASIS_LABELS.unknown)).join(", ")}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {!options.length && !infeasible && <EmptyState title={tr("No proposals for the open roles yet")} />}
     </div>
   );

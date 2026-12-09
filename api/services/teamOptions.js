@@ -11,7 +11,8 @@ import createError from "../utils/createError.js";
 import { roundMoney } from "../utils/helpers.js";
 import { budgetSummary, committedFor } from "./projectBudget.js";
 import { roleFit } from "./matching.js";
-import { formTeams } from "./teamFormation.js";
+import { formScheduledTeams } from "./teamSchedule.js";
+import { DAY, capacityFor, candidateTiming } from "./availability.js";
 import { withTransaction } from "./db.js";
 
 // Quality = 50 % fit to the role + 30 % reputation + 10 % experience + 10 % supervisor recommendation
@@ -92,9 +93,53 @@ export const teamOptions = async (project) => {
       freelancer: u,
     });
   }
-  const roles = open.map((r) => ({ id: String(r._id), title: r.title, plannedBudget: r.budget, skills: r.skills }));
-  const result = formTeams({ roles, candidates, budget: available });
-  return { ...result, summary, roles, candidates: candidates.map(({ freelancer, ...c }) => ({ ...c, freelancer })) };
+  // Time: day 0 is today or the project's start date; the deadline is the last day work may happen
+  const today = new Date(new Date().toISOString().slice(0, 10));
+  const day0 = project.startDate && project.startDate > today ? new Date(new Date(project.startDate).toISOString().slice(0, 10)) : today;
+  const deadline = project.deadline ? Math.floor((new Date(project.deadline).getTime() - day0.getTime()) / DAY) + 1 : Infinity;
+  const capacity = await capacityFor(sellerIds, { from: day0 });
+  for (const c of candidates) {
+    const p = proposals.find((x) => String(x._id) === c.id);
+    const cap = capacity.get(c.freelancerId);
+    const timing = candidateTiming({ plan: p.plan, hours: project.budgetType === "hourly" ? p.estimatedHours : null, capacity: cap, day0 });
+    Object.assign(c, {
+      release: timing.release,
+      duration: timing.duration,
+      absences: timing.absences,
+      risk: timing.risk,
+      schedulable: timing.schedulable,
+      timing: { basis: timing.basis, issues: timing.issues, blocked: timing.blocked, weeklyHours: timing.weeklyHours ?? null },
+      // Kept apart on purpose: what they declared, what hires already hold, what is only estimated
+      capacity: { declared: cap.declared, confirmed: cap.confirmed, tentative: cap.tentative, estimated: cap.estimated, free: cap.free, status: cap.status },
+    });
+  }
+  // Fully booked candidates can't be hired: shown, never put in a team
+  const usable = candidates.filter((c) => !c.timing.blocked);
+  const deps = new Set(open.map((r) => String(r._id)));
+  const roles = open.map((r) => ({
+    id: String(r._id),
+    title: r.title,
+    plannedBudget: r.budget,
+    skills: r.skills,
+    // A prerequisite already held by a hired freelancer is not part of this choice
+    dependsOn: (r.dependsOn || []).filter((d) => deps.has(String(d))),
+  }));
+  const result = formScheduledTeams({ roles, candidates: usable, budget: available, deadline });
+  const date = (d) => (d == null ? null : new Date(day0.getTime() + d * DAY).toISOString().slice(0, 10));
+  for (const o of result.options) {
+    o.finishDate = o.finish == null ? null : date(o.finish - 1);
+    for (const p of o.picks) Object.assign(p, { startDate: date(p.start), finishDate: p.finish == null ? null : date(p.finish - 1) });
+  }
+  for (const r of result.infeasible?.remedies || []) if (r.finish != null) r.finishDate = date(r.finish - 1);
+  for (const r of result.infeasible?.reasons || []) if (r.earliestFinish != null && Number.isFinite(r.earliestFinish)) r.earliestFinishDate = date(r.earliestFinish - 1);
+  return {
+    ...result,
+    day0: date(0),
+    deadlineDate: project.deadline ? new Date(project.deadline).toISOString().slice(0, 10) : null,
+    summary,
+    roles,
+    candidates: candidates.map(({ absences, ...c }) => c),
+  };
 };
 
 /**

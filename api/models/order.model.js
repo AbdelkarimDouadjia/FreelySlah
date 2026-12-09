@@ -74,6 +74,13 @@ const OrderSchema = new Schema(
     paymentId: { type: String, index: true },
     // While unpaid, the order holds its budget (projects) or stock (products) until this time
     reservedUntil: { type: Date, index: true },
+    // The agreed schedule (from the proposal): it reserves the freelancer's capacity, tentatively
+    // while the payment is pending (until reservedUntil), for real once paid
+    plan: {
+      start: { type: Date, default: null },
+      end: { type: Date, default: null },
+      weeklyHours: { type: Number, default: null },
+    },
     refund: {
       status: { type: String, enum: REFUND_STATUSES },
       amount: Number,

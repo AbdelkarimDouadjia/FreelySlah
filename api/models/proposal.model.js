@@ -26,6 +26,13 @@ const ProposalSchema = new mongoose.Schema(
     hourlyPrice: { type: Number, required: true, min: 0 },
     estimatedHours: { type: Number, default: 1, min: 0 },
     totalPrice: { type: Number, default: 0 },
+    // The freelancer's own schedule for this job (self-declared): when they can start, how many
+    // calendar days they need, and how many hours a week they will put in
+    plan: {
+      startDate: { type: Date, default: null },
+      durationDays: { type: Number, default: null, min: 1, max: 730 },
+      weeklyHours: { type: Number, default: null, min: 1, max: 80 },
+    },
     attachments: [{ fileName: String, fileType: String, url: String, size: Number }],
     status: {
       type: String,

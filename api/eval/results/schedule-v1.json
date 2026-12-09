@@ -1,0 +1,71 @@
+{
+  "instances": 300,
+  "seed": {
+    "budget": 42,
+    "schedule": 7,
+    "slip": 2024
+  },
+  "feasible": 181,
+  "schedulerUnproven": 0,
+  "budgetOnly": {
+    "found": 219,
+    "onTime": 84,
+    "late": 67,
+    "scheduleUnknown": 68,
+    "latePct": 61.64383561643836,
+    "medianDaysLate": 12
+  },
+  "greedy": {
+    "found": 138,
+    "foundPct": 76.24309392265194,
+    "optimal": 88,
+    "optimalPct": 63.768115942028984,
+    "meanGapPct": 4.4560423778204505,
+    "maxGapPct": 34.39716312056738
+  },
+  "robust": {
+    "exists": 113,
+    "sameAsBest": 9,
+    "meanQualityLossPct": 10.306893458162786,
+    "onTimeBestPct": 62.50442477876106,
+    "onTimeRobustPct": 86.38053097345133,
+    "trialsPerInstance": 200
+  },
+  "infeasible": {
+    "total": 119,
+    "byReason": {
+      "no_proposals": 69,
+      "deadline": 28,
+      "too_late": 34,
+      "budget": 26,
+      "availability_unknown": 12
+    },
+    "withRemedy": 119
+  },
+  "timeMs": {
+    "scheduler": {
+      "mean": 0.11693168999999991,
+      "p95": 0.270169,
+      "max": 8.683154
+    },
+    "greedy": {
+      "mean": 0.027721163333333337,
+      "p95": 0.057938,
+      "max": 0.54077
+    },
+    "budgetOnly": {
+      "mean": 0.058203019999999994,
+      "p95": 0.133376,
+      "max": 4.132396
+    },
+    "options": {
+      "mean": 0.6118455300000001,
+      "p95": 1.901263,
+      "max": 13.053123
+    }
+  },
+  "cpsat": {
+    "proven": 300,
+    "agree": 300
+  }
+}

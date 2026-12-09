@@ -49,6 +49,13 @@ jobs:
           /tmp/ortools/bin/python eval/cpsat_teams.py /tmp/teams.json /tmp/cpsat.json
           node eval/run-teams.js --check /tmp/cpsat.json
         working-directory: api
+      - name: Scheduling evaluation (budget-only vs greedy vs scheduler, CP-SAT on the first 100 instances)
+        run: |
+          node eval/run-schedule.js
+          node eval/run-schedule.js --count 100 --export /tmp/sched.json
+          /tmp/ortools/bin/python eval/cpsat_schedule.py /tmp/sched.json /tmp/sched-cpsat.json
+          node eval/run-schedule.js --count 100 --check /tmp/sched-cpsat.json
+        working-directory: api
       - name: Dependency audit (fails on high or critical)
         run: npm audit --omit=dev --audit-level=high
         working-directory: api

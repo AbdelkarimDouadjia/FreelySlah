@@ -39,6 +39,7 @@ const ProjectProposals = lazy(() => import("../pages/ManageProjects/ProjectPropo
 const Workspace = lazy(() => import("../pages/Workspace/Workspace.jsx"));
 const SupervisorSettings = lazy(() => import("../pages/Settings/components/SupervisorProfile.jsx"));
 const CredentialSettings = lazy(() => import("../pages/Settings/components/Credentials.jsx"));
+const AvailabilitySettings = lazy(() => import("../pages/Settings/components/Availability.jsx"));
 const FindSupervisor = lazy(() => import("../pages/Supervisors/FindSupervisor.jsx"));
 const SupervisorPage = lazy(() => import("../pages/Supervisors/SupervisorPage.jsx"));
 const SavedProjects = lazy(() => import("../pages/SavedProjects/SavedProjects.jsx"));
@@ -116,6 +117,7 @@ const router = createBrowserRouter([
               { path: "password-security", element: <PasswordSecurity /> },
               { path: "supervisor", element: <SupervisorSettings /> },
               { path: "credentials", element: <CredentialSettings /> },
+              { path: "availability", element: <AvailabilitySettings /> },
             ],
           },
           {

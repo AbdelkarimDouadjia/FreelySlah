@@ -1,4 +1,4 @@
-# Budget-constrained team formation
+# Team formation: budget, schedule and availability
 
 A team project has several roles, each with a planned share of the budget. Freelancers apply for one role each. The **Team builder** tab (on the project's proposals page, for the client and the hired supervisor) picks one pending proposal per open role so that the team fits the money left and has the highest quality. When no complete team fits, it explains why and what would fix it.
 
@@ -38,30 +38,90 @@ The weights are a design choice and have not been fitted to data. No real hiring
 - **Greedy (baseline):** take the best proposal per role, then, while over budget, make the swap that loses the least quality per dinar saved.
 - **Reference: OR-Tools CP-SAT** (`api/eval/cpsat_teams.py`). This is the same model as an integer program, used only in the evaluation. It is not used in production: that would add a Python dependency to the API for instances it solves in under a millisecond anyway.
 
+## Time: availability, schedules and dependencies
+
+The Team builder plans in time as well as money (`api/services/teamSchedule.js`, `api/services/availability.js`).
+
+**On the project (client):**
+- an optional start date and deadline (the deadline is the last day work may happen);
+- per role, `dependsOn`: roles that must finish before it starts (finish-to-start). Cycles are refused (`DEPENDENCY_CYCLE`). A prerequisite already held by a hired freelancer no longer constrains the open roles.
+
+**From the freelancer, three sources kept apart:**
+
+| Source | Where | Meaning |
+|---|---|---|
+| Declared | Profile (Settings → Availability): hours a week, available from, most jobs at once, time off. Proposal: start date, days needed, hours a week. | What they say. Every field may stay empty. |
+| Confirmed | Hires on the platform carry a plan (start, end, hours a week). | **Tentative** while the payment is pending and its reservation (`reservedUntil`) has not ended; **confirmed** once paid; released when the work ends. |
+| Estimated | Running jobs without a plan (gig orders, older hires). | Counted at 10 h a week each, and always reported as an estimate. |
+
+**Missing is unknown, never unlimited:**
+- free capacity = declared hours − confirmed − tentative − estimated, or *unknown* when no hours are declared;
+- a proposal with no duration (and no hours to derive one from) has no schedule;
+- such a candidate never gets a promised date. With a deadline it is left out of every team and listed under "Not placed in any team". Without a deadline it may appear in the quality and cost options, with "finish date unknown", and never in the earliest, balanced or safest options;
+- a candidate who is fully booked or at their job limit is never placed in a team;
+- a candidate whose free hours are below what they offered is placed with a stretched duration (`stretched`).
+
+**Timing per candidate:**
+- start = the latest of day 0, their declared start and their proposal's start;
+- duration = the proposal's days, or hours ÷ weekly hours for hourly projects;
+- time off pauses the work;
+- risk (used only by the safest option) = 0.1 when it rests on declared capacity, 0.25 with estimated jobs, 0.35 when only the proposal says how much time they have.
+
+## Solvers with a schedule (`teamSchedule.js`, pure functions)
+
+- **Exact scheduling branch and bound.**
+  - It assigns roles in dependency order, computing each finish exactly (time off included).
+  - It prunes with cost, quality and finish bounds recomputed at every node from the candidates still possible: free, affordable, and on time from the earliest their prerequisites can finish.
+  - It removes dominated candidates. For roles without prerequisites the finish is one number. Otherwise d is never later than c for any ready day exactly when d's duration ≤ c's and d's release + duration ≤ c's. This is only applied when the better freelancer bid on no other role.
+  - Limits: 2 million nodes and **1 s per solve**. Past either, the best team found comes back flagged "search stopped early" (`proven: false`). A search stopped without a team says "search stopped" instead of claiming none exists.
+  - With no deadline and no dependencies it gives the same optimum as the budget-only solver on all 300 benchmark instances (a test).
+- **Greedy scheduling baseline (list scheduling):** roles in dependency order; for each, the best-quality candidate who is free, leaves money for the cheapest choice of every later role, and finishes in time. No backtracking.
+- **Reference: OR-Tools CP-SAT** (`api/eval/cpsat_schedule.py`). This is an independent model:
+  - one start variable per role;
+  - each candidate's finish read from a table indexed by the start day (an element constraint), which handles time off;
+  - finish-to-start precedence, one role per freelancer.
+
+  It is used for evaluation only.
+
+The budget-only solver (`teamFormation.js`) is unchanged. It is kept as the baseline and for its own CP-SAT check.
+
 ## Options shown
 
 | Option | Meaning |
 |---|---|
-| Best team | Maximum quality within the money |
+| Best team | Maximum quality within the money, finishing by the deadline |
 | Lowest cost | Every role covered for the least money (ties: higher quality) |
-| Best with a 10 % reserve | Maximum quality within 90 % of the money |
+| Earliest finish | The earliest possible end, within the money (ties: higher quality) |
+| Balanced | ½ quality + ¼ money + ¼ time, each scaled to 0–1 (against the best possible quality, the budget, and the deadline or a slow reference schedule) |
+| Safest plan | Maximum quality within 90 % of the money that still meets the deadline when every duration slips by its risk. It replaces the earlier "10 % reserve" option. |
 | Start with part of the team | Only when no complete team fits: as many roles as possible first, then the best quality |
 
-Identical teams are shown once. Each option lists:
+Identical teams are shown once, with the other objectives they also win listed ("Also the: …"). Each option lists:
 - per person: role, price, quality and its parts, matched skills, and jobs done;
+- per person: start and finish dates, what the timing rests on (declared, estimated or proposal only), and whether they are on the critical path;
+- the finish date and the days to spare before the deadline;
 - the total and the money left;
 - which role budgets must move ("rebalance").
 
 ## When no complete team fits
 
-The client sees:
-- the roles with no proposal;
-- the cost of the cheapest complete team and the shortfall;
-- remedies, each computed rather than guessed:
-  - raise the budget by exactly the shortfall;
-  - drop a role, for each role whose removal leaves a team that fits, with that team's cost;
-  - find a cheaper proposal for the role whose lowest offer is furthest above its plan;
-  - invite freelancers for any role with no proposal.
+The client sees the reasons, each found by relaxing one constraint at a time:
+- `no_proposals`: a role has no proposal;
+- `availability_unknown`: all of a role's applicants left their timing unknown (with a deadline);
+- `budget`: the cheapest complete team that is on time, and the shortfall;
+- `deadline`: the earliest complete team within the money, and how many days late it is;
+- `too_late`: a role nobody can finish by the deadline even when started as early as possible, and the roles it waits for;
+- `search_stopped`: the search hit its limit before proving anything;
+- `combination`: none of the above alone; for example one freelancer is the only bidder on two roles.
+
+Remedies are computed rather than guessed:
+- raise the budget by exactly the shortfall;
+- move the deadline to the earliest possible finish;
+- do both, when neither alone is enough;
+- drop a role, for each role whose removal leaves a team that fits (its dependants then stop waiting for it), with that team's cost and finish;
+- find a cheaper proposal for the role whose lowest offer is furthest above its plan;
+- ask a role's applicants for their availability;
+- invite freelancers for any role with no proposal.
 
 No team is ever invented. A role without a proposal stays uncovered.
 
@@ -73,6 +133,24 @@ This runs under the same per-project lock as hiring and editing (`hireSeq` in a 
 3. Each chosen role's budget becomes the chosen price. The other open roles keep their plan if it still fits; otherwise they share what is left in proportion to their plans.
 4. Filled roles never change.
 5. Finally it re-checks that role budgets plus the supervisor fee fit within the total, and that the total still covers what is committed.
+
+## Capacity reservations during hiring and payment
+
+Hiring (`POST /api/proposals/:id/accept`) works like this:
+1. Inside its transaction, it increments the freelancer's `capacitySeq`. Two clients hiring the same person at the same moment therefore conflict, and the retried one sees the first one's reservation.
+2. It then checks the limits the freelancer declared:
+   - `CAPACITY_FULL` (409, with free and needed hours) when the job's hours a week exceed what is free;
+   - `CAPACITY_MAX_JOBS` (409) at their limit of jobs at once.
+3. The order (or milestone contract) stores the plan:
+   - start: the latest of now, the project start, the proposal start and the freelancer's earliest start;
+   - end: start + days;
+   - hours a week.
+
+The rest of the lifecycle:
+- **Tentative:** a pending payment holds the time only until its reservation ends. An expired reservation stops counting even if the clean-up job never ran (a crash, say), because the check reads `reservedUntil` itself.
+- **Confirmed:** once paid, the order (or the active contract) counts as confirmed. A milestone contract counts once, through the contract.
+- **Late payment:** a payment that arrives after its reservation ended re-checks capacity. If someone else took the time meanwhile, the hire is refused and refunded, the same rule as the budget.
+- **Nothing declared:** a freelancer who declared nothing can still be hired, because the client decides. The capacity is then recorded but reported as unverified.
 
 ## Evaluation (`api/eval/run-teams.js`, run in CI)
 
@@ -101,6 +179,45 @@ A separate stress run used 8–12 roles × 40–60 proposals each, 20 instances 
 - The instances are synthetic. Prices and qualities are random around each role's plan, not real bids.
 - It measures the optimisation only. Whether the quality score predicts good teams is untested, and needs hiring outcomes from real use.
 
+## Scheduling evaluation (`api/eval/run-schedule.js`, run in CI)
+
+There are 300 synthetic instances (`eval/schedule-instances.js`). They are built on the same 300 budget instances (seed 42) and add, with seed 7:
+- random role dependencies (a DAG);
+- per candidate a start day, a duration, sometimes time off, and a risk;
+- unknown availability for about 8 % of candidates;
+- deadlines from 0.8× to 1.8× a typical critical path.
+
+The CP-SAT reference was run on all 300 locally. CI runs it on the first 100. Metrics are in `api/eval/results/schedule-v1.json`.
+
+| Measure | Result |
+|---|---|
+| Instances with a complete team within budget **and** deadline | 181 / 300 |
+| Scheduler agrees with CP-SAT (optimal quality with the deadline; earliest finish within the money) | **300 / 300** |
+| Scheduler proved optimal | 300 / 300 |
+| Budget-only B&B: its team (chosen blind to time) is late or has an unknown finish | **135 / 219 (61.6 %)**: 67 late (median 12 days), 68 unknown |
+| Greedy scheduling found a team when one exists | 138 / 181 (76.2 %) |
+| Greedy optimal when it found one | 88 / 138 (63.8 %); quality gap mean 4.5 %, worst 34.4 % |
+| Safest plan exists | 113 / 181 (same team as Best on 9) |
+| Quality given up by the safest plan | mean 10.3 % |
+| Finishes on time when durations slip up to 2 × risk (200 draws per instance) | Best 62.5 % vs Safest **86.4 %** |
+| Infeasible instances with at least one computed remedy | 119 / 119 |
+| Time per solve (scheduler) | mean 0.12 ms, max about 9 ms |
+
+**Stress** (`api/eval/stress-schedule.js`): 8–12 roles × 40–60 proposals each, 20 instances per size, 4 objectives each. Quality results were checked against CP-SAT (60 s limit, all proven); metrics are in `api/eval/results/schedule-stress-v1.json`.
+
+| Roles | Solves stopped by the 1 s limit | Stopped quality results vs CP-SAT optimum | Feasible team missed |
+|---|---|---|---|
+| 8 | 39 / 80 | same on 16 / 20; otherwise mean 0.4 % below | 0 |
+| 10 | 41 / 80 | same on 7 / 20; otherwise mean 3.7 % below | 0 |
+| 12 | 57 / 80 | same on 2 / 20; otherwise mean 4.6 % below (worst 12.8 %) | 0 |
+
+**Negative results, stated plainly:**
+- At these large sizes the exact solver is not exact within its time limit. The balanced objective has the weakest bound and stops most often. The budget-only solver, by contrast, proved every stress instance. Here the deadline couples the roles, and the dominance pruning has more dimensions.
+- The product caps a project at 12 roles. Real projects are expected to be far smaller (benchmark: 2–6 roles, ≤ 15 proposals, always proven). Big projects get a good team flagged "search stopped early", not a guaranteed best one.
+- Greedy misses about one feasible team in four once deadlines and dependencies matter (it missed 3 in 219 without them).
+- The safest plan does not exist on 38 % of the feasible instances: keeping 10 % aside and absorbing the slip is often impossible.
+- The slip model (uniform up to 2 × risk), the risk levels and the balanced weights are assumptions, not measurements. **All of this is synthetic data: it describes the algorithms, not the marketplace.**
+
 ## Tests
 
 - `api/tests/teams.test.js` (6) covers:
@@ -110,11 +227,28 @@ A separate stress run used 8–12 roles × 40–60 proposals each, 20 instances 
   - infeasibility (shortfall, drop a role, more proposals, a partial team, a role with no proposal);
   - the Bayesian rating;
   - the endpoints on a real project: options, permissions, apply, a hire that only fits after applying, the pending seat excluded, and a pick over the free money refused.
+- `api/tests/schedule.test.js` (10) covers the pure scheduling solver:
+  - time off, order and cycles;
+  - the critical path;
+  - the deadline changing the best team because of a dependency;
+  - each objective;
+  - unknown availability never treated as unlimited;
+  - the safest and partial options;
+  - every infeasibility reason and remedy;
+  - equality with the budget-only solver on 300 instances;
+  - exact vs greedy validity on 120 scheduling instances.
+- `api/tests/availability.test.js` (7) works through the API:
+  - declaring availability (empty = unknown, nonsense refused);
+  - project dates and dependencies (positions → ids, cycle, past and reversed deadlines);
+  - team options on a real project with a deadline, a dependency, time off, a fully booked and an unknown candidate, then an impossible deadline;
+  - capacity: tentative, expired (crash), confirmed, a late payment refunded, two simultaneous hires (one yes, one no), the job limit, undeclared capacity, and milestone contracts.
 - `e2e/collaboration.mjs` drives the Team builder in a browser: the "no complete team" explanation, then "Use this team" on a partial team.
 
 ## Not done
 
-- Weights are not learned from outcomes.
-- There is no availability or schedule overlap between members.
+- Weights are not learned from outcomes. Neither are the risk levels and the balanced mix.
+- Capacity is summed over the whole window, not day by day. This is conservative: two commitments that don't overlap each other both count.
+- Only finish-to-start dependencies; no partial overlap or lag.
+- Freelancers' timing is self-declared. Nothing yet measures whether they keep to it.
 - There is no "team chemistry" term, for example past collaborations.
 - Hourly projects use the proposal's estimated total.

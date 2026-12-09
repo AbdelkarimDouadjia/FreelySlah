@@ -29,6 +29,9 @@ const ProposalForm = ({ project, seat, onSent }) => {
   const defaultPrice = seat.role ? seat.role.budget : fixed ? project.fixedPrice || "" : project.hourlyRateFrom || "";
   const [price, setPrice] = useState(defaultPrice);
   const [hours, setHours] = useState(fixed ? 1 : 10);
+  // The freelancer's own schedule for this job: each part optional (left empty = not said)
+  const [plan, setPlan] = useState({ startDate: "", durationDays: "", weeklyHours: "" });
+  const planBody = Object.fromEntries(Object.entries(plan).filter(([, v]) => v !== "").map(([k, v]) => [k, k === "startDate" ? v : Number(v)]));
   useEffect(() => setPrice(defaultPrice), [defaultPrice]);
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -48,6 +51,7 @@ const ProposalForm = ({ project, seat, onSent }) => {
         coverLetter,
         ...(!supervisor && { hourlyPrice: Number(price), estimatedHours: fixed ? 1 : Number(hours) }),
         ...(supervisor && { conflictDeclaration: declaration }),
+        ...(Object.keys(planBody).length && { plan: planBody }),
         attachments,
       });
       toast.success(t("Proposal sent! The client will be notified."));
@@ -88,6 +92,24 @@ const ProposalForm = ({ project, seat, onSent }) => {
           </Field>
         )}
       </div>}
+      <fieldset className="border rounded-xl px-4 pt-2 mb-4" data-testid="proposal-plan">
+        <legend className="text-sm font-medium px-1">{t("Your schedule (optional)")}</legend>
+        <p className="text-xs text-gray-500 mb-2">
+          {t("Teams are planned from these. Left empty, the client sees your timing as unknown, and you are not placed in teams that must meet a deadline.")}
+          {project.deadline && ` ${t("Deadline: {{date}}.", { date: formatDate(project.deadline) })}`}
+        </p>
+        <div className="grid sm:grid-cols-3 gap-x-4">
+          <Field label={t("Can start on")}>
+            <input className="form-input" type="date" name="planStart" value={plan.startDate} onChange={(e) => setPlan({ ...plan, startDate: e.target.value })} />
+          </Field>
+          <Field label={t("Days needed")}>
+            <input className="form-input" type="number" min="1" max="730" name="planDays" value={plan.durationDays} onChange={(e) => setPlan({ ...plan, durationDays: e.target.value })} />
+          </Field>
+          <Field label={t("Hours a week")}>
+            <input className="form-input" type="number" min="1" max="80" name="planHours" value={plan.weeklyHours} onChange={(e) => setPlan({ ...plan, weeklyHours: e.target.value })} />
+          </Field>
+        </div>
+      </fieldset>
       {supervisor && (
         <Field
           label={t("Conflict-of-interest declaration")}

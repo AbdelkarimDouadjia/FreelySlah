@@ -155,7 +155,7 @@ const link = (contract) => `/project/${contract.projectId}?contract=${contract._
  * Create a contract and the order for its first milestone (inside acceptProposal's
  * transaction, which already checked the seat and the budget for `price`).
  */
-export const createContractHire = async ({ project, proposal, seat, price, plan, buyerId, provider, title }, session) => {
+export const createContractHire = async ({ project, proposal, seat, price, plan, buyerId, provider, title, timing = null }, session) => {
   const [contract] = await Contract.create(
     [
       {
@@ -169,6 +169,7 @@ export const createContractHire = async ({ project, proposal, seat, price, plan,
         status: "pending",
         milestones: plan,
         paymentMethod: provider,
+        ...(timing && { plan: timing }),
       },
     ],
     { session }

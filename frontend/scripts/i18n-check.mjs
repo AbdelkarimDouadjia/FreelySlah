@@ -45,6 +45,7 @@ export const CORE = [
   "pages/Service/Service.jsx",
   "pages/Profile/PublicProfile.jsx",
   "pages/Settings/components/Credentials.jsx",
+  "pages/Settings/components/Availability.jsx",
   "components/ReviewForm.jsx",
   "pages/Pay/Pay.jsx",
   "pages/Pay/MockPayment.jsx",

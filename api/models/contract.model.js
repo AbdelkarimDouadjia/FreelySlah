@@ -90,6 +90,13 @@ const contractSchema = new Schema(
     milestones: { type: [milestoneSchema], default: [] },
     amendments: { type: [amendmentSchema], default: [] },
     paymentMethod: String,
+    // The agreed schedule (from the proposal): it reserves the freelancer's capacity, tentatively
+    // while the payment is pending (until reservedUntil), for real once paid
+    plan: {
+      start: { type: Date, default: null },
+      end: { type: Date, default: null },
+      weeklyHours: { type: Number, default: null },
+    },
     startedAt: Date,
     closedAt: Date,
     closedBy: String,

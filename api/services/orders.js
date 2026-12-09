@@ -18,6 +18,7 @@ import Contract from "../models/contract.model.js";
 import { onMemberLeft } from "./workspace.js";
 import { contractUse, hasOpenContracts, onMilestoneOrderCancelled, onMilestoneOrderRefunded, settleContract } from "./contractHooks.js";
 import { chargily, stripe, assertProvider, resultUrls } from "./payments/index.js";
+import { reserveCapacity } from "./availability.js";
 
 export const calcFees = (price) => {
   const platformFee = roundMoney((Number(price) * env.PLATFORM_FEE_PERCENT) / 100);
@@ -255,6 +256,19 @@ const startProjectHire = async (order, session, effects) => {
     const supervisorHeld = project.supervisor?.enabled && !project.supervisor.userId && seat.kind !== "supervisor" ? project.supervisorFee || 0 : 0;
     if (committed + supervisorHeld + hirePrice > project.budget) {
       return `the project budget (${project.budget} DZD) is already committed`;
+    }
+  }
+  // The freelancer's time was held for this hire until the reservation ended. A payment that comes
+  // later finds it only if nobody else took it meanwhile (same rule as the budget above).
+  if (order.reservedUntil && order.reservedUntil <= new Date()) {
+    try {
+      await reserveCapacity(order.sellerId, contract?.plan?.start ? contract.plan : order.plan, {
+        session,
+        exclude: { orderId: order._id, contractId: contract?._id },
+      });
+    } catch (err) {
+      if (err.status === 409) return "the freelancer's time was taken by another hire after this reservation expired";
+      throw err;
     }
   }
 

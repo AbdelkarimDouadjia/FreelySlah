@@ -108,7 +108,22 @@ const userSchema = new Schema(
     profileTitle: opt(),
     hourlyRateFrom: opt(Number),
     hourlyRateTo: opt(Number),
-    availability: opt(),
+    availability: opt(), // free text shown on the profile (legacy)
+    // Self-declared availability, used for scheduling. Every field may be missing: missing means
+    // unknown, never unlimited (see services/availability.js).
+    workPlan: {
+      weeklyHours: { type: Number, default: null, min: 0, max: 80 },
+      earliestStart: { type: Date, default: null },
+      maxConcurrentJobs: { type: Number, default: null, min: 1, max: 20 },
+      absences: {
+        type: [{ _id: false, from: { type: Date, required: true }, to: { type: Date, required: true } }],
+        default: [],
+      },
+      updatedAt: { type: Date, default: null },
+    },
+    // Bumped by every hire of this freelancer inside its transaction: two clients hiring the same
+    // person at the same moment conflict, and the second one sees the first one's reservation
+    capacitySeq: { type: Number, default: 0, select: false },
     experienceLevel: { type: String, default: "" }, // entry | intermediate | expert
     linkedAccounts: {
       github: opt(),
@@ -230,7 +245,7 @@ userSchema.virtual("rating").get(function rating() {
 
 /** Fields safe to show to other users. */
 export const PUBLIC_USER_FIELDS =
-  "username displayName fname lname img country city state desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified verifiedTrades createdAt role supervisorProfile";
+  "username displayName fname lname img country city state desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability workPlan experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified verifiedTrades createdAt role supervisorProfile";
 
 /** Minimal card used when embedding a user in lists (gigs, products, projects…). */
 export const USER_CARD_FIELDS =

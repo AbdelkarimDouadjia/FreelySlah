@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { findNear } from "../services/geoSearch.js";
 import { publicCredentials } from "./credential.controller.js";
 import User, { PUBLIC_USER_FIELDS } from "../models/user.model.js";
@@ -9,7 +10,7 @@ import createError from "../utils/createError.js";
 import bcrypt from "bcryptjs";
 import { deleteAccount, deletionBlockers, exportAccount } from "../services/accounts.js";
 import { clearAuthCookie } from "../middleware/jwt.js";
-import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
+import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber, validate } from "../utils/helpers.js";
 import { forgetSellerCache } from "../services/matching.js";
 
 // Fields a user may change on their own profile
@@ -40,6 +41,7 @@ export const EDITABLE_USER_FIELDS = [
   "hourlyRateFrom",
   "hourlyRateTo",
   "availability",
+  "workPlan",
   "experienceLevel",
   "linkedAccounts",
   "userProfile",
@@ -47,6 +49,19 @@ export const EDITABLE_USER_FIELDS = [
   "payoutMethod",
   "isOnline",
 ];
+
+// Self-declared availability. Leaving a field empty means "not said", never "unlimited".
+const workPlanSchema = z
+  .object({
+    weeklyHours: z.coerce.number().min(0).max(80).nullable().optional(),
+    earliestStart: z.coerce.date().nullable().optional(),
+    maxConcurrentJobs: z.coerce.number().int().min(1).max(20).nullable().optional(),
+    absences: z
+      .array(z.object({ from: z.coerce.date(), to: z.coerce.date() }).refine((a) => a.to >= a.from, "An absence must end after it starts."))
+      .max(20)
+      .optional(),
+  })
+  .strict();
 
 const cleanString = (v) => (v === "undefined" || v === "null" ? "" : v);
 
@@ -65,6 +80,18 @@ export const normaliseUserInput = (input) => {
     if (!data.username) delete data.username;
   }
   for (const k of ["hourlyRateFrom", "hourlyRateTo"]) if (k in data) data[k] = toNumber(data[k]) ?? null;
+  if ("workPlan" in data) {
+    let raw = data.workPlan || {};
+    if (typeof raw === "string") {
+      try {
+        raw = JSON.parse(raw || "{}");
+      } catch {
+        throw createError(400, "The availability settings are invalid.");
+      }
+    }
+    for (const k of ["weeklyHours", "earliestStart", "maxConcurrentJobs"]) if (raw[k] === "") raw[k] = null;
+    data.workPlan = { weeklyHours: null, earliestStart: null, maxConcurrentJobs: null, absences: [], ...validate(workPlanSchema, raw), updatedAt: new Date() };
+  }
   // Identity number is only editable while not verified by an admin
   return data;
 };

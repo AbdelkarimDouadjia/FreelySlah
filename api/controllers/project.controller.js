@@ -12,6 +12,7 @@ import { withTransaction } from "../services/db.js";
 import { maybeCompleteProject } from "../services/orders.js";
 import { notify } from "../services/notify.js";
 import { applyTeam, teamOptions } from "../services/teamOptions.js";
+import { topoOrder } from "../services/teamSchedule.js";
 
 const FIELDS = [
   "title",
@@ -57,6 +58,12 @@ const normalise = (body) => {
     if (k in data) data[k] = toNumber(data[k]) ?? null;
   }
   if ("isTeam" in data) data.isTeam = bool(data.isTeam);
+  for (const k of ["startDate", "deadline"]) {
+    if (!(k in body)) continue;
+    const v = body[k] && body[k] !== "null" ? new Date(body[k]) : null;
+    if (v && Number.isNaN(v.getTime())) throw createError(400, `The ${k === "deadline" ? "deadline" : "start date"} is not a valid date.`);
+    data[k] = v;
+  }
   const roles = parseJSON(body.roles, []);
   if (roles !== undefined) {
     if (!Array.isArray(roles)) throw createError(400, "Team roles are invalid.");
@@ -69,6 +76,8 @@ const normalise = (body) => {
         .filter(Boolean)
         .slice(0, 15),
       budget: toNumber(r.budget) ?? 0,
+      // Role ids, or positions in this list for roles that are new ("0", "1", …)
+      dependsOn: (Array.isArray(r.dependsOn) ? r.dependsOn : []).map(String).slice(0, 12),
     }));
   }
   const sup = parseJSON(body.supervisor, null);
@@ -104,6 +113,28 @@ const checkBudget = (project) => {
   }
 };
 
+/**
+ * Resolves role dependencies (positions become ids, unknown ones are dropped), refuses cycles, and
+ * checks the dates: the deadline comes after the start, and a new project's deadline isn't past.
+ */
+const checkSchedule = (project, { creating = false } = {}) => {
+  const ids = project.roles.map((r) => String(r._id));
+  project.roles.forEach((r, i) => {
+    const deps = (r.dependsOn || []).map((d) => (/^\d+$/.test(d) && Number(d) < ids.length ? ids[Number(d)] : String(d)));
+    r.dependsOn = [...new Set(deps.filter((d) => ids.includes(d) && d !== ids[i]))];
+  });
+  const { order, cycle } = topoOrder(project.roles.map((r) => ({ id: String(r._id), dependsOn: r.dependsOn })));
+  if (!order) {
+    const names = project.roles.filter((r) => cycle.includes(String(r._id))).map((r) => r.title);
+    throw createError(400, `These roles wait for each other in a circle: ${names.join(", ")}.`, { code: "DEPENDENCY_CYCLE", roles: cycle });
+  }
+  if (project.deadline && project.startDate && project.deadline < project.startDate) {
+    throw createError(400, "The deadline must come after the start date.", { code: "DEADLINE_BEFORE_START" });
+  }
+  const today = new Date(new Date().toISOString().slice(0, 10));
+  if (creating && project.deadline && project.deadline < today) throw createError(400, "The deadline is already past.", { code: "DEADLINE_PAST" });
+};
+
 const keptAttachments = (body) => {
   if (body.keepAttachments === undefined) return undefined;
   try {
@@ -118,6 +149,7 @@ export const createProject = asyncHandler(async (req, res) => {
   const attachments = await Promise.all((req.files || []).map((f) => storeFile(f, "projects", { ownerId: req.userId })));
   const project = new Project({ ...normalise(req.body), attachments, userId: req.userId });
   checkBudget(project);
+  checkSchedule(project, { creating: true });
   await project.save();
   // Private brief attachments become readable by the brief's audience (see fileAccess.js);
   // if the save above failed they stay unattached and the orphan sweep removes them.
@@ -182,6 +214,7 @@ export const updateProject = asyncHandler(async (req, res) => {
   }
   project.set(data);
   checkBudget(project);
+  checkSchedule(project);
   if (["open", "closed"].includes(req.body.status) && ["open", "closed"].includes(project.status)) {
     project.status = req.body.status;
   }

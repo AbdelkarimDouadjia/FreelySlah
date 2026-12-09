@@ -21,6 +21,8 @@ const roleSchema = new mongoose.Schema(
     budget: { type: Number, required: true, min: 0 },
     freelancerId: { type: String, default: null },
     orderId: { type: String, default: null },
+    // Roles that must finish before this one starts (finish-to-start), by role id
+    dependsOn: { type: [String], default: [] },
   },
   { _id: true }
 );
@@ -41,6 +43,9 @@ const ProjectSchema = new mongoose.Schema(
     scopeLevel: String,
     scopeHiring: String,
     location: { type: String, default: "" },
+    // Schedule: work starts no earlier than startDate; every role must be finished by the deadline
+    startDate: { type: Date, default: null },
+    deadline: { type: Date, default: null },
     // Total budget the client is ready to spend (DZD). Hires can never exceed it.
     budget: { type: Number, default: null, min: 0 },
     // Bumped by every hire inside a transaction, so concurrent hires on one project run one at a time
