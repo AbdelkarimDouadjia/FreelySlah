@@ -1,3 +1,4 @@
+import { useId } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
@@ -139,13 +140,14 @@ export const Tabs = ({ tabs, value, onChange }) => (
 Tabs.propTypes = { tabs: PropTypes.array, value: PropTypes.any, onChange: PropTypes.func };
 
 export const Modal = ({ open, onClose, title, children, width = "max-w-lg" }) => {
+  const titleId = useId();
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className={`relative bg-white rounded-2xl shadow-xl w-full ${width} max-h-[90vh] overflow-y-auto`}>
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={`relative bg-white rounded-2xl shadow-xl w-full ${width} max-h-[90vh] overflow-y-auto`}>
         <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h3 className="text-lg font-semibold">{title}</h3>
+          <h3 id={titleId} className="text-lg font-semibold">{title}</h3>
           <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700" aria-label={tr("Close")}>
             ×
           </button>

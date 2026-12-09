@@ -102,7 +102,7 @@ await step("freelancer can't start the dependent task, submits the first one", a
   await dev.goto(ws());
   await dev.getByTestId("column-todo").getByText("Booking page build").click();
   await dev.getByText("Waiting for: Booking page design").waitFor();
-  await dev.getByRole("button", { name: "Close" }).click();
+  await dev.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await dev.getByTestId("column-todo").getByText("Booking page design").click();
   await dev.locator('textarea[name="submission"]').fill("Mockups for desktop and mobile");
   await dismissToasts(dev);
@@ -116,7 +116,7 @@ await step("client asks for changes, then approves the second submission", async
   await client.locator('textarea[name="review"]').fill("Add the price list under the calendar");
   await dismissToasts(client);
   await client.getByRole("button", { name: "Ask for changes" }).click();
-  await client.getByRole("button", { name: "Close" }).click();
+  await client.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await client.getByTestId("column-in_progress").getByText("Booking page design").waitFor();
 
   await dev.reload();
@@ -130,7 +130,7 @@ await step("client asks for changes, then approves the second submission", async
   await client.getByTestId("column-review").getByText("Booking page design").click();
   await dismissToasts(client);
   await client.getByRole("button", { name: "Approve" }).click();
-  await client.getByRole("button", { name: "Close" }).click();
+  await client.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await client.getByTestId("column-done").getByText("Booking page design").waitFor();
 });
 
@@ -139,7 +139,7 @@ await step("the dependent task can now start", async () => {
   await dev.getByTestId("column-todo").getByText("Booking page build").click();
   await dismissToasts(dev);
   await dev.getByRole("button", { name: "Start" }).click();
-  await dev.getByRole("button", { name: "Close" }).click();
+  await dev.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await dev.getByTestId("column-in_progress").getByText("Booking page build").waitFor();
 });
 

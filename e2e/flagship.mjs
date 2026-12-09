@@ -454,7 +454,7 @@ await step("18. the supervisor plans dependent tasks: the store waits for the lo
   await pages.Yacine.goto(ws());
   await pages.Yacine.getByTestId("column-todo").getByText("Boutique en ligne avec paiement à la livraison").click();
   await pages.Yacine.getByText(/Waiting for: .*Logo et charte graphique/).waitFor();
-  await pages.Yacine.getByRole("button", { name: "Close" }).click();
+  await pages.Yacine.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
 });
 
 await step("19. the client shares the brief as a private document; team members can open it, outsiders can't", async () => {
@@ -509,7 +509,7 @@ await step("21–22. the designer submits the logo; the client asks for a revisi
   await client.locator('textarea[name="review"]').fill("La deuxième proposition, mais en vert plus foncé, s'il vous plaît.");
   await dismissToasts(client);
   await client.getByRole("button", { name: "Ask for changes" }).click();
-  await client.getByRole("button", { name: "Close" }).click();
+  await client.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await client.getByTestId("column-in_progress").getByText(logo).waitFor();
 
   await sara.reload();
@@ -523,7 +523,7 @@ await step("21–22. the designer submits the logo; the client asks for a revisi
   await client.getByTestId("column-review").getByText(logo).click();
   await dismissToasts(client);
   await client.getByRole("button", { name: "Approve" }).click();
-  await client.getByRole("button", { name: "Close" }).click();
+  await client.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await client.getByTestId("column-done").getByText(logo).waitFor();
 });
 
@@ -536,7 +536,7 @@ await step("21b. the photos are submitted and approved (API); the store task can
   await dev.getByTestId("column-todo").getByText(store).click();
   await dismissToasts(dev);
   await dev.getByRole("button", { name: "Start" }).click();
-  await dev.getByRole("button", { name: "Close" }).click();
+  await dev.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await dev.getByTestId("column-in_progress").getByText(store).waitFor();
 });
 
