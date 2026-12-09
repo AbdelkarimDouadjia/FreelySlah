@@ -92,7 +92,7 @@ export const reserveStock = async (items, session = null) => {
     const ok = await Product.findOneAndUpdate(
       { _id: item.productId, isActive: true, stock: { $gte: item.qty } },
       { $inc: { stock: -item.qty } },
-      { new: true, session }
+      { returnDocument: "after", session }
     );
     if (!ok) {
       if (!session) for (const d of done) await Product.updateOne({ _id: d.productId }, { $inc: { stock: d.qty } });
@@ -117,7 +117,7 @@ export const cancelPendingOrders = async (orderIds, session = null) => {
     const order = await Order.findOneAndUpdate(
       { _id: id, status: "pending_payment" },
       { status: "cancelled", cancelledAt: new Date() },
-      { new: true, session: s }
+      { returnDocument: "after", session: s }
     );
     if (order?.type === "product") await releaseStock(order, s);
     if (order?.contractId) await onMilestoneOrderCancelled(order, s);
@@ -194,7 +194,7 @@ const seatOf = (order, proposal) =>
  * racing for one project are applied one after the other. Returns a reason when the hire can't start.
  */
 const startProjectHire = async (order, session, effects) => {
-  const project = await Project.findOneAndUpdate({ _id: order.projectId }, { $inc: { hireSeq: 1 } }, { new: true, session });
+  const project = await Project.findOneAndUpdate({ _id: order.projectId }, { $inc: { hireSeq: 1 } }, { returnDocument: "after", session });
   if (!project) return "the project no longer exists";
 
   // Milestone funding: only the first payment of a contract starts the hire
@@ -448,7 +448,7 @@ export const markPaymentReview = async (paymentId, reason) => {
   const payment = await Payment.findOneAndUpdate(
     { _id: paymentId, status: "pending" },
     { status: "review", reviewReason: reason },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (payment) {
     await notifyAdmins({ title: "Payment needs review", message: `Payment ${paymentId}: ${reason}`, link: "/admin?tab=reconciliation" });
@@ -470,7 +470,7 @@ export const markPaymentPaid = async (paymentId, extra = {}, { fromProvider = fa
     const payment = await Payment.findOneAndUpdate(
       { _id: paymentId, $or: claimable },
       { $set: { status: "paid", ...extra } },
-      { new: true, session }
+      { returnDocument: "after", session }
     );
     if (!payment) return [];
     if (!payment.paidAt) await Payment.updateOne({ _id: payment._id }, { paidAt: new Date() }, { session });
@@ -496,7 +496,7 @@ export const recoverPayments = async ({ limit = 100 } = {}) => {
 /** Payment failed / expired / was cancelled: close it and release its orders, in one transaction. */
 export const markPaymentFailed = async (paymentId, status = "failed") => {
   const payment = await withTransaction(async (session) => {
-    const p = await Payment.findOneAndUpdate({ _id: paymentId, status: "pending" }, { status }, { new: true, session });
+    const p = await Payment.findOneAndUpdate({ _id: paymentId, status: "pending" }, { status }, { returnDocument: "after", session });
     if (p) await cancelPendingOrders(p.orderIds, session);
     return p;
   });
@@ -608,7 +608,7 @@ export const completeOrder = async (order, { by = "buyer" } = {}) => {
     const claimed = await Order.findOneAndUpdate(
       { _id: order._id, status: { $in: from } },
       { $set: { status: "completed", isCompleted: true, completedAt: new Date(), progress: 100 } },
-      { new: true, session }
+      { returnDocument: "after", session }
     );
     if (!claimed) return null;
     resolveDispute(claimed, "released_to_seller", by);
@@ -678,7 +678,7 @@ export const refundOrder = async (order, { by = "admin", reason = "" } = {}) => 
     const claimed = await Order.findOneAndUpdate(
       { _id: cur._id, status: cur.status, paymentStatus: cur.paymentStatus },
       { $set: update },
-      { new: true, session }
+      { returnDocument: "after", session }
     );
     if (!claimed) throw createError(409, "This order changed at the same time. Reload and try again.");
     resolveDispute(claimed, "refunded_to_buyer", by);
@@ -734,11 +734,11 @@ const finishRefund = (orderId, set) =>
         ...Object.fromEntries(Object.entries(set.fields || {}).map(([k, v]) => [`refund.${k}`, v])),
       },
     },
-    { new: true }
+    { returnDocument: "after" }
   ).then(async (o) => {
     // a cancelled order that was paid late keeps its status; a refund_pending order becomes refunded
     if (o && set.succeeded && o.status === "refund_pending") {
-      return Order.findOneAndUpdate({ _id: o._id, status: "refund_pending" }, { status: "refunded" }, { new: true });
+      return Order.findOneAndUpdate({ _id: o._id, status: "refund_pending" }, { status: "refunded" }, { returnDocument: "after" });
     }
     return o;
   });

@@ -78,7 +78,7 @@ const once = async (provider, eventId, type, handler) => {
     const taken = await WebhookEvent.findOneAndUpdate(
       { ...key, $or: [{ status: "failed" }, { status: "processing", lockedUntil: { $lt: new Date() } }] },
       { status: "processing", lockedUntil: lease(), $inc: { attempts: 1 } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (taken) claimed = true;
     else {

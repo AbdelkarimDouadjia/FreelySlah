@@ -138,7 +138,7 @@ export const voteReview = asyncHandler(async (req, res) => {
     helpful
       ? { $addToSet: { helpful: req.userId }, $pull: { notHelpful: req.userId } }
       : { $addToSet: { notHelpful: req.userId }, $pull: { helpful: req.userId } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!review) throw createError(404, "Review not found");
   res.json(review);

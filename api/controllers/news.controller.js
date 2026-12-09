@@ -45,7 +45,7 @@ export const updateNews = asyncHandler(async (req, res) => {
   assertId(req.params.id, "News");
   const data = validate(schema.partial(), req.body);
   delete data.notifyUsers;
-  const item = await News.findByIdAndUpdate(req.params.id, data, { new: true });
+  const item = await News.findByIdAndUpdate(req.params.id, data, { returnDocument: "after" });
   if (!item) throw createError(404, "News not found");
   res.json(item);
 });

@@ -64,7 +64,7 @@ export const updateGig = asyncHandler(async (req, res) => {
 
 export const getGig = asyncHandler(async (req, res) => {
   assertId(req.params.id, "Gig");
-  const gig = await Gig.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { new: true });
+  const gig = await Gig.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { returnDocument: "after" });
   if (!gig) throw createError(404, "Gig not found!");
   if (!gig.isActive && gig.userId !== req.userId && !req.isAdmin) throw createError(404, "Gig not found!");
   res.status(200).json(await attachUsers(gig));

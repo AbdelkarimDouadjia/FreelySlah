@@ -134,7 +134,7 @@ export const updateUser = asyncHandler(async (req, res) => {
   if (req.params.id === req.userId && (data.isSuspended || data.role === "user")) {
     throw createError(400, "You can't suspend or demote yourself.");
   }
-  const user = await User.findByIdAndUpdate(req.params.id, data, { new: true });
+  const user = await User.findByIdAndUpdate(req.params.id, data, { returnDocument: "after" });
   if (!user) throw createError(404, "User not found");
   if (data.isSuspended !== undefined) {
     notify(user._id, {
@@ -251,7 +251,7 @@ export const processWithdrawal = asyncHandler(async (req, res) => {
     const claimed = await Withdrawal.findOneAndUpdate(
       { _id: req.params.id, status: "pending" },
       { status, adminNote, processedAt: new Date(), processedBy: req.userId },
-      { new: true, session }
+      { returnDocument: "after", session }
     );
     if (!claimed) throw createError(400, "This withdrawal was already processed.");
     if (status === "rejected") {
@@ -288,7 +288,7 @@ export const listGigs = asyncHandler(async (req, res) => {
 
 export const setGigActive = asyncHandler(async (req, res) => {
   assertId(req.params.id, "Gig");
-  const gig = await Gig.findByIdAndUpdate(req.params.id, { isActive: !!req.body.isActive }, { new: true });
+  const gig = await Gig.findByIdAndUpdate(req.params.id, { isActive: !!req.body.isActive }, { returnDocument: "after" });
   if (!gig) throw createError(404, "Gig not found");
   res.json(gig);
 });
@@ -302,7 +302,7 @@ export const listProducts = asyncHandler(async (req, res) => {
 
 export const setProductActive = asyncHandler(async (req, res) => {
   assertId(req.params.id, "Product");
-  const p = await Product.findByIdAndUpdate(req.params.id, { isActive: !!req.body.isActive }, { new: true });
+  const p = await Product.findByIdAndUpdate(req.params.id, { isActive: !!req.body.isActive }, { returnDocument: "after" });
   if (!p) throw createError(404, "Product not found");
   res.json(p);
 });
@@ -317,7 +317,7 @@ export const listProjects = asyncHandler(async (req, res) => {
 export const setProjectStatus = asyncHandler(async (req, res) => {
   assertId(req.params.id, "Project");
   const { status } = validate(z.object({ status: z.enum(["open", "closed"]) }), req.body);
-  const p = await Project.findOneAndUpdate({ _id: req.params.id, status: { $in: ["open", "closed"] } }, { status }, { new: true });
+  const p = await Project.findOneAndUpdate({ _id: req.params.id, status: { $in: ["open", "closed"] } }, { status }, { returnDocument: "after" });
   if (!p) throw createError(400, "Only open/closed projects can be changed.");
   res.json(p);
 });

@@ -24,6 +24,6 @@ export const syncTeamChat = async (projectOrId) => {
       $set: { participants, isGroup: true, title: `Team · ${project.title}`.slice(0, 200), projectId: String(project._id) },
       $setOnInsert: { lastMessage: "Team chat created", lastMessageAt: new Date() },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 };

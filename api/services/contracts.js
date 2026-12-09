@@ -211,7 +211,7 @@ const createMilestoneOrder = async (contract, m, provider, session) => {
 export const fundMilestone = async ({ contractId, milestoneId, userId, provider }) => {
   const order = await withTransaction(async (session) => {
     // Lock the contract: two funding requests for the same milestone can't both pass
-    const contract = await Contract.findOneAndUpdate({ _id: contractId }, { $inc: { rev: 1 } }, { new: true, session });
+    const contract = await Contract.findOneAndUpdate({ _id: contractId }, { $inc: { rev: 1 } }, { returnDocument: "after", session });
     if (!contract) throw createError(404, "Contract not found.");
     if (contract.clientId !== userId) throw createError(403, "Only the client funds milestones.");
     if (contract.status !== "active") throw createError(400, `This contract is ${contract.status}.`);
@@ -298,7 +298,7 @@ export const proposeAmendment = async ({ contract, userId, body }) => {
   const updated = await Contract.findOneAndUpdate(
     { _id: contract._id, rev: contract.rev, amendments: { $not: { $elemMatch: { status: "proposed" } } } },
     { $push: { amendments: { ...a, proposedBy: userId, amountBefore: contract.amount, amountAfter: after } }, $inc: { rev: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updated) throw createError(409, "The contract changed meanwhile. Reload and try again.");
   const added = updated.amendments.at(-1);
@@ -339,7 +339,7 @@ export const decideAmendment = async ({ contractId, amendmentId, userId, decisio
     if (contract.status !== "active") throw createError(400, `This contract is ${contract.status}.`);
 
     // Same lock as hiring: budget checks see every other hire and change on the project
-    const project = await Project.findOneAndUpdate({ _id: contract.projectId }, { $inc: { hireSeq: 1 } }, { new: true, session });
+    const project = await Project.findOneAndUpdate({ _id: contract.projectId }, { $inc: { hireSeq: 1 } }, { returnDocument: "after", session });
     const drafts = await draftIds(contract, session);
     for (const id of [...a.edit.map((e) => e.milestoneId), ...a.cancel]) {
       if (!drafts.has(String(id))) throw createError(409, "A milestone in this change was funded meanwhile. Propose the change again.");
@@ -407,7 +407,7 @@ export const requestMilestoneCancel = async ({ contract, milestoneId, userId, re
   const updated = await Contract.findOneAndUpdate(
     { _id: contract._id, "milestones._id": m._id },
     { $set: { "milestones.$.cancelRequest": { by: userId, reason, at: new Date() } }, $inc: { rev: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   );
   notify(contract.freelancerId, {
     type: "order",
@@ -456,7 +456,7 @@ export const endContract = async ({ contract, userId, reason }) => {
   }
 
   const ended = await withTransaction(async (session) => {
-    const project = await Project.findOneAndUpdate({ _id: contract.projectId }, { $inc: { hireSeq: 1 } }, { new: true, session });
+    const project = await Project.findOneAndUpdate({ _id: contract.projectId }, { $inc: { hireSeq: 1 } }, { returnDocument: "after", session });
     const c = await Contract.findById(contract._id).session(session);
     if (c.status === "cancelled") return c; // the first payment was closed above
     if (!["pending", "active"].includes(c.status)) throw createError(409, `This contract is already ${c.status}.`);

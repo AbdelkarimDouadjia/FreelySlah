@@ -220,7 +220,7 @@ const loadOrder = async (req, { allow = ["buyer", "seller", "admin"] } = {}) => 
  * just completed and paid out, after which a refund would pay the money twice.
  */
 const transition = async (order, from, update, message) => {
-  const next = await Order.findOneAndUpdate({ _id: order._id, status: { $in: from } }, update, { new: true });
+  const next = await Order.findOneAndUpdate({ _id: order._id, status: { $in: from } }, update, { returnDocument: "after" });
   if (!next) {
     const now = await Order.findById(order._id).select("status");
     throw createError(409, message || `This order is now ${now?.status}. Reload the page.`);
@@ -254,7 +254,7 @@ export const adviseOrder = asyncHandler(async (req, res) => {
   const updated = await Order.findOneAndUpdate(
     { _id: order._id, status: order.status },
     { $push: { supervisorAdvice: { by: req.userId, recommendation, note } } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updated) throw createError(409, "This order changed meanwhile. Reload the page.");
   const label = { accept: "accept the delivery", changes: "ask for changes", release: "release the payment", refund: "refund the client" }[recommendation];

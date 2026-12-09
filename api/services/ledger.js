@@ -18,7 +18,7 @@ export const postEntry = async ({ userId, amount, type, key, orderId, withdrawal
   const user = await User.findOneAndUpdate(
     { _id: userId, ...(amount < 0 ? { balance: { $gte: -amount } } : {}) },
     { $inc: { balance: amount, ...(type === "earning" ? { totalEarned: amount } : {}) } },
-    { new: true, session }
+    { returnDocument: "after", session }
   );
   if (!user) {
     if (!session) await Transaction.deleteOne({ _id: entry._id });

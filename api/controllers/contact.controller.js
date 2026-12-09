@@ -41,7 +41,7 @@ export const listContacts = asyncHandler(async (req, res) => {
 export const updateContact = asyncHandler(async (req, res) => {
   assertId(req.params.id, "Message");
   const { status } = validate(z.object({ status: z.enum(["new", "read", "resolved"]) }), req.body);
-  const item = await Contact.findByIdAndUpdate(req.params.id, { status }, { new: true });
+  const item = await Contact.findByIdAndUpdate(req.params.id, { status }, { returnDocument: "after" });
   if (!item) throw createError(404, "Message not found");
   res.json(item);
 });

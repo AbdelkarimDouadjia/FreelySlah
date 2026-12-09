@@ -50,7 +50,7 @@ const payoutSchema = z.object({
 
 export const setPayoutMethod = asyncHandler(async (req, res) => {
   const payoutMethod = validate(payoutSchema, req.body);
-  const user = await User.findByIdAndUpdate(req.userId, { payoutMethod }, { new: true }).select("payoutMethod");
+  const user = await User.findByIdAndUpdate(req.userId, { payoutMethod }, { returnDocument: "after" }).select("payoutMethod");
   res.json(user.payoutMethod);
 });
 

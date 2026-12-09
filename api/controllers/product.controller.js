@@ -54,7 +54,7 @@ export const deleteProduct = asyncHandler(async (req, res) => {
 
 export const getProduct = asyncHandler(async (req, res) => {
   assertId(req.params.id, "Product");
-  const product = await Product.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { new: true });
+  const product = await Product.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { returnDocument: "after" });
   if (!product || (!product.isActive && product.userId !== req.userId && !req.isAdmin)) {
     throw createError(404, "Product not found!");
   }

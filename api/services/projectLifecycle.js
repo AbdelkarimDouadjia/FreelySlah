@@ -125,7 +125,7 @@ export const touchWork = async (projectId) => {
   const updated = await Project.findOneAndUpdate(
     { _id: projectId, "acceptance.at": null },
     { $inc: { workRev: 1 } },
-    { new: true, projection: { workRev: 1 } }
+    { returnDocument: "after", projection: { workRev: 1 } }
   );
   return !!updated;
 };

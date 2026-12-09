@@ -176,7 +176,7 @@ export const updateTask = asyncHandler(async (req, res) => {
   }
   await checkTask(project, role, req.userId, data, task._id);
   const before = task.assigneeId;
-  const updated = await Task.findOneAndUpdate({ _id: task._id, rev: task.rev }, { $set: applyMilestone(data), $inc: { rev: 1 } }, { new: true });
+  const updated = await Task.findOneAndUpdate({ _id: task._id, rev: task.rev }, { $set: applyMilestone(data), $inc: { rev: 1 } }, { returnDocument: "after" });
   if (!updated) throw createError(409, "This task changed meanwhile. Reload and try again.");
   if (data.assigneeId !== undefined && data.assigneeId !== before) {
     log(project._id, req.userId, "task.assigned", `assigned “${updated.title}”${updated.assigneeId ? "" : " to nobody"}`, { kind: "task", id: String(task._id) });
@@ -206,7 +206,7 @@ export const moveTask = asyncHandler(async (req, res) => {
   }
   if (to === "blocked" && !reason) throw createError(400, "Say what blocks this task.");
   const set = { status: to, blockedReason: to === "blocked" ? reason : "", ...(to !== "done" && { completedAt: null }) };
-  const updated = await Task.findOneAndUpdate({ _id: task._id, status: task.status, rev: task.rev }, { $set: set, $inc: { rev: 1 } }, { new: true });
+  const updated = await Task.findOneAndUpdate({ _id: task._id, status: task.status, rev: task.rev }, { $set: set, $inc: { rev: 1 } }, { returnDocument: "after" });
   if (!updated) throw createError(409, "This task changed meanwhile. Reload and try again.");
   // a done task reopened while the project was being accepted is put back
   await assertWorkOpen(project._id, () =>
@@ -238,7 +238,7 @@ export const submitTask = asyncHandler(async (req, res) => {
   const updated = await Task.findOneAndUpdate(
     { _id: task._id, status: task.status, rev: task.rev },
     { $set: { status: "review" }, $push: { submissions: { ...sub, by: req.userId } }, $inc: { rev: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updated) throw createError(409, "This task changed meanwhile. Reload and try again.");
   log(project._id, req.userId, "task.submitted", `submitted “${task.title}” for review`, { kind: "task", id: String(task._id) });
@@ -267,7 +267,7 @@ export const reviewTask = asyncHandler(async (req, res) => {
       },
       $inc: { rev: 1, ...(approved ? {} : { revisionCount: 1 }) },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updated) throw createError(409, "This task changed meanwhile. Reload and try again.");
   log(project._id, req.userId, approved ? "task.approved" : "task.changes_requested", `${approved ? "approved" : "asked for changes on"} “${task.title}”${note ? `: ${note}` : ""}`, {
@@ -388,7 +388,7 @@ export const decideScope = asyncHandler(async (req, res) => {
   const updated = await ScopeChange.findOneAndUpdate(
     { _id: sc._id, status: "proposed" },
     { $set: { status, decidedBy: req.userId, decidedAt: new Date(), decisionNote: note } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updated) throw createError(409, "This change was already decided.");
   log(project._id, req.userId, `scope.${status}`, `${status} the scope change “${sc.title}”${note ? `: ${note}` : ""}`, { kind: "scope", id: String(sc._id) });
@@ -460,7 +460,7 @@ export const acceptProject = asyncHandler(async (req, res) => {
   const updated = await Project.findOneAndUpdate(
     { _id: project._id, "acceptance.at": null, workRev: rev },
     { $set: { acceptance } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!updated) throw createError(409, "The project changed while you were accepting it. Reload and check again.");
   log(project._id, req.userId, "project.accepted", `accepted the project (${state.progress.total} tasks done)${note ? `: ${note}` : ""}`);

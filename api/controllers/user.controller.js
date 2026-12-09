@@ -148,7 +148,7 @@ export const updateUser = asyncHandler(async (req, res) => {
     const taken = await User.exists({ username: data.username, _id: { $ne: id } });
     if (taken) throw createError(409, "This username is already taken.");
   }
-  const user = await User.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true });
+  const user = await User.findByIdAndUpdate(id, { $set: data }, { returnDocument: "after", runValidators: true });
   if (!user) throw createError(404, "User not found");
   if (user.isSeller || "isSeller" in data) forgetSellerCache();
   res.json(user);
@@ -161,7 +161,7 @@ export const switchMode = asyncHandler(async (req, res) => {
   if (isSeller && ["service", "product"].includes(req.body.freelancerType)) {
     update.freelancerType = req.body.freelancerType;
   }
-  const user = await User.findByIdAndUpdate(req.userId, update, { new: true });
+  const user = await User.findByIdAndUpdate(req.userId, update, { returnDocument: "after" });
   forgetSellerCache();
   res.json(user);
 });
@@ -210,7 +210,7 @@ export const saveProject = asyncHandler(async (req, res) => {
   const user = await User.findByIdAndUpdate(
     req.userId,
     { $addToSet: { savedProjects: req.params.projectId } },
-    { new: true }
+    { returnDocument: "after" }
   ).select("savedProjects");
   res.json(user.savedProjects);
 });
@@ -219,7 +219,7 @@ export const unsaveProject = asyncHandler(async (req, res) => {
   const user = await User.findByIdAndUpdate(
     req.userId,
     { $pull: { savedProjects: req.params.projectId } },
-    { new: true }
+    { returnDocument: "after" }
   ).select("savedProjects");
   res.json(user.savedProjects);
 });
