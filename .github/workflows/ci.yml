@@ -214,6 +214,11 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
+      - name: Team scenario (availability → discovery → versioned team terms → proposals → deadline-aware team → agreed schedule → booking race → milestones → payouts → reconciliation)
+        run: node e2e/teamflow.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
       - name: Reconciliation after the browser tests
         run: node api/scripts/reconcile.js
       - name: Load test (browse, matching, checkout race for scarce stock; generous thresholds, shared runner)

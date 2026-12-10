@@ -45,6 +45,20 @@ const as = async (who) => {
 };
 const api = (path, opts) => page.evaluate(async ([p, o]) => (await fetch(`/api${p}`, { credentials: "include", ...o })).json(), [path, opts]);
 const product = (id) => api(`/products/single/${id}`);
+// POST through the API, for the negative checks: returns the status and the body
+const post = (path, body) =>
+  page.evaluate(
+    async ([p, b]) => {
+      const r = await fetch(`/api${p}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b || {}) });
+      return { status: r.status, body: await r.json().catch(() => ({})) };
+    },
+    [path, body]
+  );
+const refused = async (res, statuses) => {
+  const { status, body } = await res;
+  expect(statuses.includes(status), `expected ${statuses.join("/")}, got ${status} ${JSON.stringify(body).slice(0, 160)}`);
+};
+const ADDRESS = { fullName: "Client Demo", phone: "0550 12 34 56", address: "Cité 5 Juillet, bâtiment 12", city: "Bab Ezzouar", state: "Algiers" };
 const stockOf = (p) => Object.fromEntries(p.variants.map((v) => [v.label, v.stock]));
 
 let productId = "";
@@ -125,6 +139,14 @@ await step("the client must choose a variant, and sees its own price", async () 
   await page.getByText("Red / M").waitFor();
 });
 
+await step("negative (API): no order without a variant, nor for more than a variant's stock", async () => {
+  const before = stockOf(await product(productId));
+  const blue = (await product(productId)).variants.find((v) => v.label === "Blue / L");
+  await refused(post("/orders/checkout", { type: "product", items: [{ productId, qty: 1 }], shippingAddress: ADDRESS, provider: "cod" }), [400]);
+  await refused(post("/orders/checkout", { type: "product", items: [{ productId, variantId: blue._id, qty: blue.stock + 1 }], shippingAddress: ADDRESS, provider: "cod" }), [400, 409]);
+  expect(JSON.stringify(stockOf(await product(productId))) === JSON.stringify(before), "stock untouched by the refused orders");
+});
+
 await step("the client pays cash on delivery; each variant's stock is reserved", async () => {
   await page.goto(`${BASE}/shopcheckout`);
   await fillCheckout();
@@ -192,6 +214,12 @@ await step("the store prepares, ships and delivers the parcel", async () => {
 
 let unitPrice = 0;
 await as(CLIENT);
+await step("negative (API): the client can't update the parcel or return more than they bought", async () => {
+  await refused(post(`/orders/${paidOrderId}/shipment`, { status: "returned_to_sender" }), [403, 404]);
+  await refused(post(`/orders/${paidOrderId}/return`, { items: [{ index: 0, qty: 3 }], reason: "Trois articles ?" }), [400]);
+  expect(!(await api(`/orders/${paidOrderId}`)).returnRequest?.status, "no return was opened");
+});
+
 await step("the client asks to return one of the two", async () => {
   await page.goto(`${BASE}/orders/${paidOrderId}`);
   const box = page.getByTestId("returns");
@@ -204,6 +232,9 @@ await step("the client asks to return one of the two", async () => {
   const o = await api(`/orders/${paidOrderId}`);
   unitPrice = o.items[0].price;
   expect(o.returnRequest.amount === unitPrice, `refund of one unit (${o.returnRequest.amount})`);
+  // negative (API): no confirmation while the return is open, and the client can't approve it
+  await refused(post(`/orders/${paidOrderId}/complete`), [400, 409]);
+  await refused(post(`/orders/${paidOrderId}/return/approve`, {}), [403, 404]);
 });
 
 await as(STORE);
@@ -234,6 +265,10 @@ await step("the store receives it: back in stock, the client is refunded that un
   expect(o.refundedAmount === unitPrice && o.partialRefunds[0].status === "succeeded", JSON.stringify(o.partialRefunds));
   expect(o.platformFee + o.sellerEarning + o.refundedAmount === o.price, "fee split covers what is left");
   expect(stockOf(await product(productId))["Red / M"] === before + 1, "the unit is back in stock");
+  // negative (API): receiving the same return twice refunds and restocks once
+  await refused(post(`/orders/${paidOrderId}/return/received`, {}), [400, 409]);
+  const again = await api(`/orders/${paidOrderId}`);
+  expect(again.refundedAmount === unitPrice && stockOf(await product(productId))["Red / M"] === before + 1, "refunded and restocked once");
 });
 
 await as(CLIENT);

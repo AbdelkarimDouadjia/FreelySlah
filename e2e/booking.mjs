@@ -44,10 +44,26 @@ const as = async (who) => {
   return page;
 };
 const api = (path, opts) => page.evaluate(async ([p, o]) => (await fetch(`/api${p}`, { credentials: "include", ...o })).json(), [path, opts]);
+// POST through the API, for the negative checks: returns the status and the body
+const post = (path, body) =>
+  page.evaluate(
+    async ([p, b]) => {
+      const r = await fetch(`/api${p}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b || {}) });
+      return { status: r.status, body: await r.json().catch(() => ({})) };
+    },
+    [path, body]
+  );
+const refused = async (res, statuses, code) => {
+  const { status, body } = await res;
+  expect(statuses.includes(status), `expected ${statuses.join("/")}, got ${status} ${JSON.stringify(body).slice(0, 160)}`);
+  if (code) expect(body.code === code || JSON.stringify(body).includes(code), `expected ${code}: ${JSON.stringify(body).slice(0, 160)}`);
+};
 
 let gigId = "";
 let plumberId = "";
 let firstTime = "";
+let movedTime = "";
+const WHERE = { mode: "onsite", wilaya: "Algiers", note: "Bab Ezzouar, building 12" };
 
 await as(PLUMBER);
 await step("the plumber sets 90-minute appointments on their on-site service", async () => {
@@ -144,6 +160,7 @@ await step("the plumber accepts the new time; the client sees it confirmed", asy
   const list = await api("/bookings?as=seller");
   const b = list.find((x) => x.gigId === gigId && x.where?.note?.includes("Bab Ezzouar"));
   expect(b.status === "confirmed" && b.start !== firstTime, "moved and still confirmed");
+  movedTime = b.start;
   const slots = await (await page.request.get(`${BASE}/api/bookings/slots?gigId=${gigId}&days=14`)).json();
   expect(!slots.slots.some((s) => s.start === b.start), "the new time is no longer offered");
   expect(slots.slots.some((s) => s.start === firstTime), "the old time is free again");
@@ -170,6 +187,12 @@ await step("the plumber sends a quote that deducts the visit fee", async () => {
   const quotes = await api("/quotes");
   const q = quotes.find((x) => x.gigId === gigId && x.status === "sent");
   expect(q && q.price === 40000 - fee && q.visitCredit === fee, `total ${q?.price}, credit ${q?.visitCredit}`);
+});
+
+await step("negative (API): the plumber can't book their own service or accept their own quote", async () => {
+  await refused(post("/bookings", { gigId, start: firstTime, where: WHERE, provider: "mock" }), [400]);
+  const q = (await api("/quotes")).find((x) => x.gigId === gigId && x.status === "sent");
+  await refused(post(`/quotes/${q._id}/accept`, { provider: "mock" }), [403]);
 });
 
 await as(CLIENT);
@@ -249,6 +272,20 @@ await step("the client pays the agreed price into escrow", async () => {
   const v2 = (await api("/quotes")).find((x) => x.items[0]?.label === "Bathroom pipes replacement" && x.version === 2);
   const order = await api(`/orders/${v2.orderId}`);
   expect(v2.status === "paid" && order.price === 52000 && order.paymentStatus === "held", `order ${order.price} ${order.paymentStatus}`);
+});
+
+await step("negative (API): a taken time, a superseded offer and a paid quote are refused", async () => {
+  // the confirmed visit's time is taken, whoever asks
+  await refused(post("/bookings", { gigId, start: movedTime, where: WHERE, provider: "mock" }), [409], "SLOT_TAKEN");
+  const quotes = await api("/quotes");
+  const v1 = quotes.find((x) => x.items[0]?.label === "Bathroom pipes replacement" && x.version === 1);
+  const v2 = quotes.find((x) => x.items[0]?.label === "Bathroom pipes replacement" && x.version === 2);
+  expect(v1 && v1.status !== "paid", `the first version is not payable (${v1?.status})`);
+  await refused(post(`/quotes/${v1._id}/accept`, { provider: "mock" }), [400, 409]);
+  await refused(post(`/quotes/${v2._id}/accept`, { provider: "mock" }), [400, 409]);
+  await refused(post(`/quotes/${v2._id}/counter`, { price: 40000, message: "Encore moins ?" }), [400, 409]);
+  const after = (await api("/quotes")).find((x) => x._id === v2._id);
+  expect(after.status === "paid" && after.orderId === v2.orderId, "the paid quote keeps its one order");
 });
 
 await browser.close();

@@ -127,3 +127,99 @@ the remaining steps are reported as skipped too, because each builds on the prev
   fixed. The scenario checks the integration, not the quality of a language model.
 - Test payments only, as in the single-writer scenario.
 - One browser: Chromium.
+
+# Team scenario: discovery, versioned terms and the agreed schedule
+
+`e2e/teamflow.mjs` covers what the flagship doesn't: a team put together before anyone bids, its
+terms versioned and reconfirmed, and its schedule checked against the deadline, agreed and reserved.
+
+**The story.** A dental practice in Blida wants a showcase site with online booking in 30 days, for
+at most 120 000 DA. It needs a UI designer first, then a web developer who starts once the design is
+done. The designer and the developer declare their availability. The client posts the project with
+a start date, a deadline and the dependency between the roles. She opens "Find a team" and sees both
+suggested before anyone applied. Each says they're interested, with a price and a plan. She proposes
+the team and both accept version 1.
+
+The designer then raises her price. The team goes back to "proposed" as version 2, and an answer to
+version 1 is refused. The developer accepts again and the client confirms the new terms. Each member
+turns their place into a formal proposal.
+
+A cheaper designer who can't start for two weeks also applies. His team would cost less but finish
+after the deadline, and the team builder never offers it. The client uses the feasible team. The
+developer's slot starts when the design ends, so he must agree to it before he can be hired.
+
+Another client tries to book the designer for the same weeks at the same moment. One booking wins
+and the other is refused. The designer's order reserves exactly her agreed slot. The developer is
+hired on two milestones, and his contract reserves his slot. The work runs in the workspace, where
+the integration task waits for the approved design. Every delivery is accepted, each seller is
+credited exactly their price minus the commission, and the books reconcile.
+
+## The 15 requested steps
+
+| # | Step | How |
+|---|---|---|
+| 1 | Several professionals declare availability | Browser (Settings → Availability) for the designer and the developer; API for the late designer |
+| 2 | Project with a deadline | Browser (project form: start date, deadline, two roles, "Starts after") |
+| 3 | The system discovers potential professionals | Browser ("Find a team": both suggested before any application) |
+| 4 | Freelancers express interest | Browser (interest form with price, start date, days and hours) |
+| 5 | The client proposes a team | Browser ("Propose this team") |
+| 6 | Every member accepts the same version | Browser for both members; the confirmed team is checked at version 1 |
+| 7 | A material change requires reconfirmation | API for the price change; browser for the developer's new acceptance and the client's "Confirm the new terms"; version 2 checked |
+| 8 | Formal proposals | Browser ("Send my proposal"), checked at the version 2 price |
+| 9 | The optimizer rejects a cheaper but late team | API for the late proposal; browser and API show that no option uses it and every option finishes by the deadline |
+| 10 | The client chooses a feasible team | Browser ("Use this team") |
+| 11 | Hiring reserves the agreed schedule | Browser for the developer's schedule agreement; the designer's order plan and the developer's contract plan equal their slots |
+| 12 | A concurrent incompatible booking is refused | API: two clients hire the designer at the same moment; exactly one succeeds and the other gets 409 `CAPACITY_FULL` or `CAPACITY_MAX_JOBS` |
+| 13 | A dependency delays the next role | The developer's slot starts on or after the design's end |
+| 14 | Milestones and workspace follow the plan | Browser for the two-milestone hire and the first payment; API for the tasks, where integration can't be submitted before the design is approved |
+| 15 | Payments and reconciliation | Browser for delivering and accepting milestone 1 and funding milestone 2; wallets checked through the API; browser for the admin reconciliation page |
+
+The race in step 12 has no fixed winner. When the other client wins, its unpaid order is cancelled
+and our client hires the designer; the run says which happened. Making `reserveCapacity` a no-op
+makes step 12 fail (both bookings succeed), so the step detects a missing capacity check.
+
+## Negative checks
+
+| Case | Check |
+|---|---|
+| Team with someone not interested | Refused |
+| Answer to an outdated version | 409 `TEAM_CHANGED` |
+| Proposal while a new version waits | Refused |
+| Hire before the freelancer agreed to a changed schedule | 409 `SCHEDULE_NOT_AGREED` |
+| Concurrent booking of the same weeks | 409 for the loser; a retry by the loser is refused too |
+| The late designer hired for a filled seat; a second team for the project | Refused |
+| Submitting a task before the task it depends on is approved | Refused |
+
+## Set up through the API (disclosed)
+
+- Accounts and profiles: registration, email verification and skills.
+- The late designer's availability and proposal.
+- The designer's price change.
+- The other client's project and the designer's proposal there.
+- The simultaneous bookings: they must be simultaneous, so they can't be clicks.
+- The designer's hire payment, delivery and acceptance.
+- The workspace tasks and their reviews.
+- The second milestone's delivery and acceptance.
+- Every negative check (HTTP status codes).
+
+## Further scenarios requested
+
+| Journey | Suite | Through the frontend |
+|---|---|---|
+| Traditional professional booking and quotation | `e2e/booking.mjs`: appointment settings, a free time in Algerian time, a paid inspection visit, confirmation, rescheduling, a quote that deducts the visit fee, a custom offer with a counter-offer; `e2e/local.mjs`: on-site search, travel radius, credentials verified by an admin | Yes. Negative checks through the API: a taken time (409 `SLOT_TAKEN`), booking one's own service, the seller accepting their own quote (403), a superseded offer and an already paid quote |
+| Product variants, delivery, returns and refunds | `e2e/shop.mjs`: variants with their own stock and price, cash on delivery, tracking, a failed delivery that restocks each variant, a prepaid order, a partial return that is restocked and refunded | Yes. Negative checks through the API: an order without a variant or above a variant's stock (stock untouched), the client updating the parcel, returning more than bought, confirming while a return is open or approving it, and receiving the same return twice (refunded and restocked once) |
+
+## Run it
+
+```bash
+BASE_URL=http://localhost:5173 ADMIN_EMAIL=... ADMIN_PASSWORD=... SHOT_DIR=shots node e2e/teamflow.mjs
+```
+
+Each run creates its own five accounts and two projects under a run suffix. At the end the
+freelancers leave seller mode. Local runs: 23 steps passed, in about 45 seconds. Both outcomes of the booking race have been seen.
+
+## Limits
+
+- Test payments only.
+- One browser: Chromium.
+- The schedule uses whole days in UTC.
