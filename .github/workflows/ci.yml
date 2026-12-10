@@ -265,9 +265,12 @@ jobs:
           curl -sf http://127.0.0.1:8080/ | grep -qi "<div id=\"root\""
       - name: Local start script (version shown, localhost only, data kept on a rerun, reset needs confirmation)
         run: |
+          # sign in, then out again: a signed-in user is marked online, and the API resets presence
+          # when it restarts, which the byte-for-byte restore comparison below would see
           login() {
-            curl -sf -X POST http://127.0.0.1:8080/api/auth/login -H 'Content-Type: application/json' \
+            curl -sf -c jar -X POST http://127.0.0.1:8080/api/auth/login -H 'Content-Type: application/json' \
               -d '{"email":"marker@ci.test","password":"Tz8!ci-Keep-91qx-Wv"}' > /dev/null
+            curl -sf -b jar -X POST http://127.0.0.1:8080/api/auth/logout > /dev/null
           }
           # the running version is this commit
           curl -sf http://127.0.0.1:8080/api/health | grep -q "\"version\":\"$(git rev-parse --short HEAD) on "
@@ -280,6 +283,7 @@ jobs:
           # a marker account survives a rerun
           curl -sf -X POST http://127.0.0.1:8080/api/auth/register -H 'Content-Type: application/json' \
             -d '{"fname":"Marker","lname":"Account","email":"marker@ci.test","password":"Tz8!ci-Keep-91qx-Wv"}' > /dev/null
+          login
           deploy/local/start.sh | tee rerun.log
           grep -q "Your existing local data is kept" rerun.log
           login
