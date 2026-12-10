@@ -4,7 +4,7 @@ Tested on 2026-12-08: the production compose stack starts from a clean volume. M
 
 ## 1. Server
 
-- Any VPS with 2 vCPU and 4 GB RAM (for example a Hetzner CX22), running Ubuntu 24.04.
+- Any VPS with 2 vCPU and 4 GB RAM (for example a Hetzner CX22), running Ubuntu 24.04. The malware scanner (ClamAV) alone uses about 1.5 GB of that.
 - Install Docker Engine and the compose plugin.
 - Point your domain's A record at the server.
 - Open ports 80 and 443 only.
@@ -28,20 +28,22 @@ Fill in `.env`:
 - Keep `ENABLE_MOCK_PAYMENTS=false`. The API refuses to start otherwise (unless `DEMO_MODE=true`).
 - **Release gate.** Live (real-money) payments stay off until both `LIVE_PAYMENTS_APPROVED=true` and the provider is listed in `LIVE_PAYMENT_PROVIDERS` (for example `chargily`). A live API key alone enables nothing. Set these only after the legal and payment-model questions in [REMAINING_BLOCKERS.md](REMAINING_BLOCKERS.md) are settled. Withdrawals in production need the same approval.
 - `DEMO_MODE=true` is for a public demo with seeded data only. It can't be combined with live payments: the API refuses to start.
+- Keep `MALWARE_SCAN=clamav`. The API refuses to start without it (unless `DEMO_MODE=true`), and uploads are refused while the scanner is unreachable. See [FILE_STORAGE.md](FILE_STORAGE.md).
+- `BACKUP_GPG_RECIPIENT`: the public key backups are encrypted to. Without it `deploy/backup.sh` refuses to run. See [OPERATIONS.md](OPERATIONS.md).
 
 `.env` is git-ignored. Never commit it.
 
 ## 3. Start
 
 ```bash
-docker compose --profile tls up -d --build
+docker compose --profile tls --profile scan up -d --build
 ```
 
 ```bash
 docker compose ps
 ```
 
-The first start initialises the replica set; this takes about 30 seconds. Check that it worked:
+The first start initialises the replica set; this takes about 30 seconds. ClamAV needs a few more minutes to download its signatures; uploads are refused (503) until it is ready. Check that it worked:
 
 ```bash
 curl -s https://your-domain/api/health
@@ -60,7 +62,7 @@ Balances from before this release have no ledger entries. The reconcile script r
 ## Updating
 
 ```bash
-git pull && docker compose --profile tls up -d --build
+git pull && docker compose --profile tls --profile scan up -d --build
 ```
 
 Take a backup first (see [OPERATIONS.md](OPERATIONS.md)). To roll back, check out the previous commit and run the same command. If data was migrated, restore the backup taken before the update.

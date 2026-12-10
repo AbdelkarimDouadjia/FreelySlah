@@ -187,6 +187,8 @@ All API settings, with comments, are in [`api/.env.example`](api/.env.example), 
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | for cards | Stripe; amounts are converted with `STRIPE_DZD_RATE` |
 | `SMTP_*`, `MAIL_FROM`, `CONTACT_INBOX` | recommended | Password reset and contact form emails |
 | `CLOUDINARY_*` | optional | Image and file hosting; without it files are stored on disk |
+| `MALWARE_SCAN`, `CLAMAV_HOST`, `CLAMAV_PORT` | yes in production | Scan every upload with ClamAV (`docker compose --profile scan`). Production refuses to start without it, except the local demo; uploads are refused while the scanner is down |
+| `BACKUP_GPG_RECIPIENT` | yes in production | Key backups are encrypted to; `deploy/backup.sh` refuses to back up in clear outside the local demo |
 | `FIREBASE_PROJECT_ID`, `VITE_FIREBASE_*` | optional | "Continue with Google" |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | optional | AI project recommendations; without a key a keyword planner is used |
 | `PLATFORM_FEE_PERCENT`, `MIN_WITHDRAWAL` | optional | Business rules (defaults: 10 %, 1000 DZD) |

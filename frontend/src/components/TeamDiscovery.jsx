@@ -40,7 +40,7 @@ export const ClientDiscovery = ({ project, isOwner }) => {
     setBusy(key);
     try {
       await fn();
-      toast.success(ok);
+      toast.success(t(ok));
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -160,7 +160,7 @@ export const FreelancerDiscovery = ({ project, currentUser }) => {
     setBusy(true);
     try {
       await fn();
-      toast.success(ok);
+      toast.success(t(ok));
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));

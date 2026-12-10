@@ -18,6 +18,8 @@ const walk = (d) => readdirSync(d, { withFileTypes: true }).forEach((e) => (e.is
 walk(SRC);
 
 const keysByFile = new Map();
+// a file the parser can't read would otherwise be skipped without a word
+const unparsed = [];
 // English left outside t(): JSX text, and text in attributes the user sees or hears
 const rawByFile = new Map();
 const SHOWN_ATTRS = ["placeholder", "title", "alt", "aria-label", "label"];
@@ -27,7 +29,8 @@ for (const f of files) {
   let ast;
   try {
     ast = parse(src, { sourceType: "module", plugins: ["jsx"] });
-  } catch {
+  } catch (e) {
+    unparsed.push(`${relative(SRC, f)}: ${e.message}`);
     continue;
   }
   const keys = new Set();
@@ -87,6 +90,11 @@ for (const [f, keys] of incomplete) {
   failed = true;
   const line = LANGS.map((l) => `${l} ${pct([...keys].filter((k) => has(dicts[l], k)).length, keys.size)}`);
   console.log(`  ${f.padEnd(56)} ${String(keys.size).padStart(4)} keys  ${line.join("  ")}`);
+}
+console.log(`Files that could not be parsed: ${unparsed.length}`);
+for (const u of unparsed) {
+  failed = true;
+  console.log(`  ${u}`);
 }
 console.log(`Files with text outside t(): ${rawByFile.size}`);
 for (const [f, raw] of rawByFile) {

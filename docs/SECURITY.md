@@ -41,7 +41,7 @@ This file records the controls that are actually in the code, and the gaps that 
 
 | Gap | Risk | Plan |
 |---|---|---|
-| No virus scan on uploads (the content is checked against its declared type and inspected for executables, macros and scripts; private files are served as downloads in a sandbox) | Medium | ClamAV or Cloudinary moderation before opening uploads to the public |
+| Virus scanning is by signature (ClamAV, required in production, fails closed; flagged files go to an admin quarantine), so a new exploit in a valid file can still pass; content is also checked against its declared type and inspected for executables, macros and scripts, and private files are served as downloads in a sandbox | Low | Keep ClamAV signatures updated (the image does it); check the scanner with the EICAR file in staging |
 | No error tracking (logs are structured and redacted, but nothing alerts) | Medium | Sentry or an equivalent, with the same redaction |
 
 ## Incidents

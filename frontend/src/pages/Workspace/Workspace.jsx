@@ -10,7 +10,7 @@ import { BackLink, Card, Container, EmptyState, ErrorState, Field, Modal, Spinne
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
-import { t as tr } from "../../i18n";
+import { t as tr, N_ } from "../../i18n";
 
 // What stops the client from accepting the project, and what stays open after (from the API's
 // lifecycle: work sign-off and money are separate, and acceptance never moves money).
@@ -77,23 +77,23 @@ const COLUMNS = [
   ["done", "Done"],
 ];
 const TASK_STATUS = {
-  todo: { label: "To do", color: "bg-gray-100 text-gray-700" },
-  in_progress: { label: "In progress", color: "bg-blue-100 text-blue-800" },
-  review: { label: "In review", color: "bg-purple-100 text-purple-800" },
-  done: { label: "Done", color: "bg-green-100 text-green-800" },
-  blocked: { label: "Blocked", color: "bg-red-100 text-red-700" },
-  cancelled: { label: "Cancelled", color: "bg-gray-100 text-gray-500" },
+  todo: { label: N_("To do"), color: "bg-gray-100 text-gray-700" },
+  in_progress: { label: N_("In progress"), color: "bg-blue-100 text-blue-800" },
+  review: { label: N_("In review"), color: "bg-purple-100 text-purple-800" },
+  done: { label: N_("Done"), color: "bg-green-100 text-green-800" },
+  blocked: { label: N_("Blocked"), color: "bg-red-100 text-red-700" },
+  cancelled: { label: N_("Cancelled"), color: "bg-gray-100 text-gray-500" },
 };
 const SCOPE_STATUS = {
-  proposed: { label: "Waiting for the client", color: "bg-yellow-100 text-yellow-800" },
-  approved: { label: "Approved", color: "bg-green-100 text-green-800" },
-  rejected: { label: "Rejected", color: "bg-red-100 text-red-700" },
-  withdrawn: { label: "Withdrawn", color: "bg-gray-100 text-gray-500" },
+  proposed: { label: N_("Waiting for the client"), color: "bg-yellow-100 text-yellow-800" },
+  approved: { label: N_("Approved"), color: "bg-green-100 text-green-800" },
+  rejected: { label: N_("Rejected"), color: "bg-red-100 text-red-700" },
+  withdrawn: { label: N_("Withdrawn"), color: "bg-gray-100 text-gray-500" },
 };
 const RISK_STATUS = {
-  open: { label: "Open", color: "bg-red-100 text-red-700" },
-  mitigating: { label: "Mitigating", color: "bg-yellow-100 text-yellow-800" },
-  closed: { label: "Closed", color: "bg-gray-100 text-gray-500" },
+  open: { label: N_("Open"), color: "bg-red-100 text-red-700" },
+  mitigating: { label: N_("Mitigating"), color: "bg-yellow-100 text-yellow-800" },
+  closed: { label: N_("Closed"), color: "bg-gray-100 text-gray-500" },
 };
 const PRIORITY = { high: "text-red-600", medium: "text-yellow-700", low: "text-gray-500" };
 
@@ -103,7 +103,7 @@ const useAct = (refresh) => {
     setBusy(true);
     try {
       const r = await fn();
-      if (ok) toast.success(ok);
+      if (ok) toast.success(tr(ok));
       refresh();
       return r;
     } catch (err) {
@@ -146,7 +146,7 @@ const TaskForm = ({ ws, task, onDone }) => {
       dueDate: f.dueDate || null,
       milestone: f.milestone ? { contractId, milestoneId } : null,
     };
-    act(() => (task ? newRequest.patch(`/workspace/${ws.project._id}/tasks/${task._id}`, body) : newRequest.post(`/workspace/${ws.project._id}/tasks`, body)), task ? "Task updated" : "Task created");
+    act(() => (task ? newRequest.patch(`/workspace/${ws.project._id}/tasks/${task._id}`, body) : newRequest.post(`/workspace/${ws.project._id}/tasks`, body)), task ? N_("Task updated") : N_("Task created"));
   };
   const others = ws.tasks.filter((t) => t._id !== task?._id && t.status !== "cancelled");
   return (
@@ -235,7 +235,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
   const move = (to) => {
     const reason = to === "blocked" ? window.prompt(tr("What blocks this task?")) : "";
     if (reason === null) return;
-    act(() => newRequest.post(`/workspace/${pid}/tasks/${task._id}/move`, { to, reason }), `Moved to ${TASK_STATUS[to].label}`);
+    act(() => newRequest.post(`/workspace/${pid}/tasks/${task._id}/move`, { to, reason }), tr("Moved to {{status}}", { status: tr(TASK_STATUS[to].label) }));
   };
   const submit = () =>
     act(async () => {
@@ -247,7 +247,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
     }, "Submitted for review");
   const review = (decision) => {
     if (decision === "changes" && note.trim().length < 3) return toast.error(tr("Explain what should change."));
-    act(() => newRequest.post(`/workspace/${pid}/tasks/${task._id}/review`, { decision, note }), decision === "approve" ? "Approved" : "Changes requested").then(() => setNote(""));
+    act(() => newRequest.post(`/workspace/${pid}/tasks/${task._id}/review`, { decision, note }), decision === "approve" ? N_("Approved") : N_("Changes requested")).then(() => setNote(""));
   };
 
   return (
@@ -502,7 +502,7 @@ const Documents = ({ ws, refresh }) => {
                       <input type="file" className="hidden" onChange={(e) => e.target.files[0] && newVersion(d, e.target.files[0])} />
                     </label>
                     {(d.createdBy === currentUser._id || ws.role === "client") && (
-                      <button className="text-gray-500 underline" onClick={() => act(() => newRequest.post(`/workspace/${pid}/documents/${d._id}/archive`), "Archived")}>
+                      <button className="text-gray-500 underline" onClick={() => act(() => newRequest.post(`/workspace/${pid}/documents/${d._id}/archive`), N_("Archived"))}>
                         {tr("Archive")}
                       </button>
                     )}
@@ -561,12 +561,12 @@ const Scope = ({ ws, refresh }) => {
   const decide = (sc, decision) => {
     const note = window.prompt(`Note for this decision (optional)`, "");
     if (note === null) return;
-    act(() => newRequest.post(`/workspace/${pid}/scope/${sc._id}/decide`, { decision, note }), "Done");
+    act(() => newRequest.post(`/workspace/${pid}/scope/${sc._id}/decide`, { decision, note }), N_("Done"));
   };
   const advise = (sc, recommendation) => {
     const note = window.prompt(tr("Your advice to the client (optional)"), "");
     if (note === null) return;
-    act(() => newRequest.post(`/workspace/${pid}/scope/${sc._id}/advise`, { recommendation, note }), "Advice sent to the client");
+    act(() => newRequest.post(`/workspace/${pid}/scope/${sc._id}/advise`, { recommendation, note }), N_("Advice sent to the client"));
   };
   return (
     <div className="space-y-4">
@@ -747,7 +747,7 @@ const Risks = ({ ws, refresh }) => {
                           className="input !py-1"
                           value={r.status}
                           disabled={busy}
-                          onChange={(e) => act(() => newRequest.patch(`/workspace/${pid}/risks/${r._id}`, { status: e.target.value }), "Risk updated")}
+                          onChange={(e) => act(() => newRequest.patch(`/workspace/${pid}/risks/${r._id}`, { status: e.target.value }), N_("Risk updated"))}
                         >
                           <option value="open">{tr("Open")}</option>
                           <option value="mitigating">{tr("Mitigating")}</option>
@@ -772,9 +772,9 @@ Risks.propTypes = { ws: PropTypes.object.isRequired, refresh: PropTypes.func.isR
 // ---------- supervisor reports ----------
 
 const HEALTH = {
-  on_track: { label: "On track", cls: "bg-green-100 text-green-800" },
-  at_risk: { label: "At risk", cls: "bg-yellow-100 text-yellow-800" },
-  off_track: { label: "Off track", cls: "bg-red-100 text-red-800" },
+  on_track: { label: N_("On track"), cls: "bg-green-100 text-green-800" },
+  at_risk: { label: N_("At risk"), cls: "bg-yellow-100 text-yellow-800" },
+  off_track: { label: N_("Off track"), cls: "bg-red-100 text-red-800" },
 };
 const emptyReport = { health: "on_track", progressPercent: 0, summary: "", done: "", next: "", blockers: "", recommendations: "" };
 
@@ -795,7 +795,7 @@ const Reports = ({ ws, refresh }) => {
   const acknowledge = (r) => {
     const note = window.prompt(tr("Reply to the supervisor (optional):"), "");
     if (note === null) return;
-    act(() => newRequest.post(`/workspace/${pid}/reports/${r._id}/ack`, { note }), "Report acknowledged");
+    act(() => newRequest.post(`/workspace/${pid}/reports/${r._id}/ack`, { note }), N_("Report acknowledged"));
   };
   return (
     <div>
@@ -815,7 +815,7 @@ const Reports = ({ ws, refresh }) => {
                 {tr("Health")}
                 <select className="input block" name="health" value={form.health} onChange={set("health")}>
                   {Object.entries(HEALTH).map(([k, v]) => (
-                    <option key={k} value={k}>{v.label}</option>
+                    <option key={k} value={k}>{tr(v.label)}</option>
                   ))}
                 </select>
               </label>
@@ -851,7 +851,7 @@ const Reports = ({ ws, refresh }) => {
             <li key={r._id} data-testid="report">
               <Card>
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className={`px-2 py-0.5 rounded-full text-xs ${HEALTH[r.health].cls}`}>{HEALTH[r.health].label}</span>
+                  <span className={`px-2 py-0.5 rounded-full text-xs ${HEALTH[r.health].cls}`}>{tr(HEALTH[r.health].label)}</span>
                   <span className="text-sm text-gray-500">{r.progressPercent}{tr("% done ·")} {formatDateTime(r.createdAt)}</span>
                 </div>
                 <p className="text-sm whitespace-pre-line">{r.summary}</p>
@@ -935,7 +935,7 @@ const Workspace = () => {
   const accept = () => {
     const note = window.prompt(tr("Accept the delivered project? A short note for the team (optional):"), "");
     if (note === null) return;
-    act(() => newRequest.post(`/workspace/${id}/accept`, { note }), "Project accepted");
+    act(() => newRequest.post(`/workspace/${id}/accept`, { note }), N_("Project accepted"));
   };
   return (
     <Container className="py-10">

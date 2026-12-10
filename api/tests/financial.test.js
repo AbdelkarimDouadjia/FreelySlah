@@ -320,9 +320,10 @@ test("inventory: concurrent checkouts can't oversell, failed payments put stock 
 });
 
 test("production refuses unsafe settings", () => {
-  const saved = { isProd: env.isProd, mock: env.ENABLE_MOCK_PAYMENTS, jwt: env.JWT_KEY, mongo: process.env.MONGO, smtp: env.SMTP_HOST };
+  const saved = { isProd: env.isProd, mock: env.ENABLE_MOCK_PAYMENTS, jwt: env.JWT_KEY, mongo: process.env.MONGO, smtp: env.SMTP_HOST, scan: env.MALWARE_SCAN };
   try {
     env.isProd = true;
+    env.MALWARE_SCAN = "clamav"; // uploads must be scanned in production (malware.test.js)
     env.JWT_KEY = "x".repeat(40);
     process.env.MONGO = "mongodb://user:pass@mongo:27017/freelyslah?replicaSet=rs0";
     env.SMTP_HOST = "smtp.example.com";
@@ -335,6 +336,7 @@ test("production refuses unsafe settings", () => {
     assert.throws(() => assertProductionConfig(), /SMTP_HOST/);
   } finally {
     env.isProd = saved.isProd;
+    env.MALWARE_SCAN = saved.scan;
     env.SMTP_HOST = saved.smtp;
     env.ENABLE_MOCK_PAYMENTS = saved.mock;
     env.JWT_KEY = saved.jwt;

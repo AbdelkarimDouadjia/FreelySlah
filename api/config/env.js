@@ -106,6 +106,14 @@ const env = {
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || "",
   ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL || "claude-opus-5-5",
 
+  // Malware scanning of every upload: "clamav" (a clamd daemon, see services/malwareScan.js) or
+  // "off". Required in production unless DEMO_MODE=true. With scanning on, an upload is refused
+  // when clamd can't be reached: nothing is stored unscanned.
+  MALWARE_SCAN: ["clamav", "off"].includes(process.env.MALWARE_SCAN) ? process.env.MALWARE_SCAN : "off",
+  CLAMAV_HOST: process.env.CLAMAV_HOST || "clamav",
+  CLAMAV_PORT: num(process.env.CLAMAV_PORT, 3310),
+  CLAMAV_TIMEOUT_MS: num(process.env.CLAMAV_TIMEOUT_MS, 30000),
+
   // Google sign-in (Firebase Auth) – the Firebase project id used to verify ID tokens
   FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID || "",
 };
@@ -123,6 +131,9 @@ export const assertProductionConfig = () => {
   }
   if (env.ENABLE_MOCK_PAYMENTS && !env.DEMO_MODE) {
     missing.push("ENABLE_MOCK_PAYMENTS must be off in production unless DEMO_MODE=true (test payments would mark orders paid without money)");
+  }
+  if (env.MALWARE_SCAN !== "clamav" && !env.DEMO_MODE) {
+    missing.push("MALWARE_SCAN=clamav (uploads must be scanned in production; run the clamav service: docker compose --profile scan)");
   }
   if (missing.length) {
     throw new Error(`Missing/invalid production configuration: ${missing.join(", ")}`);

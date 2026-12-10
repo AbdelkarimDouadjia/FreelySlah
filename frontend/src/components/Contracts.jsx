@@ -10,27 +10,27 @@ import PaymentMethods, { goToPayment } from "./PaymentMethods.jsx";
 import { Card, Modal, StatusBadge } from "./ui";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { formatDate, formatDZD, userName } from "../utils/format";
-import { t } from "../i18n";
+import { t, N_ } from "../i18n";
 
 export const MILESTONE_STATE = {
-  draft: { label: "Not funded", color: "bg-gray-100 text-gray-700" },
-  awaiting_funding: { label: "Awaiting payment", color: "bg-yellow-100 text-yellow-800" },
-  in_progress: { label: "Funded · in progress", color: "bg-blue-100 text-blue-800" },
-  changes_requested: { label: "Changes requested", color: "bg-orange-100 text-orange-800" },
-  submitted: { label: "Submitted for review", color: "bg-purple-100 text-purple-800" },
-  disputed: { label: "Disputed", color: "bg-red-100 text-red-700" },
-  released: { label: "Accepted · paid", color: "bg-green-100 text-green-800" },
-  refund_pending: { label: "Refund pending", color: "bg-yellow-100 text-yellow-800" },
-  refunded: { label: "Refunded", color: "bg-gray-100 text-gray-700" },
-  cancelled: { label: "Cancelled", color: "bg-gray-100 text-gray-500" },
+  draft: { label: N_("Not funded"), color: "bg-gray-100 text-gray-700" },
+  awaiting_funding: { label: N_("Awaiting payment"), color: "bg-yellow-100 text-yellow-800" },
+  in_progress: { label: N_("Funded · in progress"), color: "bg-blue-100 text-blue-800" },
+  changes_requested: { label: N_("Changes requested"), color: "bg-orange-100 text-orange-800" },
+  submitted: { label: N_("Submitted for review"), color: "bg-purple-100 text-purple-800" },
+  disputed: { label: N_("Disputed"), color: "bg-red-100 text-red-700" },
+  released: { label: N_("Accepted · paid"), color: "bg-green-100 text-green-800" },
+  refund_pending: { label: N_("Refund pending"), color: "bg-yellow-100 text-yellow-800" },
+  refunded: { label: N_("Refunded"), color: "bg-gray-100 text-gray-700" },
+  cancelled: { label: N_("Cancelled"), color: "bg-gray-100 text-gray-500" },
 };
 
 const CONTRACT_STATE = {
-  pending: { label: "Waiting for the first payment", color: "bg-yellow-100 text-yellow-800" },
-  active: { label: "Active", color: "bg-blue-100 text-blue-800" },
-  completed: { label: "Completed", color: "bg-green-100 text-green-800" },
-  ended: { label: "Ended", color: "bg-gray-100 text-gray-700" },
-  cancelled: { label: "Cancelled", color: "bg-gray-100 text-gray-500" },
+  pending: { label: N_("Waiting for the first payment"), color: "bg-yellow-100 text-yellow-800" },
+  active: { label: N_("Active"), color: "bg-blue-100 text-blue-800" },
+  completed: { label: N_("Completed"), color: "bg-green-100 text-green-800" },
+  ended: { label: N_("Ended"), color: "bg-gray-100 text-gray-700" },
+  cancelled: { label: N_("Cancelled"), color: "bg-gray-100 text-gray-500" },
 };
 
 /** Editable list of milestones, used when hiring and when proposing additions. */
@@ -175,7 +175,7 @@ const ContractCard = ({ contract, refresh }) => {
     setBusy(true);
     try {
       await fn();
-      if (ok) toast.success(ok);
+      if (ok) toast.success(t(ok));
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -204,12 +204,12 @@ const ContractCard = ({ contract, refresh }) => {
       ""
     );
     if (reason === null) return;
-    act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel`, { reason }), role === "freelancer" ? "Milestone cancelled and refunded" : "Request sent");
+    act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel`, { reason }), role === "freelancer" ? N_("Milestone cancelled and refunded") : N_("Request sent"));
   };
   const end = () => {
     const reason = window.prompt(t("End this contract? Paid milestones stay paid; unfunded ones are cancelled and the seat opens again. Reason:"), "");
     if (reason === null) return;
-    act(() => newRequest.post(`/contracts/${contract._id}/end`, { reason }), "Contract ended");
+    act(() => newRequest.post(`/contracts/${contract._id}/end`, { reason }), N_("Contract ended"));
   };
   const pct = contract.amount ? Math.round((contract.totals.released / contract.amount) * 100) : 0;
 
@@ -301,10 +301,10 @@ const ContractCard = ({ contract, refresh }) => {
                 {t("The client asked to cancel this milestone")}{m.cancelRequest.reason ? `: “${m.cancelRequest.reason}”` : "."}
                 {role === "freelancer" && (
                   <span className="ms-2 inline-flex gap-2">
-                    <button className="btn-primary !py-0.5" disabled={busy} onClick={() => act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel-answer`, { accept: true }), "Milestone refunded")}>
+                    <button className="btn-primary !py-0.5" disabled={busy} onClick={() => act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel-answer`, { accept: true }), N_("Milestone refunded"))}>
                       {t("Accept & refund")}
                     </button>
-                    <button className="btn-outline !py-0.5" disabled={busy} onClick={() => act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel-answer`, { accept: false }), "Declined")}>
+                    <button className="btn-outline !py-0.5" disabled={busy} onClick={() => act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel-answer`, { accept: false }), N_("Declined"))}>
                       {t("Decline")}
                     </button>
                   </span>

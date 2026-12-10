@@ -74,6 +74,16 @@ services:
     depends_on:
       - api
 
+  # Malware scanner for uploads (MALWARE_SCAN=clamav, the production default): start it with
+  # `docker compose --profile scan up -d`. It needs about 1.5 GB of RAM and a few minutes to load
+  # its signatures on first start; until then uploads are refused (503), never stored unscanned.
+  clamav:
+    image: clamav/clamav:stable
+    profiles: ["scan"]
+    restart: unless-stopped
+    volumes:
+      - clamav-db:/var/lib/clamav
+
   caddy:
     image: caddy:2-alpine
     profiles: ["tls"]
@@ -96,3 +106,4 @@ volumes:
   private-uploads:
   caddy-data:
   caddy-config:
+  clamav-db:

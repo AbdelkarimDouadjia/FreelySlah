@@ -24,6 +24,19 @@ export BACKUP_GPG_RECIPIENT="backup-test@localhost"
 fingerprint() { dc exec -T api node scripts/backupCheck.js fingerprint; }
 echo "Backup and restore test"
 
+# Fails closed: no clear backup where encryption is required, no backup to a key that can't encrypt,
+# and nothing left behind when a backup fails half-way
+if BACKUP_GPG_RECIPIENT= BACKUP_REQUIRE_ENCRYPTION=yes deploy/backup.sh backup > "$work/clear.log" 2>&1; then fail "backed up in clear although encryption is required"; fi
+grep -q "refusing to back up in clear" "$work/clear.log" && [ -z "$(ls -A "$BACKUP_DIR" 2>/dev/null)" ] || fail "clear backup not refused cleanly: $(cat "$work/clear.log")"
+pass "a backup without a key is refused where encryption is required, before anything is written"
+if BACKUP_GPG_RECIPIENT=nobody@example.invalid deploy/backup.sh backup > "$work/badkey.log" 2>&1; then fail "backed up to a key that is not in the keyring"; fi
+grep -q "cannot encrypt to" "$work/badkey.log" && [ -z "$(ls -A "$BACKUP_DIR" 2>/dev/null)" ] || fail "unknown key not refused cleanly: $(cat "$work/badkey.log")"
+pass "a recipient whose key is missing is refused before anything is written"
+if MONGO_DB=no_such_database deploy/backup.sh backup > "$work/half.log" 2>&1; then fail "a backup of a missing database succeeded"; fi
+grep -q "unfinished backup" "$work/half.log" && [ -z "$(ls -A "$BACKUP_DIR" 2>/dev/null)" ] || fail "a failed backup left files behind: $(ls -R "$BACKUP_DIR")"
+dc exec -T api sh -c 'test ! -e /app/private_uploads/.backup-lock' || fail "a failed backup left the erasure lock in place"
+pass "a backup that fails half-way leaves no files and no lock behind"
+
 # A private file with its record must exist for the test to mean anything
 dc exec -T api node --input-type=module -e '
   import mongoose from "mongoose";

@@ -109,9 +109,38 @@ Limits of these checks:
 - old binary Office files are checked by marker, not parsed;
 - every private file is downloaded as an attachment (never rendered inline except raster images), with `nosniff` and a sandboxing CSP, which limits what a bad file can do in the browser.
 
+## Malware scanning and quarantine
+
+Every upload, public or private, is scanned by ClamAV before anything is written (`services/malwareScan.js`). The API speaks clamd's `INSTREAM` protocol over TCP, so there is no extra library.
+
+- **Clean:** stored as before. Private records get `scannedAt`.
+- **Infected:** refused with 422 (*“notes.txt” looks like malware (Eicar-Test-Signature) and was not accepted*). The bytes are kept in `PRIVATE_UPLOAD_DIR/_quarantine/malware/` with a `QuarantinedFile` record (owner, folder, name, size, SHA-256, signature). That folder is never served: not by `/uploads`, not by `/api/files`.
+- **Scanner unreachable, timed out or answering with an error:** the upload is refused with 503 and nothing is stored. A scanner outage pauses uploads; it never lets an unscanned file in.
+- **Admin → Quarantine** lists the flagged files: owner, signature, and whether the file was refused at upload or found by a rescan. It never offers the bytes for download. Erasing is audited.
+- **Files stored before scanning was on:** `node scripts/scanFiles.js` scans private files without `scannedAt` and every public upload. An infected private file is copied to the quarantine and unlinked (its links stop working); an infected public file is moved out of the served folder. Run it once after enabling scanning, and again after a signature update if you want old files rechecked. Files on Cloudinary are only scanned at upload.
+
+**Configuration:**
+- `MALWARE_SCAN=clamav`, `CLAMAV_HOST`, `CLAMAV_PORT`, `CLAMAV_TIMEOUT_MS`.
+- Production refuses to start without `MALWARE_SCAN=clamav`, except the local demo (`DEMO_MODE=true`).
+- The compose file has a `clamav` service behind the `scan` profile: `docker compose --profile scan up -d`. It needs about 1.5 GB of RAM and a few minutes to load its signatures on first start; uploads are refused until it answers.
+- The local demo runs without it.
+
+**Tests:** `api/tests/malware.test.js` (5 tests). A fake clamd speaks the real protocol and flags the standard EICAR test string. The tests cover:
+- clean uploads, including multi-chunk files and public folders;
+- an infected file refused, quarantined, never served, and listed and erased by admins only (the erasure is audited);
+- the scanner down or answering with an error: uploads refused, nothing stored;
+- the production configuration check;
+- the rescan of old files.
+
+Two mutations were checked: skipping the scan fails 3 tests, and a scanner that fails open fails the outage test.
+
+**Limits:**
+- ClamAV catches known malware by signature. A new or targeted exploit in a valid JPEG or PDF can still get through. The structural checks below and the sandboxed downloads stay in place for that reason.
+- Not tested against a real clamd here: only against the protocol it documents. Check it in staging with the EICAR file.
+
 ## Limits
 
 - **Cloudinary private delivery is not tested against the real service.** The code uses the SDK's `authenticated` uploads and `private_download_url`, but no account is configured here. Test it in staging before relying on it.
-- **No malware scanning.** The checks below are structural, not an antivirus. A malicious file in an accepted format (an exploit in a JPEG or a PDF parser, a harmful file inside a zip under an innocent name) gets through. Add a scanner such as ClamAV at upload time before handling untrusted files at scale.
+- **Signature scanning only.** ClamAV and the structural checks catch known malware and risky formats, not a new exploit hidden in a valid file (see above).
 - **Retention.** Files shared in contracts are kept for as long as their records exist. No time-based retention rule is defined yet; that is a legal decision.
 - **Signed links can be shared.** Anyone holding one can use it until it expires, which is what such a link is for. Keep the time-to-live short.

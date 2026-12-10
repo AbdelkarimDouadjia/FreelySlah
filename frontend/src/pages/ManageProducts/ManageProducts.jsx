@@ -8,7 +8,7 @@ import { Container, EmptyState, PageHeader } from "../../components/ui";
 import useList from "../../hooks/useList";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD } from "../../utils/format";
-import { t } from "../../i18n";
+import { t, N_ } from "../../i18n";
 
 const ManageProducts = () => {
   const { currentUser } = useContext(AuthContext);
@@ -19,7 +19,7 @@ const ManageProducts = () => {
   const update = async (p, patch, msg) => {
     try {
       await newRequest.put(`/products/${p._id}`, patch);
-      toast.success(msg);
+      toast.success(t(msg));
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -78,7 +78,7 @@ const ManageProducts = () => {
                 min="0"
                 defaultValue={p.stock}
                 className="form-input !w-20 !py-1"
-                onBlur={(e) => Number(e.target.value) !== p.stock && update(p, { stock: Number(e.target.value) }, "Stock updated")}
+                onBlur={(e) => Number(e.target.value) !== p.stock && update(p, { stock: Number(e.target.value) }, N_("Stock updated"))}
               />
             ),
           },
@@ -99,7 +99,7 @@ const ManageProducts = () => {
             render: (p) => (
               <span className="flex gap-3 justify-end">
                 <Link to={`/updateproduct/${p._id}`} className="text-[#0E9F6E] hover:underline">{t("Edit")}</Link>
-                <button onClick={() => update(p, { isActive: !p.isActive }, p.isActive ? "Product hidden" : "Product is live")} className="hover:underline">
+                <button onClick={() => update(p, { isActive: !p.isActive }, p.isActive ? N_("Product hidden") : N_("Product is live"))} className="hover:underline">
                   {p.isActive ? t("Hide") : t("Publish")}
                 </button>
                 <button onClick={() => remove(p)} className="text-red-600 hover:underline">{t("Delete")}</button>

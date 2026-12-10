@@ -550,6 +550,39 @@ const AuditLog = () => {
   );
 };
 
+const Quarantine = () => {
+  const qc = useQueryClient();
+  const [page, setPage] = useState(1);
+  const q = useAdminList("quarantine", "/admin/quarantine", { page });
+  const erase = (f) =>
+    window.confirm(t("Erase this file for good? It can't be recovered.")) &&
+    run(() => newRequest.delete(`/admin/quarantine/${f._id}`), N_("File erased"), qc);
+  return (
+    <>
+      <p className="text-sm text-gray-600 mb-3">
+        {t("Uploads the virus scanner flagged. They were refused, are never served and can't be downloaded from here. Check the owner, then erase them.")}
+      </p>
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          [N_("When"), (f) => <span className="text-xs whitespace-nowrap">{formatDateTime(f.createdAt)}</span>],
+          [N_("File"), (f) => <span className="text-xs">{f.fileName}<span className="block text-gray-500">{f.folder} · {Math.ceil(f.size / 1024)} KB</span></span>],
+          [N_("Found"), (f) => <code className="text-xs text-red-600">{f.signature}</code>],
+          [N_("Owner"), (f) => (f.owner ? <Link to={`/profile/${f.ownerId}`} className="text-xs hover:text-[#5BBB7B]">{f.owner.email}</Link> : <span className="text-xs text-gray-500">{f.publicPath || "—"}</span>)],
+          [N_("Source"), (f) => <span className="text-xs">{f.source === "rescan" ? t("Found by a rescan") : t("Refused at upload")}</span>],
+          ["", (f) => (
+            <button className="text-red-600 hover:underline text-sm" data-testid="erase-quarantined" onClick={() => erase(f)}>
+              {t("Erase")}
+            </button>
+          )],
+        ]}
+      />
+    </>
+  );
+};
+
 const Listings = ({ kind }) => {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
@@ -690,19 +723,20 @@ const Contacts = () => {
 };
 
 const SECTIONS = [
-  { value: "overview", label: "Overview", el: <Overview /> },
-  { value: "users", label: "Users", el: <Users /> },
-  { value: "orders", label: "Orders & disputes", el: <Orders /> },
-  { value: "withdrawals", label: "Withdrawals", el: <Withdrawals /> },
-  { value: "reconciliation", label: "Reconciliation", el: <Reconciliation /> },
-  { value: "reports", label: "Reports", el: <Reports /> },
-  { value: "credentials", label: "Credentials", el: <Credentials /> },
-  { value: "audit", label: "Audit log", el: <AuditLog /> },
-  { value: "gigs", label: "Services", el: <Listings kind="gigs" /> },
-  { value: "products", label: "Products", el: <Listings kind="products" /> },
-  { value: "projects", label: "Projects", el: <Listings kind="projects" /> },
-  { value: "news", label: "News", el: <NewsAdmin /> },
-  { value: "contacts", label: "Contact", el: <Contacts /> },
+  { value: "overview", label: N_("Overview"), el: <Overview /> },
+  { value: "users", label: N_("Users"), el: <Users /> },
+  { value: "orders", label: N_("Orders & disputes"), el: <Orders /> },
+  { value: "withdrawals", label: N_("Withdrawals"), el: <Withdrawals /> },
+  { value: "reconciliation", label: N_("Reconciliation"), el: <Reconciliation /> },
+  { value: "reports", label: N_("Reports"), el: <Reports /> },
+  { value: "credentials", label: N_("Credentials"), el: <Credentials /> },
+  { value: "audit", label: N_("Audit log"), el: <AuditLog /> },
+  { value: "quarantine", label: N_("Quarantine"), el: <Quarantine /> },
+  { value: "gigs", label: N_("Services"), el: <Listings kind="gigs" /> },
+  { value: "products", label: N_("Products"), el: <Listings kind="products" /> },
+  { value: "projects", label: N_("Projects"), el: <Listings kind="projects" /> },
+  { value: "news", label: N_("News"), el: <NewsAdmin /> },
+  { value: "contacts", label: N_("Contact"), el: <Contacts /> },
 ];
 
 const Admin = () => {

@@ -21,6 +21,8 @@ import { withTransaction } from "../services/db.js";
 import { postEntry } from "../services/ledger.js";
 import { reconcilePayments } from "../services/reconciliation.js";
 import { notify } from "../services/notify.js";
+import QuarantinedFile from "../models/quarantinedFile.model.js";
+import { eraseQuarantined } from "../services/storage.js";
 
 export const getStats = asyncHandler(async (req, res) => {
   const since = new Date(Date.now() - 30 * 86400000);
@@ -413,4 +415,27 @@ export const handleReport = asyncHandler(async (req, res) => {
     )
   );
   res.json(await Report.findById(report._id));
+});
+
+// ---- Malware quarantine: flagged uploads, kept unreachable until an admin erases them ----
+export const listQuarantine = asyncHandler(async (req, res) => {
+  const { limit, skip } = paginate(req.query, { defLimit: 50 });
+  const filter = req.query.status === "erased" ? { erasedAt: { $ne: null } } : { erasedAt: null };
+  const [items, total] = await Promise.all([
+    QuarantinedFile.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    QuarantinedFile.countDocuments(filter),
+  ]);
+  const owners = await User.find({ _id: { $in: [...new Set(items.map((i) => i.ownerId).filter(Boolean))] } }).select("email fname lname").lean();
+  const byId = Object.fromEntries(owners.map((o) => [String(o._id), o]));
+  res.set("X-Total-Count", String(total));
+  // the bytes are never sent: only what the scanner found and where it came from
+  res.json(items.map(({ key: _key, ...q }) => ({ ...q, owner: byId[q.ownerId] || null })));
+});
+
+export const eraseQuarantinedFile = asyncHandler(async (req, res) => {
+  assertId(req.params.id);
+  const rec = await QuarantinedFile.findById(req.params.id);
+  if (!rec) throw createError(404, "Quarantined file not found.");
+  await eraseQuarantined(rec);
+  res.status(200).send({ erased: true });
 });

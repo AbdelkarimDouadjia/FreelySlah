@@ -43,7 +43,11 @@ A backup is a directory `backups/<id>/` (id = UTC time and a random suffix):
 | `files.tar.gz.gpg` | public uploads and private storage (credentials, deliverables, chat and workspace files, migration quarantine) |
 
 - **Consistency.** The database dump is point in time: the oplog captured while dumping is replayed on restore, so orders, payments and the ledger agree with each other. Files are archived after the dump, while a lock (`private_uploads/.backup-lock`) keeps every file in place: an erasure during the backup only marks the record, and the bytes go at the next sweep. So every file the dump refers to is in the archive. A stale lock (crashed backup) stops counting after 6 hours.
-- **Encryption.** Set `BACKUP_GPG_RECIPIENT` (a public key in the server's keyring). Both parts are encrypted and nothing readable is left on disk. Without it the backup is written in clear with a warning. Keep the private key **off the server**: whoever can restore can read every identity document.
+- **Encryption.** Set `BACKUP_GPG_RECIPIENT` (a public key in the server's keyring). Both parts are encrypted and nothing readable is left on disk. Keep the private key **off the server**: whoever can restore can read every identity document.
+  - **Fails closed.** Outside the local demo (`DEMO_MODE=true` in the running API), a backup without `BACKUP_GPG_RECIPIENT` stops before anything is dumped. `BACKUP_REQUIRE_ENCRYPTION=yes` makes that true everywhere. If the API can't be asked, the stack counts as production.
+  - A recipient whose key is missing, expired or can't encrypt is caught by a probe encryption before any data is read.
+  - If anything fails half-way, the unfinished backup directory is deleted and the erasure lock released, so a clear dump is never left on disk.
+  - `deploy/backup-test.sh` (CI) checks all three, plus the encrypted backup and restore.
 - **Retention.** Backups older than `BACKUP_KEEP_DAYS` (14) are deleted, but never the newest `BACKUP_KEEP_MIN` (3), so a server that stopped backing up doesn't delete its last good copies.
 - **Restore.** Checks the format version and every checksum, decrypts both parts before touching anything (a wrong key or a damaged archive stops it there), stops the API, drops and restores the database with the oplog replayed, replaces both file volumes, starts the API, then checks every private file against its record (size and SHA-256) and runs the financial reconciliation.
 - **Off-site.** Copy `backups/` to another machine or object storage. Nothing here does that for you.

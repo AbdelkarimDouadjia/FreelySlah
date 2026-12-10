@@ -8,9 +8,9 @@ import { formatDZD, formatDateTime } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
 
 const W_STATUS = {
-  pending: { label: "Pending", color: "bg-yellow-100 text-yellow-800" },
-  paid: { label: "Paid", color: "bg-green-100 text-green-800" },
-  rejected: { label: "Rejected", color: "bg-red-100 text-red-800" },
+  pending: { label: N_("Pending"), color: "bg-yellow-100 text-yellow-800" },
+  paid: { label: N_("Paid"), color: "bg-green-100 text-green-800" },
+  rejected: { label: N_("Rejected"), color: "bg-red-100 text-red-800" },
 };
 export const PAYOUT_LABELS = { ccp: "CCP (Algérie Poste)", baridimob: "BaridiMob / RIP", bank: "Bank transfer (RIB)" };
 

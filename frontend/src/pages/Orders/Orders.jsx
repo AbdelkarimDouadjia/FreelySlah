@@ -5,16 +5,16 @@ import { Container, EmptyState, ErrorState, PageHeader, Pagination, Spinner, Tab
 import OrderRow from "../../components/OrderRow.jsx";
 import useList from "../../hooks/useList";
 import useQueryParams from "../../hooks/useQueryParams";
-import { t } from "../../i18n";
+import { t, N_ } from "../../i18n";
 
 const STATUS_TABS = [
-  { value: "", label: "All" },
-  { value: "active", label: "In progress" },
-  { value: "delivered", label: "Delivered" },
-  { value: "completed", label: "Completed" },
-  { value: "disputed", label: "Disputed" },
-  { value: "cancelled,refunded", label: "Cancelled" },
-  { value: "pending_payment", label: "Awaiting payment" },
+  { value: "", label: N_("All") },
+  { value: "active", label: N_("In progress") },
+  { value: "delivered", label: N_("Delivered") },
+  { value: "completed", label: N_("Completed") },
+  { value: "disputed", label: N_("Disputed") },
+  { value: "cancelled,refunded", label: N_("Cancelled") },
+  { value: "pending_payment", label: N_("Awaiting payment") },
 ];
 
 const LIMIT = 20;

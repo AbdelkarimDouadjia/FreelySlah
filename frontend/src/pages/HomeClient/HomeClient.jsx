@@ -12,14 +12,14 @@ import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { AuthContext } from "../../context/AuthContext";
 import { budgetLabel, userName } from "../../utils/format";
-import { t } from "../../i18n";
+import { t, N_ } from "../../i18n";
 
 const PROJECT_STATUS = {
-  open: { label: "Open", color: "bg-green-100 text-green-800" },
-  in_progress: { label: "In progress", color: "bg-blue-100 text-blue-800" },
-  completed: { label: "Completed", color: "bg-gray-200 text-gray-700" },
-  closed: { label: "Closed", color: "bg-gray-200 text-gray-700" },
-  cancelled: { label: "Cancelled", color: "bg-gray-200 text-gray-700" },
+  open: { label: N_("Open"), color: "bg-green-100 text-green-800" },
+  in_progress: { label: N_("In progress"), color: "bg-blue-100 text-blue-800" },
+  completed: { label: N_("Completed"), color: "bg-gray-200 text-gray-700" },
+  closed: { label: N_("Closed"), color: "bg-gray-200 text-gray-700" },
+  cancelled: { label: N_("Cancelled"), color: "bg-gray-200 text-gray-700" },
 };
 
 const HomeClient = () => {

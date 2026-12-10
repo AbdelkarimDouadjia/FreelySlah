@@ -17,6 +17,8 @@ import env from "../config/env.js";
 import createError from "../utils/createError.js";
 import StoredFile from "../models/storedFile.model.js";
 import { inspectContent, matchesSignature } from "./fileSignature.js";
+import QuarantinedFile from "../models/quarantinedFile.model.js";
+import { scanBuffer } from "./malwareScan.js";
 
 // "projects" (a client's brief attachments: specs, plans, contracts) moved to private storage;
 // files written to the public folder before that are refused by app.js and moved by
@@ -105,9 +107,9 @@ const storePublic = async (file, folder, meta) => {
 };
 
 /** Write private bytes and create their record. */
-export const storePrivateBuffer = async ({ buffer, fileName, fileType, ownerId, folder }) => {
+export const storePrivateBuffer = async ({ buffer, fileName, fileType, ownerId, folder, scannedAt = null }) => {
   const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
-  const base = { ownerId: String(ownerId), folder, fileName: String(fileName).slice(0, 300), fileType, size: buffer.length, sha256 };
+  const base = { ownerId: String(ownerId), folder, fileName: String(fileName).slice(0, 300), fileType, size: buffer.length, sha256, scannedAt };
   if (useCloudinary()) {
     const result = await cloudUpload(buffer, {
       folder: `freelyslah-private/${folder}`,
@@ -130,11 +132,41 @@ export const storePrivateBuffer = async ({ buffer, fileName, fileType, ownerId, 
 export const storeFile = async (file, folder = "misc", { ownerId } = {}) => {
   if (!FOLDERS.has(folder)) folder = "misc";
   assertContent(file, folder);
+  // Scanned before anything is written; a scanner outage throws 503 and nothing is stored
+  const scan = await scanBuffer(file.buffer);
+  if (!scan.clean) {
+    await quarantineBuffer({ buffer: file.buffer, fileName: safeName(file.originalname), fileType: file.mimetype, ownerId, folder, signature: scan.signature });
+    throw createError(422, `“${safeName(file.originalname)}” looks like malware (${scan.signature}) and was not accepted. If you think this is a mistake, contact us.`);
+  }
+  const scannedAt = scan.skipped ? null : new Date();
   const meta = { fileName: safeName(file.originalname), fileType: file.mimetype, size: file.size };
   if (!isPrivateFolder(folder)) return storePublic(file, folder, meta);
   if (!ownerId) throw createError(401, "You are not authenticated!");
-  const rec = await storePrivateBuffer({ buffer: file.buffer, fileName: meta.fileName, fileType: file.mimetype, ownerId, folder });
+  const rec = await storePrivateBuffer({ buffer: file.buffer, fileName: meta.fileName, fileType: file.mimetype, ownerId, folder, scannedAt });
   return { ...meta, id: String(rec._id), url: privateUrl(rec._id) };
+};
+
+// ---- Quarantine: flagged bytes, kept out of every served path until an admin erases them ----
+export const quarantineRoot = () => path.join(privateRoot(), "_quarantine", "malware");
+
+export const quarantineBuffer = async ({ buffer, fileName, fileType = "", ownerId = "", folder, signature, source = "upload", storedFileId = "", publicPath = "" }) => {
+  const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
+  const name = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}`;
+  await fs.mkdir(quarantineRoot(), { recursive: true, mode: 0o700 });
+  await fs.writeFile(path.join(quarantineRoot(), name), buffer, { mode: 0o600 });
+  console.warn(`[malware-scan] quarantined ${folder}/${fileName} from ${ownerId || "unknown"}: ${signature}`);
+  return QuarantinedFile.create({
+    ownerId: String(ownerId || ""), folder, fileName: String(fileName).slice(0, 300), fileType, size: buffer.length, sha256, signature,
+    source, storedFileId, publicPath, key: path.relative(privateRoot(), path.join(quarantineRoot(), name)),
+  });
+};
+
+/** Erase a quarantined file's bytes for good (admin). */
+export const eraseQuarantined = async (rec) => {
+  const full = path.resolve(privateRoot(), rec.key);
+  if (full.startsWith(quarantineRoot() + path.sep)) await fs.rm(full, { force: true });
+  rec.erasedAt = rec.erasedAt || new Date();
+  await rec.save();
 };
 
 /** Where to read a private file: a stream (disk) or a short-lived provider URL (Cloudinary). */

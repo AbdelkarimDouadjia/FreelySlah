@@ -8,7 +8,7 @@ import { PiPlusBold } from "react-icons/pi";
 import { MdOutlineEdit } from "react-icons/md";
 import { GoTrash } from "react-icons/go";
 import { Tooltip } from "react-tooltip";
-import { t } from "../../i18n";
+import { t, N_ } from "../../i18n";
 
 // Simulate fetching language options from an API
 const fetchLanguageOptions = async () => {
@@ -24,10 +24,10 @@ const fetchLanguageOptions = async () => {
 };
 
 const proficiencyOptions = [
-  { value: "Beginner", label: "Beginner" },
-  { value: "Conversational", label: "Conversational" },
-  { value: "Fluent", label: "Fluent" },
-  { value: "Native or Bilingual", label: "Native or Bilingual" },
+  { value: "Beginner", label: N_("Beginner") },
+  { value: "Conversational", label: N_("Conversational") },
+  { value: "Fluent", label: N_("Fluent") },
+  { value: "Native or Bilingual", label: N_("Native or Bilingual") },
 ];
 
 const FormFive5 = () => {
@@ -706,8 +706,8 @@ const FormFive5 = () => {
               <div className="mb-4">
                 <label>{t("Proficiency")}</label>
                 <Select
-                  options={proficiencyOptions}
-                  value={selectedProficiency}
+                  options={proficiencyOptions.map((o) => ({ ...o, label: t(o.label) }))}
+                  value={selectedProficiency && { ...selectedProficiency, label: t(selectedProficiency.label) }}
                   onChange={setSelectedProficiency}
                   styles={customStyles}
                 />
@@ -746,8 +746,8 @@ const FormFive5 = () => {
               <div className="mb-4">
                 <label>{t("Proficiency")}</label>
                 <Select
-                  options={proficiencyOptions}
-                  value={selectedProficiency}
+                  options={proficiencyOptions.map((o) => ({ ...o, label: t(o.label) }))}
+                  value={selectedProficiency && { ...selectedProficiency, label: t(selectedProficiency.label) }}
                   onChange={setSelectedProficiency}
                   styles={customStyles}
                   className="w-full"

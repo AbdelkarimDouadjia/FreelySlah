@@ -21,8 +21,12 @@
 # restore and the hourly sweep removes them.
 #
 # Encryption: set BACKUP_GPG_RECIPIENT (a public key in the server's keyring) and both parts are
-# encrypted; nothing readable is left on disk. Without it the backup is written in clear with a
-# warning: private files include identity documents, so do encrypt in production.
+# encrypted; nothing readable is left on disk. Private files include identity documents, so a
+# real deployment refuses to back up in clear: unless the stack runs the local demo
+# (DEMO_MODE=true), a backup without BACKUP_GPG_RECIPIENT stops before anything is dumped.
+# BACKUP_REQUIRE_ENCRYPTION=yes demands it everywhere. A recipient whose key isn't in the keyring,
+# or can't encrypt, also stops the backup before it starts. If anything fails half-way, the
+# unfinished backup directory is deleted, so no clear dump is left behind.
 #
 # Settings (environment or the env file): MONGO_ROOT_USER, MONGO_ROOT_PASSWORD, MONGO_DB,
 #   BACKUP_DIR (backups), BACKUP_KEEP_DAYS (14), BACKUP_KEEP_MIN (3: the newest backups are never
@@ -83,17 +87,43 @@ verify_dir() {
   (cd "$dir" && sha256sum --quiet -c SHA256SUMS) || die "$dir: checksum mismatch, the backup is damaged or was altered"
 }
 
+# A real deployment must encrypt: everything except the local demo stack, or anywhere when asked
+encryption_required() {
+  [ "${BACKUP_REQUIRE_ENCRYPTION:-}" = "yes" ] && return 0
+  [ "$(dc exec -T api printenv DEMO_MODE 2>/dev/null | tr -d '\r')" != "true" ]
+}
+check_encryption() {
+  if [ -z "${BACKUP_GPG_RECIPIENT:-}" ]; then
+    if encryption_required; then
+      die "refusing to back up in clear: set BACKUP_GPG_RECIPIENT (private files include identity documents)"
+    fi
+    echo "Warning: local demo stack, this backup will NOT be encrypted (set BACKUP_GPG_RECIPIENT)." >&2
+    return 0
+  fi
+  command -v gpg >/dev/null || die "BACKUP_GPG_RECIPIENT is set but gpg is not installed"
+  # Encrypt a probe first: a missing, expired or revoked key fails here, before any data is read
+  echo probe | gpg --batch --quiet --trust-model always --encrypt --recipient "$BACKUP_GPG_RECIPIENT" > /dev/null 2>&1 \
+    || die "cannot encrypt to '$BACKUP_GPG_RECIPIENT': is its public key in the keyring (GNUPGHOME) and still valid?"
+}
+
 case "${1:-}" in
   backup)
+    check_encryption
     id="$(date -u +%Y%m%dT%H%M%SZ)-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')"
     dir="$BACKUP_DIR/$id"
     mkdir -p "$dir"
     chmod 700 "$dir"
     started="$(date -u +%FT%TZ)"
 
-    # Keep every file in place until the archive is written (services/storage.js)
+    # Keep every file in place until the archive is written (services/storage.js). If anything
+    # fails before the backup is complete, its directory goes: no half backup, no clear dump.
+    complete=no
+    cleanup() {
+      dc exec -T api sh -c 'rm -f /app/private_uploads/.backup-lock' >/dev/null 2>&1 || true
+      if [ "$complete" != yes ]; then rm -rf "$dir"; echo "backup: failed, the unfinished backup $dir was removed" >&2; fi
+    }
+    trap cleanup EXIT
     dc exec -T api sh -c 'touch /app/private_uploads/.backup-lock'
-    trap "dc exec -T api sh -c 'rm -f /app/private_uploads/.backup-lock' >/dev/null 2>&1 || true" EXIT
 
     # 1. Database, point in time
     dc exec -T -e MU -e MP mongo sh -c "set -e; $MONGO_CFG; rm -rf /tmp/fs-dump
@@ -105,15 +135,13 @@ case "${1:-}" in
     # 2. Files (public uploads and private storage, quarantine included)
     dc exec -T api tar czf - -C /app --exclude=.backup-lock uploads private_uploads > "$dir/files.tar.gz"
     dc exec -T api sh -c 'rm -f /app/private_uploads/.backup-lock'
-    trap - EXIT
     finished="$(date -u +%FT%TZ)"
 
     # 3. Encrypt, checksum, describe
     dbf="$(encrypt "$dir/db.tar")"
     ff="$(encrypt "$dir/files.tar.gz")"
     if [ -z "${BACKUP_GPG_RECIPIENT:-}" ]; then
-      echo "Warning: this backup is NOT encrypted (set BACKUP_GPG_RECIPIENT); it holds private documents." >&2
-      enc='{ "method": "none" }'
+      enc='{ "method": "none", "allowedBecause": "local demo stack (DEMO_MODE=true)" }'
     else
       fpr="$(gpg --batch --with-colons --fingerprint "$BACKUP_GPG_RECIPIENT" 2>/dev/null | awk -F: '/^fpr/ { print $10; exit }')"
       enc="{ \"method\": \"gpg\", \"recipient\": \"$BACKUP_GPG_RECIPIENT\", \"fingerprint\": \"${fpr:-unknown}\" }"
@@ -140,6 +168,8 @@ case "${1:-}" in
 }
 JSON
     chmod 600 "$dir"/*
+    complete=yes
+    trap - EXIT
 
     # 4. Retention: older than KEEP_DAYS, but never the newest KEEP_MIN backups
     mapfile -t all < <(find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -name '20*Z-*' | sort -r)

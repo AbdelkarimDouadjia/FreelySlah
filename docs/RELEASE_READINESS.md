@@ -10,16 +10,16 @@ The assessment is a judgement per release level, not a percentage score. Every "
 |---|---|---|
 | **Local demonstration** (jury, investors, recruiters) | **Yes** | None. Seeded demo data, test payments, every main journey runs in a browser. |
 | **Private beta** (invited users, Chargily **test** mode, no real money) | **No** | <ul><li>A domain with HTTPS.</li><li>SMTP.</li><li>A Chargily test-mode run end to end with real webhooks.</li><li>Error tracking.</li><li>Off-site backups.</li><li>Release approval.</li></ul> |
-| **Public beta, no payments** | **No** | <ul><li>Everything for the private beta.</li><li>Privacy notice and terms reviewed.</li><li>Malware scanning of uploads.</li><li>Load test.</li><li>Monitoring and alerting.</li><li>Native review of the French and Arabic texts.</li></ul> |
+| **Public beta, no payments** | **No** | <ul><li>Everything for the private beta.</li><li>Privacy notice and terms reviewed.</li><li>Malware scanning of uploads checked against a real ClamAV in staging (done in code, see FILE_STORAGE.md).</li><li>Load test.</li><li>Monitoring and alerting.</li><li>Native review of the French and Arabic texts.</li></ul> |
 | **Live commercial operation** (real money) | **No** | <ul><li>Everything above.</li><li>Written confirmation that holding funds and paying out is legal (Chargily, lawyer or accountant).</li><li>Live keys tested with small amounts.</li><li>A practised refund procedure.</li><li>Accounting export.</li><li>`LIVE_PAYMENTS_APPROVED` set only after approval.</li></ul> |
 
 ## Implemented and verified
 
-Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `ebc5c3a` (supervisor qualifications); the current state is in the commit history.
+Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `09e13cd` (every screen in French and Arabic); the current state is in the commit history.
 
 | Area | Evidence |
 |---|---|
-| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits, appointments, visits, quotes and offers, product variants, parcel tracking, returns and cash-order fees, supervisor qualifications | `cd api && npm test`, 238 tests on a MongoDB replica set |
+| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits, appointments, visits, quotes and offers, product variants, parcel tracking, returns and cash-order fees, supervisor qualifications, malware scanning and quarantine | `cd api && npm test`, 243 tests on a MongoDB replica set |
 | Hiring reserves exactly the schedule chosen in team options, after the freelancer agrees to any change. Start, deadline, dependencies and capacity are re-checked at hiring. | `api/tests/scheduleAgreement.test.js`, mutation-checked ([TEAM_FORMATION.md](TEAM_FORMATION.md)) |
 | Team discovery: versioned terms, reconfirmation after a member's price or schedule changes, one active team per project (enforced by a unique index), proposal conversion in one transaction, eligibility re-checked at every step | `api/tests/discovery.test.js`, mutation-checked |
 | Appointments: free times in Algerian time, no double booking under concurrent requests, expiry, two-sided rescheduling, travel radius | `api/tests/booking.test.js` (concurrency mutation-checked), `e2e/booking.mjs` ([APPOINTMENTS.md](APPOINTMENTS.md)) |
@@ -27,6 +27,7 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 | Custom offers from a conversation and negotiation (counter-offer, accept or refuse, new version with an agreed adjustment, 10-version cap) | `api/tests/offers.test.js`, `e2e/booking.mjs` |
 | Product variants (own stock and price, no overselling the last unit of a variant, restock on cancel, failure and refund) and parcel tracking (allowed steps only, concurrent updates, a returned parcel cancels COD or refunds a prepaid order) | `api/tests/products.test.js` (variant stock guard mutation-checked), `e2e/shop.mjs` ([SHOP.md](SHOP.md)) |
 | Supervisor qualifications (only verified, unexpired certificates that back the profile count; a project can require one for invites, proposals and the hire, re-checked at hire) | `api/tests/qualifications.test.js` (hire re-check mutation-checked), `e2e/supervision.mjs` with admin credentials ([SUPERVISION.md](SUPERVISION.md)) |
+| Uploads scanned for malware (ClamAV, required in production, refused when the scanner is down; flagged files quarantined for admins); backups refuse to run in clear outside the local demo and leave nothing behind on failure | `api/tests/malware.test.js` (scan and fail-closed mutation-checked), `deploy/backup-test.sh` in CI ([FILE_STORAGE.md](FILE_STORAGE.md), [OPERATIONS.md](OPERATIONS.md)) |
 | Returns before completion with partial refunds (fee split recomputed, one open return, concurrent receipts refund once, full refund after partial sends only the rest) and platform fees on cash-on-delivery orders (charged to the seller's wallet, negative balance, withdrawals blocked, reconciliation) | `api/tests/returns.test.js` (fee recomputation and COD fee mutation-checked), `e2e/shop.mjs` ([SHOP.md](SHOP.md), [PAYMENTS.md](PAYMENTS.md)) |
 | Ranking policy without experience (equal to the studied variant) and an "Emerging talent" option within all constraints | `api/tests/teamPolicy.test.js` |
 | Matching past 3,000 sellers, with an exact index and eligibility enforced at write, sync, read and prune | `api/tests/sellerIndex.test.js`; scale benchmark `api/eval/matching-scale.js` (synthetic sellers) |
@@ -61,7 +62,6 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 ## Missing (engineering work still to do)
 
 - A native-speaker review of the French and Arabic; emails in the user's language.
-- Backups that refuse to run unencrypted in production. Malware scanning or quarantine of uploads.
 - Monitoring, alerting and load tests.
 - A second end-to-end acceptance scenario.
 - The visual redesign, planned last.

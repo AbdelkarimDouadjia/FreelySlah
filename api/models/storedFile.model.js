@@ -29,6 +29,8 @@ const storedFileSchema = new mongoose.Schema(
     // Set by the legacy migration: the public URL this file was moved from (makes reruns
     // reuse the record instead of copying the file again).
     legacyUrl: { type: String, default: undefined, index: { sparse: true } },
+    // When the malware scanner passed the bytes (null: stored while scanning was off)
+    scannedAt: { type: Date, default: null },
     deletedAt: { type: Date, default: null },
     // Deleted while a backup was running: the bytes are erased by the next sweep
     pendingErase: { type: Boolean, default: false },
