@@ -46,6 +46,8 @@ GitHub Actions run four jobs on every push to `develop`:
 | `70ae1b2` | Readiness, metrics, alert rules, load test | 48543965522 | 4/4 green |
 | `96716d8` | Scored truncated matching pool, exactness certificate, truncation evaluation | 48548584489 | 4/4 green |
 | `4974622` | Team discovery and scheduling acceptance scenario; negative checks in booking and shop | 48586326784 | 4 of 4 jobs green |
+| `09c5872` | Release candidate documents; local start script step added to CI | 48589316102 | 3 of 4: the backup test failed. The new start-script step left a test account signed in; the API marks signed-in users online and clears that when it restarts during the restore, so the byte-for-byte comparison saw a difference in `users`. The backup and restore were correct |
+| `471d187` | The CI step signs the test account out again; the backup test itself is unchanged | 48591647553 | 4 of 4 jobs green |
 
 Results for later commits are in the repository's Actions tab.
 

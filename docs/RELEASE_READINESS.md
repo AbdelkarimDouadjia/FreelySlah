@@ -15,7 +15,7 @@ The assessment is a judgement per release level, not a percentage score. Every "
 
 ## Implemented and verified
 
-Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `4974622` (team discovery and scheduling acceptance scenario, run 48586326784); the current state is in the commit history.
+Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `471d187` (run 48591647553); the current state is in the commit history.
 
 | Area | Evidence |
 |---|---|
