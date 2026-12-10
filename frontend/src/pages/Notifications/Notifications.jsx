@@ -13,7 +13,7 @@ const Notifications = () => {
     <Container className="py-10 max-w-3xl">
       <PageHeader
         title={t("Notifications")}
-        subtitle={unread ? `${unread} unread` : t("You're all caught up.")}
+        subtitle={unread ? t("{{count}} unread", { count: unread }) : t("You're all caught up.")}
         actions={
           notifications.length > 0 && (
             <>

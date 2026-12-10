@@ -92,7 +92,7 @@ const FindService = () => {
             <SelectFilter
               value={q.mode}
               onChange={(mode) => setQ({ mode, covers: "", ...(mode === "onsite" ? { sort: "distance" } : q.sort === "distance" ? { sort: "newest" } : {}) })}
-              placeholder="Online or on site"
+              placeholder={N_("Online or on site")}
               options={[
                 { value: "remote", label: N_("Online") },
                 { value: "onsite", label: N_("At my place (on site)") },

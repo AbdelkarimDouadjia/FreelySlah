@@ -120,7 +120,7 @@ const Pay = () => {
               <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>{tr("Total")}</dt><dd>{formatDZD(tier?.price)}</dd></div>
             </dl>
             <button className="btn-primary w-full mt-5" disabled={busy || !provider}>
-              {busy ? tr("Redirecting…") : `Pay ${formatDZD(tier?.price)}`}
+              {busy ? tr("Redirecting…") : tr("Pay {{amount}}", { amount: formatDZD(tier?.price) })}
             </button>
             <p className="text-xs text-gray-500 mt-3 text-center">
               {tr("The seller is paid only after you accept the delivery.")}

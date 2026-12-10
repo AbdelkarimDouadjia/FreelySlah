@@ -15,7 +15,7 @@ The assessment is a judgement per release level, not a percentage score. Every "
 
 ## Implemented and verified
 
-Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `793738a` (returns, partial refunds and cash-order fees); the current state is in the commit history.
+Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `ebc5c3a` (supervisor qualifications); the current state is in the commit history.
 
 | Area | Evidence |
 |---|---|
@@ -35,7 +35,7 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 | Production Docker stack: Mongo with auth and a replica set, nginx | CI "Docker stack" job |
 | Encrypted backup, damage, full restore, byte-for-byte comparison, matching index rebuilt | CI "Docker stack" job, `deploy/backup-test.sh` |
 | Provider-to-ledger reconciliation after the browser runs | CI step "Reconciliation after the browser tests" |
-| Core flows fully translated (French, Arabic) | `frontend/scripts/i18n-check.mjs --strict` in CI |
+| Every screen translated (French, Arabic, 100 % of 2,197 strings; no English outside `t()`), not yet reviewed by native speakers | `frontend/scripts/i18n-check.mjs --strict` in CI, `e2e/i18n.mjs` ([I18N.md](I18N.md)) |
 | Dependency audit, high and above | CI, API and frontend |
 
 ## Known limitations (by design or accepted for now)
@@ -46,7 +46,7 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 - **Self-declared timing:** freelancers declare their own timing, and nothing measures whether they keep to it.
 - **Quality weights** in team formation are set by hand. A sensitivity study exists (`api/eval/team-sensitivity.js`, synthetic), but nothing has been learned from outcomes.
 - **Experience term:** the default quality score includes experience, which disadvantages newcomers (measured on synthetic data, see [TEAM_FORMATION.md](TEAM_FORMATION.md)). The client can choose a ranking without it, and an "Emerging talent" option is offered. The default stays unchanged until real hiring data supports a change.
-- **Translations** are by the developer and not native-reviewed. Pages outside the core flows are only partly translated.
+- **Translations** cover every screen but are by the developer and not native-reviewed. Emails are still in English.
 
 ## Externally untested
 
@@ -60,7 +60,7 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 
 ## Missing (engineering work still to do)
 
-- Full French and Arabic coverage beyond the core flows.
+- A native-speaker review of the French and Arabic; emails in the user's language.
 - Backups that refuse to run unencrypted in production. Malware scanning or quarantine of uploads.
 - Monitoring, alerting and load tests.
 - A second end-to-end acceptance scenario.

@@ -121,7 +121,7 @@ const ShopCheckOut = () => {
               <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>{t("Total")}</dt><dd>{formatDZD(cart.total)}</dd></div>
             </dl>
             <button className="btn-primary w-full mt-5" disabled={busy || !provider}>
-              {busy ? t("Placing order…") : provider === "cod" ? t("Place order") : `Pay ${formatDZD(cart.total)}`}
+              {busy ? t("Placing order…") : provider === "cod" ? t("Place order") : t("Pay {{amount}}", { amount: formatDZD(cart.total) })}
             </button>
             <p className="text-xs text-gray-500 mt-3 text-center">{t("Items from different sellers become separate orders.")}</p>
           </Card>

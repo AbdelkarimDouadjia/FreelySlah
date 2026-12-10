@@ -16,7 +16,7 @@ const ShopCart = () => {
 
   return (
     <Container className="py-10">
-      <PageHeader title={t("Shopping cart")} subtitle={`${cart.count} item${cart.count === 1 ? "" : "s"}`} />
+      <PageHeader title={t("Shopping cart")} subtitle={t("{{count}} item", { count: cart.count })} />
       {cart.items.length === 0 ? (
         <EmptyState
           title={t("Your cart is empty")}

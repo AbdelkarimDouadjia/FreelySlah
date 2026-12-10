@@ -7,7 +7,7 @@ import useQueryParams from "../../hooks/useQueryParams";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
 import { PAYOUT_LABELS } from "../Wallet/Wallet.jsx";
-import { t } from "../../i18n";
+import { t, N_ } from "../../i18n";
 
 const LIMIT = 25;
 
@@ -26,7 +26,7 @@ const useAdminList = (key, url, params) =>
 const run = async (fn, msg, qc) => {
   try {
     await fn();
-    toast.success(msg);
+    toast.success(t(msg));
     qc.invalidateQueries({ queryKey: ["admin"] });
   } catch (err) {
     toast.error(getErrorMessage(err));
@@ -44,7 +44,7 @@ const Table = ({ q, cols, page, setPage }) => {
           <thead>
             <tr className="text-start text-gray-500 border-b">
               {cols.map(([label]) => (
-                <th key={label} className="px-4 py-3 font-medium whitespace-nowrap">{label}</th>
+                <th key={label} className="px-4 py-3 font-medium whitespace-nowrap">{label ? t(label) : ""}</th>
               ))}
             </tr>
           </thead>
@@ -74,7 +74,7 @@ const Overview = () => {
     ["New users (30 days)", data.newUsers],
     ["Gross volume", formatDZD(data.gmv), "completed orders"],
     ["Platform revenue", formatDZD(data.platformRevenue), "fees on completed orders"],
-    ["Active orders", (o.active?.count || 0) + (o.delivered?.count || 0)],
+    [N_("Active orders"), (o.active?.count || 0) + (o.delivered?.count || 0)],
     ["Disputes", o.disputed?.count || 0, "need a decision"],
     ["Withdrawals to pay", data.pendingWithdrawals.count, formatDZD(data.pendingWithdrawals.amount)],
     ["New contact messages", data.newContacts],
@@ -132,30 +132,30 @@ const Users = () => {
         page={page}
         setPage={setPage}
         cols={[
-          ["User", (u) => (
+          [N_("User"), (u) => (
             <Link to={`/profile/${u._id}`} className="hover:text-[#5BBB7B]">
               <span className="font-medium">{userName(u)}</span>
               <span className="block text-xs text-gray-500">{u.email}</span>
             </Link>
           )],
-          ["Type", (u) => (u.role === "admin" ? "Admin" : u.isSeller ? "Freelancer" : "Client")],
-          ["Joined", (u) => formatDate(u.createdAt)],
-          ["Balance", (u) => formatDZD(u.balance)],
-          ["Status", (u) => (u.isSuspended ? <span className="text-red-600">{t("Suspended")}</span> : "Active")],
+          [N_("Type"), (u) => (u.role === "admin" ? t("Admin") : u.isSeller ? t("Freelancer") : t("Client"))],
+          [N_("Joined"), (u) => formatDate(u.createdAt)],
+          [N_("Balance"), (u) => formatDZD(u.balance)],
+          [N_("Status"), (u) => (u.isSuspended ? <span className="text-red-600">{t("Suspended")}</span> : t("Active"))],
           ["", (u) => (
             <span className="flex flex-wrap gap-3 whitespace-nowrap">
-              <button className="hover:underline" onClick={() => update(u, { isSuspended: !u.isSuspended }, u.isSuspended ? "User reactivated" : "User suspended")}>
+              <button className="hover:underline" onClick={() => update(u, { isSuspended: !u.isSuspended }, u.isSuspended ? N_("User reactivated") : N_("User suspended"))}>
                 {u.isSuspended ? t("Reactivate") : t("Suspend")}
               </button>
-              <button className="hover:underline" onClick={() => update(u, { isIdVerified: !u.isIdVerified }, "Verification updated")}>
+              <button className="hover:underline" onClick={() => update(u, { isIdVerified: !u.isIdVerified }, N_("Verification updated"))}>
                 {u.isIdVerified ? t("Unverify") : t("Verify ID")}
               </button>
-              <button className="hover:underline" onClick={() => update(u, { role: u.role === "admin" ? "user" : "admin" }, "Role updated")}>
+              <button className="hover:underline" onClick={() => update(u, { role: u.role === "admin" ? "user" : "admin" }, N_("Role updated"))}>
                 {u.role === "admin" ? t("Remove admin") : t("Make admin")}
               </button>
               <button
                 className="text-red-600 hover:underline"
-                onClick={() => window.confirm(`Delete ${userName(u)} and their listings?`) && run(() => newRequest.delete(`/admin/users/${u._id}`), "User deleted", qc)}
+                onClick={() => window.confirm(t("Delete {{name}} and their listings?", { name: userName(u) })) && run(() => newRequest.delete(`/admin/users/${u._id}`), N_("User deleted"), qc)}
               >
                 {t("Delete")}
               </button>
@@ -191,7 +191,7 @@ const Orders = () => {
       setNote("");
     });
   const resolve = (action) =>
-    run(() => newRequest.post(`/admin/orders/${resolving._id}/resolve`, { action, note }), action === "release" ? "Payment released to the seller" : "Buyer refunded", qc).then(() => {
+    run(() => newRequest.post(`/admin/orders/${resolving._id}/resolve`, { action, note }), action === "release" ? N_("Payment released to the seller") : N_("Buyer refunded"), qc).then(() => {
       setResolving(null);
       setNote("");
     });
@@ -211,17 +211,17 @@ const Orders = () => {
         page={page}
         setPage={setPage}
         cols={[
-          ["Order", (o) => (
+          [N_("Order"), (o) => (
             <Link to={`/orders/${o._id}`} className="hover:text-[#5BBB7B]">
               <span className="font-medium line-clamp-1">{o.title}</span>
               <span className="block text-xs text-gray-500">#{o.invoiceNumber || o._id.slice(-8)} · {o.type} · {formatDate(o.createdAt)}</span>
             </Link>
           )],
-          ["Buyer → Seller", (o) => `${userName(o.buyer)} → ${userName(o.seller)}`],
-          ["Amount", (o) => formatDZD(o.price)],
-          ["Payment", (o) =>
-            `${o.paymentMethod} · ${o.paymentStatus}${o.refund?.status ? ` · refund ${o.refund.status}` : ""}${o.refundedAmount ? ` · ${formatDZD(o.refundedAmount)} returned` : ""}`],
-          ["Status", (o) => <StatusBadge status={o.status} />],
+          [N_("Buyer → Seller"), (o) => `${userName(o.buyer)} → ${userName(o.seller)}`],
+          [N_("Amount"), (o) => formatDZD(o.price)],
+          [N_("Payment"), (o) =>
+            `${o.paymentMethod} · ${o.paymentStatus}${o.refund?.status ? ` · ${t("refund")} ${o.refund.status}` : ""}${o.refundedAmount ? ` · ${t("{{amount}} returned", { amount: formatDZD(o.refundedAmount) })}` : ""}`],
+          [N_("Status"), (o) => <StatusBadge status={o.status} />],
           ["", (o) => {
             // a refund for returned items that a person has to send or check
             const part = o.partialRefunds?.find((r) => r.status !== "succeeded");
@@ -363,7 +363,7 @@ const Withdrawals = () => {
   const process = (w, s) => {
     const adminNote = s === "rejected" ? window.prompt(t("Reason for rejection (shown to the user)")) : window.prompt(t("Transfer reference (optional)"), "");
     if (adminNote === null) return;
-    run(() => newRequest.put(`/admin/withdrawals/${w._id}`, { status: s, adminNote }), s === "paid" ? "Marked as paid" : "Withdrawal rejected and refunded to balance", qc);
+    run(() => newRequest.put(`/admin/withdrawals/${w._id}`, { status: s, adminNote }), s === "paid" ? N_("Marked as paid") : N_("Withdrawal rejected and refunded to balance"), qc);
   };
   return (
     <>
@@ -378,17 +378,17 @@ const Withdrawals = () => {
         page={page}
         setPage={setPage}
         cols={[
-          ["User", (w) => <span>{userName(w.user)}<span className="block text-xs text-gray-500">{w.user?.email}</span></span>],
-          ["Amount", (w) => <b>{formatDZD(w.amount)}</b>],
-          ["Send to", (w) => (
+          [N_("User"), (w) => <span>{userName(w.user)}<span className="block text-xs text-gray-500">{w.user?.email}</span></span>],
+          [N_("Amount"), (w) => <b>{formatDZD(w.amount)}</b>],
+          [N_("Send to"), (w) => (
             <span className="text-xs">
               {PAYOUT_LABELS[w.method] || w.method}
               <br />
               {w.accountName} · {w.accountNumber}
             </span>
           )],
-          ["Requested", (w) => formatDateTime(w.createdAt)],
-          ["Status", (w) => w.status + (w.adminNote ? ` · ${w.adminNote}` : "")],
+          [N_("Requested"), (w) => formatDateTime(w.createdAt)],
+          [N_("Status"), (w) => w.status + (w.adminNote ? ` · ${w.adminNote}` : "")],
           ["", (w) =>
             w.status === "pending" ? (
               <span className="flex gap-3 whitespace-nowrap">
@@ -417,7 +417,7 @@ const Reports = () => {
   const decide = (r, s, action) => {
     const resolution = window.prompt(s === "dismissed" ? "Why is no action needed? (internal note)" : "What was done, and why? (internal note)", "");
     if (resolution === null) return;
-    run(() => newRequest.put(`/admin/reports/${r._id}`, { status: s, action, resolution }), "Report handled", qc);
+    run(() => newRequest.put(`/admin/reports/${r._id}`, { status: s, action, resolution }), N_("Report handled"), qc);
   };
   return (
     <>
@@ -432,7 +432,7 @@ const Reports = () => {
         page={page}
         setPage={setPage}
         cols={[
-          ["Reported", (r) => {
+          [N_("Reported"), (r) => {
             const link = TARGET_LINKS[r.targetType]?.(r.targetId);
             return (
               <span>
@@ -442,14 +442,14 @@ const Reports = () => {
               </span>
             );
           }],
-          ["Reason", (r) => (
+          [N_("Reason"), (r) => (
             <span>
               {r.reason.replace(/_/g, " ")}
               {r.details && <span className="block text-xs text-gray-500 max-w-xs whitespace-pre-wrap">{r.details}</span>}
             </span>
           )],
-          ["By", (r) => <span className="text-xs">{userName(r.reporter)}<br />{formatDateTime(r.createdAt)}</span>],
-          ["Status", (r) => <span className="text-xs">{r.status}{r.action && r.action !== "none" ? ` · ${r.action.replace(/_/g, " ")}` : ""}{r.resolution ? <span className="block text-gray-500">{r.resolution}</span> : null}</span>],
+          [N_("By"), (r) => <span className="text-xs">{userName(r.reporter)}<br />{formatDateTime(r.createdAt)}</span>],
+          [N_("Status"), (r) => <span className="text-xs">{r.status}{r.action && r.action !== "none" ? ` · ${r.action.replace(/_/g, " ")}` : ""}{r.resolution ? <span className="block text-gray-500">{r.resolution}</span> : null}</span>],
           ["", (r) =>
             r.status === "open" ? (
               <span className="flex flex-col gap-1 whitespace-nowrap text-sm">
@@ -491,27 +491,27 @@ const Credentials = () => {
         page={page}
         setPage={setPage}
         cols={[
-          ["Professional", (r) => (
+          [N_("Professional"), (r) => (
             <span>
               <Link to={`/profile/${r.userId}`} className="text-[#0E9F6E] hover:underline">{userName(r.user)}</Link>
               <span className="block text-xs text-gray-500">{r.user.email} · {r.user.state || "—"} {r.user.isIdVerified ? `· ${t("ID verified")}` : ""}</span>
             </span>
           )],
-          ["Credential", (r) => (
+          [N_("Credential"), (r) => (
             <span>
               <b>{r.credential.title}</b> <span className="text-xs text-gray-500">({r.credential.kind})</span>
               <span className="block text-xs">{r.credential.issuer}{r.credential.year ? ` · ${r.credential.year}` : ""}{r.credential.number ? ` · ${t("No.")} ${r.credential.number}` : ""}</span>
               {r.credential.documentUrl && <a href={r.credential.documentUrl} target="_blank" rel="noreferrer" className="text-xs text-[#0E9F6E] underline">{t("Open document")}</a>}
             </span>
           )],
-          ["Trades", (r) => (
+          [N_("Trades"), (r) => (
             <span className="text-xs">
               {(r.credential.trades || []).map((x) => t(x)).join(", ") || "—"}
               {r.credential.supervision && <span className="block font-medium text-[#0E9F6E]">{t("Supervisor qualification")}</span>}
               {r.credential.validUntil && <span className="block text-gray-500">{t("valid until")} {formatDate(r.credential.validUntil)}</span>}
             </span>
           )],
-          ["Sent", (r) => <span className="text-xs">{formatDateTime(r.credential.createdAt)}{r.credential.note ? <span className="block text-gray-500">{r.credential.note}</span> : null}</span>],
+          [N_("Sent"), (r) => <span className="text-xs">{formatDateTime(r.credential.createdAt)}{r.credential.note ? <span className="block text-gray-500">{r.credential.note}</span> : null}</span>],
           ["", (r) =>
             r.credential.status === "pending" ? (
               <span className="flex flex-col gap-1 whitespace-nowrap text-sm">
@@ -538,12 +538,12 @@ const AuditLog = () => {
         page={page}
         setPage={setPage}
         cols={[
-          ["When", (e) => <span className="text-xs whitespace-nowrap">{formatDateTime(e.createdAt)}</span>],
-          ["Admin", (e) => <span className="text-xs">{e.actor?.email || e.actorId}{e.mfa ? t(" · 2FA") : ""}</span>],
-          ["Action", (e) => <code className="text-xs">{e.action}</code>],
-          ["Target", (e) => <span className="text-xs">{e.targetType} {e.targetId}</span>],
-          ["Result", (e) => <span className={`text-xs ${e.status >= 400 ? "text-red-600" : "text-green-700"}`}>{e.status}</span>],
-          ["Details", (e) => <code className="text-xs block max-w-sm whitespace-pre-wrap break-all">{JSON.stringify(e.body)}</code>],
+          [N_("When"), (e) => <span className="text-xs whitespace-nowrap">{formatDateTime(e.createdAt)}</span>],
+          [N_("Admin"), (e) => <span className="text-xs">{e.actor?.email || e.actorId}{e.mfa ? t(" · 2FA") : ""}</span>],
+          [N_("Action"), (e) => <code className="text-xs">{e.action}</code>],
+          [N_("Target"), (e) => <span className="text-xs">{e.targetType} {e.targetId}</span>],
+          [N_("Result"), (e) => <span className={`text-xs ${e.status >= 400 ? "text-red-600" : "text-green-700"}`}>{e.status}</span>],
+          [N_("Details"), (e) => <code className="text-xs block max-w-sm whitespace-pre-wrap break-all">{JSON.stringify(e.body)}</code>],
         ]}
       />
     </>
@@ -564,20 +564,20 @@ const Listings = ({ kind }) => {
         page={page}
         setPage={setPage}
         cols={[
-          ["Title", (x) => <Link to={`${link}${x._id}`} className="font-medium hover:text-[#5BBB7B] line-clamp-2">{x.title}</Link>],
-          ["Category", (x) => x.category],
-          ["Price", (x) => formatDZD(x.startingPrice ?? x.price ?? x.fixedPrice ?? x.hourlyRateFrom)],
-          ["Created", (x) => formatDate(x.createdAt)],
-          ["Status", (x) => (kind === "projects" ? x.status : x.isActive ? "Live" : "Hidden")],
+          [N_("Title"), (x) => <Link to={`${link}${x._id}`} className="font-medium hover:text-[#5BBB7B] line-clamp-2">{x.title}</Link>],
+          [N_("Category"), (x) => x.category],
+          [N_("Price"), (x) => formatDZD(x.startingPrice ?? x.price ?? x.fixedPrice ?? x.hourlyRateFrom)],
+          [N_("Created"), (x) => formatDate(x.createdAt)],
+          [N_("Status"), (x) => (kind === "projects" ? x.status : x.isActive ? t("Live") : t("Hidden"))],
           ["", (x) =>
             kind === "projects" ? (
               ["open", "closed"].includes(x.status) && (
-                <button className="hover:underline" onClick={() => run(() => newRequest.put(`/admin/projects/${x._id}`, { status: x.status === "open" ? "closed" : "open" }), "Project updated", qc)}>
+                <button className="hover:underline" onClick={() => run(() => newRequest.put(`/admin/projects/${x._id}`, { status: x.status === "open" ? "closed" : "open" }), N_("Project updated"), qc)}>
                   {x.status === "open" ? t("Close") : t("Reopen")}
                 </button>
               )
             ) : (
-              <button className="hover:underline" onClick={() => run(() => newRequest.put(`/admin/${kind}/${x._id}`, { isActive: !x.isActive }), "Listing updated", qc)}>
+              <button className="hover:underline" onClick={() => run(() => newRequest.put(`/admin/${kind}/${x._id}`, { isActive: !x.isActive }), N_("Listing updated"), qc)}>
                 {x.isActive ? t("Hide") : t("Publish")}
               </button>
             )],
@@ -596,7 +596,7 @@ const NewsAdmin = () => {
   const save = async (e) => {
     e.preventDefault();
     const body = { title: editing.title, content: editing.content, image: editing.image || "", isPublished: editing.isPublished, notifyUsers: !!editing.notifyUsers };
-    await run(() => (editing._id ? newRequest.put(`/news/${editing._id}`, body) : newRequest.post("/news", body)), "News saved", qc);
+    await run(() => (editing._id ? newRequest.put(`/news/${editing._id}`, body) : newRequest.post("/news", body)), N_("News saved"), qc);
     qc.invalidateQueries({ queryKey: ["news"] });
     setEditing(null);
   };
@@ -610,13 +610,13 @@ const NewsAdmin = () => {
         page={page}
         setPage={setPage}
         cols={[
-          ["Title", (n) => <Link to={`/news/${n._id}`} className="font-medium hover:text-[#5BBB7B]">{n.title}</Link>],
-          ["Date", (n) => formatDate(n.createdAt)],
-          ["Published", (n) => (n.isPublished ? "Yes" : "Draft")],
+          [N_("Title"), (n) => <Link to={`/news/${n._id}`} className="font-medium hover:text-[#5BBB7B]">{n.title}</Link>],
+          [N_("Date"), (n) => formatDate(n.createdAt)],
+          [N_("Published"), (n) => (n.isPublished ? t("Yes") : t("Draft"))],
           ["", (n) => (
             <span className="flex gap-3">
               <button className="hover:underline" onClick={() => setEditing(n)}>{t("Edit")}</button>
-              <button className="text-red-600 hover:underline" onClick={() => window.confirm(t("Delete?")) && run(() => newRequest.delete(`/news/${n._id}`), "Deleted", qc)}>
+              <button className="text-red-600 hover:underline" onClick={() => window.confirm(t("Delete?")) && run(() => newRequest.delete(`/news/${n._id}`), N_("Deleted"), qc)}>
                 {t("Delete")}
               </button>
             </span>
@@ -663,21 +663,21 @@ const Contacts = () => {
         page={page}
         setPage={setPage}
         cols={[
-          ["From", (c) => (
+          [N_("From"), (c) => (
             <span>
               {c.name}
               <a href={`mailto:${c.email}`} className="block text-xs text-[#0E9F6E]">{c.email}</a>
             </span>
           )],
-          ["Message", (c) => (
+          [N_("Message"), (c) => (
             <span className="block max-w-md">
               {c.subject && <b className="block">{c.subject}</b>}
               <span className="whitespace-pre-line text-gray-600">{c.message}</span>
             </span>
           )],
-          ["Date", (c) => formatDateTime(c.createdAt)],
+          [N_("Date"), (c) => formatDateTime(c.createdAt)],
           ["", (c) => (
-            <select className="form-input !w-auto !py-1" value={c.status} onChange={(e) => run(() => newRequest.put(`/contact/${c._id}`, { status: e.target.value }), "Updated", qc)}>
+            <select className="form-input !w-auto !py-1" value={c.status} onChange={(e) => run(() => newRequest.put(`/contact/${c._id}`, { status: e.target.value }), N_("Updated"), qc)}>
               <option value="new">{t("New")}</option>
               <option value="read">{t("Read")}</option>
               <option value="resolved">{t("Resolved")}</option>

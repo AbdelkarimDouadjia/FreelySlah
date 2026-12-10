@@ -389,7 +389,7 @@ const Board = ({ ws, refresh }) => {
       <div className="flex justify-between items-center mb-4">
         <p className="text-sm text-gray-500">
           {ws.progress.done} {tr("of")} {ws.progress.total} {tr("tasks done")}
-          {ws.progress.blocked > 0 && ` · ${ws.progress.blocked} blocked`}
+          {ws.progress.blocked > 0 && ` · ${tr("{{count}} blocked", { count: ws.progress.blocked })}`}
           {ws.progress.overdue > 0 && <span className="text-red-600"> · {ws.progress.overdue} {tr("overdue")}</span>}
         </p>
         {ws.permissions.includes("task.create") && (

@@ -219,7 +219,7 @@ const ContractCard = ({ contract, refresh }) => {
         <div>
           <h3 className="font-semibold">{contract.title}</h3>
           <p className="text-sm text-gray-500">
-            {role === "freelancer" ? t("Your contract") : `With ${userName(contract.freelancer)}`} · {formatDZD(contract.amount)} {t("in")} {contract.milestones.filter((m) => m.state !== "cancelled").length} {t("milestones")}
+            {role === "freelancer" ? t("Your contract") : t("With {{name}}", { name: userName(contract.freelancer) })} · {formatDZD(contract.amount)} {t("in")} {contract.milestones.filter((m) => m.state !== "cancelled").length} {t("milestones")}
           </p>
         </div>
         <StatusBadge status={contract.status} map={CONTRACT_STATE} />
@@ -232,7 +232,7 @@ const ContractCard = ({ contract, refresh }) => {
         </div>
         <p className="text-xs text-gray-500 mt-1">
           {t("Paid out")} {formatDZD(contract.totals.released)} {t("· In escrow")} {formatDZD(contract.totals.inEscrow)} {t("· Not funded")} {formatDZD(contract.totals.unfunded + contract.totals.awaitingFunding)}
-          {contract.totals.refunded > 0 && ` · Refunded ${formatDZD(contract.totals.refunded)}`}
+          {contract.totals.refunded > 0 && ` · ${t("Refunded {{amount}}", { amount: formatDZD(contract.totals.refunded) })}`}
         </p>
       </div>
 
@@ -242,9 +242,11 @@ const ContractCard = ({ contract, refresh }) => {
             {t("Proposed change")}{a.note ? `: ${a.note}` : ""} ({formatDZD(a.amountBefore)} → {formatDZD(a.amountAfter)})
           </p>
           <ul className="list-disc ms-5 mt-1 text-gray-700">
-            {a.add.map((m, i) => <li key={`a${i}`}>{t("Add “")}{m.title}” – {formatDZD(m.amount)}</li>)}
-            {a.edit.map((e) => <li key={`e${e.milestoneId}`}>{t("Change “")}{contract.milestones.find((m) => m._id === e.milestoneId)?.title}”{e.amount ? ` to ${formatDZD(e.amount)}` : ""}</li>)}
-            {a.cancel.map((id) => <li key={`c${id}`}>{t("Cancel “")}{contract.milestones.find((m) => m._id === id)?.title}”</li>)}
+            {a.add.map((m, i) => <li key={`a${i}`}>{t("Add “{{title}}” – {{amount}}", { title: m.title, amount: formatDZD(m.amount) })}</li>)}
+            {a.edit.map((e) => <li key={`e${e.milestoneId}`}>{e.amount
+              ? t("Change “{{title}}” to {{amount}}", { title: contract.milestones.find((m) => m._id === e.milestoneId)?.title, amount: formatDZD(e.amount) })
+              : t("Change “{{title}}”", { title: contract.milestones.find((m) => m._id === e.milestoneId)?.title })}</li>)}
+            {a.cancel.map((id) => <li key={`c${id}`}>{t("Cancel “{{title}}”", { title: contract.milestones.find((m) => m._id === id)?.title })}</li>)}
           </ul>
           <div className="flex gap-2 mt-2">
             {a.proposedBy === (role === "client" ? contract.clientId : contract.freelancerId) ? (
@@ -330,13 +332,13 @@ const ContractCard = ({ contract, refresh }) => {
       )}
       {contract.status === "ended" && contract.closeReason && <p className="text-xs text-gray-500">{t("Ended:")} {contract.closeReason}</p>}
 
-      <Modal open={!!funding} onClose={() => setFunding(null)} title={`Fund “${funding?.title}”`}>
+      <Modal open={!!funding} onClose={() => setFunding(null)} title={t("Fund “{{title}}”", { title: funding?.title })}>
         <p className="text-sm text-gray-600 mb-4">
           {t("You pay")} <b>{formatDZD(funding?.amount)}</b> {t("now. It stays in escrow until you accept this milestone.")}
         </p>
         <PaymentMethods kind="services" value={provider} onChange={setProvider} />
         <button className="btn-primary w-full mt-5" disabled={busy || !provider} onClick={fund}>
-          {busy ? t("Redirecting…") : `Pay ${formatDZD(funding?.amount)}`}
+          {busy ? t("Redirecting…") : t("Pay {{amount}}", { amount: formatDZD(funding?.amount) })}
         </button>
       </Modal>
       <Modal open={changing} onClose={() => setChanging(false)} title={t("Propose a change")} width="max-w-2xl">

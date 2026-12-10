@@ -45,7 +45,7 @@ const ResetPassword = () => {
   }
 
   return (
-    <AuthShell title={t("Choose a new password")} subtitle={`For ${email}`}>
+    <AuthShell title={t("Choose a new password")} subtitle={t("For {{email}}", { email })}>
       <form onSubmit={submit}>
         <input
           type="password"

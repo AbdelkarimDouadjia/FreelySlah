@@ -25,7 +25,7 @@ const Store = () => {
         <Container className="py-12 flex flex-wrap items-center gap-6">
           <img src={store.storeImg || avatar(owner)} alt="" className="w-24 h-24 rounded-2xl object-cover bg-white" />
           <div>
-            <h1 className="text-3xl font-semibold">{store.storeName || `${userName(owner)}'s store`}</h1>
+            <h1 className="text-3xl font-semibold">{store.storeName || t("{{name}}'s store", { name: userName(owner) })}</h1>
             <p className="text-white/80 mt-1">
               {[store.storeCat, store.storeLocation].filter(Boolean).join(" · ")}
             </p>

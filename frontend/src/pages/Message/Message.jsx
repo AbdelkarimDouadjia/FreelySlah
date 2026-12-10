@@ -239,7 +239,7 @@ const Message = () => {
                   <div className="min-w-0">
                     <p className="font-semibold truncate">{userName(other)}</p>
                     <p className="text-xs text-gray-500">
-                      {typing ? tr("typing…") : other?.isOnline ? tr("Online") : other?.lastSeenAt ? `Last seen ${timeAgo(other.lastSeenAt)}` : ""}
+                      {typing ? tr("typing…") : other?.isOnline ? tr("Online") : other?.lastSeenAt ? tr("Last seen {{when}}", { when: timeAgo(other.lastSeenAt) }) : ""}
                     </p>
                   </div>
                 </Link>

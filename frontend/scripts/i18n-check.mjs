@@ -2,7 +2,8 @@
 // English text is the key. This lists, per language, which keys have no translation.
 //   node scripts/i18n-check.mjs                 # summary per language and per file
 //   node scripts/i18n-check.mjs --missing ar    # the missing Arabic keys
-//   node scripts/i18n-check.mjs --strict        # fail if a file in CORE misses a translation
+//   node scripts/i18n-check.mjs --unused        # also print dictionary keys no file uses
+//   node scripts/i18n-check.mjs --strict        # fail if any file misses a translation or shows untranslated text
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parse } from "@babel/parser";
@@ -11,72 +12,16 @@ import traverseModule from "@babel/traverse";
 const traverse = traverseModule.default || traverseModule;
 const SRC = new URL("../src/", import.meta.url).pathname;
 const LANGS = ["fr", "ar"];
-// The flows translated in full; CI keeps them complete (see docs/I18N.md)
-export const CORE = [
-  "components/NavbarF/NavbarF.jsx",
-  "components/NavbarF/Navigation.jsx",
-  "components/section/Footer.jsx",
-  "components/ui/index.jsx",
-  "components/LanguageSwitcher.jsx",
-  "components/PaymentMethods.jsx",
-  "components/ListingLayout.jsx",
-  "pages/Login/Login.jsx",
-  "pages/Signup/Signup.jsx",
-  "pages/ProjectForm/ProjectForm.jsx",
-  "pages/Project/Project.jsx",
-  "pages/ManageProjects/ProjectProposals.jsx",
-  "pages/Orders/OrderDetails.jsx",
-  "pages/Appointments/Appointments.jsx",
-  "components/BookingPanel.jsx",
-  "components/BookingSettings.jsx",
-  "components/QuoteForm.jsx",
-  "components/QuoteCard.jsx",
-  "components/CustomOfferButton.jsx",
-  "components/ShipmentPanel.jsx",
-  "components/ReturnPanel.jsx",
-  "pages/Supervisors/FindSupervisor.jsx",
-  "pages/Supervisors/SupervisorPage.jsx",
-  "pages/Settings/components/SupervisorProfile.jsx",
-  "pages/Settings/components/Credentials.jsx",
-  "pages/Wallet/Wallet.jsx",
-  "pages/Product/Product.jsx",
-  "pages/ManageProducts/ProductForm.jsx",
-  "context/CartContext.jsx",
-  "utils/format.js",
-  "constants/catalog.js",
-  "components/section/footer.js",
-  "components/section/FooterHeader.jsx",
-  "components/section/FooterSocial.jsx",
-  "components/Banner/Banner.jsx",
-  "pages/Home/Home.jsx",
-  "pages/Home/Categories.jsx",
-  "pages/Home/Services.jsx",
-  "pages/Home/Testimonials.jsx",
-  "components/cards/GigCard.jsx",
-  "components/cards/ProductCard.jsx",
-  "components/Distance.jsx",
-  "components/ServiceBadges.jsx",
-  "components/ServiceWhere.jsx",
-  "pages/FindService/FindService.jsx",
-  "pages/Service/Service.jsx",
-  "pages/Profile/PublicProfile.jsx",
-  "pages/Settings/components/Credentials.jsx",
-  "pages/Settings/components/Availability.jsx",
-  "components/TeamDiscovery.jsx",
-  "components/ScheduleAgreement.jsx",
-  "components/ReviewForm.jsx",
-  "pages/Pay/Pay.jsx",
-  "pages/Pay/MockPayment.jsx",
-  "pages/Pay/PaymentResult.jsx",
-  "pages/Orders/Orders.jsx",
-  "pages/Notifications/Notifications.jsx",
-];
 
 const files = [];
 const walk = (d) => readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(join(d, e.name)) : /\.(jsx?|mjs)$/.test(e.name) && files.push(join(d, e.name))));
 walk(SRC);
 
 const keysByFile = new Map();
+// English left outside t(): JSX text, and text in attributes the user sees or hears
+const rawByFile = new Map();
+const SHOWN_ATTRS = ["placeholder", "title", "alt", "aria-label", "label"];
+const isWords = (s) => /[A-Za-z]{3,}/.test(s);
 for (const f of files) {
   const src = readFileSync(f, "utf8");
   let ast;
@@ -86,7 +31,15 @@ for (const f of files) {
     continue;
   }
   const keys = new Set();
+  const raw = [];
   traverse(ast, {
+    JSXText(p) {
+      if (isWords(p.node.value)) raw.push(`${p.node.loc.start.line}: ${p.node.value.trim()}`);
+    },
+    JSXAttribute(p) {
+      const v = p.node.value;
+      if (SHOWN_ATTRS.includes(p.node.name.name) && v?.type === "StringLiteral" && isWords(v.value)) raw.push(`${p.node.loc.start.line}: ${p.node.name.name}="${v.value}"`);
+    },
     JSXOpeningElement(p) {
       if (p.node.name.name !== "Trans") return;
       const k = p.node.attributes.find((a) => a.name?.name === "i18nKey");
@@ -100,6 +53,7 @@ for (const f of files) {
     },
   });
   if (keys.size) keysByFile.set(relative(SRC, f), keys);
+  if (raw.length) rawByFile.set(relative(SRC, f), raw);
 }
 // Catalog values (categories, specialties, wilayas) are stored in English and shown translated
 const catalog = await import(new URL("../src/constants/catalog.js", import.meta.url));
@@ -123,20 +77,24 @@ console.log(`Keys in the code: ${all.size}`);
 for (const l of LANGS) {
   const done = [...all].filter((k) => has(dicts[l], k)).length;
   const unused = Object.keys(dicts[l]).filter((k) => !all.has(k) && !all.has(k.replace(/_(zero|one|two|few|many|other)$/, "")));
+  if (args.includes("--unused")) console.log(unused);
   console.log(`${l}: ${done}/${all.size} translated (${pct(done, all.size)})${unused.length ? `, ${unused.length} unused` : ""}`);
 }
 let failed = false;
-console.log("\nCore flows (must be complete):");
-for (const f of CORE) {
-  const keys = [...(keysByFile.get(f) || [])];
-  const line = LANGS.map((l) => {
-    const miss = keys.filter((k) => !has(dicts[l], k)).length;
-    if (miss) failed = true;
-    return `${l} ${pct(keys.length - miss, keys.length)}`;
-  });
-  console.log(`  ${f.padEnd(48)} ${String(keys.length).padStart(4)} keys  ${line.join("  ")}`);
+const incomplete = [...keysByFile].filter(([, keys]) => LANGS.some((l) => [...keys].some((k) => !has(dicts[l], k))));
+console.log(`\nFiles with untranslated keys: ${incomplete.length}`);
+for (const [f, keys] of incomplete) {
+  failed = true;
+  const line = LANGS.map((l) => `${l} ${pct([...keys].filter((k) => has(dicts[l], k)).length, keys.size)}`);
+  console.log(`  ${f.padEnd(56)} ${String(keys.size).padStart(4)} keys  ${line.join("  ")}`);
+}
+console.log(`Files with text outside t(): ${rawByFile.size}`);
+for (const [f, raw] of rawByFile) {
+  failed = true;
+  console.log(`  ${f}`);
+  for (const r of raw) console.log(`    ${r}`);
 }
 if (args.includes("--strict") && failed) {
-  console.error("\nA core file has untranslated strings: run with --missing <lang> <file>.");
+  console.error("\nWrap the text in t() and add it to every language: run with --missing <lang> [file].");
   process.exit(1);
 }

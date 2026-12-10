@@ -246,7 +246,7 @@ const PasswordForm = ({ hasPassword, onDone }) => {
           <input type="password" className="form-input" autoComplete="current-password" value={form.currentPassword} onChange={set("currentPassword")} />
         </Field>
       )}
-      <Field label={t("New password")} hint={`At least ${MIN} characters. Common passwords and your name are refused.`}>
+      <Field label={t("New password")} hint={t("At least {{min}} characters. Common passwords and your name are refused.", { min: MIN })}>
         <input type="password" className="form-input" autoComplete="new-password" value={form.newPassword} onChange={set("newPassword")} />
       </Field>
       <Field label={t("Confirm new password")}>

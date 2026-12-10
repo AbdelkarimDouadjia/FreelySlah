@@ -8,7 +8,6 @@ import { toast } from "react-toastify";
 import { PiPlusBold } from "react-icons/pi";
 import { Tooltip } from "react-tooltip";
 import { IoLink } from "react-icons/io5";
-import { CgProfile } from "react-icons/cg";
 import { MdOutlineAddCircleOutline } from "react-icons/md";
 import { Link, useNavigate } from "react-router-dom";
 import { CiImageOn } from "react-icons/ci";
@@ -1372,9 +1371,8 @@ const EditMyProfile = () => {
                 <div className="text-gray-600 flex items-center">
                   <i className="fas fa-map-marker-alt me-2"></i>
                   <span>
-                    {currentUser.state}, {currentUser.country} {t("– 4:42 pm local time")}
+                    {currentUser.state}, {currentUser.country}
                   </span>
-                  {/* <span>Ain Defla, Algeria – 4:42 pm local time</span> */}
                 </div>
               </div>
             </div>
@@ -1427,7 +1425,7 @@ const EditMyProfile = () => {
                     </button>
                   </div>
                   <div className="flex items-center">
-                    <span>{availability}</span>
+                    <span>{t(availability)}</span>
                   </div>
                 </div>
 
@@ -1556,83 +1554,6 @@ const EditMyProfile = () => {
                   </div> */}
                 </div>
 
-                {/* Linked Accounts Section */}
-                <div>
-                  <h3 className="text-lg font-medium mb-4">{t("Linked accounts")}</h3>
-
-                  <div className="bg-[#F9F9F9] p-4 rounded-2xl mb-6">
-                    <div className="flex  mb-4 flex-col border-b border-[#D9D9D9] pb-4">
-                      <div className="flex-1">
-                        <div className="flex justify-between items-center">
-                          <div className="text-lg font-medium">
-                            {t("GitHub")}
-                            <span className="text-xs ms-2 text-gray-500">
-                              {t("Since 2022")}
-                            </span>
-                            <div className="text-sm text-gray-600 mt-0	">
-                              {t("Abdelkarim Douadjia")}
-                            </div>
-                          </div>
-
-                          <img
-                            src="/static/images/avatar/Image.jpg"
-                            alt={t("img_github")}
-                            className="w-8 h-8 rounded-full"
-                          />
-                        </div>
-
-                        <a
-                          href="https://github.com/yourprofile"
-                          className="text-gray-500 flex items-center mt-5 mb-3"
-                        >
-                          <IoLink />
-                          <span className="ms-2 text-[#0E9F6E]">
-                            {t("View profile")}
-                          </span>
-                        </a>
-                        <div className=" text-gray-500 flex items-center">
-                          <CgProfile />{" "}
-                          <span className="ms-2">{t("75 followers")}</span>
-                        </div>
-                      </div>
-                      <button className="flex items-center justify-start mt-3 text-gray-500 underline">
-                        {t("Unlink")}
-                      </button>
-                    </div>
-
-                    <div className="flex  mb-4 flex-col">
-                      <div className="flex-1">
-                        <div className="flex justify-between items-center">
-                          <div className="text-lg font-medium">
-                            {t("StackOverflow")}
-                            <div className="text-sm text-gray-600 mt-0	">
-                              {t("Abdelkarim DOUADJIA")}
-                            </div>
-                          </div>
-
-                          <img
-                            src="/static/images/avatar/Image.jpg"
-                            alt={t("img_github")}
-                            className="w-8 h-8 rounded-full"
-                          />
-                        </div>
-
-                        <a
-                          href="https://github.com/yourprofile"
-                          className="text-gray-500 flex items-center mt-5"
-                        >
-                          <IoLink />
-                          <span className="ms-2 text-[#0E9F6E]">
-                            {t("View profile")}
-                          </span>
-                        </a>
-                      </div>
-                      <button className="flex items-center justify-start mt-3 text-gray-500 underline">
-                        {t("Unlink")}
-                      </button>
-                    </div>
-                  </div>
-                </div>
               </div>
 
               {/* Right Column */}

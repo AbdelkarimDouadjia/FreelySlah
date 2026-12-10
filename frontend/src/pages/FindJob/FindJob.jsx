@@ -10,7 +10,7 @@ import { CATEGORIES, WILAYAS } from "../../constants/catalog";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { EmptyState } from "../../components/ui";
-import { t } from "../../i18n";
+import { t, N_ } from "../../i18n";
 
 const LIMIT = 20;
 
@@ -137,14 +137,14 @@ const FindJob = () => {
             <SelectFilter
               value={q.scopeLevel}
               onChange={(scopeLevel) => setQ({ scopeLevel })}
-              options={["Entry level", "Intermediate level", "Expert level"]}
+              options={[N_("Entry level"), N_("Intermediate level"), N_("Expert level")]}
             />
           </FilterGroup>
           <FilterGroup label={t("Duration")}>
             <SelectFilter
               value={q.scopeDuration}
               onChange={(scopeDuration) => setQ({ scopeDuration })}
-              options={["1 to 3 months", "3 to 6 months", "More than 6 months"]}
+              options={[N_("1 to 3 months"), N_("3 to 6 months"), N_("More than 6 months")]}
             />
           </FilterGroup>
           <FilterGroup label={t("Location")}>
