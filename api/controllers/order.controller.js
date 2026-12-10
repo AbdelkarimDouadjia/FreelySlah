@@ -11,6 +11,7 @@ import { notify, notifyAdmins } from "../services/notify.js";
 import Project from "../models/project.model.js";
 import { calcFees, closePayment, completeOrder, refundOrder, reservationEnd, reserveStock, startPayment } from "../services/orders.js";
 import { withTransaction } from "../services/db.js";
+import { SHIPMENT_MESSAGE, SHIPMENT_STEPS, SHIPPABLE_ORDER, canMoveShipment } from "../services/shipping.js";
 
 const fileSchema = z.object({
   fileName: z.string(),
@@ -42,7 +43,7 @@ const checkoutSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("product"),
     items: z
-      .array(z.object({ productId: z.string().min(1), qty: z.coerce.number().int().min(1).max(100) }))
+      .array(z.object({ productId: z.string().min(1), variantId: z.string().optional().nullable(), qty: z.coerce.number().int().min(1).max(100) }))
       .min(1, "Your cart is empty"),
     shippingAddress: addressSchema,
     provider: z.string(),
@@ -94,8 +95,15 @@ export const checkout = asyncHandler(async (req, res) => {
     const p = byId.get(item.productId);
     if (!p) throw createError(404, "A product in your cart is no longer available.");
     if (p.userId === req.userId) throw createError(400, `You can't buy your own product "${p.title}".`);
+    // A product with variants is bought as one of them (its own stock and price)
+    let variant = null;
+    if (p.variants?.length) {
+      if (!item.variantId) throw createError(400, `Choose a variant of "${p.title}".`);
+      variant = p.variants.id(item.variantId);
+      if (!variant) throw createError(400, `This variant of "${p.title}" no longer exists.`);
+    } else if (item.variantId) throw createError(400, `"${p.title}" has no variants.`);
     if (!bySeller.has(p.userId)) bySeller.set(p.userId, []);
-    bySeller.get(p.userId).push({ product: p, qty: item.qty });
+    bySeller.get(p.userId).push({ product: p, variant, qty: item.qty });
   }
 
   // Stock is reserved together with the orders, in one transaction: two buyers can't both get
@@ -103,12 +111,14 @@ export const checkout = asyncHandler(async (req, res) => {
   const orders = await withTransaction(async (session) => {
     const created = [];
     for (const [sellerId, lines] of bySeller) {
-      const items = lines.map(({ product, qty }) => ({
+      const items = lines.map(({ product, variant, qty }) => ({
         productId: String(product._id),
         title: product.title,
         image: product.images?.[0],
-        price: roundMoney(product.price),
+        price: roundMoney(variant?.price ?? product.price),
         qty,
+        variantId: variant ? String(variant._id) : null,
+        variantLabel: variant?.label || "",
       }));
       await reserveStock(items, session);
       const shippingFee = roundMoney(Math.max(...lines.map((l) => l.product.shippingFee || 0)));
@@ -300,9 +310,14 @@ export const deliverOrder = asyncHandler(async (req, res) => {
     throw createError(400, "Add a message or files to your delivery.");
   }
   const delivery = await claimFiles(files, req.userId, { kind: "order", id: order._id });
+  const product = order.type === "product";
+  const shipNow = product && canMoveShipment(order.shipment?.status, "shipped");
   const delivered = await transition(order, ["active"], {
-    $push: { deliveries: { message: message || (order.type === "product" ? "Order shipped" : ""), files: delivery, createdAt: new Date() } },
-    $set: { status: "delivered", deliveredAt: new Date(), ...(order.type !== "product" && { progress: 100 }) },
+    $push: {
+      deliveries: { message: message || (product ? "Order shipped" : ""), files: delivery, createdAt: new Date() },
+      ...(shipNow && { "shipment.events": { status: "shipped", at: new Date(), note: message } }),
+    },
+    $set: { status: "delivered", deliveredAt: new Date(), ...(!product && { progress: 100 }), ...(shipNow && { "shipment.status": "shipped" }) },
   });
   notify(order.buyerId, {
     type: "order",
@@ -311,6 +326,61 @@ export const deliverOrder = asyncHandler(async (req, res) => {
     link: `/orders/${order._id}`,
   });
   res.json(delivered);
+});
+
+// POST /orders/:id/shipment { status, carrier, trackingNumber, note } – the seller tracks the parcel
+export const updateShipment = asyncHandler(async (req, res) => {
+  const { order } = await loadOrder(req, { allow: ["seller"] });
+  if (order.type !== "product") throw createError(400, "Only product orders are shipped.");
+  const data = validate(
+    z.object({
+      status: z.enum(SHIPMENT_STEPS),
+      carrier: z.string().trim().max(80).optional(),
+      trackingNumber: z.string().trim().max(80).optional(),
+      note: z.string().trim().max(500).optional().default(""),
+    }),
+    req.body
+  );
+  if (!SHIPPABLE_ORDER.includes(order.status)) throw createError(400, `This order is ${order.status}; its parcel can't be updated.`);
+  const from = order.shipment?.status || "";
+  if (!canMoveShipment(from, data.status)) {
+    throw createError(400, from ? `A parcel that is ${from.replace(/_/g, " ")} can't become ${data.status.replace(/_/g, " ")}.` : "Mark the parcel as preparing or shipped first.");
+  }
+  const set = {
+    "shipment.status": data.status,
+    ...(data.carrier !== undefined && { "shipment.carrier": data.carrier }),
+    ...(data.trackingNumber !== undefined && { "shipment.trackingNumber": data.trackingNumber }),
+  };
+  // Shipping an active order is its delivery: the buyer then confirms reception (or COD is collected)
+  if (data.status === "shipped" && order.status === "active") {
+    Object.assign(set, { status: "delivered", deliveredAt: new Date() });
+  }
+  // Conditional on the parcel state we read: two updates at once can't both apply
+  const next = await Order.findOneAndUpdate(
+    { _id: order._id, status: { $in: SHIPPABLE_ORDER }, "shipment.status": order.shipment?.status ?? "" },
+    {
+      $set: set,
+      $push: {
+        "shipment.events": { status: data.status, at: new Date(), note: data.note },
+        ...(set.status === "delivered" && { deliveries: { message: data.note || "Order shipped", files: [], createdAt: new Date() } }),
+      },
+    },
+    { returnDocument: "after" }
+  );
+  if (!next) throw createError(409, "This order changed meanwhile. Reload the page.");
+
+  if (data.status === "returned_to_sender") {
+    // Nothing reached the buyer: COD is cancelled, a prepaid order is refunded; stock goes back
+    const done = await refundOrder(next, { by: "seller", reason: data.note || "The parcel was returned to the seller." });
+    return res.json(done);
+  }
+  notify(order.buyerId, {
+    type: "order",
+    title: SHIPMENT_MESSAGE[data.status],
+    message: `"${order.title}"${next.shipment.trackingNumber ? ` – tracking ${next.shipment.trackingNumber}` : ""}${data.note ? `. ${data.note}` : ""}`.slice(0, 300),
+    link: `/orders/${order._id}`,
+  });
+  res.json(next);
 });
 
 // POST /orders/:id/complete – buyer accepts the delivery

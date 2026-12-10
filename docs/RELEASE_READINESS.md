@@ -15,16 +15,17 @@ The assessment is a judgement per release level, not a percentage score. Every "
 
 ## Implemented and verified
 
-Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `e1ea792` (appointments); the current state is in the commit history.
+Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `7768a34` (custom offers and negotiation); the current state is in the commit history.
 
 | Area | Evidence |
 |---|---|
-| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits, appointments, visits, quotes and offers | `cd api && npm test`, 222 tests on a MongoDB replica set |
+| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits, appointments, visits, quotes and offers, product variants and parcel tracking | `cd api && npm test`, 229 tests on a MongoDB replica set |
 | Hiring reserves exactly the schedule chosen in team options, after the freelancer agrees to any change. Start, deadline, dependencies and capacity are re-checked at hiring. | `api/tests/scheduleAgreement.test.js`, mutation-checked ([TEAM_FORMATION.md](TEAM_FORMATION.md)) |
 | Team discovery: versioned terms, reconfirmation after a member's price or schedule changes, one active team per project (enforced by a unique index), proposal conversion in one transaction, eligibility re-checked at every step | `api/tests/discovery.test.js`, mutation-checked |
 | Appointments: free times in Algerian time, no double booking under concurrent requests, expiry, two-sided rescheduling, travel radius | `api/tests/booking.test.js` (concurrency mutation-checked), `e2e/booking.mjs` ([APPOINTMENTS.md](APPOINTMENTS.md)) |
 | Paid inspection visits (fee in escrow, refunded or released by how the visit ends, late payments refunded, crash catch-up) and versioned quotes (one open version, visit credit once, accept creates an escrow order) | `api/tests/visits.test.js` (locks and late payment mutation-checked), `e2e/booking.mjs` |
 | Custom offers from a conversation and negotiation (counter-offer, accept or refuse, new version with an agreed adjustment, 10-version cap) | `api/tests/offers.test.js`, `e2e/booking.mjs` |
+| Product variants (own stock and price, no overselling the last unit of a variant, restock on cancel, failure and refund) and parcel tracking (allowed steps only, concurrent updates, a returned parcel cancels COD or refunds a prepaid order) | `api/tests/products.test.js` (variant stock guard mutation-checked), `e2e/shop.mjs` ([SHOP.md](SHOP.md)) |
 | Ranking policy without experience (equal to the studied variant) and an "Emerging talent" option within all constraints | `api/tests/teamPolicy.test.js` |
 | Matching past 3,000 sellers, with an exact index and eligibility enforced at write, sync, read and prune | `api/tests/sellerIndex.test.js`; scale benchmark `api/eval/matching-scale.js` (synthetic sellers) |
 | Team solver: exact vs greedy, cross-checked with OR-Tools CP-SAT | CI evaluation steps (synthetic instances) |

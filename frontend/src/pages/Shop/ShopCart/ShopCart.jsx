@@ -31,25 +31,26 @@ const ShopCart = () => {
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-3">
             {cart.items.map((i) => (
-              <div key={i.productId} className="flex items-center gap-4 bg-white border border-[#E9E9E9] rounded-xl p-4">
+              <div key={i.key} className="flex items-center gap-4 bg-white border border-[#E9E9E9] rounded-xl p-4">
                 <img src={i.image || "/static/images/shop/1.png"} alt="" className="w-20 h-20 rounded-lg object-cover" />
                 <div className="flex-1 min-w-0">
                   <Link to={`/product/${i.productId}`} className="font-medium hover:text-[#5BBB7B] line-clamp-2">
                     {i.title}
                   </Link>
+                  {i.variantLabel && <p className="text-sm text-gray-600">{i.variantLabel}</p>}
                   <p className="text-sm text-gray-500 mt-1">{formatDZD(i.price)}</p>
                 </div>
                 <div className="flex items-center border rounded-lg">
-                  <button className="px-3 py-1" onClick={() => cart.updateQty(i.productId, i.qty - 1)} aria-label={t("Less")}>
+                  <button className="px-3 py-1" onClick={() => cart.updateQty(i.key, i.qty - 1)} aria-label={t("Less")}>
                     −
                   </button>
                   <span className="px-2 min-w-[2ch] text-center">{i.qty}</span>
-                  <button className="px-3 py-1" onClick={() => cart.updateQty(i.productId, i.qty + 1)} aria-label={t("More")}>
+                  <button className="px-3 py-1" onClick={() => cart.updateQty(i.key, i.qty + 1)} aria-label={t("More")}>
                     +
                   </button>
                 </div>
                 <p className="w-28 text-end font-medium hidden sm:block">{formatDZD(i.price * i.qty)}</p>
-                <button onClick={() => cart.removeFromCart(i.productId)} className="text-gray-400 hover:text-red-500 text-xl" aria-label={t("Remove")}>
+                <button onClick={() => cart.removeFromCart(i.key)} className="text-gray-400 hover:text-red-500 text-xl" aria-label={t("Remove")}>
                   <RiDeleteBinLine />
                 </button>
               </div>

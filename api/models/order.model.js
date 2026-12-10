@@ -45,9 +45,18 @@ const OrderSchema = new Schema(
         image: String,
         price: Number,
         qty: { type: Number, min: 1 },
+        variantId: { type: String, default: null },
+        variantLabel: { type: String, default: "" },
       },
     ],
     shippingFee: { type: Number, default: 0 },
+    // Product orders: where the parcel is (the seller updates it; see services/shipping.js)
+    shipment: {
+      status: { type: String, enum: ["", "preparing", "shipped", "in_transit", "out_for_delivery", "delivered", "delivery_failed", "returned_to_sender"], default: "" },
+      carrier: { type: String, default: "" },
+      trackingNumber: { type: String, default: "" },
+      events: { type: [{ _id: false, status: String, at: Date, note: String }], default: [] },
+    },
     shippingAddress: {
       fullName: String,
       phone: String,

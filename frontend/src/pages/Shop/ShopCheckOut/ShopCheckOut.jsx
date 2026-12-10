@@ -41,7 +41,7 @@ const ShopCheckOut = () => {
     try {
       const res = await newRequest.post("/orders/checkout", {
         type: "product",
-        items: cart.items.map((i) => ({ productId: i.productId, qty: i.qty })),
+        items: cart.items.map((i) => ({ productId: i.productId, variantId: i.variantId || null, qty: i.qty })),
         shippingAddress: { ...addr, country: "Algeria" },
         provider,
       });
@@ -106,9 +106,10 @@ const ShopCheckOut = () => {
             <h2 className="font-semibold mb-4">{t("Your order")}</h2>
             <ul className="space-y-3 text-sm">
               {cart.items.map((i) => (
-                <li key={i.productId} className="flex justify-between gap-3">
+                <li key={i.key} className="flex justify-between gap-3">
                   <span className="truncate">
-                    {i.title} <span className="text-gray-500">× {i.qty}</span>
+                    {i.title}
+                    {i.variantLabel && <span className="text-gray-500"> ({i.variantLabel})</span>} <span className="text-gray-500">× {i.qty}</span>
                   </span>
                   <span className="shrink-0">{formatDZD(i.price * i.qty)}</span>
                 </li>

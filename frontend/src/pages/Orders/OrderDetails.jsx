@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { BackLink, Card, Container, ErrorState, Modal, Spinner, StatusBadge } from "../../components/ui";
 import ReviewForm from "../../components/ReviewForm.jsx";
+import ShipmentPanel from "../../components/ShipmentPanel.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { PAYMENT_LABELS, avatar, formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
@@ -239,10 +240,11 @@ const OrderDetails = () => {
               <>
                 <ul className="divide-y">
                   {order.items.map((it) => (
-                    <li key={it.productId} className="flex items-center gap-3 py-3">
+                    <li key={`${it.productId}:${it.variantId || ""}`} className="flex items-center gap-3 py-3">
                       <img src={it.image || "/static/images/shop/1.png"} alt="" className="w-12 h-12 rounded object-cover" />
                       <Link to={`/product/${it.productId}`} className="flex-1 text-sm hover:text-[#0E9F6E]">
                         {it.title}
+                        {it.variantLabel && <span className="block text-xs text-gray-500">{it.variantLabel}</span>}
                       </Link>
                       <span className="text-sm text-gray-500">× {it.qty}</span>
                       <span className="text-sm font-medium">{formatDZD(it.price * it.qty)}</span>
@@ -275,7 +277,9 @@ const OrderDetails = () => {
 
           <Card>
             <h2 className="font-semibold mb-4">{order.type === "product" ? t("Shipping updates") : t("Deliveries")}</h2>
-            {order.deliveries?.length ? (
+            {order.type === "product" ? (
+              <ShipmentPanel order={order} role={role} onChange={refresh} />
+            ) : order.deliveries?.length ? (
               <ol className="space-y-4">
                 {order.deliveries.map((d, i) => (
                   <li key={i} className="border-s-2 border-[#0E9F6E] ps-4">
@@ -395,7 +399,7 @@ const OrderDetails = () => {
           <Card>
             <h2 className="font-semibold mb-3">{t("Actions")}</h2>
             <div className="flex flex-col gap-2">
-              {role === "seller" && order.status === "active" && (
+              {role === "seller" && order.status === "active" && order.type !== "product" && (
                 <button className="btn-primary" onClick={() => setModal("deliver")}>
                   {order.type === "product" ? t("Mark as shipped") : t("Deliver work")}
                 </button>

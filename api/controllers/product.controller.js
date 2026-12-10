@@ -5,6 +5,7 @@ import User, { PUBLIC_USER_FIELDS } from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
 import { attachUsers } from "../services/users.js";
+import { cleanVariants } from "../services/stock.js";
 
 const FIELDS = [
   "title",
@@ -19,10 +20,24 @@ const FIELDS = [
   "deliveryDays",
   "shippingFee",
   "isActive",
+  "variants",
 ];
 
+const withVariants = (data, product = null) => {
+  if (data.variants === undefined) return data;
+  const variants = cleanVariants(data.variants);
+  // Stock of a product with variants comes from the variants
+  if (variants.length) delete data.stock;
+  // An existing variant keeps its id (orders refer to it); an unknown id is a new variant
+  const known = new Set((product?.variants || []).map((v) => String(v._id)));
+  return {
+    ...data,
+    variants: variants.map(({ _id, ...v }) => (_id && known.has(String(_id)) ? { _id, ...v } : v)),
+  };
+};
+
 export const createProduct = asyncHandler(async (req, res) => {
-  const product = await Product.create({ ...pick(req.body, FIELDS), userId: req.userId });
+  const product = await Product.create({ ...withVariants(pick(req.body, FIELDS)), userId: req.userId });
   res.status(201).json(product);
 });
 
@@ -36,7 +51,7 @@ const loadOwn = async (req) => {
 
 export const updateProduct = asyncHandler(async (req, res) => {
   const product = await loadOwn(req);
-  product.set(pick(req.body, FIELDS));
+  product.set(withVariants(pick(req.body, FIELDS), product));
   await product.save();
   res.json(product);
 });

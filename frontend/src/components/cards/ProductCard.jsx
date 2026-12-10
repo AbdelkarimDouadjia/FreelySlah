@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BsCartPlus } from "react-icons/bs";
 import { Stars } from "../ui";
 import { formatDZD, rating } from "../../utils/format";
@@ -9,6 +9,7 @@ import Distance from "../Distance.jsx";
 
 const ProductCard = ({ product, showCart = true }) => {
   const { addToCart } = useCart();
+  const navigate = useNavigate();
   return (
     <div className="group bg-white border border-[#E9E9E9] rounded-xl overflow-hidden hover:shadow-lg transition-shadow flex flex-col">
       <Link to={`/product/${product._id}`} className="aspect-square overflow-hidden bg-gray-100 relative">
@@ -44,7 +45,8 @@ const ProductCard = ({ product, showCart = true }) => {
             <button
               type="button"
               disabled={product.stock < 1}
-              onClick={() => addToCart(product)}
+              // a product with variants is chosen on its page
+              onClick={() => (product.variants?.length ? navigate(`/product/${product._id}`) : addToCart(product))}
               className="p-2 rounded-full border border-[#E9E9E9] hover:bg-[#5BBB7B] hover:text-white disabled:opacity-40"
               title={t("Add to cart")}
             >

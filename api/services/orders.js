@@ -20,6 +20,7 @@ import { contractUse, hasOpenContracts, onMilestoneOrderCancelled, onMilestoneOr
 import { chargily, stripe, assertProvider, resultUrls } from "./payments/index.js";
 import { reserveCapacity } from "./availability.js";
 import { onQuotePaid, startVisit } from "./bookingHooks.js";
+import { putBackStock, stockLeft, takeStock } from "./stock.js";
 
 export const calcFees = (price) => {
   const platformFee = roundMoney((Number(price) * env.PLATFORM_FEE_PERCENT) / 100);
@@ -91,22 +92,17 @@ export const reservationEnd = () => new Date(Date.now() + env.RESERVATION_MINUTE
 export const reserveStock = async (items, session = null) => {
   const done = [];
   for (const item of items) {
-    const ok = await Product.findOneAndUpdate(
-      { _id: item.productId, isActive: true, stock: { $gte: item.qty } },
-      { $inc: { stock: -item.qty } },
-      { returnDocument: "after", session }
-    );
-    if (!ok) {
-      if (!session) for (const d of done) await Product.updateOne({ _id: d.productId }, { $inc: { stock: d.qty } });
-      const p = await Product.findById(item.productId).select("stock title").session(session);
-      throw createError(400, `Only ${Math.max(0, p?.stock || 0)} left in stock for "${p?.title || item.title}".`);
+    if (!(await takeStock(item, session))) {
+      if (!session) for (const d of done) await putBackStock(d);
+      const { left, title } = await stockLeft(item, session);
+      throw createError(400, `Only ${left} left in stock for "${title || item.title}".`);
     }
     done.push(item);
   }
 };
 
 const releaseStock = async (order, session = null) => {
-  for (const i of order.items || []) await Product.updateOne({ _id: i.productId }, { $inc: { stock: i.qty } }, { session });
+  for (const i of order.items || []) await putBackStock(i, session);
 };
 
 /**
@@ -390,7 +386,7 @@ const applyPayment = async (payment, session, { cod = false } = {}) => {
     }
     if (order.quoteId) await onQuotePaid(order, session);
     if (order.type === "product") {
-      for (const item of order.items) await Product.updateOne({ _id: item.productId }, { $inc: { sales: item.qty } }, { session });
+      for (const item of order.items) await Product.updateOne({ _id: item.productId }, { $inc: { sales: item.qty } }, { session }); // sales only: stock was taken at checkout
     }
     const days = order.tier?.deliveryDays || (order.type === "product" ? 5 : 7);
     order.status = "active";
@@ -714,7 +710,7 @@ export const refundOrder = async (order, { by = "admin", reason = "" } = {}) => 
     await claimed.save({ session });
     if (claimed.type === "product") {
       for (const item of claimed.items) {
-        await Product.updateOne({ _id: item.productId }, { $inc: { stock: item.qty, sales: -item.qty } }, { session });
+        await putBackStock(item, session, { sales: -item.qty });
       }
     }
     // A refunded milestone doesn't free the seat: the contract continues until someone ends it

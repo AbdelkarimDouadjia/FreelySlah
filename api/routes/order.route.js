@@ -12,6 +12,7 @@ import {
   openDispute,
   cancelOrder,
   adviseOrder,
+  updateShipment,
 } from "../controllers/order.controller.js";
 
 const router = express.Router();
@@ -23,6 +24,7 @@ router.get("/stats", getOrderStats);
 router.get("/:id", getOrder);
 router.put("/:id/progress", updateProgress);
 router.post("/:id/deliver", deliverOrder);
+router.post("/:id/shipment", updateShipment);
 router.post("/:id/complete", confirmOrder);
 router.post("/:id/revision", requestRevision);
 router.post("/:id/dispute", openDispute);

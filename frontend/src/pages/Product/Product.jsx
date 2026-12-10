@@ -24,6 +24,7 @@ const Product = () => {
   const { currentUser } = useContext(AuthContext);
   const { addToCart } = useCart();
   const [qty, setQty] = useState(1);
+  const [variantId, setVariantId] = useState("");
   const { data: p, isLoading, error, refetch } = useQuery({
     queryKey: ["product", id],
     queryFn: async () => (await newRequest.get(`/products/single/${id}`)).data,
@@ -35,7 +36,13 @@ const Product = () => {
 
   const seller = p.seller || p.user;
   const isOwner = currentUser?._id === p.userId;
-  const outOfStock = p.stock < 1;
+  // A product with variants is bought as one of them, with its own stock and price
+  const hasVariants = p.variants?.length > 0;
+  const variant = hasVariants ? p.variants.find((v) => v._id === variantId) || null : null;
+  const stock = variant ? variant.stock : p.stock;
+  const price = variant?.price ?? p.price;
+  const outOfStock = stock < 1;
+  const mustChoose = hasVariants && !variant;
 
   return (
     <Container className="py-8">
@@ -59,9 +66,9 @@ const Product = () => {
             <div className="mt-2">
               <Stars value={rating(p.totalStars, p.starNumber)} count={p.starNumber || 0} />
             </div>
-            <p className="text-3xl font-bold mt-4">{formatDZD(p.price)}</p>
+            <p className="text-3xl font-bold mt-4">{formatDZD(price)}</p>
             <ul className="text-sm text-gray-600 space-y-2 mt-4">
-              <li className="flex items-center gap-2"><FiPackage /> {CONDITION[p.condition] || p.condition} · {outOfStock ? t("Out of stock") : `${p.stock} in stock`}</li>
+              <li className="flex items-center gap-2"><FiPackage /> {CONDITION[p.condition] || p.condition} · {outOfStock ? t("Out of stock") : `${stock} ${t("in stock")}`}</li>
               <li className="flex items-center gap-2"><FiTruck /> {t("Ships in")} {p.deliveryDays} {t("days ·")} {p.shippingFee ? formatDZD(p.shippingFee) : t("Free shipping")}</li>
               {p.location && <li className="flex items-center gap-2"><FiMapPin /> {p.location}</li>}
             </ul>
@@ -69,21 +76,43 @@ const Product = () => {
               <Link to={`/updateproduct/${p._id}`} className="btn-outline w-full mt-5">{t("Edit my product")}</Link>
             ) : (
               <>
+                {hasVariants && (
+                  <label className="block mt-5 text-sm">
+                    <span className="font-medium">{t("Variant")}</span>
+                    <select
+                      className="form-input mt-1"
+                      value={variantId}
+                      onChange={(e) => {
+                        setVariantId(e.target.value);
+                        setQty(1);
+                      }}
+                    >
+                      <option value="">{t("Choose…")}</option>
+                      {p.variants.map((v) => (
+                        <option key={v._id} value={v._id} disabled={v.stock < 1}>
+                          {v.label}
+                          {v.price != null && v.price !== p.price ? ` – ${formatDZD(v.price)}` : ""}
+                          {v.stock < 1 ? ` (${t("Out of stock")})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <div className="flex items-center gap-3 mt-5">
                   <div className="flex items-center border rounded-lg">
                     <button className="px-3 py-2" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
                     <span className="px-2">{qty}</span>
-                    <button className="px-3 py-2" onClick={() => setQty(Math.min(p.stock || 1, qty + 1))}>+</button>
+                    <button className="px-3 py-2" onClick={() => setQty(Math.min(stock || 1, qty + 1))}>+</button>
                   </div>
-                  <button className="btn-outline flex-1" disabled={outOfStock} onClick={() => addToCart(p, qty)}>
+                  <button className="btn-outline flex-1" disabled={outOfStock || mustChoose} onClick={() => addToCart(p, qty, variant)}>
                     {t("Add to cart")}
                   </button>
                 </div>
                 <button
                   className="btn-primary w-full mt-3"
-                  disabled={outOfStock}
+                  disabled={outOfStock || mustChoose}
                   onClick={() => {
-                    addToCart(p, qty);
+                    addToCart(p, qty, variant);
                     navigate("/shopcart");
                   }}
                 >

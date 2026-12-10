@@ -5,10 +5,13 @@ import { t } from "../i18n";
 
 export const CartContext = createContext(null);
 
+// One cart line per product and variant
+export const lineKey = (productId, variantId) => (variantId ? `${productId}:${variantId}` : productId);
+
 const read = () => {
   try {
     const v = JSON.parse(localStorage.getItem("cart"));
-    return Array.isArray(v) ? v : [];
+    return Array.isArray(v) ? v.map((i) => ({ ...i, key: i.key || lineKey(i.productId, i.variantId) })) : [];
   } catch {
     return [];
   }
@@ -26,26 +29,36 @@ export const CartProvider = ({ children }) => {
     setState(next);
   };
 
-  const addToCart = (product, qty = 1) => {
+  /** Add a product; a product with variants needs the chosen `variant` (its own price and stock). */
+  const addToCart = (product, qty = 1, variant = null) => {
     if (!product?._id) return;
-    if (product.stock !== undefined && product.stock < 1) {
+    if (product.variants?.length && !variant) {
+      toast.error(t("Choose a variant first."));
+      return;
+    }
+    const stock = variant ? variant.stock : product.stock;
+    if (stock !== undefined && stock < 1) {
       toast.error(t("This product is out of stock."));
       return;
     }
+    const key = lineKey(product._id, variant?._id);
     setItems((prev) => {
-      const found = prev.find((i) => i.productId === product._id);
-      const max = product.stock ?? 99;
+      const found = prev.find((i) => i.key === key);
+      const max = stock ?? 99;
       if (found) {
-        return prev.map((i) => (i.productId === product._id ? { ...i, qty: Math.min(max, i.qty + qty) } : i));
+        return prev.map((i) => (i.key === key ? { ...i, qty: Math.min(max, i.qty + qty) } : i));
       }
       return [
         ...prev,
         {
+          key,
           productId: product._id,
+          variantId: variant?._id || null,
+          variantLabel: variant?.label || "",
           title: product.title,
-          price: product.price,
+          price: variant?.price ?? product.price,
           image: product.images?.[0],
-          stock: product.stock,
+          stock,
           sellerId: product.userId,
           shippingFee: product.shippingFee || 0,
           qty: Math.min(max, qty),
@@ -55,12 +68,10 @@ export const CartProvider = ({ children }) => {
     toast.success(t("Added to cart"), { autoClose: 1500 });
   };
 
-  const updateQty = (productId, qty) =>
-    setItems((prev) =>
-      prev.map((i) => (i.productId === productId ? { ...i, qty: Math.max(1, Math.min(i.stock ?? 99, qty)) } : i))
-    );
+  const updateQty = (key, qty) =>
+    setItems((prev) => prev.map((i) => (i.key === key ? { ...i, qty: Math.max(1, Math.min(i.stock ?? 99, qty)) } : i)));
 
-  const removeFromCart = (productId) => setItems((prev) => prev.filter((i) => i.productId !== productId));
+  const removeFromCart = (key) => setItems((prev) => prev.filter((i) => i.key !== key));
   const clearCart = () => setItems([]);
 
   const totals = useMemo(() => {

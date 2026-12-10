@@ -19,7 +19,10 @@ const EMPTY = {
   deliveryDays: 3,
   shippingFee: 0,
   images: [],
+  variants: [],
 };
+
+const NEW_VARIANT = { label: "", sku: "", price: "", stock: 1 };
 
 /** Create or edit a product (route /createproduct or /updateproduct/:id). */
 const ProductForm = () => {
@@ -42,6 +45,9 @@ const ProductForm = () => {
   if (id && existing.isLoading) return <Spinner full />;
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const variants = form.variants || [];
+  const setVariant = (n, k) => (e) => setForm({ ...form, variants: variants.map((v, i) => (i === n ? { ...v, [k]: e.target.value } : v)) });
+  const hasVariants = variants.length > 0;
 
   const addImages = async (files) => {
     if (!files.length) return;
@@ -73,12 +79,20 @@ const ProductForm = () => {
       deliveryDays: Number(form.deliveryDays),
       shippingFee: Number(form.shippingFee),
       images: form.images,
+      // existing variants keep their _id, so orders that point at them stay valid
+      variants: variants.map((v) => ({
+        ...(v._id && { _id: v._id }),
+        label: v.label,
+        sku: v.sku || "",
+        price: v.price === "" || v.price === null || v.price === undefined ? null : Number(v.price),
+        stock: Number(v.stock),
+      })),
     };
     try {
       const res = id ? await newRequest.put(`/products/${id}`, body) : await newRequest.post("/products", body);
       qc.invalidateQueries({ queryKey: ["products"] });
       qc.invalidateQueries({ queryKey: ["product", id] });
-      toast.success(id ? "Product updated" : "Product published");
+      toast.success(id ? t("Product updated") : t("Product published"));
       navigate(`/product/${res.data._id}`);
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -148,8 +162,16 @@ const ProductForm = () => {
             <Field label={t("Price (DA)")}>
               <input className="form-input" type="number" min="1" required value={form.price} onChange={set("price")} />
             </Field>
-            <Field label={t("Stock")}>
-              <input className="form-input" type="number" min="0" required value={form.stock} onChange={set("stock")} />
+            <Field label={t("Stock")} hint={hasVariants ? t("The sum of the variants' stock") : undefined}>
+              <input
+                className="form-input"
+                type="number"
+                min="0"
+                required
+                disabled={hasVariants}
+                value={hasVariants ? variants.reduce((s, v) => s + (Number(v.stock) || 0), 0) : form.stock}
+                onChange={set("stock")}
+              />
             </Field>
             <Field label={t("Shipping fee (DA)")} hint={t("0 = free shipping")}>
               <input className="form-input" type="number" min="0" value={form.shippingFee} onChange={set("shippingFee")} />
@@ -166,6 +188,45 @@ const ProductForm = () => {
               </select>
             </Field>
           </div>
+        </Card>
+        <Card>
+          <h2 className="font-semibold mb-1">{t("Variants")}</h2>
+          <p className="text-sm text-gray-500 mb-4">
+            {t("Sizes, colours or models, each with its own stock. Leave the price empty to use the product's price.")}
+          </p>
+          {variants.map((v, n) => (
+            <div key={v._id || n} className="grid grid-cols-12 gap-2 mb-2 items-end" data-testid="variant-row">
+              <label className="col-span-4 text-xs">
+                {t("Name")}
+                <input className="form-input" required maxLength={80} placeholder={t("Red / M")} value={v.label} onChange={setVariant(n, "label")} />
+              </label>
+              <label className="col-span-3 text-xs">
+                {t("Price (DA)")}
+                <input className="form-input" type="number" min="0" value={v.price ?? ""} onChange={setVariant(n, "price")} />
+              </label>
+              <label className="col-span-2 text-xs">
+                {t("Stock")}
+                <input className="form-input" type="number" min="0" step="1" required value={v.stock} onChange={setVariant(n, "stock")} />
+              </label>
+              <label className="col-span-2 text-xs">
+                {t("SKU")}
+                <input className="form-input" maxLength={60} value={v.sku || ""} onChange={setVariant(n, "sku")} />
+              </label>
+              <button
+                type="button"
+                className="col-span-1 text-gray-400 hover:text-red-500 text-xl pb-2"
+                aria-label={t("Remove variant")}
+                onClick={() => setForm({ ...form, variants: variants.filter((_, i) => i !== n) })}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+          {variants.length < 50 && (
+            <button type="button" className="btn-outline text-sm" onClick={() => setForm({ ...form, variants: [...variants, { ...NEW_VARIANT }] })}>
+              {t("+ Add a variant")}
+            </button>
+          )}
         </Card>
         <div className="flex justify-end gap-3">
           <button type="button" className="btn-outline" onClick={() => navigate(-1)}>{t("Cancel")}</button>
