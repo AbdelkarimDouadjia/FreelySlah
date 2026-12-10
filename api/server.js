@@ -14,6 +14,8 @@ import { expireBookings } from "./services/booking.js";
 import { settleVisits } from "./services/visits.js";
 import { pruneSellerIndex, syncSellerIndex } from "./services/sellerIndex.js";
 import { migrateTeamDrafts } from "./services/teamDiscovery.js";
+import { scheduleJob, recordReconciliation } from "./services/metrics.js";
+import { reconcilePayments } from "./services/reconciliation.js";
 
 // One-off for gigs created before locations were copied from the seller's profile
 const backfillGigLocations = async () => {
@@ -41,27 +43,28 @@ const start = async () => {
   await ensureAdmin();
   await backfillGigLocations().catch((e) => console.warn("[db] gig location backfill:", e.message));
 
+  // Background jobs: each run is timed and counted (services/metrics.js); a failure is logged,
+  // counted and retried at the next interval. Their freshness shows in /api/health/ready.
   // Every 5 minutes: finish interrupted activations, catch missed webhooks, expire reservations
-  const sweep = () => paymentMaintenance().catch((e) => console.warn("[payments] maintenance:", e.message));
-  setInterval(sweep, 5 * 60000).unref();
-  sweep();
-
+  scheduleJob("payment_maintenance", 5 * 60000, paymentMaintenance);
   // Every 5 minutes: unanswered appointment requests past their expiry free their slot
   // and visits that ended settle their fee (caught up here if the request that ended them crashed)
-  const expire = () =>
-    expireBookings()
-      .then(() => settleVisits())
-      .catch((e) => console.warn("[bookings] expiry:", e.message));
-  setInterval(expire, 5 * 60000).unref();
-
+  scheduleJob("booking_expiry", 5 * 60000, async () => {
+    await expireBookings();
+    await settleVisits();
+  });
   // Hourly: erase private uploads that were never attached to anything within a day
-  const purge = () => purgeOrphanFiles().catch((e) => console.warn("[files] orphan purge:", e.message));
-  setInterval(purge, 60 * 60000).unref();
-
+  scheduleJob("orphan_file_purge", 60 * 60000, purgeOrphanFiles);
   // Matching index: built (or rebuilt for a new INDEX_VERSION) in the background at start, pruned hourly
   syncSellerIndex({ force: true }).catch((e) => console.warn("[matching] index sync:", e.message));
-  const prune = () => pruneSellerIndex().catch((e) => console.warn("[matching] index prune:", e.message));
-  setInterval(prune, 60 * 60000).unref();
+  scheduleJob("seller_index_prune", 60 * 60000, pruneSellerIndex, { runNow: false });
+  // Hourly: compare orders, payments and the ledger; the exception counts become alertable metrics
+  scheduleJob("reconciliation", 60 * 60000, async () => {
+    const report = await reconcilePayments();
+    recordReconciliation(report);
+    const high = report.exceptions.filter((e) => ["critical", "high"].includes(e.severity));
+    if (high.length) log.warn("reconciliation found exceptions", { count: report.exceptions.length, high: high.length, kinds: [...new Set(high.map((e) => e.kind))] });
+  });
 
   // Teams saved before team versions existed
   await migrateTeamDrafts().catch((e) => console.warn("[teams] migration:", e.message));

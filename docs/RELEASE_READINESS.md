@@ -10,16 +10,16 @@ The assessment is a judgement per release level, not a percentage score. Every "
 |---|---|---|
 | **Local demonstration** (jury, investors, recruiters) | **Yes** | None. Seeded demo data, test payments, every main journey runs in a browser. |
 | **Private beta** (invited users, Chargily **test** mode, no real money) | **No** | <ul><li>A domain with HTTPS.</li><li>SMTP.</li><li>A Chargily test-mode run end to end with real webhooks.</li><li>Error tracking.</li><li>Off-site backups.</li><li>Release approval.</li></ul> |
-| **Public beta, no payments** | **No** | <ul><li>Everything for the private beta.</li><li>Privacy notice and terms reviewed.</li><li>Malware scanning of uploads checked against a real ClamAV in staging (done in code, see FILE_STORAGE.md).</li><li>Load test.</li><li>Monitoring and alerting.</li><li>Native review of the French and Arabic texts.</li></ul> |
+| **Public beta, no payments** | **No** | <ul><li>Everything for the private beta.</li><li>Privacy notice and terms reviewed.</li><li>Malware scanning of uploads checked against a real ClamAV in staging (done in code, see FILE_STORAGE.md).</li><li>A load test on the staging server (the script exists and runs in CI, see OPERATIONS.md).</li><li>An alert receiver (Alertmanager to email or Telegram) and an external uptime monitor; the rules exist and are tested.</li><li>Native review of the French and Arabic texts.</li></ul> |
 | **Live commercial operation** (real money) | **No** | <ul><li>Everything above.</li><li>Written confirmation that holding funds and paying out is legal (Chargily, lawyer or accountant).</li><li>Live keys tested with small amounts.</li><li>A practised refund procedure.</li><li>Accounting export.</li><li>`LIVE_PAYMENTS_APPROVED` set only after approval.</li></ul> |
 
 ## Implemented and verified
 
-Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `09e13cd` (every screen in French and Arabic); the current state is in the commit history.
+Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `4fb14b7` (malware scanning and fail-closed backups); the current state is in the commit history.
 
 | Area | Evidence |
 |---|---|
-| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits, appointments, visits, quotes and offers, product variants, parcel tracking, returns and cash-order fees, supervisor qualifications, malware scanning and quarantine | `cd api && npm test`, 243 tests on a MongoDB replica set |
+| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits, appointments, visits, quotes and offers, product variants, parcel tracking, returns and cash-order fees, supervisor qualifications, malware scanning and quarantine, readiness and metrics | `cd api && npm test`, 248 tests on a MongoDB replica set |
 | Hiring reserves exactly the schedule chosen in team options, after the freelancer agrees to any change. Start, deadline, dependencies and capacity are re-checked at hiring. | `api/tests/scheduleAgreement.test.js`, mutation-checked ([TEAM_FORMATION.md](TEAM_FORMATION.md)) |
 | Team discovery: versioned terms, reconfirmation after a member's price or schedule changes, one active team per project (enforced by a unique index), proposal conversion in one transaction, eligibility re-checked at every step | `api/tests/discovery.test.js`, mutation-checked |
 | Appointments: free times in Algerian time, no double booking under concurrent requests, expiry, two-sided rescheduling, travel radius | `api/tests/booking.test.js` (concurrency mutation-checked), `e2e/booking.mjs` ([APPOINTMENTS.md](APPOINTMENTS.md)) |
@@ -37,6 +37,8 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 | Encrypted backup, damage, full restore, byte-for-byte comparison, matching index rebuilt | CI "Docker stack" job, `deploy/backup-test.sh` |
 | Provider-to-ledger reconciliation after the browser runs | CI step "Reconciliation after the browser tests" |
 | Every screen translated (French, Arabic, 100 % of 2,197 strings; no English outside `t()`), not yet reviewed by native speakers | `frontend/scripts/i18n-check.mjs --strict` in CI, `e2e/i18n.mjs` ([I18N.md](I18N.md)) |
+| Monitoring: readiness (database, ClamAV), Prometheus metrics by route template behind a token, background jobs timed and counted, hourly reconciliation as a metric; alert rules with unit tests | `api/tests/monitoring.test.js`; `promtool check` and `promtool test rules deploy/monitoring/alerts.test.yml` in CI (rules mutation-checked) ([OPERATIONS.md](OPERATIONS.md#monitoring)) |
+| Load test: browse, matching, and a 40-buyer race for 7 units (exactly the stock sold, no negative stock, clean refusals) | CI step "Load test" (shared runner, generous thresholds); one recorded run on a 4 vCPU container with demo data, not a production figure ([OPERATIONS.md](OPERATIONS.md#load-tests)). Oversell detection mutation-checked. |
 | Dependency audit, high and above | CI, API and frontend |
 
 ## Known limitations (by design or accepted for now)
@@ -56,13 +58,13 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 - The Claude path of the requirements analysis: no API key was used in CI. The deterministic fallback is tested.
 - Embedding-based matching on a GPU: the plumbing is tested in fake mode, but no real model run is recorded.
 - Matching and AI quality with independent annotators: the kit exists ([INDEPENDENT_EVALUATION.md](INDEPENDENT_EVALUATION.md)), but no independent labels have been collected yet.
-- Performance under load.
+- Performance under load on the target server, with production-sized data, through nginx and TLS. Only a same-machine run on demo data is recorded.
+- Alert delivery: rules are evaluated, but no receiver is configured.
 - Security beyond the listed controls: no penetration test has been done.
 
 ## Missing (engineering work still to do)
 
 - A native-speaker review of the French and Arabic; emails in the user's language.
-- Monitoring, alerting and load tests.
 - A second end-to-end acceptance scenario.
 - The visual redesign, planned last.
 

@@ -32,3 +32,6 @@ dist-ssr
 api/uploads/
 api/private_uploads/
 backups/
+
+# Prometheus copy of METRICS_TOKEN
+deploy/monitoring/metrics_token

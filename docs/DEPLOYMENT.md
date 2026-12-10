@@ -47,6 +47,7 @@ The first start initialises the replica set; this takes about 30 seconds. ClamAV
 
 ```bash
 curl -s https://your-domain/api/health
+curl -s https://your-domain/api/health/ready   # 503 until MongoDB and, with scanning on, ClamAV are ready
 ```
 
 ## Upgrading an existing server whose database was created without a password
@@ -62,7 +63,7 @@ Balances from before this release have no ledger entries. The reconcile script r
 ## Updating
 
 ```bash
-git pull && docker compose --profile tls --profile scan up -d --build
+git pull && docker compose --profile tls --profile scan --profile monitoring up -d --build
 ```
 
 Take a backup first (see [OPERATIONS.md](OPERATIONS.md)). To roll back, check out the previous commit and run the same command. If data was migrated, restore the backup taken before the update.
@@ -73,6 +74,6 @@ Set `MONGO=mongodb+srv://…` in `.env`. Atlas clusters are replica sets, so tra
 
 ## Not done yet
 
-- No CI or CD pipeline. Builds and tests are run by hand.
+- No CD pipeline: CI (GitHub Actions) tests every push, deploying is by hand.
 - No staging environment. Use a second VPS or a second compose project name, with Chargily test keys.
-- No external uptime monitoring or error tracking.
+- Monitoring: Prometheus with alert rules is included (`--profile monitoring`, see [OPERATIONS.md](OPERATIONS.md#monitoring)), but alerts aren't sent anywhere until an Alertmanager receiver (email, Telegram…) is set up. No external uptime monitor or error tracking yet.

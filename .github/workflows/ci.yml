@@ -64,6 +64,16 @@ jobs:
           python3 eval/embeddings/gpu_check.py || test $? -eq 5   # no torch on the runner: "torch_missing"
           pwsh -NoProfile -Command '$e = $null; [System.Management.Automation.Language.Parser]::ParseFile("eval/embeddings/run-windows.ps1", [ref]$null, [ref]$e) | Out-Null; if ($e) { $e | ForEach-Object { $_.Message + " line " + $_.Extent.StartLineNumber }; exit 1 }'
         working-directory: api
+      - name: Alert rules and scrape config (promtool, pinned and checksum-verified)
+        run: |
+          curl -sSfL -o /tmp/prom.tgz https://github.com/prometheus/prometheus/releases/download/v3.5.0/prometheus-3.5.0.linux-amd64.tar.gz
+          echo "e811827af26d822afb09a4f28314f61b618b12cff5369835a67f674d8b46f39a  /tmp/prom.tgz" | sha256sum -c -
+          tar -xzf /tmp/prom.tgz -C /tmp
+          P=/tmp/prometheus-3.5.0.linux-amd64/promtool
+          $P check rules deploy/monitoring/alerts.yml
+          $P test rules deploy/monitoring/alerts.test.yml
+          sed -e "s#/etc/prometheus/alerts.yml#$PWD/deploy/monitoring/alerts.yml#" -e "s#/etc/prometheus/metrics_token#/tmp/token#" deploy/monitoring/prometheus.yml > /tmp/prometheus.yml
+          echo ci > /tmp/token && $P check config /tmp/prometheus.yml
       - name: Dependency audit (fails on high or critical)
         run: npm audit --omit=dev --audit-level=high
         working-directory: api
@@ -203,6 +213,17 @@ jobs:
           SHOT_DIR: e2e-shots
       - name: Reconciliation after the browser tests
         run: node api/scripts/reconcile.js
+      - name: Load test (browse, matching, checkout race for scarce stock; generous thresholds, shared runner)
+        working-directory: api
+        run: |
+          # A second API without rate limits: the load comes from one address.
+          (PORT=8801 AUTH_RATE_LIMIT=100000 API_RATE_LIMIT=1000000 nohup node server.js > ../load-api.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:8801/api/health > /dev/null && break; sleep 1; done
+          node load/run.mjs --base http://localhost:8801 --duration 15 --concurrency 16 --max-error-rate 0.01 --max-p95-ms 3000 --label ci-runner
+          curl -sf http://localhost:8801/api/health/ready
+          curl -sf http://localhost:8801/api/metrics | grep -q '^freelyslah_http_requests_total{method="GET",route="/api/gigs"'
+      - name: Reconciliation after the load test
+        run: node api/scripts/reconcile.js
       - name: Show the end of the API log on failure
         if: failure()
         # secrets in URLs (signed links, reset tokens) are redacted by the API's logger
@@ -216,6 +237,8 @@ jobs:
             e2e-shots/
             api.log
             web.log
+            load-api.log
+            api/load/results/
           retention-days: 7
 
   stack:

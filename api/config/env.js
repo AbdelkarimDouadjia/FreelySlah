@@ -114,6 +114,10 @@ const env = {
   CLAMAV_PORT: num(process.env.CLAMAV_PORT, 3310),
   CLAMAV_TIMEOUT_MS: num(process.env.CLAMAV_TIMEOUT_MS, 30000),
 
+  // Prometheus metrics at /api/metrics, read with "Authorization: Bearer <METRICS_TOKEN>".
+  // Without a token the endpoint is off in production and open in development.
+  METRICS_TOKEN: process.env.METRICS_TOKEN || "",
+
   // Google sign-in (Firebase Auth) – the Firebase project id used to verify ID tokens
   FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID || "",
 };

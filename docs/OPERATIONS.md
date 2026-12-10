@@ -76,7 +76,93 @@ Limits: Cloudinary-hosted files are not in the archive (they stay at Cloudinary;
 
 ## Background jobs (inside the API)
 
-- Every 5 minutes, unpaid orders whose reservation ended are expired: the checkout is closed at the provider, and the budget and stock are released. If a checkout can't be closed, it's retried on the next run and a warning is logged.
+Each job is run through `scheduleJob` (`api/services/metrics.js`): every run is timed, a failure is logged and counted, and the job tries again at its next interval.
+
+| Job | Every | What it does |
+|---|---|---|
+| `payment_maintenance` | 5 min | Resumes paid but unfulfilled payments, re-checks stale pending ones, expires unpaid orders whose reservation ended (the checkout is closed at the provider first; if that fails it's retried next run). |
+| `booking_expiry` | 5 min | Frees slots of unanswered appointment requests and settles fees of visits that ended. |
+| `orphan_file_purge` | 1 h | Erases private uploads never attached to anything within a day. |
+| `seller_index_prune` | 1 h | Removes sellers who are no longer eligible from the matching index. |
+| `reconciliation` | 1 h | Runs the financial reconciliation and publishes the exception counts as metrics (it changes nothing). |
+
+`GET /api/health/ready` lists each job's last success, last failure and failure count.
+
+## Monitoring
+
+Three endpoints:
+
+| Endpoint | Use | Answer |
+|---|---|---|
+| `/api/health` | Liveness (Docker `HEALTHCHECK`, restarts). | 200 while the process answers. |
+| `/api/health/ready` | Readiness (load balancer, uptime monitor). | 200 when MongoDB has a writable primary and, with `MALWARE_SCAN=clamav`, clamd answers `PING`; otherwise 503 with the failing check. Also lists background jobs and the ones that are stale (no success for three intervals). Stale jobs don't fail readiness: restarting the API wouldn't fix them, the alert does its job. |
+| `/api/metrics` | Prometheus. | Needs `Authorization: Bearer $METRICS_TOKEN`. Off (404) in production without a token, open in development. |
+
+The metrics (all prefixed `freelyslah_`):
+- `http_requests_total` and `http_request_duration_seconds` (histogram), labelled by method, **route template** (`/api/orders/:id`, never an id) and status;
+- process: resident memory, heap, event-loop delay (p99), uptime, `db_up`, `malware_scan_enabled`;
+- jobs: last success timestamp, interval, failures, last duration;
+- money and queues (computed at most every 30 s): disputed orders, orders unpaid for over an hour, refunds an admin must send, pending withdrawals, open reports, quarantined files, and the last reconciliation's exception counts.
+
+### Setting it up
+
+1. Generate a token: `openssl rand -hex 32`. Put it in `.env` as `METRICS_TOKEN=…` and, alone on one line, in `deploy/monitoring/metrics_token` (git-ignored, `chmod 600`).
+2. `docker compose --profile monitoring up -d`. Prometheus (`deploy/monitoring/prometheus.yml`) scrapes the API every 30 s and evaluates `deploy/monitoring/alerts.yml`. Its UI listens on `127.0.0.1:9090` only: reach it with `ssh -L 9090:127.0.0.1:9090 server`.
+3. Prometheus evaluates alerts but doesn't send them anywhere yet: that needs an Alertmanager with an email, Telegram or SMS receiver, which needs an account the owner chooses (see [REMAINING_BLOCKERS.md](REMAINING_BLOCKERS.md)). Until then, check `http://127.0.0.1:9090/alerts` daily, and point an external uptime monitor at `https://your-domain/api/health/ready`.
+
+The rules are checked by `promtool` in CI, and `deploy/monitoring/alerts.test.yml` has unit tests for the main ones (a stale job pages after three intervals but not in the first hours after a start; a 5 % error rate pages and 1 % doesn't; a high reconciliation exception pages at once; slow p95). The thresholds are starting points for a small deployment, not tuned on real traffic.
+
+### Runbook
+
+#### API down
+`docker compose ps` and `docker compose logs --tail 200 api`. A crash loop at start is almost always configuration: the API refuses to start in production with unsafe settings and prints which ones (`assertProductionConfig`). Then check MongoDB (below).
+
+#### Database disconnected
+`docker compose ps mongo`, `docker compose logs --tail 100 mongo`. Check disk space (`df -h`): MongoDB stops writing on a full disk. With a replica set, `docker compose exec mongo mongosh -u … --eval 'rs.status().members.map(m => m.stateStr)'` must show `PRIMARY`.
+
+#### Errors or slow responses
+In Prometheus, `topk(5, sum by (route) (rate(freelyslah_http_requests_total{status=~"5.."}[5m])))` names the failing routes; `histogram_quantile(0.95, sum by (le, route) (rate(freelyslah_http_request_duration_seconds_bucket[5m])))` the slow ones. Each 5xx is logged with its `reqId` and stack (see Logs). High event-loop delay with normal database times points at CPU work in the API (matching or team formation on a very large project); high memory that keeps growing points at a leak: restart, and keep the logs.
+
+#### Background job stale
+`curl -s https://your-domain/api/health/ready | jq .jobs` shows the failure count; the error is in the log (`job <name> failed`). A job that fails because MongoDB is unreachable recovers by itself. `payment_maintenance` stuck means expired orders keep their stock and budget reserved: fix it the same day.
+
+#### Reconciliation exceptions
+Open Admin → Reconciliation, or run `docker compose exec api node scripts/reconcile.js`. Each exception says what to do. **Stop paying withdrawals while a critical or high exception is open.** Many orders unpaid for over an hour mean the provider's checkout or its webhooks are failing: check the provider's status page and the `[payments]` warnings.
+
+#### People queues
+Refunds to send, withdrawals, disputes, reports and quarantined files wait for an admin (see Daily). The alerts only fire when something has waited for days.
+
+## Load tests
+
+`api/load/run.mjs` drives an API with three scenarios:
+- **browse**: anonymous listings, searches (French, Arabic, English), detail pages;
+- **matching**: the demo client opening the ranked matches of their projects;
+- **checkout race**: 40 buyers ask for the same product with 7 units in stock at the same instant, first one unit each, then two each. It passes only if exactly 7 (then 3) checkouts succeed, the units sold never exceed the stock, the stock ends at stock − sold and never below zero, every refusal is a clean 4xx and there are as many orders as successes.
+
+It reports throughput, p50/p95/p99 latency and the error rate (5xx, 429 and no answer count as errors), fails above the thresholds (`--max-error-rate`, `--max-p95-ms`), creates its fixtures (`@load.test` users, a product) through `MONGO` and deletes them at the end. It refuses to run with a production configuration.
+
+```bash
+# in api/, against a local or staging stack seeded with scripts/seed.js and test payments on;
+# a second API without rate limits, because all the load comes from one address
+PORT=8801 AUTH_RATE_LIMIT=100000 API_RATE_LIMIT=1000000 node server.js &
+node load/run.mjs --base http://localhost:8801 --duration 30 --concurrency 16 --label my-laptop
+```
+
+CI runs it on every push (15 s per scenario, p95 under 3 s, under 1 % errors) on the shared runner, then runs the reconciliation again.
+
+The checkout race was checked against a broken stock guard: with the `stock >= qty` condition removed, the run fails with "oversold: 40 units sold of 7" and a negative stock.
+
+### Recorded results
+
+Results are saved in `api/load/results/` with the machine they ran on. **They describe that machine and the small demo data set (12 gigs, 10 products, 8 projects, a dozen accounts), not production capacity**: the generator, the API and MongoDB share one machine, there is no network between them, no TLS and no nginx.
+
+| Date | Machine | Scenario | Throughput | p50 | p95 | p99 | Errors |
+|---|---|---|---|---|---|---|---|
+| 2026-12-10 | 4 vCPU Xeon 2.3 GHz container, 16 GB, Node 22, MongoDB 7.0 single-node replica set ([file](../api/load/results/2026-12-10-dev-container.json)) | browse, 16 workers | 477 req/s | 34 ms | 54 ms | 65 ms | 0 % |
+| | | matching, 8 workers | 135 req/s | 57 ms | 88 ms | 111 ms | 0 % |
+| | | checkout race, 40 buyers | 7 of 7 units sold; 3 orders of 2 (6 of 7) | | | | 0 (refusals are 400) |
+
+Not measured yet: a production-sized data set (thousands of sellers: the matching index has its own synthetic scale benchmark, `api/eval/matching-scale.js`), websockets (chat), uploads with ClamAV, and a run through nginx on the target server. Run the script on the staging server before the public beta and add the row here.
 
 ## Logs
 

@@ -39,6 +39,15 @@ import supervisorRoute from "./routes/supervisor.route.js";
 import metaRoute from "./routes/meta.route.js";
 import { webhookRouter } from "./routes/payment.route.js";
 import aiRoute from "./routes/ai.route.js";
+import crypto from "node:crypto";
+import { httpMetrics, renderMetrics, jobStatus, staleJobs } from "./services/metrics.js";
+import { clamdPing, scanningEnabled } from "./services/malwareScan.js";
+
+const sameToken = (given, expected) => {
+  const a = crypto.createHash("sha256").update(String(given)).digest();
+  const b = crypto.createHash("sha256").update(String(expected)).digest();
+  return crypto.timingSafeEqual(a, b);
+};
 
 export const createApp = () => {
   const app = express();
@@ -59,6 +68,7 @@ export const createApp = () => {
   );
   app.use(compression());
   app.use(requestId);
+  app.use(httpMetrics);
   if (!env.isTest) app.use(accessLog());
 
   // Payment webhooks need the raw body for signature verification
@@ -87,6 +97,7 @@ export const createApp = () => {
     })
   );
 
+  // Liveness: the process answers. Orchestrators restart the container when this fails.
   app.get("/api/health", (req, res) =>
     res.json({
       status: "ok",
@@ -94,6 +105,40 @@ export const createApp = () => {
       uptime: Math.round(process.uptime()),
     })
   );
+
+  // Readiness: the API can do its work. 503 when MongoDB has no writable primary or, with
+  // scanning on, clamd doesn't answer (uploads would be refused). Stale background jobs are
+  // reported but don't fail the check: restarting the API wouldn't fix them.
+  app.get("/api/health/ready", async (req, res) => {
+    const checks = {};
+    try {
+      const hello = await mongoose.connection.db.admin().command({ hello: 1 });
+      checks.db = hello.isWritablePrimary ? "ok" : "no writable primary";
+    } catch (e) {
+      checks.db = "down";
+    }
+    if (scanningEnabled()) checks.malwareScan = (await clamdPing()) ? "ok" : "unreachable";
+    const ready = Object.values(checks).every((v) => v === "ok");
+    // job error messages stay in the logs: this endpoint is public
+    const jobs = Object.fromEntries(Object.entries(jobStatus()).map(([name, { lastError, ...j }]) => [name, j]));
+    res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "not ready", checks, staleJobs: staleJobs(), jobs });
+  });
+
+  // Prometheus metrics. With METRICS_TOKEN set, only "Authorization: Bearer <token>" reads them;
+  // without one they are open in development and switched off in production.
+  app.get("/api/metrics", async (req, res, next) => {
+    if (env.METRICS_TOKEN) {
+      const given = String(req.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (!given || !sameToken(given, env.METRICS_TOKEN)) return res.status(401).set("WWW-Authenticate", "Bearer").end();
+    } else if (env.isProd) {
+      return res.status(404).end();
+    }
+    try {
+      res.type("text/plain; version=0.0.4").send(await renderMetrics());
+    } catch (e) {
+      next(e);
+    }
+  });
 
   app.use("/api", apiLimiter);
   app.use("/api/auth", authRoute);

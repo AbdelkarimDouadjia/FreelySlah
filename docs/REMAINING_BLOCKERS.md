@@ -11,6 +11,7 @@ Each blocker below is something the code alone can't solve. For each one: who ca
 | `ANTHROPIC_API_KEY` | Claude-based planning (and the evaluation) | You: Claude Console → API key, into `.env` on the server, never in chat or git | The keyword planner, clearly labelled |
 | Domain and VPS | Needed for any beta | You | Local or demo only |
 | Cloudinary, Firebase (optional) | File hosting and Google sign-in | You | Files stored on disk; email login only |
+| Alert receiver and uptime monitor | Prometheus evaluates the alert rules but has nowhere to send them | You: choose a channel (email, Telegram bot, SMS) and an external uptime service; the receiver credentials go into the server's Alertmanager config, never in git | Check `127.0.0.1:9090/alerts` by hand ([OPERATIONS.md](OPERATIONS.md#monitoring)) |
 | Evaluation labels for AI and matching | Labels must be written by people who know the market | You, or recruited annotators (see [AI_EVALUATION.md](AI_EVALUATION.md)) | Matching stays a heuristic, no quality claims |
 
 ## Engineering work still open (not blocked)

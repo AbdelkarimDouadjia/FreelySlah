@@ -84,6 +84,26 @@ services:
     volumes:
       - clamav-db:/var/lib/clamav
 
+  # Metrics and alerts (deploy/monitoring): `docker compose --profile monitoring up -d`.
+  # Needs METRICS_TOKEN in the API's env file and the same value in deploy/monitoring/metrics_token.
+  # The UI stays on the server (127.0.0.1:9090): reach it through an SSH tunnel, never publicly.
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./deploy/monitoring/metrics_token:/etc/prometheus/metrics_token:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - api
+
   caddy:
     image: caddy:2-alpine
     profiles: ["tls"]
@@ -107,3 +127,4 @@ volumes:
   caddy-data:
   caddy-config:
   clamav-db:
+  prometheus-data:
