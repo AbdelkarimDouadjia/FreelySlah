@@ -103,6 +103,7 @@ export const createApp = () => {
       status: "ok",
       db: mongoose.connection.readyState === 1 ? "up" : "down",
       uptime: Math.round(process.uptime()),
+      version: env.APP_VERSION,
     })
   );
 

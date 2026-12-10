@@ -114,6 +114,8 @@ const env = {
   CLAMAV_PORT: num(process.env.CLAMAV_PORT, 3310),
   CLAMAV_TIMEOUT_MS: num(process.env.CLAMAV_TIMEOUT_MS, 30000),
 
+  // What is running, shown by /api/health (the start scripts set it from git: commit, branch, local edits)
+  APP_VERSION: (process.env.APP_VERSION || "dev").slice(0, 80),
   // Prometheus metrics at /api/metrics, read with "Authorization: Bearer <METRICS_TOKEN>".
   // Without a token the endpoint is off in production and open in development.
   METRICS_TOKEN: process.env.METRICS_TOKEN || "",

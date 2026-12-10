@@ -105,6 +105,10 @@ test("readiness checks the database and, with scanning on, the virus scanner", a
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.equal(ok.body.checks.db, "ok");
   assert.equal(ok.body.checks.malwareScan, undefined);
+  // the health check says which version is running (the local start scripts print it)
+  const health = await request(app).get("/api/health");
+  assert.equal(health.body.version, env.APP_VERSION);
+  assert.ok(health.body.version.length > 0);
 
   // scanner on but nothing listening: not ready (uploads would all be refused)
   const dead = net.createServer();

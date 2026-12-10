@@ -47,6 +47,8 @@ services:
       MONGO: ${MONGO:-mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/freelyslah?authSource=admin&replicaSet=rs0}
       UPLOAD_DIR: /app/uploads
       PRIVATE_UPLOAD_DIR: /app/private_uploads
+      # shown by /api/health; the start scripts set it from git
+      APP_VERSION: ${APP_VERSION:-unknown}
     volumes:
       - uploads:/app/uploads
       # private files: never served by the web server, only through /api/files/:id
