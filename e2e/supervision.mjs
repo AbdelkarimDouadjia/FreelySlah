@@ -2,6 +2,8 @@
 // profile, the client finds and invites them from the directory, they apply with a
 // conflict-of-interest declaration, recommend a freelancer, advise on a delivery (without moving
 // money), send a status report the client acknowledges, and the client reviews the supervision.
+// With an admin account, the supervisor's certificate is first checked by an admin, and the
+// project accepts only a supervisor with a verified qualification.
 // Needs seeded demo data and ENABLE_MOCK_PAYMENTS=true.
 //   BASE_URL=http://localhost:5173 node e2e/supervision.mjs
 import { createRequire } from "node:module";
@@ -12,6 +14,9 @@ const API = (process.env.API_URL || `${BASE}/api`).replace(/\/$/, "");
 const CLIENT = { email: "client@demo.freelyslah.com", password: "password123" };
 const DEV = { email: "amina@demo.freelyslah.com", password: "password123" };
 const SUP = { email: "omar@demo.freelyslah.com", password: "password123" };
+// the qualification check needs an admin (as in CI); without one those steps are skipped
+const ADMIN = { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD };
+const HAS_ADMIN = Boolean(ADMIN.email && ADMIN.password);
 const TITLE = `Delivery app for a bakery ${Date.now().toString(36)}`;
 
 const results = [];
@@ -86,6 +91,43 @@ await step("a freelancer publishes a supervisor profile", async () => {
   await sup.getByText("Listed in the").waitFor();
 });
 
+const CERT = `Project Management Professional ${Date.now().toString(36)}`;
+if (HAS_ADMIN) {
+  await step("an admin checks the supervisor's certificate: it shows as a verified qualification", async () => {
+    await sup.goto(`${BASE}/settings/credentials`);
+    await sup.getByTestId("credentials").waitFor();
+    await sup.locator('input[name="title"]').fill(CERT);
+    await sup.locator('input[name="issuer"]').fill("PMI");
+    await sup.locator('input[name="number"]').fill("PMP-E2E-7");
+    await sup.getByRole("checkbox", { name: /It backs my supervisor profile/ }).check();
+    await sup.getByRole("button", { name: "Send for review" }).click();
+    await sup.getByText("Backs my supervisor profile").waitFor();
+
+    const admin = await newPage();
+    admin.on("dialog", (d) => d.accept("E2E: certificate number checked with the issuer"));
+    await login(admin, ADMIN);
+    await admin.goto(`${BASE}/admin?tab=credentials`);
+    const row = admin.locator("tr", { hasText: CERT });
+    await row.getByText("Supervisor qualification").waitFor();
+    await row.getByTestId("verify-credential").click();
+    await row.waitFor({ state: "detached" });
+
+    const viewer = await newPage();
+    await login(viewer, CLIENT);
+    await viewer.goto(`${BASE}/supervisors?category=${encodeURIComponent("Programming & Tech")}`);
+    await viewer.getByRole("checkbox", { name: "Verified qualification only" }).check();
+    const card = viewer.locator(`[data-testid="supervisor-card"][href="/supervisors/${supId}"]`);
+    await card.getByTestId("verified-qualification").waitFor();
+    await card.click();
+    await viewer.getByTestId("qualifications").getByText(CERT).waitFor();
+    if (await viewer.getByText("PMP-E2E-7").count()) throw new Error("the certificate number is private");
+    await viewer.context().close();
+    await admin.context().close();
+  });
+} else {
+  results.push("  skip qualification check (set ADMIN_EMAIL and ADMIN_PASSWORD)");
+}
+
 await step("the client finds the supervisor in the directory and invites them", async () => {
   await login(client, CLIENT);
   await login(dev, DEV);
@@ -96,7 +138,8 @@ await step("the client finds the supervisor in the directory and invites them", 
     budgetType: "fixed",
     fixedPrice: 100000,
     isTeam: true,
-    supervisor: { enabled: true, feePercent: 10 },
+    // only a verified supervisor may be invited and hired (when an admin could verify one)
+    supervisor: { enabled: true, feePercent: 10, requireVerified: HAS_ADMIN },
     roles: [
       { title: "Developer", budget: 60000 },
       { title: "Designer", budget: 30000 },

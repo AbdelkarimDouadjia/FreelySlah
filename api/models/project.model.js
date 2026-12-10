@@ -57,6 +57,8 @@ const ProjectSchema = new mongoose.Schema(
     supervisor: {
       enabled: { type: Boolean, default: false },
       feePercent: { type: Number, default: 10, min: 1, max: 30 },
+      // only supervisors with a verified qualification may be invited, apply or be hired
+      requireVerified: { type: Boolean, default: false },
       userId: { type: String, default: null },
       orderId: { type: String, default: null },
     },

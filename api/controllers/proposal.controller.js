@@ -13,7 +13,7 @@ import { withTransaction } from "../services/db.js";
 import { budgetSummary } from "../services/projectBudget.js";
 import Contract from "../models/contract.model.js";
 import User from "../models/user.model.js";
-import { assertNoSeatConflict, relationships } from "../services/supervision.js";
+import { assertNoSeatConflict, assertQualifiedFor, relationships } from "../services/supervision.js";
 import { createContractHire, validatePlan } from "../services/contracts.js";
 import { DAY, hirePlan, prerequisiteStatus, reserveCapacity } from "../services/availability.js";
 
@@ -74,12 +74,13 @@ export const createProposal = asyncHandler(async (req, res) => {
   if (data.kind === "work" && !data.hourlyPrice) throw createError(400, "Price must be greater than 0");
   await assertNoSeatConflict(project, req.userId, data.kind);
   if (data.kind === "supervisor") {
-    const me = await User.findById(req.userId).select("supervisorProfile").lean();
+    const me = await User.findById(req.userId).select("supervisorProfile supervisorQualifications").lean();
     if (!me?.supervisorProfile?.enabled) {
       throw createError(400, "Publish your supervisor profile first (Settings → Supervisor profile), so the client can judge your experience.", {
         code: "SUPERVISOR_PROFILE_REQUIRED",
       });
     }
+    assertQualifiedFor(project, me);
   } else {
     data.conflictDeclaration = "";
   }
@@ -301,6 +302,10 @@ export const acceptProposal = asyncHandler(async (req, res) => {
     const seat = seatFor(project, proposal);
     if (seat.filled) throw createError(400, `${seat.label} is already hired for this project.`);
     await assertNoSeatConflict(project, proposal.sellerId, proposal.kind || "work");
+    // checked again at hire time: a verification can be withdrawn or expire after applying
+    if (proposal.kind === "supervisor" && project.supervisor?.requireVerified) {
+      assertQualifiedFor(project, await User.findById(proposal.sellerId).select("supervisorQualifications").session(session).lean());
+    }
     const inFlight = await Order.exists({
       projectId: String(project._id),
       proposalId: { $in: seatProposalIds },

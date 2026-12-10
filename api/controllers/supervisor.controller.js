@@ -7,7 +7,7 @@ import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, validate } from "../utils/helpers.js";
 import { notify } from "../services/notify.js";
 import { attachUsers } from "../services/users.js";
-import { supervisorStats } from "../services/supervision.js";
+import { assertQualifiedFor, isQualified, qualifiedFilter, supervisorStats } from "../services/supervision.js";
 
 const list = (max, len = 60) => z.array(z.string().trim().min(1).max(len)).max(max);
 
@@ -55,17 +55,19 @@ export const listSupervisors = asyncHandler(async (req, res) => {
   if (q.wilaya) filter.state = String(q.wilaya);
   if (q.maxFee) filter["supervisorProfile.minFeePercent"] = { $lte: Number(q.maxFee) };
   if (q.available === "true") filter["supervisorProfile.available"] = true;
+  if (q.verified === "true") Object.assign(filter, qualifiedFilter());
   if (q.q) {
     const rx = new RegExp(escapeRegex(String(q.q).slice(0, 80)), "i");
     filter.$or = [{ "supervisorProfile.headline": rx }, { "supervisorProfile.skills": rx }, { fname: rx }, { lname: rx }];
   }
   const users = await User.find(filter)
-    .select(`${USER_CARD_FIELDS} state supervisorProfile`)
+    .select(`${USER_CARD_FIELDS} state supervisorProfile supervisorQualifications`)
     .limit(100)
     .lean();
   const stats = await supervisorStats(users.map((u) => u._id));
+  // the order is the track record, as before; "verified" is shown and filterable, not ranked
   const out = users
-    .map((u) => ({ ...u, stats: stats[String(u._id)] }))
+    .map((u) => ({ ...u, verified: isQualified(u), stats: stats[String(u._id)] }))
     .sort((a, b) => b.stats.score - a.stats.score || b.supervisorProfile.yearsExperience - a.supervisorProfile.yearsExperience);
   res.json(out);
 });
@@ -74,14 +76,14 @@ export const listSupervisors = asyncHandler(async (req, res) => {
 export const getSupervisor = asyncHandler(async (req, res) => {
   assertId(req.params.id, "User");
   const user = await User.findOne({ _id: req.params.id, deletedAt: null, isSuspended: false })
-    .select(`${USER_CARD_FIELDS} state desc supervisorProfile createdAt`)
+    .select(`${USER_CARD_FIELDS} state desc supervisorProfile supervisorQualifications createdAt`)
     .lean();
   if (!user?.supervisorProfile?.enabled) throw createError(404, "This person doesn't offer supervision.");
   const [stats, reviews] = await Promise.all([
     supervisorStats([user._id]),
     Review.find({ sellerId: String(user._id), itemType: "hire", role: "supervisor" }).sort({ createdAt: -1 }).limit(20).lean(),
   ]);
-  res.json({ ...user, stats: stats[String(user._id)], reviews: await attachUsers(reviews, { field: "userId", as: "client" }) });
+  res.json({ ...user, verified: isQualified(user), stats: stats[String(user._id)], reviews: await attachUsers(reviews, { field: "userId", as: "client" }) });
 });
 
 // POST /supervisors/:id/invite { projectId, message } – the client invites a supervisor to apply
@@ -94,8 +96,9 @@ export const inviteSupervisor = asyncHandler(async (req, res) => {
   if (!project.supervisor?.enabled) throw createError(400, "Turn on the supervisor seat for this project first (Edit project).");
   if (project.supervisor.userId) throw createError(400, "This project already has a supervisor.");
   if (!["open", "in_progress"].includes(project.status)) throw createError(400, "This project is not accepting proposals.");
-  const sup = await User.findById(req.params.id).select("supervisorProfile isSuspended deletedAt");
+  const sup = await User.findById(req.params.id).select("supervisorProfile supervisorQualifications isSuspended deletedAt");
   if (!sup?.supervisorProfile?.enabled || sup.isSuspended || sup.deletedAt) throw createError(400, "This person doesn't offer supervision.");
+  assertQualifiedFor(project, sup);
   if (req.params.id === req.userId) throw createError(400, "You can't supervise your own project.");
   const workers = [project.hiredFreelancerId, ...project.roles.map((r) => r.freelancerId)];
   if (workers.includes(req.params.id)) throw createError(409, "This person works on the project, so they can't supervise it.", { code: "CONFLICT_OF_INTEREST" });

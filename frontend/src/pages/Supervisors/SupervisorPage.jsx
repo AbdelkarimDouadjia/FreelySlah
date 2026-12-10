@@ -7,7 +7,7 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import { BackLink, Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { avatar, formatDate, userName } from "../../utils/format";
-import { TrackRecord } from "./FindSupervisor.jsx";
+import { TrackRecord, VerifiedQualification } from "./FindSupervisor.jsx";
 import { t } from "../../i18n";
 
 const Invite = ({ supervisorId }) => {
@@ -110,11 +110,35 @@ const SupervisorPage = () => {
               )}
               {p.certifications.length > 0 && (
                 <div>
-                  <dt className="text-gray-500">{t("Certifications")}</dt>
+                  <dt className="text-gray-500">{t("Certifications (declared, not checked)")}</dt>
                   <dd>{p.certifications.join(", ")}</dd>
                 </div>
               )}
             </dl>
+            {s.supervisorQualifications?.length > 0 && (
+              <div className="mt-5" data-testid="qualifications">
+                <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                  {t("Qualifications checked by FreelySlah")}
+                  {s.verified && <VerifiedQualification />}
+                </h3>
+                <ul className="text-sm space-y-1">
+                  {s.supervisorQualifications.map((q) => {
+                    const expired = q.validUntil && new Date(q.validUntil) <= new Date();
+                    return (
+                      <li key={q.credentialId} className={expired ? "text-gray-400" : ""}>
+                        {q.title} · {q.issuer}
+                        {q.year ? ` · ${q.year}` : ""}
+                        {q.validUntil && ` · ${expired ? t("expired") : t("valid until")} ${formatDate(q.validUntil)}`}
+                        <span className="text-xs text-gray-500"> ({t("verified")} {formatDate(q.verifiedAt)})</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="text-xs text-gray-500 mt-2">
+                  {t("Our team checked the document or asked the issuer. Experience and other certifications are what the supervisor declares.")}
+                </p>
+              </div>
+            )}
           </Card>
           <Card>
             <h2 className="font-semibold mb-3">{t("What clients say about their supervision")}</h2>

@@ -235,6 +235,7 @@ const ProjectForm = () => {
     roles: [emptyRole(), emptyRole()],
     supervisorEnabled: false,
     feePercent: 10,
+    requireVerified: false,
   });
   const [files, setFiles] = useState([]);
   const [keep, setKeep] = useState(null);
@@ -270,6 +271,7 @@ const ProjectForm = () => {
         : [emptyRole(), emptyRole()],
       supervisorEnabled: Boolean(p.supervisor?.enabled),
       feePercent: p.supervisor?.feePercent || 10,
+      requireVerified: Boolean(p.supervisor?.requireVerified),
       supervisorHired: Boolean(p.supervisor?.userId),
     });
     setKeep((p.attachments || []).map((a) => a._id));
@@ -391,7 +393,7 @@ const ProjectForm = () => {
           : []
       )
     );
-    if (!f.supervisorHired) form.append("supervisor", JSON.stringify({ enabled: f.supervisorEnabled, feePercent: Number(f.feePercent) }));
+    if (!f.supervisorHired) form.append("supervisor", JSON.stringify({ enabled: f.supervisorEnabled, feePercent: Number(f.feePercent), requireVerified: f.requireVerified }));
     if (editing && keep) form.append("keepAttachments", JSON.stringify(keep));
     files.forEach((file) => form.append("files", file));
 
@@ -604,6 +606,15 @@ const ProjectForm = () => {
               <input type="number" min="1" max="30" className="form-input !w-24" value={f.feePercent} disabled={f.supervisorHired} onChange={set("feePercent")} />
               <span className="text-sm text-gray-600">{fee ? tr("% of the budget = {{amount}}", { amount: formatDZD(fee) }) : tr("% of the budget")}</span>
             </div>
+          )}
+          {f.supervisorEnabled && (
+            <label className="mt-3 flex items-start gap-3 cursor-pointer text-sm">
+              <input type="checkbox" className="mt-1 accent-[#5BBB7B]" checked={f.requireVerified} onChange={set("requireVerified")} disabled={f.supervisorHired} />
+              <span>
+                <span className="font-medium block">{tr("Only supervisors with a verified qualification")}</span>
+                <span className="text-gray-500">{tr("Our team checked one of their certificates or diplomas. Others can't apply or be invited.")}</span>
+              </span>
+            </label>
           )}
 
           {(f.isTeam || f.supervisorEnabled) && totalBudget > 0 && (

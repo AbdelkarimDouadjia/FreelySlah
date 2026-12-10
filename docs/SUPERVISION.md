@@ -58,6 +58,22 @@ Advice is recorded on the order (`supervisorAdvice[]`) and notified to the clien
 
 Supervisors write them in the workspace's **Supervisor reports** tab (`POST /api/workspace/:projectId/reports`). The client is notified and acknowledges each report with an optional reply (`POST .../reports/:id/ack`). Both events go into the append-only activity log.
 
+## Verified qualifications
+
+The certifications on a supervisor profile are typed text and are labelled *declared, not checked*. A supervisor proves a qualification through the existing credentials flow (**Settings → Credentials**):
+
+1. They upload the certificate, tick **It backs my supervisor profile**, and may give an expiry date. A date already in the past is refused.
+2. An admin checks it in **Admin → Credentials**, where it carries a *Supervisor qualification* tag. The admin then verifies or rejects it, with a note.
+3. A verified, unexpired certificate is copied to the public `supervisorQualifications` list: kind, title, issuer, year, expiry and verification date. The certificate number and the file stay private.
+4. Removing the credential, or a later rejection, takes it off the list. An expired certificate stops counting from its expiry date; no job is needed.
+
+What it changes:
+
+- The directory and the public page show a **Verified qualification** badge. The directory can be filtered to verified supervisors (`verified=true`). Ranking by reputation is unchanged.
+- A client can tick **Only supervisors with a verified qualification** when posting a team project (`supervisor.requireVerified`). With it set, the API refuses an invite, a supervisor proposal and a hire from a supervisor without one. The error code is `SUPERVISOR_NOT_VERIFIED`. The hire re-checks inside its transaction, so a qualification that expired or was revoked after the proposal blocks the hire.
+
+What it does not do: the admin screen asks the reviewer to check the document with its issuer, but that check is manual and outside the platform. There is no link to an issuer's registry, and experience years are still self-declared.
+
 ## Tests
 
 - `api/tests/supervision.test.js` (4 tests):
@@ -65,8 +81,12 @@ Supervisors write them in the workspace's **Supervisor reports** tab (`POST /api
   - seat conflicts, disclosure and declarations;
   - advice without money powers and without payment details;
   - reports, reviews and the track record.
+- `api/tests/qualifications.test.js` (2 tests):
+  - only a verified, unexpired, supervision-tagged credential counts, and the public data leaves out the number and file;
+  - a project that requires it refuses unverified invites and proposals, and re-checks at hire.
 - `e2e/supervision.mjs` (in CI), run in the browser:
   - a freelancer publishes a profile;
+  - with admin credentials set: they send a certificate, an admin verifies it, and the client sees the badge and the qualification (the number stays hidden);
   - the client finds and invites them;
   - they apply with a declaration;
   - they recommend a freelancer (re-runs also exercise the prior-relationship declaration);
@@ -76,7 +96,7 @@ Supervisors write them in the workspace's **Supervisor reports** tab (`POST /api
 
 ## Limitations
 
-- Experience (years, certifications) is self-declared. There is no document check or reference check yet; an admin verification badge would be the next step.
+- Years of experience are self-declared. Certificates can be verified by an admin (see above), but any check with the issuer is manual and not recorded beyond the admin's note. There is no reference check.
 - The relationship check sees only activity on FreelySlah, not ties outside the platform. The declaration covers those.
 - The reputation score is a simple heuristic. With little data it favours supervisors who have at least a few reviews; there is no decay over time yet.
 - A supervisor is always paid in one order, not per milestone.

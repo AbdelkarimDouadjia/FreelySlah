@@ -36,18 +36,41 @@ const declareSchema = z.object({
     .optional()
     .default([])
     .refine((a) => a.every((s) => SUBCATEGORIES.has(s)), "Unknown trade."),
+  supervision: z.boolean().optional().default(false),
+  validUntil: z.coerce.date().optional().nullable().default(null),
 });
 
 /** What other people may see: verified credentials, without number or document. */
 export const publicCredentials = (list = []) =>
   list
     .filter((c) => c.status === "verified")
-    .map((c) => ({ _id: c._id, kind: c.kind, title: c.title, issuer: c.issuer, year: c.year, trades: c.trades, verifiedAt: c.reviewedAt }));
+    .map((c) => ({
+      _id: c._id,
+      kind: c.kind,
+      title: c.title,
+      issuer: c.issuer,
+      year: c.year,
+      trades: c.trades,
+      supervision: Boolean(c.supervision),
+      validUntil: c.validUntil || null,
+      verifiedAt: c.reviewedAt,
+    }));
 
 const verifiedTradesOf = (list = []) => [...new Set(list.filter((c) => c.status === "verified").flatMap((c) => c.trades || []))];
 
+const supervisionOf = (list = []) =>
+  list
+    .filter((c) => c.status === "verified" && c.supervision)
+    .map((c) => ({ credentialId: String(c._id), kind: c.kind, title: c.title, issuer: c.issuer, year: c.year, validUntil: c.validUntil || null, verifiedAt: c.reviewedAt }));
+
+/** Keep the public summaries in step with the credentials (after any change to them). */
+const refreshVerified = (user) => {
+  user.verifiedTrades = verifiedTradesOf(user.credentials);
+  user.supervisorQualifications = supervisionOf(user.credentials);
+};
+
 const loadWithCredentials = async (id) => {
-  const user = await User.findById(id).select("+credentials verifiedTrades fname lname username");
+  const user = await User.findById(id).select("+credentials verifiedTrades supervisorQualifications fname lname username");
   if (!user) throw createError(404, "User not found");
   if (!user.credentials) user.credentials = [];
   return user;
@@ -64,6 +87,7 @@ export const declareCredential = asyncHandler(async (req, res) => {
   const data = validate(declareSchema, req.body);
   const user = await loadWithCredentials(req.userId);
   if (user.credentials.length >= MAX_CREDENTIALS) throw createError(400, `You can declare up to ${MAX_CREDENTIALS} credentials.`);
+  if (data.validUntil && data.validUntil <= new Date()) throw createError(400, "This credential has already expired.");
   // The document must be a private upload of this user; it stays visible to them and admins only
   if (data.documentUrl) await claimFiles([{ url: data.documentUrl }], req.userId, { kind: "credential", id: req.userId });
   user.credentials.push({ ...data, status: "pending" });
@@ -84,7 +108,7 @@ export const removeCredential = asyncHandler(async (req, res) => {
     const rec = await StoredFile.findOne({ _id: fileId, ownerId: req.userId, deletedAt: null });
     if (rec) await deletePrivate(rec);
   }
-  user.verifiedTrades = verifiedTradesOf(user.credentials);
+  refreshVerified(user);
   await user.save();
   res.json(user.credentials);
 });
@@ -131,7 +155,7 @@ export const reviewCredential = asyncHandler(async (req, res) => {
   c.note = data.note;
   c.reviewedBy = req.userId;
   c.reviewedAt = new Date();
-  user.verifiedTrades = verifiedTradesOf(user.credentials);
+  refreshVerified(user);
   await user.save();
   await notify(user._id, {
     type: "system",

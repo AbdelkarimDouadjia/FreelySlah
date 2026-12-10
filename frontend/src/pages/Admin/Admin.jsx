@@ -479,7 +479,7 @@ const Credentials = () => {
   return (
     <>
       <p className="text-sm text-gray-600 mb-3">
-        {t("Check the document against the issuer before verifying. Verifying shows a badge on the professional's services for the trades listed.")}
+        {t("Check the document against the issuer before verifying. Verifying shows a badge on the professional's services for the trades listed, and “Verified qualification” on their supervisor profile when it backs it.")}
       </p>
       <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
         <option value="pending">{t("Waiting for review")}</option>
@@ -504,7 +504,13 @@ const Credentials = () => {
               {r.credential.documentUrl && <a href={r.credential.documentUrl} target="_blank" rel="noreferrer" className="text-xs text-[#0E9F6E] underline">{t("Open document")}</a>}
             </span>
           )],
-          ["Trades", (r) => <span className="text-xs">{(r.credential.trades || []).map((x) => t(x)).join(", ") || "—"}</span>],
+          ["Trades", (r) => (
+            <span className="text-xs">
+              {(r.credential.trades || []).map((x) => t(x)).join(", ") || "—"}
+              {r.credential.supervision && <span className="block font-medium text-[#0E9F6E]">{t("Supervisor qualification")}</span>}
+              {r.credential.validUntil && <span className="block text-gray-500">{t("valid until")} {formatDate(r.credential.validUntil)}</span>}
+            </span>
+          )],
           ["Sent", (r) => <span className="text-xs">{formatDateTime(r.credential.createdAt)}{r.credential.note ? <span className="block text-gray-500">{r.credential.note}</span> : null}</span>],
           ["", (r) =>
             r.credential.status === "pending" ? (

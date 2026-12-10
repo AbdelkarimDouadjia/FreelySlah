@@ -23,7 +23,7 @@ const STATUS = {
   rejected: { label: N_("Not accepted"), color: "bg-red-50 text-red-700" },
 };
 const TRADES = [...CATEGORIES["Construction & Crafts"], ...CATEGORIES["Home & Local Services"]];
-const EMPTY = { kind: "certificate", title: "", issuer: "", number: "", year: "", trades: [], documentUrl: "" };
+const EMPTY = { kind: "certificate", title: "", issuer: "", number: "", year: "", trades: [], documentUrl: "", supervision: false, validUntil: "" };
 
 const Credentials = () => {
   const [list, setList] = useState(null);
@@ -55,7 +55,7 @@ const Credentials = () => {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await newRequest.post("/users/me/credentials", { ...f, year: f.year || undefined });
+      const r = await newRequest.post("/users/me/credentials", { ...f, year: f.year || undefined, validUntil: f.validUntil || null });
       setList(r.data);
       setF(EMPTY);
       toast.success(t("Sent for review. You will get a notification."));
@@ -99,6 +99,8 @@ const Credentials = () => {
                   {c.number ? ` · ${t("No.")} ${c.number}` : ""}
                 </p>
                 {c.trades?.length > 0 && <p className="text-xs text-gray-500">{c.trades.map((x) => t(x)).join(", ")}</p>}
+                {c.supervision && <p className="text-xs text-gray-500">{t("Backs my supervisor profile")}</p>}
+                {c.validUntil && <p className="text-xs text-gray-500">{t("Valid until {{date}}", { date: formatDate(c.validUntil) })}</p>}
                 {c.status === "rejected" && c.note && <p className="text-sm text-red-700 mt-1">{c.note}</p>}
                 {c.reviewedAt && <p className="text-xs text-gray-400">{t("Reviewed on {{date}}", { date: formatDate(c.reviewedAt) })}</p>}
               </div>
@@ -152,6 +154,18 @@ const Credentials = () => {
               ))}
             </div>
           </div>
+          <Field label={t("Valid until (if it expires)")}>
+            <input className="form-input" name="validUntil" type="date" value={f.validUntil} onChange={set("validUntil")} />
+          </Field>
+          <label className="sm:col-span-2 flex items-start gap-3 text-sm cursor-pointer">
+            <input type="checkbox" className="mt-1" checked={f.supervision} onChange={(e) => setF({ ...f, supervision: e.target.checked })} />
+            <span>
+              <span className="font-medium block">{t("It backs my supervisor profile")}</span>
+              <span className="text-gray-500">
+                {t("For example a project management certificate or an engineering diploma. Once verified, clients see “Verified qualification” on your supervisor profile.")}
+              </span>
+            </span>
+          </label>
           <div className="sm:col-span-2">
             <button type="submit" disabled={busy} className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl disabled:opacity-50">
               {t("Send for review")}

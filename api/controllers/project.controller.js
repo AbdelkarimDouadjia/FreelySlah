@@ -82,7 +82,11 @@ const normalise = (body) => {
   }
   const sup = parseJSON(body.supervisor, null);
   if (sup) {
-    data.supervisor = { enabled: bool(sup.enabled), feePercent: Math.min(30, Math.max(1, toNumber(sup.feePercent) ?? 10)) };
+    data.supervisor = {
+      enabled: bool(sup.enabled),
+      feePercent: Math.min(30, Math.max(1, toNumber(sup.feePercent) ?? 10)),
+      requireVerified: bool(sup.requireVerified),
+    };
   }
   return data;
 };

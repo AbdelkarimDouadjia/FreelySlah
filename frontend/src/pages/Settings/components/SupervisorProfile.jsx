@@ -113,7 +113,10 @@ const SupervisorProfile = () => {
       <Field label={t("Languages")} hint={t("e.g. Arabic, French, Darija, English")}>
         <input className="input" value={f.languages} onChange={set("languages")} />
       </Field>
-      <Field label={t("Certifications (optional)")}>
+      <Field
+        label={t("Certifications (optional)")}
+        hint={t("Shown as declared. To get “Verified qualification”, add the certificate under Credentials and tick “It backs my supervisor profile”.")}
+      >
         <input className="input" value={f.certifications} onChange={set("certifications")} />
       </Field>
       <label className="flex items-center gap-2 text-sm mb-6">

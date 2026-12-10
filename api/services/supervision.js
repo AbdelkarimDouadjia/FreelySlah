@@ -52,6 +52,28 @@ export const assertNoSeatConflict = async (project, userId, kind) => {
   }
 };
 
+// ---------- qualifications ----------
+
+/**
+ * A verified supervisor has at least one credential backing their supervisor profile that an
+ * admin verified and that hasn't expired. Years of experience and listed certifications are what
+ * the person declares; only this is checked.
+ */
+export const isQualified = (user, now = new Date()) =>
+  (user?.supervisorQualifications || []).some((q) => !q.validUntil || new Date(q.validUntil) > now);
+
+/** The same rule as a MongoDB filter on users. */
+export const qualifiedFilter = (now = new Date()) => ({
+  supervisorQualifications: { $elemMatch: { $or: [{ validUntil: null }, { validUntil: { $gt: now } }] } },
+});
+
+/** Refuse a supervisor the project requires to be verified. */
+export const assertQualifiedFor = (project, user) => {
+  if (project.supervisor?.requireVerified && !isQualified(user)) {
+    throw createError(400, "This project requires a supervisor with a verified qualification.", { code: "SUPERVISOR_NOT_VERIFIED" });
+  }
+};
+
 // ---------- reputation ----------
 
 const bayes = (avg, count, prior = 4, weight = 3) => (count ? (avg * count + prior * weight) / (count + weight) : 0);

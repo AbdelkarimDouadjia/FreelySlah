@@ -20,13 +20,27 @@ export const TrackRecord = ({ stats }) => (
 );
 TrackRecord.propTypes = { stats: PropTypes.object.isRequired };
 
+/** Shown when our team checked a qualification backing the supervisor profile (not self-declared). */
+export const VerifiedQualification = ({ className = "" }) => (
+  <span className={`inline-flex items-center gap-1 text-xs font-medium text-[#0E9F6E] bg-green-50 border border-green-200 rounded-full px-2 py-0.5 ${className}`} data-testid="verified-qualification">
+    ✓ {t("Verified qualification")}
+  </span>
+);
+VerifiedQualification.propTypes = { className: PropTypes.string };
+
 const FindSupervisor = () => {
   const [category, setCategory] = useState("");
   const [wilaya, setWilaya] = useState("");
   const [q, setQ] = useState("");
+  const [verified, setVerified] = useState(false);
   const { data, isLoading, error } = useQuery({
-    queryKey: ["supervisors", category, wilaya, q],
-    queryFn: async () => (await newRequest.get("/supervisors", { params: { category: category || undefined, wilaya: wilaya || undefined, q: q || undefined } })).data,
+    queryKey: ["supervisors", category, wilaya, q, verified],
+    queryFn: async () =>
+      (
+        await newRequest.get("/supervisors", {
+          params: { category: category || undefined, wilaya: wilaya || undefined, q: q || undefined, verified: verified ? "true" : undefined },
+        })
+      ).data,
   });
   return (
     <Container className="py-10">
@@ -48,6 +62,10 @@ const FindSupervisor = () => {
             <option key={w}>{w}</option>
           ))}
         </select>
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" className="accent-[#5BBB7B]" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
+          {t("Verified qualification only")}
+        </label>
       </div>
       {isLoading ? (
         <Spinner />
@@ -63,7 +81,10 @@ const FindSupervisor = () => {
                 <div className="flex gap-4">
                   <img src={avatar(s)} alt="" className="w-14 h-14 rounded-full object-cover" />
                   <div className="flex-1">
-                    <p className="font-semibold">{userName(s)}</p>
+                    <p className="font-semibold flex flex-wrap items-center gap-2">
+                      {userName(s)}
+                      {s.verified && <VerifiedQualification />}
+                    </p>
                     <p className="text-sm text-[#222]">{s.supervisorProfile.headline}</p>
                     <p className="text-xs text-gray-500 mt-1">
                       {s.supervisorProfile.yearsExperience} {t("years · fee")} {s.supervisorProfile.minFeePercent}–{s.supervisorProfile.maxFeePercent}% ·{" "}

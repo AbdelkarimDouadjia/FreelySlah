@@ -88,6 +88,9 @@ const userSchema = new Schema(
             year: { type: Number, min: 1950, max: 2100 },
             documentUrl: { type: String, trim: true, maxlength: 500, default: "" },
             trades: { type: [String], default: [] }, // subcategories it covers (e.g. "Electrical")
+            // backs the supervisor profile (project management certificate, engineering diploma…)
+            supervision: { type: Boolean, default: false },
+            validUntil: { type: Date, default: null }, // certificates that expire stop counting then
             status: { type: String, enum: ["pending", "verified", "rejected"], default: "pending" },
             note: { type: String, trim: true, maxlength: 500, default: "" },
             reviewedBy: String,
@@ -101,6 +104,12 @@ const userSchema = new Schema(
     },
     // Denormalised: subcategories covered by at least one verified credential (shown on cards)
     verifiedTrades: { type: [String], default: [] },
+    // Denormalised: verified credentials that back the supervisor profile (public part only). One
+    // that hasn't expired makes a "verified supervisor" (services/supervision.js: isQualified).
+    supervisorQualifications: {
+      type: [{ _id: false, credentialId: String, kind: String, title: String, issuer: String, year: Number, validUntil: Date, verifiedAt: Date }],
+      default: [],
+    },
 
     // Freelancer settings
     isSeller: { type: Boolean, default: false },
@@ -245,7 +254,7 @@ userSchema.virtual("rating").get(function rating() {
 
 /** Fields safe to show to other users. */
 export const PUBLIC_USER_FIELDS =
-  "username displayName fname lname img country city state desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability workPlan experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified verifiedTrades createdAt role supervisorProfile";
+  "username displayName fname lname img country city state desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability workPlan experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified verifiedTrades createdAt role supervisorProfile supervisorQualifications";
 
 /** Minimal card used when embedding a user in lists (gigs, products, projects…). */
 export const USER_CARD_FIELDS =
