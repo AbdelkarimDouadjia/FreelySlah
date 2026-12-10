@@ -209,11 +209,18 @@ At pool 1,000, by family (tie-aware recall@20, v1 → scored):
 
 v1 found these shares of the exhaustive top 20 at pool 1,000, by kind of seller: bulk 54 %, new 50 %, long multilingual 66 %, rare specialists 94 %. The scored selection found 100 % of each.
 
-<!-- 50k -->
+**50,000 sellers** (`--sellers 50000 --pools 5000 --per 15`; results in `api/eval/results/matching-truncation-50k-v1.json`). The index build took 54 s. After the first pass, 2,768 profiles changed and the incremental sync took 2.6 s. The exhaustive pool has a median of 22,994 sellers.
+
+| Pool limit | Selection | Truncated | Identical top 20 | Recall@20 | Better sellers missed | Certified exact | p50 / p95 |
+|---|---|---|---|---|---|---|---|
+| 5,000 | v1 | 97.7 % | 69 % | 0.82 | 395 | 2.3 % | 113 / 243 ms |
+| 5,000 | scored | 75.4 % | 100 % | 1 | 0 | 100 % | 833 / 1,383 ms |
+
+At 50,000 sellers, v1 found 78 % of the exhaustive top 20 among bulk sellers and 85 % among long multilingual profiles. The scored selection found all of them, at a p95 of 1.4 s.
 
 How to read it:
 - v1 dropped good sellers, and it did so most for common terms and rare specialists, the cases where a client needs matching most. The new and long-profile sellers it dropped were dropped by chance (unordered `$limit`), not by merit.
-- The scored selection costs time. It scores every candidate in the database instead of stopping at the first few thousand, and p95 went from 64 ms to 561 ms at pool 1,000. That is acceptable for listing matches on a project page and for the notification job. It is not fast enough for search-as-you-type, which doesn't use this path.
+- The scored selection costs time. It scores every candidate in the database instead of stopping at the first few thousand, and p95 went from 64 ms to 561 ms at pool 1,000. At 50,000 sellers p95 reaches 1.4 s. That is acceptable for listing matches on a project page and for the notification job, but beyond that size the latency work under "Still to do" is needed. It is not fast enough for search-as-you-type, which doesn't use this path.
 - 100 % certified means each result says, without comparing to anything, that its top 20 is exact. The comparison with the exhaustive ranking confirms it on every query here. A query whose 20th result ties the boundary would be labelled approximate.
 - **What this does not show:** relevance. It measures agreement with the exhaustive ranking of the same formula. The population and queries are synthetic and built to stress truncation, not drawn from real users. Latency was measured on one container with nothing else running.
 
@@ -259,7 +266,7 @@ This checks the optimisation only, not whether the quality score picks good team
 5. **Team formation:**
    - done: greedy vs exact vs CP-SAT, infeasibility reports;
    - left: validate the quality weights against real hiring outcomes.
-6. **Matching latency under truncation:** the scored selection takes about 0.3–0.75 s on large pools. Options, to be measured first: cache `scoreExpression` results per project, or keep a per-term top list in the index.
+6. **Matching latency under truncation:** the scored selection takes about 0.3–0.75 s at 20,000 sellers and up to 1.4 s (p95) at 50,000. Options, to be measured first: cache `scoreExpression` results per project, or keep a per-term top list in the index.
 
 ## Safety rules (in place)
 

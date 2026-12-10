@@ -1,0 +1,553 @@
+{
+  "generatedAt": "2026-12-10T12:46:11.293Z",
+  "note": "Synthetic population and queries built to stress truncation; measures agreement with an exhaustive ranking, not relevance.",
+  "sellers": 50000,
+  "kinds": {
+    "bulk": 45946,
+    "long": 2500,
+    "rare": 54,
+    "new": 1500
+  },
+  "queries": 114,
+  "updatedSellers": 2768,
+  "indexBuildMs": 53526,
+  "incrementalSyncMs": 2565,
+  "k": 20,
+  "overall": {
+    "v1 pool 5000": {
+      "queries": 171,
+      "truncatedPct": 97.7,
+      "identicalTop20Pct": 69,
+      "sameScoresTop20Pct": 70.2,
+      "identicalTop10Pct": 70.8,
+      "recall10": 0.838,
+      "recall20": 0.82,
+      "tieRecall20": 0.896,
+      "missedBetterTotal": 395,
+      "certifiedPct": 2.3,
+      "poolMedian": 2849,
+      "exhaustivePoolMedian": 22994,
+      "ms": {
+        "p50": 113,
+        "p95": 243
+      },
+      "recallByKind": {
+        "bulk": {
+          "inReferenceTop20": 2689,
+          "found": 2101,
+          "pct": 78.1
+        },
+        "new": {
+          "inReferenceTop20": 58,
+          "found": 54,
+          "pct": 93.1
+        },
+        "long": {
+          "inReferenceTop20": 95,
+          "found": 81,
+          "pct": 85.3
+        },
+        "rare": {
+          "inReferenceTop20": 138,
+          "found": 130,
+          "pct": 94.2
+        }
+      }
+    },
+    "v2 pool 5000": {
+      "queries": 171,
+      "truncatedPct": 75.4,
+      "identicalTop20Pct": 100,
+      "sameScoresTop20Pct": 100,
+      "identicalTop10Pct": 100,
+      "recall10": 1,
+      "recall20": 1,
+      "tieRecall20": 1,
+      "missedBetterTotal": 0,
+      "certifiedPct": 100,
+      "poolMedian": 5000,
+      "exhaustivePoolMedian": 22994,
+      "ms": {
+        "p50": 833,
+        "p95": 1383
+      },
+      "recallByKind": {
+        "bulk": {
+          "inReferenceTop20": 2689,
+          "found": 2689,
+          "pct": 100
+        },
+        "new": {
+          "inReferenceTop20": 58,
+          "found": 58,
+          "pct": 100
+        },
+        "long": {
+          "inReferenceTop20": 95,
+          "found": 95,
+          "pct": 100
+        },
+        "rare": {
+          "inReferenceTop20": 138,
+          "found": 138,
+          "pct": 100
+        }
+      }
+    }
+  },
+  "byFamily": {
+    "v1 pool 5000": {
+      "evaluation briefs": {
+        "queries": 36,
+        "truncatedPct": 100,
+        "identicalTop20Pct": 97.2,
+        "sameScoresTop20Pct": 97.2,
+        "identicalTop10Pct": 97.2,
+        "recall10": 0.972,
+        "recall20": 0.972,
+        "tieRecall20": 0.972,
+        "missedBetterTotal": 20,
+        "certifiedPct": 0,
+        "poolMedian": 2709,
+        "exhaustivePoolMedian": 11059,
+        "ms": {
+          "p50": 103,
+          "p95": 200
+        },
+        "recallByKind": {
+          "bulk": {
+            "inReferenceTop20": 693,
+            "found": 673,
+            "pct": 97.1
+          },
+          "new": {
+            "inReferenceTop20": 21,
+            "found": 21,
+            "pct": 100
+          },
+          "long": {
+            "inReferenceTop20": 6,
+            "found": 6,
+            "pct": 100
+          }
+        }
+      },
+      "broad category": {
+        "queries": 23,
+        "truncatedPct": 82.6,
+        "identicalTop20Pct": 34.8,
+        "sameScoresTop20Pct": 39.1,
+        "identicalTop10Pct": 39.1,
+        "recall10": 0.852,
+        "recall20": 0.835,
+        "tieRecall20": 0.987,
+        "missedBetterTotal": 3,
+        "certifiedPct": 17.4,
+        "poolMedian": 2052,
+        "exhaustivePoolMedian": 10627,
+        "ms": {
+          "p50": 59,
+          "p95": 143
+        },
+        "recallByKind": {
+          "bulk": {
+            "inReferenceTop20": 425,
+            "found": 349,
+            "pct": 82.1
+          },
+          "long": {
+            "inReferenceTop20": 18,
+            "found": 18,
+            "pct": 100
+          },
+          "new": {
+            "inReferenceTop20": 17,
+            "found": 17,
+            "pct": 100
+          }
+        }
+      },
+      "common terms": {
+        "queries": 22,
+        "truncatedPct": 100,
+        "identicalTop20Pct": 31.8,
+        "sameScoresTop20Pct": 36.4,
+        "identicalTop10Pct": 31.8,
+        "recall10": 0.514,
+        "recall20": 0.541,
+        "tieRecall20": 0.882,
+        "missedBetterTotal": 69,
+        "certifiedPct": 0,
+        "poolMedian": 3147,
+        "exhaustivePoolMedian": 24230,
+        "ms": {
+          "p50": 117,
+          "p95": 196
+        },
+        "recallByKind": {
+          "rare": {
+            "inReferenceTop20": 5,
+            "found": 0,
+            "pct": 0
+          },
+          "bulk": {
+            "inReferenceTop20": 433,
+            "found": 238,
+            "pct": 55
+          },
+          "new": {
+            "inReferenceTop20": 2,
+            "found": 0,
+            "pct": 0
+          }
+        }
+      },
+      "competitive category + location": {
+        "queries": 23,
+        "truncatedPct": 100,
+        "identicalTop20Pct": 82.6,
+        "sameScoresTop20Pct": 82.6,
+        "identicalTop10Pct": 82.6,
+        "recall10": 0.826,
+        "recall20": 0.826,
+        "tieRecall20": 0.852,
+        "missedBetterTotal": 80,
+        "certifiedPct": 0,
+        "poolMedian": 2590,
+        "exhaustivePoolMedian": 31468,
+        "ms": {
+          "p50": 128,
+          "p95": 266
+        },
+        "recallByKind": {
+          "bulk": {
+            "inReferenceTop20": 459,
+            "found": 379,
+            "pct": 82.6
+          },
+          "new": {
+            "inReferenceTop20": 1,
+            "found": 1,
+            "pct": 100
+          }
+        }
+      },
+      "generic brief": {
+        "queries": 22,
+        "truncatedPct": 100,
+        "identicalTop20Pct": 100,
+        "sameScoresTop20Pct": 100,
+        "identicalTop10Pct": 100,
+        "recall10": 1,
+        "recall20": 1,
+        "tieRecall20": 1,
+        "missedBetterTotal": 0,
+        "certifiedPct": 0,
+        "poolMedian": 3373,
+        "exhaustivePoolMedian": 24629,
+        "ms": {
+          "p50": 121,
+          "p95": 238
+        },
+        "recallByKind": {}
+      },
+      "rare specialist": {
+        "queries": 23,
+        "truncatedPct": 100,
+        "identicalTop20Pct": 65.2,
+        "sameScoresTop20Pct": 65.2,
+        "identicalTop10Pct": 73.9,
+        "recall10": 0.926,
+        "recall20": 0.807,
+        "tieRecall20": 0.826,
+        "missedBetterTotal": 89,
+        "certifiedPct": 0,
+        "poolMedian": 3121,
+        "exhaustivePoolMedian": 23969,
+        "ms": {
+          "p50": 118,
+          "p95": 187
+        },
+        "recallByKind": {
+          "rare": {
+            "inReferenceTop20": 133,
+            "found": 130,
+            "pct": 97.7
+          },
+          "long": {
+            "inReferenceTop20": 26,
+            "found": 17,
+            "pct": 65.4
+          },
+          "bulk": {
+            "inReferenceTop20": 301,
+            "found": 224,
+            "pct": 74.4
+          }
+        }
+      },
+      "long multilingual brief": {
+        "queries": 22,
+        "truncatedPct": 100,
+        "identicalTop20Pct": 54.5,
+        "sameScoresTop20Pct": 54.5,
+        "identicalTop10Pct": 54.5,
+        "recall10": 0.686,
+        "recall20": 0.666,
+        "tieRecall20": 0.707,
+        "missedBetterTotal": 134,
+        "certifiedPct": 0,
+        "poolMedian": 2660,
+        "exhaustivePoolMedian": 22409,
+        "ms": {
+          "p50": 122,
+          "p95": 386
+        },
+        "recallByKind": {
+          "long": {
+            "inReferenceTop20": 45,
+            "found": 40,
+            "pct": 88.9
+          },
+          "bulk": {
+            "inReferenceTop20": 378,
+            "found": 238,
+            "pct": 63
+          },
+          "new": {
+            "inReferenceTop20": 17,
+            "found": 15,
+            "pct": 88.2
+          }
+        }
+      }
+    },
+    "v2 pool 5000": {
+      "evaluation briefs": {
+        "queries": 36,
+        "truncatedPct": 88.9,
+        "identicalTop20Pct": 100,
+        "sameScoresTop20Pct": 100,
+        "identicalTop10Pct": 100,
+        "recall10": 1,
+        "recall20": 1,
+        "tieRecall20": 1,
+        "missedBetterTotal": 0,
+        "certifiedPct": 100,
+        "poolMedian": 5000,
+        "exhaustivePoolMedian": 11059,
+        "ms": {
+          "p50": 545,
+          "p95": 1280
+        },
+        "recallByKind": {
+          "bulk": {
+            "inReferenceTop20": 693,
+            "found": 693,
+            "pct": 100
+          },
+          "new": {
+            "inReferenceTop20": 21,
+            "found": 21,
+            "pct": 100
+          },
+          "long": {
+            "inReferenceTop20": 6,
+            "found": 6,
+            "pct": 100
+          }
+        }
+      },
+      "broad category": {
+        "queries": 23,
+        "truncatedPct": 30.4,
+        "identicalTop20Pct": 100,
+        "sameScoresTop20Pct": 100,
+        "identicalTop10Pct": 100,
+        "recall10": 1,
+        "recall20": 1,
+        "tieRecall20": 1,
+        "missedBetterTotal": 0,
+        "certifiedPct": 100,
+        "poolMedian": 3414,
+        "exhaustivePoolMedian": 10627,
+        "ms": {
+          "p50": 303,
+          "p95": 838
+        },
+        "recallByKind": {
+          "bulk": {
+            "inReferenceTop20": 425,
+            "found": 425,
+            "pct": 100
+          },
+          "long": {
+            "inReferenceTop20": 18,
+            "found": 18,
+            "pct": 100
+          },
+          "new": {
+            "inReferenceTop20": 17,
+            "found": 17,
+            "pct": 100
+          }
+        }
+      },
+      "common terms": {
+        "queries": 22,
+        "truncatedPct": 100,
+        "identicalTop20Pct": 100,
+        "sameScoresTop20Pct": 100,
+        "identicalTop10Pct": 100,
+        "recall10": 1,
+        "recall20": 1,
+        "tieRecall20": 1,
+        "missedBetterTotal": 0,
+        "certifiedPct": 100,
+        "poolMedian": 5000,
+        "exhaustivePoolMedian": 24230,
+        "ms": {
+          "p50": 877,
+          "p95": 1218
+        },
+        "recallByKind": {
+          "rare": {
+            "inReferenceTop20": 5,
+            "found": 5,
+            "pct": 100
+          },
+          "bulk": {
+            "inReferenceTop20": 433,
+            "found": 433,
+            "pct": 100
+          },
+          "new": {
+            "inReferenceTop20": 2,
+            "found": 2,
+            "pct": 100
+          }
+        }
+      },
+      "competitive category + location": {
+        "queries": 23,
+        "truncatedPct": 100,
+        "identicalTop20Pct": 100,
+        "sameScoresTop20Pct": 100,
+        "identicalTop10Pct": 100,
+        "recall10": 1,
+        "recall20": 1,
+        "tieRecall20": 1,
+        "missedBetterTotal": 0,
+        "certifiedPct": 100,
+        "poolMedian": 5000,
+        "exhaustivePoolMedian": 31468,
+        "ms": {
+          "p50": 1245,
+          "p95": 1528
+        },
+        "recallByKind": {
+          "bulk": {
+            "inReferenceTop20": 459,
+            "found": 459,
+            "pct": 100
+          },
+          "new": {
+            "inReferenceTop20": 1,
+            "found": 1,
+            "pct": 100
+          }
+        }
+      },
+      "generic brief": {
+        "queries": 22,
+        "truncatedPct": 0,
+        "identicalTop20Pct": 100,
+        "sameScoresTop20Pct": 100,
+        "identicalTop10Pct": 100,
+        "recall10": 1,
+        "recall20": 1,
+        "tieRecall20": 1,
+        "missedBetterTotal": 0,
+        "certifiedPct": 100,
+        "poolMedian": 1,
+        "exhaustivePoolMedian": 24629,
+        "ms": {
+          "p50": 698,
+          "p95": 896
+        },
+        "recallByKind": {}
+      },
+      "rare specialist": {
+        "queries": 23,
+        "truncatedPct": 100,
+        "identicalTop20Pct": 100,
+        "sameScoresTop20Pct": 100,
+        "identicalTop10Pct": 100,
+        "recall10": 1,
+        "recall20": 1,
+        "tieRecall20": 1,
+        "missedBetterTotal": 0,
+        "certifiedPct": 100,
+        "poolMedian": 5000,
+        "exhaustivePoolMedian": 23969,
+        "ms": {
+          "p50": 951,
+          "p95": 1218
+        },
+        "recallByKind": {
+          "rare": {
+            "inReferenceTop20": 133,
+            "found": 133,
+            "pct": 100
+          },
+          "long": {
+            "inReferenceTop20": 26,
+            "found": 26,
+            "pct": 100
+          },
+          "bulk": {
+            "inReferenceTop20": 301,
+            "found": 301,
+            "pct": 100
+          }
+        }
+      },
+      "long multilingual brief": {
+        "queries": 22,
+        "truncatedPct": 100,
+        "identicalTop20Pct": 100,
+        "sameScoresTop20Pct": 100,
+        "identicalTop10Pct": 100,
+        "recall10": 1,
+        "recall20": 1,
+        "tieRecall20": 1,
+        "missedBetterTotal": 0,
+        "certifiedPct": 100,
+        "poolMedian": 5000,
+        "exhaustivePoolMedian": 22409,
+        "ms": {
+          "p50": 1032,
+          "p95": 1442
+        },
+        "recallByKind": {
+          "long": {
+            "inReferenceTop20": 45,
+            "found": 45,
+            "pct": 100
+          },
+          "bulk": {
+            "inReferenceTop20": 378,
+            "found": 378,
+            "pct": 100
+          },
+          "new": {
+            "inReferenceTop20": 17,
+            "found": 17,
+            "pct": 100
+          }
+        }
+      }
+    }
+  },
+  "failures": []
+}
