@@ -15,7 +15,8 @@ import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import Gig from "../models/gig.model.js";
 import SellerIndex from "../models/sellerIndex.model.js";
-import { documentTerms, queryTerms } from "./ranking.js";
+import { BM25_PARAMS, HYBRID, NEAR_HALF_KM, documentTerms, hybridContext, queryTerms } from "./ranking.js";
+import { proximity } from "../config/geo.js";
 import env from "../config/env.js";
 import { log } from "./log.js";
 
@@ -142,24 +143,111 @@ export const pruneSellerIndex = async () => {
   return removed;
 };
 
-// Collection statistics for BM25 (number of documents, average length), cached briefly
+// Collection statistics for BM25 (number of documents, average length) and the distinct seller
+// locations (for proximity in the database-side score), cached briefly
 let stats = null;
 const corpusStats = async () => {
   if (stats && Date.now() - stats.at < STATS_MS) return stats;
-  const [row] = await SellerIndex.aggregate([{ $group: { _id: null, n: { $sum: 1 }, len: { $sum: "$len" } } }]);
-  stats = { at: Date.now(), n: row?.n || 0, avgLen: row?.n ? row.len / row.n : 0 };
+  const [[row], wilayas] = await Promise.all([
+    SellerIndex.aggregate([{ $group: { _id: null, n: { $sum: 1 }, len: { $sum: "$len" } } }]),
+    SellerIndex.distinct("profile.wilaya"),
+  ]);
+  stats = { at: Date.now(), n: row?.n || 0, avgLen: row?.n ? row.len / row.n : 0, wilayas: wilayas.filter(Boolean) };
   return stats;
+};
+
+const MAX_WILAYA_BRANCHES = 500;
+
+/**
+ * The hybrid score of services/ranking.js (hybridDetails) as a MongoDB expression, given the
+ * normaliser `maxBm` (an expression): BM25 over the query terms with the collection's statistics,
+ * category and subcategory, rating, proximity and verification. Used to choose, in the database,
+ * which sellers to keep when the pool is too large (see retrieveCandidates). With more distinct
+ * locations than MAX_WILAYA_BRANCHES, proximity is counted at its maximum: the score is then an
+ * upper bound, which keeps the exactness certificate sound.
+ */
+const scoreExpression = (query, weights, df, corpus) => {
+  const { K1, B } = BM25_PARAMS;
+  const coef = [...weights].filter(([t]) => (df.get(t) || 0) > 0).map(([t, qtf]) => {
+    const d = df.get(t);
+    return [t, qtf * Math.log(1 + (corpus.n - d + 0.5) / (d + 0.5))];
+  });
+  const lenNorm = { $add: [K1 * (1 - B), { $multiply: [K1 * B, { $divide: [{ $ifNull: ["$len", 0] }, corpus.avgLen || 1] }] }] };
+  const bm = !coef.length ? 0 : {
+    $sum: {
+      $map: {
+        input: "$tf",
+        as: "x",
+        in: {
+          $multiply: [
+            { $switch: { branches: coef.map(([t, c]) => ({ case: { $eq: ["$$x.t", t] }, then: c })), default: 0 } },
+            { $divide: [{ $multiply: ["$$x.f", K1 + 1] }, { $add: ["$$x.f", lenNorm] }] },
+          ],
+        },
+      },
+    },
+  };
+  const category = lower(query.category);
+  const sub = lower(query.subCategory);
+  const inCategory = category ? { $in: [category, { $ifNull: ["$categories", []] }] } : false;
+  // MongoDB lower-cases ASCII only: for other subcategories count the bonus whenever the category
+  // matches (an upper bound, so the certificate stays sound)
+  const inSub = !(category && sub)
+    ? false
+    : !/^[\x20-\x7e]*$/.test(sub)
+      ? inCategory
+      : { $and: [inCategory, { $in: [sub, { $map: { input: { $ifNull: ["$profile.gigs", []] }, as: "g", in: { $toLower: { $trim: { input: { $ifNull: ["$$g.subCategory", ""] } } } } } }] }] };
+  const { where, onSite } = hybridContext(query);
+  const proxWeight = onSite ? HYBRID.sameWilayaOnSite : HYBRID.sameWilaya;
+  let prox = 0;
+  if (where && corpus.wilayas.length <= MAX_WILAYA_BRANCHES) {
+    const branches = corpus.wilayas
+      .map((w) => ({ w, v: proxWeight * proximity(where, w, onSite ? NEAR_HALF_KM.onSite : NEAR_HALF_KM.remote) }))
+      .filter((x) => x.v > 0)
+      .map(({ w, v }) => ({ case: { $eq: ["$profile.wilaya", w] }, then: v }));
+    if (branches.length) prox = { $switch: { branches, default: 0 } };
+  } else if (where) prox = proxWeight; // upper bound
+  const rating = { $cond: [{ $gt: ["$profile.ratingCount", 0] }, { $divide: ["$profile.ratingSum", { $multiply: ["$profile.ratingCount", 5] }] }, 0] };
+  const rest = {
+    $add: [
+      { $cond: [inCategory, HYBRID.category, 0] },
+      { $cond: [inSub, HYBRID.subCategory, 0] },
+      { $multiply: [HYBRID.rating, rating] },
+      prox,
+      { $cond: ["$profile.verified", HYBRID.verified, 0] },
+    ],
+  };
+  // findMatches only shows a seller who is in the category, shares a trade found by the lexicon, or
+  // lists one of the project's skills (a substring test, approximated here by "shares a term"):
+  // the others can't be results, so they don't take places in the pool
+  const conceptTerms = coef.map(([t]) => t).filter((t) => t.startsWith("§"));
+  const hasConcept = conceptTerms.length ? { $gt: [{ $size: { $filter: { input: "$tf", cond: { $in: ["$$this.t", conceptTerms] } } } }, 0] } : false;
+  const matchable = { $or: [inCategory, hasConcept, (query.skills || []).length ? { $gt: ["$bm", 0] } : false] };
+  return { bm, matchable, score: (maxBm) => ({ $cond: [{ $or: [{ $gt: ["$bm", 0] }, inCategory] }, { $add: [{ $multiply: [HYBRID.text, { $divide: ["$bm", maxBm] }] }, rest] }, 0] }) };
 };
 
 /**
  * The sellers worth scoring for a query, and a BM25 index over them that gives the same scores as an
  * index over every seller: document frequencies and lengths come from the whole collection.
  *
- * Retrieval takes every seller who shares a query term or the category. When those clauses together
- * would exceed `poolLimit`, the most common ones (lowest IDF) are left out of retrieval, rarest first
- * kept; the sellers retrieved are still scored on every term. `coverage` says what was left out.
+ * Retrieval takes every seller who shares a query term or the category when they fit in
+ * `poolLimit`. When they don't, every one of them is scored in the database with the ranking's own
+ * formula and the best `poolLimit` are kept, in the order findMatches ranks (score rounded to a
+ * tenth, then id). Keeping the rarest clauses in full first was tried and measured worse: cheap
+ * clauses filled the pool with weak sellers (eval/matching-truncation.js, docs/AI_EVALUATION.md).
+ * Sellers who couldn't be shown as a match (see `matchable`) don't take places. The seller with
+ * the highest text score is always kept, so the scores of the sellers retrieved are exactly those of
+ * a ranking over everyone.
+ *
+ * `coverage.boundary` is the first seller left out, in ranking order (score rounded to a tenth, then
+ * id), or null when nobody is: a ranking whose k-th result comes before it is exactly the top k of a
+ * ranking over every seller (findMatches reports this as `exactTopK`). Otherwise the result is
+ * approximate and says so.
+ *
+ * `fill: false` gives the previous behaviour (common clauses simply dropped, the first clause cut by
+ * an unordered limit); kept only to measure the difference (eval/matching-truncation.js).
  */
-export const retrieveCandidates = async (query, { extraIds = [], poolLimit = env.MATCH_POOL_LIMIT } = {}) => {
+export const retrieveCandidates = async (query, { extraIds = [], poolLimit = env.MATCH_POOL_LIMIT, fill = true } = {}) => {
   const weights = queryTerms(query);
   const terms = [...weights.keys()];
   const category = lower(query.category);
@@ -172,19 +260,26 @@ export const retrieveCandidates = async (query, { extraIds = [], poolLimit = env
   const clauses = [
     ...terms.filter((t) => df.get(t) > 0).map((t) => ({ term: t, n: df.get(t) })),
     ...(inCategory ? [{ category, n: inCategory }] : []),
-  ].sort((a, b) => a.n - b.n);
+  ].sort((a, b) => a.n - b.n || String(a.term || "").localeCompare(String(b.term || "")));
   const kept = [];
   let total = 0;
-  for (const c of clauses) {
-    if (kept.length && total + c.n > poolLimit) break;
-    kept.push(c);
-    total += c.n;
+  if (fill) {
+    // all or nothing: when the clauses don't all fit, every candidate is scored in the database
+    // (step 2), so cheap rare clauses can't fill the pool with weak sellers
+    if (clauses.reduce((s, c) => s + c.n, 0) <= poolLimit) kept.push(...clauses);
+  } else {
+    for (const c of clauses) {
+      if (total + c.n > poolLimit && kept.length) break;
+      kept.push(c);
+      total += c.n;
+    }
   }
   const dropped = clauses.slice(kept.length);
-  const or = [
-    ...(kept.some((c) => c.term) ? [{ terms: { $in: kept.filter((c) => c.term).map((c) => c.term) } }] : []),
-    ...(kept.some((c) => c.category) ? [{ categories: category }] : []),
+  const orOf = (list) => [
+    ...(list.some((c) => c.term) ? [{ terms: { $in: list.filter((c) => c.term).map((c) => c.term) } }] : []),
+    ...(list.some((c) => c.category) ? [{ categories: category }] : []),
   ];
+  const keptOr = orOf(kept);
   const project = {
     userId: 1,
     profile: 1,
@@ -192,11 +287,57 @@ export const retrieveCandidates = async (query, { extraIds = [], poolLimit = env
     tf: { $filter: { input: "$tf", cond: { $in: ["$$this.t", terms] } } },
   };
   const [pool, extra] = await Promise.all([
-    or.length ? SellerIndex.aggregate([{ $match: { $or: or } }, { $limit: poolLimit }, { $project: project }]) : [],
+    keptOr.length
+      ? SellerIndex.aggregate([{ $match: { $or: keptOr } }, ...(fill ? [] : [{ $limit: poolLimit }]), { $project: project }])
+      : [],
     extraIds.length ? SellerIndex.aggregate([{ $match: { userId: { $in: extraIds.map(String) } } }, { $project: project }]) : [],
   ]);
+
+  // Too many candidates: rank them in the database and keep the best
+  let filled = [];
+  let boundary = null;
+  let leftOut = 0;
+  if (fill && dropped.length) {
+    const expr = scoreExpression(query, weights, df, corpus);
+    const { K1, B } = BM25_PARAMS;
+    const bmOf = (r) =>
+      r.tf.reduce((s, x) => {
+        const d = df.get(x.t) || 0;
+        const idf = Math.log(1 + (corpus.n - d + 0.5) / (d + 0.5));
+        return s + (weights.get(x.t) || 0) * idf * ((x.f * (K1 + 1)) / (x.f + K1 * (1 - B + (B * r.len) / (corpus.avgLen || 1))));
+      }, 0);
+    const maxKept = Math.max(0, ...pool.map(bmOf));
+    const budget = Math.max(0, poolLimit - pool.length);
+    const [res] = await SellerIndex.aggregate(
+      [
+        { $match: { $or: orOf(dropped), ...(keptOr.length && { $nor: keptOr }) } },
+        { $project: { userId: 1, len: 1, categories: 1, "profile.gigs.subCategory": 1, "profile.wilaya": 1, "profile.ratingSum": 1, "profile.ratingCount": 1, "profile.verified": 1, tf: project.tf } },
+        { $addFields: { bm: expr.bm } },
+        { $setWindowFields: { output: { maxBm: { $max: "$bm" } } } },
+        { $addFields: { score: expr.score({ $max: [maxKept, "$maxBm", 1e-9] }) } },
+        // in the order findMatches ranks: score rounded to a tenth (half up), then id
+        { $addFields: { tenths: { $floor: { $add: [{ $multiply: ["$score", 10] }, 0.5 + 1e-9] } } } },
+        {
+          $facet: {
+            top: [{ $match: { $expr: expr.matchable } }, { $sort: { tenths: -1, userId: 1 } }, { $limit: budget + 1 }, { $project: { _id: 0, userId: 1, score: 1, tenths: 1 } }],
+            best: [{ $sort: { bm: -1, userId: 1 } }, { $limit: 1 }, { $project: { _id: 0, userId: 1, bm: 1 } }],
+            count: [{ $match: { $expr: expr.matchable } }, { $count: "n" }],
+          },
+        },
+      ],
+      { allowDiskUse: true }
+    );
+    const top = res?.top || [];
+    const taken = top.slice(0, budget);
+    if (top.length > budget) boundary = { score: top[budget].score, tenths: top[budget].tenths, userId: top[budget].userId };
+    const ids = new Set(taken.map((r) => r.userId));
+    if (res?.best?.[0]?.bm > maxKept) ids.add(res.best[0].userId); // the text normaliser, as over everyone
+    leftOut = Math.max(0, (res?.count?.[0]?.n || 0) - ids.size);
+    filled = ids.size ? await SellerIndex.aggregate([{ $match: { userId: { $in: [...ids] } } }, { $project: project }]) : [];
+  }
+
   const seen = new Set();
-  const rows = [...pool, ...extra].filter((r) => !seen.has(r.userId) && seen.add(r.userId));
+  const rows = [...pool, ...filled, ...extra].filter((r) => !seen.has(r.userId) && seen.add(r.userId));
   const index = {
     docs: rows.map((r) => ({ id: r.userId, len: r.len, tf: new Map(r.tf.map((x) => [x.t, x.f])) })),
     df,
@@ -205,14 +346,18 @@ export const retrieveCandidates = async (query, { extraIds = [], poolLimit = env
     concepts: true,
   };
   const profiles = rows.map((r) => ({ ...r.profile, id: r.userId }));
+  const complete = fill ? boundary === null : dropped.length === 0 && pool.length < poolLimit;
   const coverage = {
-    complete: dropped.length === 0 && pool.length < poolLimit,
-    pool: pool.length,
+    complete,
+    pool: pool.length + filled.length,
     sellers: corpus.n,
     droppedTerms: dropped.filter((c) => c.term).map((c) => c.term),
     droppedCategory: dropped.some((c) => c.category),
+    filled: filled.length,
+    leftOut,
+    boundary,
   };
-  if (!coverage.complete) log.info("matching pool truncated", { pool: pool.length, sellers: corpus.n, dropped: dropped.length });
+  if (!complete) log.info("matching pool truncated", { pool: coverage.pool, sellers: corpus.n, dropped: dropped.length, leftOut, boundary });
   return { index, profiles, coverage };
 };
 

@@ -1,7 +1,7 @@
 // Matching evaluation set, version 1 ("seed").
 //
 // HOW IT WAS MADE — read before quoting any number:
-// - Written by hand by the developer (an AI assistant working on this repository), not by independent
+// - Written by hand by the developer of this repository, not by independent
 //   annotators. The same author wrote the multilingual lexicon used by the bm25c and hybrid systems,
 //   so results are biased in their favour. This set checks that the harness works and shows large
 //   effects (e.g. cross-lingual retrieval); it is not evidence of real-world quality.

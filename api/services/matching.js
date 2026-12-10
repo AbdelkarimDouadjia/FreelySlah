@@ -82,13 +82,22 @@ const projectQuery = (project, roleId) => {
  * Darija) plus category, reputation and proximity. A match must share a skill, a need found by the
  * lexicon, or the project's category; text similarity alone isn't enough to notify anyone.
  */
-export const findMatches = async (project, { roleId, limit = 20, excludeIds = [], poolLimit } = {}) => {
+export const findMatches = async (project, options = {}) => (await findMatchesDetailed(project, options)).matches;
+
+/**
+ * findMatches with how the candidates were retrieved: `exactTopK` is true when the result is provably
+ * the top `limit` of a ranking over every eligible seller in the index (the pool was complete, or
+ * every seller left out of a truncated pool scores below the last result), false when it may differ.
+ */
+export const findMatchesDetailed = async (project, { roleId, limit = 20, excludeIds = [], poolLimit, fill } = {}) => {
   await syncSellerIndex();
   const query = projectQuery(project, roleId);
-  const { index, profiles } = await retrieveCandidates(query, { poolLimit });
+  const { index, profiles, coverage } = await retrieveCandidates(query, { poolLimit, fill });
   const exclude = new Set([String(project.userId), ...excludeIds.map(String)]);
   const candidates = profiles.filter((d) => !exclude.has(d.id));
-  if (!candidates.length) return [];
+  const result = (matches, exactTopK) => ({ matches, coverage: { ...coverage, exactTopK } });
+  const b = coverage.boundary;
+  if (!candidates.length) return result([], coverage.complete || (b !== null && b.tenths <= 0));
   const wanted = uniq(query.skills);
   const details = hybridDetails(index, query, candidates);
   const ranked = candidates
@@ -109,6 +118,12 @@ export const findMatches = async (project, { roleId, limit = 20, excludeIds = []
     })
     .filter((m) => m.relevant)
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  // Sellers left out of a truncated pool all come after `boundary` in ranking order: if the last
+  // result comes before it, none of them could have been in the top `limit`. (A score of 0 is never
+  // a match.)
+  const kth = ranked.length >= limit ? ranked[limit - 1] : null;
+  const before = (m) => Math.round(m.score * 10) > b.tenths || (Math.round(m.score * 10) === b.tenths && m.id < b.userId);
+  const exactTopK = coverage.complete || (b !== null && (b.tenths <= 0 || (kth !== null && before(kth))));
   // Read-time eligibility: a seller suspended or deleted since their entry was written is skipped
   const out = [];
   for (let i = 0; i < ranked.length && out.length < limit; i += limit * 2) {
@@ -116,7 +131,7 @@ export const findMatches = async (project, { roleId, limit = 20, excludeIds = []
     const cards = await eligibleCards(chunk.map((m) => m.id));
     for (const { id, relevant: _r, ...m } of chunk) if (cards.has(id) && out.length < limit) out.push({ freelancer: cards.get(id), ...m });
   }
-  return out;
+  return result(out, exactTopK);
 };
 
 /**

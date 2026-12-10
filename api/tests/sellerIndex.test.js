@@ -7,7 +7,7 @@ import { setupDb, teardownDb, newUser, gigPayload } from "./helpers.js";
 import User from "../models/user.model.js";
 import Gig from "../models/gig.model.js";
 import SellerIndex from "../models/sellerIndex.model.js";
-import { findMatches, forgetSellerCache, roleFit } from "../services/matching.js";
+import { findMatches, findMatchesDetailed, forgetSellerCache, roleFit } from "../services/matching.js";
 import { ELIGIBLE, pruneSellerIndex, retrieveCandidates, syncSellerIndex, toProfile } from "../services/sellerIndex.js";
 import { buildIndex, hybridDetails } from "../services/ranking.js";
 
@@ -158,4 +158,86 @@ test("eligibility: profile edits, gigs, suspension, deletion and writes that ski
   assert.equal((await seller.agent.delete(`/api/users/${id}`).send({ password: seller.password })).status, 200);
   assert.equal(await SellerIndex.exists({ userId: id }), null);
   assert.deepEqual(await ids(), []);
+});
+
+test("a truncated pool keeps the best sellers of the common terms, and says when the top k is exact", async () => {
+  // 400 React developers (the common term), 3 welders (the rare one). One React developer stands
+  // out: more React in the profile, best rating, verified, in the project's wilaya. Inserted first,
+  // so an unordered limit wouldn't favour it.
+  const at = new Date();
+  const star = new mongoose.Types.ObjectId();
+  const docs = [
+    { _id: star, username: "trunc_star", fname: "S", lname: "S", email: "trunc_star@test.dz", password: "x", isSeller: true, profileTitle: "React developer, React Native, React dashboards", userProfile: skills("React", "React Native"), state: "Blida", ratingSum: 50, ratingCount: 10, isIdVerified: true, createdAt: at, updatedAt: at },
+    ...Array.from({ length: 400 }, (_, i) => ({
+      username: `trunc_bulk${i}`,
+      fname: "B",
+      lname: String(i),
+      email: `trunc_bulk${i}@test.dz`,
+      password: "x",
+      isSeller: true,
+      profileTitle: i % 2 ? "Développeur web React" : "Full-stack developer (React, Node.js, MongoDB, Docker, AWS)",
+      userProfile: skills("React"),
+      state: ["Alger", "Oran", "Blida"][i % 3],
+      ratingSum: (i * 7) % 21,
+      ratingCount: (i * 7) % 21 ? 5 : 0,
+      createdAt: at,
+      updatedAt: at,
+    })),
+    ...Array.from({ length: 3 }, (_, i) => ({ username: `trunc_weld${i}`, fname: "W", lname: String(i), email: `trunc_weld${i}@test.dz`, password: "x", isSeller: true, profileTitle: "Soudeur", userProfile: skills("Welding"), state: "Oran", createdAt: at, updatedAt: at })),
+  ];
+  await mongoose.connection.collection("users").insertMany(docs);
+  await rebuild();
+
+  const q = project({ title: "React welding", skills: ["React", "Welding"], location: "Blida" });
+  const want = await reference(q);
+  const asPairs = (r) => r.matches.map((m) => ({ id: String(m.freelancer._id), score: m.score }));
+
+  // The rarest clause fits, "react" doesn't: the best React developers are chosen by score in the
+  // database, so the top 10 is the top 10 over everyone, and it's certified
+  const got = await findMatchesDetailed(q, { limit: 10, poolLimit: 50 });
+  assert.equal(got.coverage.complete, false);
+  assert.ok(got.coverage.droppedTerms.includes("react"));
+  assert.ok(got.coverage.pool <= 51, `pool ${got.coverage.pool}`);
+  assert.deepEqual(asPairs(got), want.slice(0, 10));
+  assert.ok(asPairs(got).some((m) => m.id === String(star)));
+  assert.equal(got.coverage.exactTopK, true);
+  assert.ok(got.coverage.boundary.tenths <= Math.round(want[9].score * 10));
+
+  // Deterministic: the same answer every time
+  assert.deepEqual(asPairs(await findMatchesDetailed(q, { limit: 10, poolLimit: 50 })), asPairs(got));
+
+  // The previous behaviour (common clause dropped, no scoring) misses the star
+  const v1 = await findMatchesDetailed(q, { limit: 10, poolLimit: 50, fill: false });
+  assert.ok(!asPairs(v1).some((m) => m.id === String(star)));
+  assert.notDeepEqual(asPairs(v1), want.slice(0, 10));
+
+  // Asking for more than fits: not certified, and everything above the boundary is still exact
+  const many = await findMatchesDetailed(q, { limit: 80, poolLimit: 50 });
+  assert.equal(many.coverage.exactTopK, false);
+  const b = many.coverage.boundary;
+  const sure = asPairs(many).filter((m) => Math.round(m.score * 10) > b.tenths || (Math.round(m.score * 10) === b.tenths && m.id < b.userId));
+  assert.ok(sure.length >= 10 && sure.length < 80, `${sure.length} certain`);
+  assert.deepEqual(sure, want.slice(0, sure.length));
+
+  // A category bigger than the pool and no term that fits: chosen by score too
+  await mongoose.connection.collection("gigs").insertMany(
+    docs.slice(0, 120).map((u, i) => ({ userId: String(u._id), title: i % 4 ? "Site vitrine" : "Boutique en ligne", category: "Programming & Tech", subCategory: i % 4 ? "Website Development" : "E-Commerce", serviceSearchTags: [], isActive: true, createdAt: at, updatedAt: at }))
+  );
+  await rebuild();
+  const cq = project({ title: "", skills: [], category: "Programming & Tech", subCategory: "E-Commerce", location: "Blida" });
+  const cwant = await reference(cq);
+  const cgot = await findMatchesDetailed(cq, { limit: 5, poolLimit: 20 });
+  assert.equal(cgot.coverage.droppedCategory, true);
+  assert.deepEqual(asPairs(cgot), cwant.slice(0, 5));
+  assert.equal(cgot.coverage.exactTopK, true);
+
+  // Without truncation nothing changes
+  const full = await findMatchesDetailed(q, { limit: 10 });
+  assert.equal(full.coverage.complete, true);
+  assert.equal(full.coverage.exactTopK, true);
+  assert.deepEqual(asPairs(full), want.slice(0, 10));
+
+  await mongoose.connection.collection("users").deleteMany({ username: { $regex: /^trunc_/ } });
+  await mongoose.connection.collection("gigs").deleteMany({ category: "Programming & Tech" });
+  await rebuild();
 });

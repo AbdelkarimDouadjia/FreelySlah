@@ -42,6 +42,9 @@ jobs:
       - name: Matching evaluation (seed set; see docs/AI_EVALUATION.md)
         run: node eval/run-matching.js && node eval/run-matching.js --no-category
         working-directory: api
+      - name: Matching under a truncated candidate pool (hard synthetic cases; fails if a result certified exact differs from the exhaustive one)
+        run: node eval/matching-truncation.js --sellers 4000 --pools 300 --per 6
+        working-directory: api
       - name: Team formation evaluation (exact vs greedy, cross-checked with OR-Tools CP-SAT)
         run: |
           python3 -m venv /tmp/ortools && /tmp/ortools/bin/pip install --quiet ortools==9.15.6755

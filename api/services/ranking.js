@@ -106,13 +106,19 @@ const lower = (x) => String(x || "").trim().toLowerCase();
  * and proximity break near-ties, and proximity matters more for on-site work.
  * Returns, per profile id, the score and the signals behind it (to explain a match).
  */
+/** Where the work is and whether it's on site, as the hybrid ranking reads them from a project. */
+export const hybridContext = (project) => {
+  const qText = projectText(project);
+  const qConcepts = findConcepts(qText);
+  return { qConcepts, where: project.location || findWilaya(qText), onSite: qConcepts.some((c) => c.onSite) };
+};
+
+export const BM25_PARAMS = { K1, B };
+
 export const hybridDetails = (index, project, profiles, weights = HYBRID) => {
   const text = bm25(index, project);
   const max = Math.max(...text.values(), 1e-9);
-  const qText = projectText(project);
-  const qConcepts = findConcepts(qText);
-  const where = project.location || findWilaya(qText);
-  const onSite = qConcepts.some((c) => c.onSite);
+  const { qConcepts, where, onSite } = hybridContext(project);
   const docs = new Map(index.docs.map((d) => [d.id, d]));
   const out = new Map();
   for (const p of profiles) {

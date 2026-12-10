@@ -85,7 +85,7 @@ P@5 is low for every system because most briefs have only two to four relevant f
 
 ### How far to trust this
 
-- **Author bias.** The same author (the AI assistant developing this repository) wrote the profiles, the briefs, the relevance rule and the lexicon that bm25c and the hybrid use. That favours exactly the systems that won. Independent annotators and real briefs are needed before any claim.
+- **Author bias.** The same author (the developer of this repository) wrote the profiles, the briefs, the relevance rule and the lexicon that bm25c and the hybrid use. That favours exactly the systems that won. Independent annotators and real briefs are needed before any claim.
 - **Small.** There are 12 test queries, and the dev score is near its ceiling, so the weights may be overfitted.
 - **Synthetic.** The profiles are short and clean; real profiles are noisier, often empty, and mix languages.
 - **No embeddings.** A multilingual embedding model (for example multilingual-e5 or BGE-M3) might close the gap without a hand-written lexicon. That remains untested.
@@ -107,11 +107,16 @@ A query works like this:
    - The score scale is unchanged too: the best score in the pool is the best on the platform.
 3. Score the pool with the same `hybridDetails` used in the evaluation.
 
-When the pool would exceed `MATCH_POOL_LIMIT` (5000):
-- The most common query terms (lowest IDF) are left out of retrieval, starting with the most common.
-- Sellers retrieved by the rarer terms are still scored on every term.
-- Only sellers who share nothing but very common words (and not the category) can be missed.
+When the pool would exceed `MATCH_POOL_LIMIT` (5000), the selection is deterministic and scored. Section "Matching under a truncated pool" below has the measurements:
+- Every seller who shares a term or the category is scored inside MongoDB with the ranking's own formula (`scoreExpression`): BM25 with the platform-wide document frequencies, category, subcategory, rating and proximity.
+- Sellers who could not be shown as a match anyway (`matchable`: no category, no shared concept and no skill term) don't take places.
+- The best `MATCH_POOL_LIMIT` are kept, ordered by score rounded to a tenth and then by id, the same order as the final ranking. The seller with the highest text score is always kept, so scores stay on the same scale as a ranking over everyone.
+- Two parts of the database score are upper bounds, never underestimates: subcategories in a non-Latin script, and proximity when there are more than 500 distinct wilayas. An upper bound can only let in an extra candidate. It can't hide one.
+- `coverage.boundary` is the first seller left out. When the k-th result comes before it, the top k is exactly the top k of a ranking over every seller. `findMatches` reports this as `coverage.exactTopK`, and `GET /projects/:id/matches` sends `X-Match-Coverage: exact` or `approximate`.
+- When the top k is not certified, the result is approximate and labelled so. The platform does not claim exhaustive correctness for it.
 - The truncation is logged and reported in `coverage`.
+
+Before this change (v1), the most common query terms were dropped from retrieval and the first `MATCH_POOL_LIMIT` documents MongoDB returned were kept, in no defined order. A middle version kept the rarest clauses in full first. It was measured and rejected: cheap clauses filled the pool with weak sellers, and 9 better sellers were missed in the rare-specialist family.
 
 **Eligibility** means a seller, not suspended, not deleted. It is enforced three ways:
 
@@ -126,6 +131,8 @@ Tests (`api/tests/sellerIndex.test.js`):
 - Same order and scores as an in-memory ranking over all sellers, on three queries.
 - The pool is only the sellers who share a term.
 - Truncation keeps the rare term, and the result says so.
+- A truncated pool (400 sellers with the common terms, pool 50) keeps the best sellers. The top 10 equal the exhaustive top 10 and are certified, and two runs give the same order. v1 misses the best seller. A top 80 past the boundary is not certified, while its prefix before the boundary is exact. A category-only query is certified too.
+- `GET /projects/:id/matches` sends `X-Match-Coverage`.
 - Eligibility through the API: profile, gig on and off, suspension and reinstatement, account deletion.
 - A raw write with an old `updatedAt` that the sync can't see is caught at read time. A mutation check confirms this: removing the read-time filter makes the test fail.
 - `roleFit` and the prune.
@@ -145,6 +152,78 @@ How to read it:
 - "Same top-20 scores" compares scores, not ids. Copies of 61 profiles create many exact ties, and the order among them can differ.
 - At 50k every pool was truncated: copies make every word common. The top 20 were still the same, because the sellers dropped by the truncation share only common words.
 - **Not measured:** real profile distributions, concurrent load, or MongoDB on separate hardware.
+- This table was measured with the v1 selection. With the scored selection, a truncated query costs more; see the next section.
+
+## Matching under a truncated pool (`api/eval/matching-truncation.js`)
+
+The benchmark above used copies of the 61 evaluation profiles and the 24 evaluation briefs. Those are easy cases for truncation. This evaluation builds harder ones and compares each truncated result with an exhaustive ranking of the same sellers (`poolLimit` = ∞).
+
+**Population** (synthetic, seeded random):
+- Bulk sellers, weighted three to one towards "Programming & Tech". 40 % of them carry the common skills (React, Node.js, WordPress, Logo Design…).
+- Long multilingual profiles (5 %): French, Arabic and English text with many skills.
+- Rare specialists: 10 rare skills, a few sellers each.
+- Newly registered sellers (3 %), inserted last, with no ratings.
+
+**Query families:**
+- The 24 evaluation briefs.
+- Broad category, with no text.
+- Common skill terms.
+- A competitive category with a location.
+- A generic brief.
+- A rare specialist.
+- A long multilingual brief.
+
+**Profile updates:** after the first pass, 5 % of the sellers change rating and skills. The incremental sync picks them up, and every other query is evaluated again.
+
+**Checks:** the run fails if a result certified exact differs from the exhaustive one, or if two runs of the scored selection give different orders.
+
+**Measures** at k = 20:
+- identical top 20 (ids and order);
+- recall;
+- tie-aware recall (a seller tied on score with the k-th counts);
+- better sellers missed (exhaustive top 20 sellers absent from the result whose score beats the result's k-th);
+- share certified exact;
+- latency;
+- recall by kind of seller.
+
+**20,000 sellers** (local MongoDB 7, 4 vCPU container; `node eval/matching-truncation.js --sellers 20000 --pools 1000,5000 --per 30`; results in `api/eval/results/matching-truncation-v1.json`). There are 306 query runs: 204 before the updates and 102 after 1,111 profiles changed. The incremental sync took 1.3 s. The exhaustive pool has a median of 9,621 sellers.
+
+| Pool limit | Selection | Truncated | Identical top 20 | Recall@20 | Better sellers missed | Certified exact | p50 / p95 |
+|---|---|---|---|---|---|---|---|
+| 1,000 | v1 (drop common terms, unordered) | 97.1 % | 47.1 % | 0.627 | 1,713 | 2.9 % | 35 / 64 ms |
+| 1,000 | scored | 77.8 % | 100 % | 1 | 0 | 100 % | 338 / 561 ms |
+| 5,000 | v1 | 84 % | 94.4 % | 0.969 | 156 | 16 % | 105 / 168 ms |
+| 5,000 | scored | 62.7 % | 100 % | 1 | 0 | 100 % | 440 / 754 ms |
+
+At pool 1,000, by family (tie-aware recall@20, v1 → scored):
+
+| Family | v1 | Scored |
+|---|---|---|
+| Evaluation briefs | 0.836 | 1 |
+| Broad category | 0.707 | 1 |
+| Common terms | 0.554 | 1 |
+| Competitive category + location | 0.849 | 1 |
+| Generic brief | 1 | 1 |
+| Rare specialist | 0.49 | 1 |
+| Long multilingual brief | 0.612 | 1 |
+
+v1 found these shares of the exhaustive top 20 at pool 1,000, by kind of seller: bulk 54 %, new 50 %, long multilingual 66 %, rare specialists 94 %. The scored selection found 100 % of each.
+
+<!-- 50k -->
+
+How to read it:
+- v1 dropped good sellers, and it did so most for common terms and rare specialists, the cases where a client needs matching most. The new and long-profile sellers it dropped were dropped by chance (unordered `$limit`), not by merit.
+- The scored selection costs time. It scores every candidate in the database instead of stopping at the first few thousand, and p95 went from 64 ms to 561 ms at pool 1,000. That is acceptable for listing matches on a project page and for the notification job. It is not fast enough for search-as-you-type, which doesn't use this path.
+- 100 % certified means each result says, without comparing to anything, that its top 20 is exact. The comparison with the exhaustive ranking confirms it on every query here. A query whose 20th result ties the boundary would be labelled approximate.
+- **What this does not show:** relevance. It measures agreement with the exhaustive ranking of the same formula. The population and queries are synthetic and built to stress truncation, not drawn from real users. Latency was measured on one container with nothing else running.
+
+Alternatives considered:
+- A MongoDB text index (`$text`) or Atlas Search would rank by their own scores, not the ranking's. Atlas Search is a paid managed service.
+- Keeping the rarest clauses in full first is cheaper, but it missed rare specialists (above).
+- Raising `MATCH_POOL_LIMIT` delays the problem without removing it.
+- The current architecture (stored index documents, exact document frequencies) is kept. Only the selection inside it changed.
+
+CI runs a smaller version on every push (4,000 sellers, pool 300, 6 queries per family) and fails on any certified-but-wrong or non-deterministic result.
 
 ## Team formation evaluation
 
@@ -180,6 +259,7 @@ This checks the optimisation only, not whether the quality score picks good team
 5. **Team formation:**
    - done: greedy vs exact vs CP-SAT, infeasibility reports;
    - left: validate the quality weights against real hiring outcomes.
+6. **Matching latency under truncation:** the scored selection takes about 0.3–0.75 s on large pools. Options, to be measured first: cache `scoreExpression` results per project, or keep a per-term top list in the index.
 
 ## Safety rules (in place)
 

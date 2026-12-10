@@ -6,7 +6,7 @@ import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from ".
 import { storeFile } from "../services/storage.js";
 import { bindFiles, unbindFiles } from "../services/fileAccess.js";
 import { attachUsers } from "../services/users.js";
-import { findMatches, notifyMatches, recommendProjects } from "../services/matching.js";
+import { findMatchesDetailed, notifyMatches, recommendProjects } from "../services/matching.js";
 import { budgetSummary, committedFor } from "../services/projectBudget.js";
 import { withTransaction } from "../services/db.js";
 import { maybeCompleteProject } from "../services/orders.js";
@@ -271,7 +271,10 @@ const loadForTeam = async (req) => {
 export const getMatches = asyncHandler(async (req, res) => {
   const { project } = await loadForTeam(req);
   const exclude = [project.supervisor?.userId, ...project.roles.map((r) => r.freelancerId)].filter(Boolean);
-  const matches = await findMatches(project, { roleId: req.query.roleId || undefined, limit: 12, excludeIds: exclude });
+  const { matches, coverage } = await findMatchesDetailed(project, { roleId: req.query.roleId || undefined, limit: 12, excludeIds: exclude });
+  // "exact": provably the best 12 among every eligible seller; "approximate": the candidate pool was
+  // truncated and the result can't be proven complete (docs/AI_EVALUATION.md, truncation)
+  res.set("X-Match-Coverage", coverage.exactTopK ? "exact" : "approximate");
   const proposals = await Proposal.find({ projectId: String(project._id) }).select("sellerId").lean();
   const applied = new Set(proposals.map((p) => p.sellerId));
   res.json(

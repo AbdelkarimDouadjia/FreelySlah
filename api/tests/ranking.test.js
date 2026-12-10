@@ -75,7 +75,9 @@ test("production matching works across languages, both ways, and stays relevant"
   assert.ok(notified.includes(plumber.user._id), "the plumber is notified");
   assert.ok(!notified.includes(designer.user._id), "the designer is not");
 
-  const matches = (await client.agent.get(`/api/projects/${created.body._id}/matches`)).body;
+  const matchRes = await client.agent.get(`/api/projects/${created.body._id}/matches`);
+  assert.equal(matchRes.headers["x-match-coverage"], "exact"); // a handful of sellers: nothing truncated
+  const matches = matchRes.body;
   assert.equal(matches[0].freelancer._id, plumber.user._id);
   assert.ok(matches[0].reasons.includes("works as plumber"), JSON.stringify(matches[0].reasons));
 
