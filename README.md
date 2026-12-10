@@ -1,57 +1,112 @@
 # FreelySlah
 
-A marketplace for Algerian freelancers and sellers. Clients hire freelancers for **services** (gigs), post **projects** that freelancers bid on, and buy physical or digital **products** from seller stores. Money is held in **escrow** until the buyer accepts the delivery. Prices are in **DZD**.
+A marketplace for Algerian freelancers, local professionals and sellers. Clients buy **services**,
+post **projects** that a single freelancer or a **team** takes on, book **appointments** with
+on-site professionals, and buy **products** from seller stores. Money is held by the platform
+until the buyer accepts the work, and prices are in **DZD**. The interface is in French, Arabic
+(right-to-left) and English.
 
-Stack: MongoDB · Express · React (Vite, Tailwind, React Query) · Node.js · Socket.IO · Docker
+Stack: MongoDB (replica set, transactions) · Express · React (Vite, Tailwind, React Query) ·
+Node.js · Socket.IO · Docker · Python/OR-Tools (evaluation only).
 
-## Features
+> **Status: functional release candidate, not launched.** Payments run in test mode only. Live
+> payments wait for legal approval of the payment model. Nothing has been tested with real
+> users yet, and all evaluation data is synthetic or self-labelled. See
+> [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) and
+> [docs/REMAINING_BLOCKERS.md](docs/REMAINING_BLOCKERS.md).
 
-| Area | What works |
-| --- | --- |
-| Accounts | Email/password signup and login (httpOnly JWT cookie), Google sign-in (Firebase), forgot/reset password by email, onboarding wizard, buyer ↔ seller mode switch |
-| Services | Create, edit and pause gigs with 3 pricing tiers and a gallery, search and filters, checkout |
-| Projects | Clients post projects with attachments; freelancers send proposals; the client hires a freelancer and pays into escrow |
-| Team projects | One budget split into roles (for example designer, developer, marketer); each role is hired and paid separately; the platform blocks hires that go over the budget; the team gets a group chat |
-| Supervisor (intermediary) | The client can hire an optional, independent, experienced supervisor (not FreelySlah) and reserve a percentage of the budget (1–30 %) for the supervision fee. The supervisor sees every proposal, recommends candidates and joins the team chat |
-| Matching | New projects notify the best-matching freelancers (skills, categories, rating, wilaya); clients see recommended freelancers and invite them; freelancers get a "Best matches for you" feed |
-| AI recommendations | From a title and description, Claude suggests the category, the skills, whether a team is needed, the roles with a budget split, and whether a supervisor is worth it (a keyword planner is used when no API key is set) |
-| Near me | Services, products and talent can be filtered by wilaya, with a one-click "Near me" filter |
-| Products | Seller stores, product catalog, cart, checkout with delivery address (58 wilayas), invoices |
-| Orders | Escrow flow: paid → in progress → delivered → completed, with revision requests, cancellation and disputes; reviews and ratings after completion |
-| Payments | **Chargily Pay** (CIB / EDAHABIA), **Stripe** (international cards, converted from DZD), **cash on delivery**, plus a test-payment mode for demos |
-| Wallet | Seller earnings (after the platform fee), pending vs. available balance, payout methods (CCP, BaridiMob, bank), withdrawal requests |
-| Messaging | Real-time chat, typing indicator, online presence, unread counters |
-| Notifications | Real-time in-app notifications for orders, proposals, messages and payouts |
-| Admin | Dashboard, users (suspend, verify, roles), orders and disputes (refund or release), withdrawals, content moderation, news, contact messages |
-| Platform | Rate limiting, Helmet, input validation (zod), HTML sanitising, code-split frontend, health check, Docker deployment |
+**Try it on your computer:** run
+`powershell -ExecutionPolicy Bypass -File deploy\local\start.ps1` on Windows, or
+`bash deploy/local/start.sh`. It needs only Docker and gives you demo data and test payments
+([docs/RUN_LOCALLY.md](docs/RUN_LOCALLY.md)).
+
+## What it does
+
+### Matching and AI
+
+| Area | What works | Details |
+|---|---|---|
+| Multilingual retrieval | Freelancers are ranked for a project with a hybrid of BM25 and a hand-built concept lexicon (French, Arabic, Darija in Arabic script and arabizi, English), plus category, rating and distance. On the synthetic seed set, nDCG@10 is 0.96 with the right category and 0.89 without one, where the keyword baseline collapses. | [AI_EVALUATION.md](docs/AI_EVALUATION.md) |
+| Matching at scale | A stored index with exact platform-wide document frequencies. When too many sellers share the query's terms, the best are selected by score in MongoDB, and each result says whether its top k is certified exact or approximate. Tested on synthetic populations of up to 50,000 sellers. | [AI_EVALUATION.md](docs/AI_EVALUATION.md#matching-at-scale-apiservicessellerindexjs) |
+| Requirements analysis | Turns a brief in French, Arabic or Darija into needs, roles with a budget split, and clarification questions. Built-in rules by default; Claude optional with an API key. It only suggests: it can't post, hire or pay. | [AI_REQUIREMENTS.md](docs/AI_REQUIREMENTS.md) |
+| Newcomers | A configurable ranking policy so new freelancers without reviews aren't buried, and an optional "Emerging talent" slot | [AI_EVALUATION.md](docs/AI_EVALUATION.md) |
+
+### Teams, scheduling and optimisation
+
+| Area | What works | Details |
+|---|---|---|
+| Team formation | Picks one proposal per role to maximise quality within the money left. It uses an exact branch and bound, cross-checked against OR-Tools CP-SAT on 300 generated instances (300/300 agree). The greedy baseline is optimal on only 63 % of instances. | [TEAM_FORMATION.md](docs/TEAM_FORMATION.md) |
+| Scheduling | Role dependencies, freelancers' availability and capacity, and the project deadline. Options: best, cheapest, earliest, balanced, and a safest plan robust to slippage. Infeasible projects get computed remedies. Again 300/300 agreement with CP-SAT. | [TEAM_FORMATION.md](docs/TEAM_FORMATION.md#time-availability-schedules-and-dependencies) |
+| Team discovery | Before anyone bids: suggested freelancers per role, "interested" with a price and dates, a proposed team that every member confirms. Changed terms create a new version that everyone confirms again. | [TEAM_FORMATION.md](docs/TEAM_FORMATION.md#team-discovery-before-proposals-apiservicesteamdiscoveryjs) |
+| Agreed schedule and capacity | A hire reserves the schedule the freelancer agreed to. Concurrent incompatible bookings are refused in a transaction. | [TEAM_FORMATION.md](docs/TEAM_FORMATION.md#capacity-reservations-during-hiring-and-payment) |
+
+### Work and money
+
+| Area | What works | Details |
+|---|---|---|
+| Projects, milestones, contracts | Single or team projects, an optional independent supervisor (paid a share of the budget, no power over money), contracts split into funded milestones, amendments | [MILESTONES.md](docs/MILESTONES.md), [SUPERVISION.md](docs/SUPERVISION.md) |
+| Collaborative workspace | Tasks with dependencies, deliverables and reviews, documents, scope changes, risks, status reports, activity. Final acceptance is gated on every contract, milestone, dispute and payment. | [WORKSPACE.md](docs/WORKSPACE.md), [PROJECT_LIFECYCLE.md](docs/PROJECT_LIFECYCLE.md) |
+| Local professions | On-site trades with a travel radius, credentials verified by an admin, appointments in Algerian time, paid inspection visits, quotes and counter-offers | [LOCAL_PROFESSIONS.md](docs/LOCAL_PROFESSIONS.md), [APPOINTMENTS.md](docs/APPOINTMENTS.md) |
+| Shop | Products with variants (own stock and price), cart, cash on delivery, parcel tracking, returns with partial refunds | [SHOP.md](docs/SHOP.md) |
+| Financial correctness | Money held per order, an append-only ledger, idempotent completion and webhooks, crash recovery, stock and budget reservations, atomic seat and capacity checks, and a reconciliation that checks every wallet against the ledger | [PAYMENTS.md](docs/PAYMENTS.md) |
+| Payments | Chargily Pay (CIB/EDAHABIA) and Stripe adapters with signed webhooks, cash on delivery, and a test-payment mode. Live payments are behind an explicit approval gate and are off. | [PAYMENTS.md](docs/PAYMENTS.md) |
+| Wallet | Earnings after the platform fee, payout methods (CCP, BaridiMob, bank), withdrawal requests handled by an admin | [OPERATIONS.md](docs/OPERATIONS.md) |
+
+### Platform
+
+| Area | What works | Details |
+|---|---|---|
+| Accounts and security | Email verification, password policy, admin two-factor and audit log, account export and deletion, rate limits, validation, sanitising | [SECURITY.md](docs/SECURITY.md) |
+| Private files | Deliverables, messages and credentials outside the public folder, authorised at download, signed links, content checks, ClamAV scanning with quarantine | [FILE_STORAGE.md](docs/FILE_STORAGE.md) |
+| Languages | French, Arabic (RTL) and English on every screen; CI fails on a missing string. Translations are not yet reviewed by native speakers. | [I18N.md](docs/I18N.md) |
+| Geography | 58 wilayas, distances between wilaya capitals, "near me", radius filters | [GEO_SEARCH.md](docs/GEO_SEARCH.md) |
+| Messaging and admin | Real-time chat and notifications; admin moderation, disputes, withdrawals, reconciliation | |
+| Operations | Docker Compose, Caddy HTTPS, encrypted backups with a full-restore test in CI, readiness and Prometheus metrics with alert rules, load tests | [DEPLOYMENT.md](docs/DEPLOYMENT.md), [OPERATIONS.md](docs/OPERATIONS.md) |
+
+## Evidence
+
+- **API:** 249 tests on a MongoDB replica set.
+- **Browser:** 14 Playwright suites in CI. Among them are three acceptance scenarios:
+  - a French single-freelancer hire;
+  - a team with a supervisor, milestones and the workspace;
+  - team discovery with versioned terms, a deadline-aware team, an agreed schedule and a booking race.
+
+  The suites check both successful and refused actions ([ACCEPTANCE.md](docs/ACCEPTANCE.md)).
+- **Evaluations run in CI:** matching, the scale and truncation benchmarks, team formation and scheduling against CP-SAT, and a load test.
+- **Data:** every evaluation uses synthetic or self-labelled data. The results show the algorithms behave as designed. They don't show that the product works commercially.
 
 ## Documentation
 
 | Document | What's in it |
 | --- | --- |
-| [docs/audit/CURRENT_STATE.md](docs/audit/CURRENT_STATE.md) | Independent audit: findings, evidence, what's fixed, prioritised backlog |
-| [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) | Readiness for demo, private beta, public beta and live payments |
-| [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) | Original thesis and pitch requirements mapped to code and tests |
-| [docs/PAYMENTS.md](docs/PAYMENTS.md) | Payment methods, the "escrow" caveat, refunds, webhooks |
+| [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) | What is verified, and the gaps before a beta or live payments |
+| [docs/REMAINING_BLOCKERS.md](docs/REMAINING_BLOCKERS.md) | What needs an outside account, a person or a lawyer, and how to configure credentials safely |
+| [docs/RUN_LOCALLY.md](docs/RUN_LOCALLY.md) | Run it on your own computer |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Structure and design decisions |
-| [docs/SECURITY.md](docs/SECURITY.md) | Controls in place and known gaps |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) / [docs/OPERATIONS.md](docs/OPERATIONS.md) | Server setup, upgrades, backups, reconciliation, daily admin work |
-| [docs/AI_EVALUATION.md](docs/AI_EVALUATION.md) | What the AI and matching do today, and the evaluation plan |
-| [docs/REMAINING_BLOCKERS.md](docs/REMAINING_BLOCKERS.md) | What only you (or a provider or lawyer) can unblock |
+| [docs/AI_EVALUATION.md](docs/AI_EVALUATION.md), [docs/TEAM_FORMATION.md](docs/TEAM_FORMATION.md) | Retrieval and optimisation experiments, results and limits |
+| [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | The end-to-end acceptance scenarios |
+| [docs/PAYMENTS.md](docs/PAYMENTS.md), [docs/SECURITY.md](docs/SECURITY.md) | Money flows and security controls |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/OPERATIONS.md](docs/OPERATIONS.md) | Server setup, backups, monitoring, daily admin work |
+| [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) | Original requirements mapped to code and tests |
+| [docs/CASE_STUDY.md](docs/CASE_STUDY.md) | Technical case study: retrieval, optimisation, integration, financial engineering |
 
 ## Project layout
 
 ```
-api/        Express REST API + Socket.IO (Node 20, ESM)
-frontend/   React app (Vite), served by nginx in production
-e2e/        Browser smoke test (Playwright)
-deploy/     Caddyfile for automatic HTTPS
+api/            Express REST API + Socket.IO (Node, ESM)
+  services/     Matching, team formation and scheduling, payments, ledger, storage...
+  eval/         Matching, scale, team and scheduling evaluations (+ CP-SAT references)
+  load/         Load test
+  tests/        API tests (node:test, MongoDB replica set)
+frontend/       React app (Vite), served by nginx in production
+e2e/            Playwright browser suites, including the acceptance scenarios
+deploy/         Caddy, backups, monitoring (Prometheus rules), local demo scripts
 docker-compose.yml
 ```
 
 ## Local development
 
-Requirements: Node 20+ and MongoDB running as a **replica set**, because money operations use transactions. A single node is enough:
+Requirements: Node 22+ and MongoDB running as a **replica set**, because money operations use transactions. A single node is enough:
 
 ```bash
 docker run -d -p 27017:27017 --name mongo mongo:7 --replSet rs0 --bind_ip_all
@@ -190,7 +245,9 @@ All API settings, with comments, are in [`api/.env.example`](api/.env.example), 
 | `MALWARE_SCAN`, `CLAMAV_HOST`, `CLAMAV_PORT` | yes in production | Scan every upload with ClamAV (`docker compose --profile scan`). Production refuses to start without it, except the local demo; uploads are refused while the scanner is down |
 | `BACKUP_GPG_RECIPIENT` | yes in production | Key backups are encrypted to; `deploy/backup.sh` refuses to back up in clear outside the local demo |
 | `FIREBASE_PROJECT_ID`, `VITE_FIREBASE_*` | optional | "Continue with Google" |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | optional | AI project recommendations; without a key a keyword planner is used |
+| `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | optional | Requirements analysis with Claude; the built-in rules are used otherwise |
+| `METRICS_TOKEN` | recommended | Bearer token for `/api/metrics` (Prometheus) |
+| `LIVE_PAYMENTS_APPROVED`, `LIVE_PAYMENT_PROVIDERS` | not yet | Release gate for real payments; keep off |
 | `PLATFORM_FEE_PERCENT`, `MIN_WITHDRAWAL` | optional | Business rules (defaults: 10 %, 1000 DZD) |
 
 ## API overview

@@ -1,6 +1,6 @@
 # Release readiness
 
-Re-assessed on 2026-12-09. It replaces the 2026-12-08 version, which listed 47 API tests and two browser suites.
+Re-assessed on 2026-12-10 for the functional release candidate ([RELEASE_CANDIDATE.md](RELEASE_CANDIDATE.md)). It replaces the 2026-12-09 version.
 
 The assessment is a judgement per release level, not a percentage score. Every "verified" item names the evidence: a test, a CI job or a script anyone can re-run. Synthetic or seeded data is labelled as such and is not presented as real-world performance.
 
@@ -15,11 +15,11 @@ The assessment is a judgement per release level, not a percentage score. Every "
 
 ## Implemented and verified
 
-Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `4fb14b7` (malware scanning and fail-closed backups); the current state is in the commit history.
+Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `4974622` (team discovery and scheduling acceptance scenario, run 48586326784); the current state is in the commit history.
 
 | Area | Evidence |
 |---|---|
-| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits, appointments, visits, quotes and offers, product variants, parcel tracking, returns and cash-order fees, supervisor qualifications, malware scanning and quarantine, readiness and metrics | `cd api && npm test`, 248 tests on a MongoDB replica set |
+| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits, appointments, visits, quotes and offers, product variants, parcel tracking, returns and cash-order fees, supervisor qualifications, malware scanning and quarantine, readiness and metrics | `cd api && npm test`, 249 tests on a MongoDB replica set |
 | Hiring reserves exactly the schedule chosen in team options, after the freelancer agrees to any change. Start, deadline, dependencies and capacity are re-checked at hiring. | `api/tests/scheduleAgreement.test.js`, mutation-checked ([TEAM_FORMATION.md](TEAM_FORMATION.md)) |
 | Team discovery: versioned terms, reconfirmation after a member's price or schedule changes, one active team per project (enforced by a unique index), proposal conversion in one transaction, eligibility re-checked at every step | `api/tests/discovery.test.js`, mutation-checked |
 | Appointments: free times in Algerian time, no double booking under concurrent requests, expiry, two-sided rescheduling, travel radius | `api/tests/booking.test.js` (concurrency mutation-checked), `e2e/booking.mjs` ([APPOINTMENTS.md](APPOINTMENTS.md)) |
@@ -40,6 +40,7 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 | Every screen translated (French, Arabic, 100 % of 2,197 strings; no English outside `t()`), not yet reviewed by native speakers | `frontend/scripts/i18n-check.mjs --strict` in CI, `e2e/i18n.mjs` ([I18N.md](I18N.md)) |
 | Monitoring: readiness (database, ClamAV), Prometheus metrics by route template behind a token, background jobs timed and counted, hourly reconciliation as a metric; alert rules with unit tests | `api/tests/monitoring.test.js`; `promtool check` and `promtool test rules deploy/monitoring/alerts.test.yml` in CI (rules mutation-checked) ([OPERATIONS.md](OPERATIONS.md#monitoring)) |
 | Load test: browse, matching, and a 40-buyer race for 7 units (exactly the stock sold, no negative stock, clean refusals) | CI step "Load test" (shared runner, generous thresholds); one recorded run on a 4 vCPU container with demo data, not a production figure ([OPERATIONS.md](OPERATIONS.md#load-tests)). Oversell detection mutation-checked. |
+| Local demo scripts: generated secrets, localhost only, data kept across updates, version shown, reset only after typing `RESET`, clear errors (Docker down, busy port, failed build or seed) | CI "Docker stack" job runs `deploy/local/start.sh` twice and checks the version, the published ports, a marker account across the rerun, and that reset refuses without confirmation; error paths tested by hand: `start.sh` with bash, `start.ps1` with PowerShell 7 on Linux (not yet on Windows PowerShell 5.1); a full `start.ps1` build could not run in the development container (Docker Hub rate limit, then its TLS proxy) ([RUN_LOCALLY.md](RUN_LOCALLY.md)) |
 | Dependency audit, high and above | CI, API and frontend |
 
 ## Known limitations (by design or accepted for now)
@@ -50,6 +51,7 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 - **Self-declared timing:** freelancers declare their own timing, and nothing measures whether they keep to it.
 - **Quality weights** in team formation are set by hand. A sensitivity study exists (`api/eval/team-sensitivity.js`, synthetic), but nothing has been learned from outcomes.
 - **Experience term:** the default quality score includes experience, which disadvantages newcomers (measured on synthetic data, see [TEAM_FORMATION.md](TEAM_FORMATION.md)). The client can choose a ranking without it, and an "Emerging talent" option is offered. The default stays unchanged until real hiring data supports a change.
+- **Matching latency** when the candidate pool is truncated: p95 0.56 s at 20,000 sellers and 1.4 s at 50,000 (synthetic). Faster selection is open work ([AI_EVALUATION.md](AI_EVALUATION.md#still-to-do)).
 - **Translations** cover every screen but are by the developer and not native-reviewed. Emails are still in English.
 
 ## Externally untested
@@ -66,7 +68,6 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 ## Missing (engineering work still to do)
 
 - A native-speaker review of the French and Arabic; emails in the user's language.
-- A second end-to-end acceptance scenario.
 - The visual redesign, planned last.
 
 ## Blocked (needs someone outside the code)
