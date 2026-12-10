@@ -14,6 +14,24 @@ export const ORDER_STATUSES = [
 
 export const REFUND_STATUSES = ["requested", "pending", "succeeded", "failed", "manual_required"];
 
+// A buyer's return of some items before completion (prepaid product orders): see services/returns.js
+export const RETURN_STATUSES = ["requested", "approved", "refused", "shipped_back", "received", "cancelled"];
+export const OPEN_RETURN = ["requested", "approved", "shipped_back"];
+
+const refundFields = {
+  status: { type: String, enum: REFUND_STATUSES },
+  amount: Number,
+  provider: String,
+  providerRefundId: String,
+  reference: String, // manual refund reference recorded by an admin
+  reason: String,
+  error: String,
+  requestedBy: String,
+  requestedAt: Date,
+  completedAt: Date,
+  completedBy: String,
+};
+
 const fileSchema = new Schema({ fileName: String, fileType: String, url: String, size: Number }, { _id: false });
 
 const OrderSchema = new Schema(
@@ -45,6 +63,7 @@ const OrderSchema = new Schema(
         image: String,
         price: Number,
         qty: { type: Number, min: 1 },
+        returnedQty: { type: Number, default: 0, min: 0 }, // units sent back and refunded
         variantId: { type: String, default: null },
         variantLabel: { type: String, default: "" },
       },
@@ -93,18 +112,22 @@ const OrderSchema = new Schema(
       end: { type: Date, default: null },
       weeklyHours: { type: Number, default: null },
     },
-    refund: {
-      status: { type: String, enum: REFUND_STATUSES },
+    refund: refundFields,
+    // Part of the price refunded before the order ended (returned items). The fee split is
+    // recomputed on what is left: platformFee + sellerEarning + refundedAmount === price.
+    refundedAmount: { type: Number, default: 0, min: 0 },
+    partialRefunds: { type: [new Schema({ ...refundFields, key: String })], default: [] },
+    returnRequest: {
+      status: { type: String, enum: [...RETURN_STATUSES, ""], default: "" },
+      items: { type: [{ _id: false, index: Number, qty: Number }], default: [] },
       amount: Number,
-      provider: String,
-      providerRefundId: String,
-      reference: String, // manual refund reference recorded by an admin
       reason: String,
-      error: String,
-      requestedBy: String,
+      sellerNote: String,
+      trackingNumber: String,
       requestedAt: Date,
-      completedAt: Date,
-      completedBy: String,
+      answeredAt: Date,
+      shippedAt: Date,
+      receivedAt: Date,
     },
     // legacy fields kept for backwards compatibility
     payment_intent: String,

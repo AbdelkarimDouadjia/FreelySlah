@@ -13,6 +13,10 @@ import {
   cancelOrder,
   adviseOrder,
   updateShipment,
+  createReturn,
+  answerOrderReturn,
+  shipOrderReturn,
+  receiveOrderReturn,
 } from "../controllers/order.controller.js";
 
 const router = express.Router();
@@ -25,6 +29,11 @@ router.get("/:id", getOrder);
 router.put("/:id/progress", updateProgress);
 router.post("/:id/deliver", deliverOrder);
 router.post("/:id/shipment", updateShipment);
+router.post("/:id/return", createReturn);
+router.post("/:id/return/approve", answerOrderReturn(true));
+router.post("/:id/return/refuse", answerOrderReturn(false));
+router.post("/:id/return/shipped", shipOrderReturn);
+router.post("/:id/return/received", receiveOrderReturn);
 router.post("/:id/complete", confirmOrder);
 router.post("/:id/revision", requestRevision);
 router.post("/:id/dispute", openDispute);

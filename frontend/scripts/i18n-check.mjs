@@ -33,6 +33,8 @@ export const CORE = [
   "components/QuoteCard.jsx",
   "components/CustomOfferButton.jsx",
   "components/ShipmentPanel.jsx",
+  "components/ReturnPanel.jsx",
+  "pages/Wallet/Wallet.jsx",
   "pages/Product/Product.jsx",
   "pages/ManageProducts/ProductForm.jsx",
   "context/CartContext.jsx",

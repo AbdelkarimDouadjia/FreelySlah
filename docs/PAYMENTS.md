@@ -53,9 +53,35 @@ What each guarantee rests on:
 
 The buyer is told "refund on its way" while it's pending, and "refunded" only once it's confirmed.
 
+### Partial refunds (returned items)
+
+A prepaid product order can be partly refunded before it ends, when the buyer returns some items
+(see [SHOP.md](SHOP.md#returns-and-partial-refunds)). Each partial refund is logged in
+`order.partialRefunds[]` and goes through the same providers as above. Stripe uses its own
+idempotency key, `refund-<orderId>-part<n>`. Chargily refunds wait for an admin, who records
+them under **Admin → Orders → "Settle return refund"**.
+
+The order's `price` never changes. `refundedAmount` adds up the partial refunds, and the fee split
+is recomputed on what is still in escrow, so `platformFee + sellerEarning + refundedAmount = price`
+at every step. A full refund later (dispute or cancellation) sends back only `price − refundedAmount`.
+
 ## Commission
 
 `PLATFORM_FEE_PERCENT` (default 10) is taken from each order: `platformFee = round(price × p / 100)` and `sellerEarning = price − platformFee`, in whole dinars. For team projects, the optional supervisor (an independent intermediary hired by the client, not FreelySlah) is paid through a separate order from the client's budget (`feePercent` of the budget, 1–30 %). The supervision fee and the platform commission are different things. The commission is a configurable business choice (`PLATFORM_FEE_PERCENT`, `0` to disable) and is currently deducted from every payee's earnings, the supervisor's included, so the client pays only the agreed amounts.
+
+### Cash on delivery
+
+On a cash order the seller collects the whole price, so the platform never holds the money.
+When the order completes (`cod_collected`), the platform fee is debited from the seller's wallet
+as a `cod_fee` ledger entry (key `cod_fee:<orderId>`, so it is posted once). This is the only
+debit allowed to take a balance below zero. A negative balance is paid off first by the seller's
+next earnings, and no withdrawal is possible until the balance covers it. The wallet page tells
+the seller what they owe. Admin → Reconciliation shows the fees charged on cash orders, the total
+owed and how many sellers owe fees.
+
+This is a business choice, like the commission itself: `PLATFORM_FEE_PERCENT=0` means no fee on
+cash orders either. Collecting fees from sellers who never earn online (for example, a payment
+request or a deduction from a deposit) is not built, and needs a commercial decision first.
 
 ## Webhook URLs
 
@@ -69,4 +95,4 @@ The buyer is told "refund on its way" while it's pending, and "refunded" only on
 - Payments in `review` and the `needsRefund` queue appear only in Admin → Orders ("Refunds to settle") and in notifications. There's no dedicated payments review screen yet.
 - Nothing has been tested against the real Chargily test environment: that needs test keys and a public webhook URL.
 - No accounting export (commission and VAT reports).
-- Cash-on-delivery reconciliation is manual: the seller collects the cash and the order is marked "cash collected" on completion.
+- Cash-on-delivery fees owed by sellers who don't earn online are only tracked (negative balances in Admin → Reconciliation). Nothing collects them yet.

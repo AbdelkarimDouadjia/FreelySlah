@@ -11,6 +11,8 @@ import { notify, notifyAdmins } from "../services/notify.js";
 import Project from "../models/project.model.js";
 import { calcFees, closePayment, completeOrder, refundOrder, reservationEnd, reserveStock, startPayment } from "../services/orders.js";
 import { withTransaction } from "../services/db.js";
+import { answerReturn, markReturnShipped, receiveReturn, requestReturn } from "../services/returns.js";
+import { OPEN_RETURN } from "../models/order.model.js";
 import { SHIPMENT_MESSAGE, SHIPMENT_STEPS, SHIPPABLE_ORDER, canMoveShipment } from "../services/shipping.js";
 
 const fileSchema = z.object({
@@ -389,7 +391,43 @@ export const confirmOrder = asyncHandler(async (req, res) => {
   if (!["active", "delivered"].includes(order.status)) {
     throw createError(400, `This order is ${order.status} and can't be completed.`);
   }
+  if (OPEN_RETURN.includes(order.returnRequest?.status)) throw createError(400, "A return is open on this order: finish it first.");
   res.json(await completeOrder(order, { by: "buyer" }));
+});
+
+// Returns of product items before completion (see services/returns.js)
+// POST /orders/:id/return { items: [{ index, qty }], reason } – buyer
+export const createReturn = asyncHandler(async (req, res) => {
+  const { order } = await loadOrder(req, { allow: ["buyer"] });
+  const data = validate(
+    z.object({
+      items: z.array(z.object({ index: z.coerce.number().int().min(0), qty: z.coerce.number().int().min(1) })).min(1, "Choose at least one item to return.").max(100),
+      reason: z.string().trim().min(5, "Explain why you return these items").max(1000),
+    }),
+    req.body
+  );
+  res.json(await requestReturn(order, data));
+});
+
+// POST /orders/:id/return/approve|refuse { note } – seller
+export const answerOrderReturn = (approve) =>
+  asyncHandler(async (req, res) => {
+    const { order } = await loadOrder(req, { allow: ["seller"] });
+    const { note } = validate(z.object({ note: z.string().trim().max(1000).optional().default("") }), req.body || {});
+    res.json(await answerReturn(order, { approve, note }));
+  });
+
+// POST /orders/:id/return/shipped { trackingNumber } – buyer
+export const shipOrderReturn = asyncHandler(async (req, res) => {
+  const { order } = await loadOrder(req, { allow: ["buyer"] });
+  const { trackingNumber } = validate(z.object({ trackingNumber: z.string().trim().max(80).optional().default("") }), req.body || {});
+  res.json(await markReturnShipped(order, { trackingNumber }));
+});
+
+// POST /orders/:id/return/received – seller: restock and partial refund
+export const receiveOrderReturn = asyncHandler(async (req, res) => {
+  const { order } = await loadOrder(req, { allow: ["seller"] });
+  res.json(await receiveReturn(order));
 });
 
 // POST /orders/:id/revision { message } – buyer asks for changes

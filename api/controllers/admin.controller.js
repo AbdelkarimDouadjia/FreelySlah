@@ -16,6 +16,7 @@ import Report, { REPORT_STATUSES } from "../models/report.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, roundMoney, validate } from "../utils/helpers.js";
 import { completeOrder, refundOrder, settleRefund } from "../services/orders.js";
+import { settlePartialRefund } from "../services/returns.js";
 import { withTransaction } from "../services/db.js";
 import { postEntry } from "../services/ledger.js";
 import { reconcilePayments } from "../services/reconciliation.js";
@@ -206,11 +207,17 @@ export const settleOrderRefund = asyncHandler(async (req, res) => {
       action: z.enum(["confirm", "retry", "check"]).optional().default("confirm"),
       reference: z.string().trim().max(200).optional().default(""),
       note: z.string().trim().max(1000).optional().default(""),
+      // a partial refund (returned items) instead of the order's full refund
+      partialId: z.string().optional(),
     }),
     req.body
   );
   const order = await Order.findById(req.params.id);
   if (!order) throw createError(404, "Order not found");
+  if (req.body?.partialId) {
+    assertId(req.body.partialId, "Refund");
+    return res.json(await settlePartialRefund(order, req.body.partialId, { action, reference, by: `admin:${req.userId}` }));
+  }
   res.json(await settleRefund(order, { action, reference, note, by: `admin:${req.userId}` }));
 });
 

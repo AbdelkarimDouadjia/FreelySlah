@@ -2,7 +2,8 @@
 // variants (own stock, one with its own price) to a product; the client must pick a variant,
 // puts two variants in the cart and pays cash on delivery; the store ships with a tracking number,
 // the delivery fails and the parcel goes back: the order is cancelled and each variant gets its
-// stock back. Then a prepaid order is shipped, delivered and confirmed by the client.
+// stock back. Then a prepaid order of two units is shipped and delivered; the client returns one
+// (accepted, sent back, received: restocked and refunded) and confirms the rest.
 // Needs seeded demo data.
 //   BASE_URL=http://localhost:5173 node e2e/shop.mjs
 import { createRequire } from "node:module";
@@ -160,9 +161,10 @@ await step("the delivery fails and the parcel goes back: the COD order is cancel
 
 let paidOrderId = "";
 await as(CLIENT);
-await step("the client buys a variant with a test payment", async () => {
+await step("the client buys two of a variant with a test payment", async () => {
   await page.goto(`${BASE}/product/${productId}`);
   await pickVariant("Red / M");
+  await buyBox().getByRole("button", { name: "+" }).click();
   await buyBox().getByRole("button", { name: "Buy now" }).click();
   await page.waitForURL("**/shopcart");
   await page.goto(`${BASE}/shopcheckout`);
@@ -188,17 +190,64 @@ await step("the store prepares, ships and delivers the parcel", async () => {
   expect(!(await page.getByLabel("New status").count()), "delivered is final: no more updates");
 });
 
+let unitPrice = 0;
 await as(CLIENT);
-await step("the client confirms reception; the seller is paid", async () => {
+await step("the client asks to return one of the two", async () => {
+  await page.goto(`${BASE}/orders/${paidOrderId}`);
+  const box = page.getByTestId("returns");
+  await box.getByRole("button", { name: "Return items" }).click();
+  await box.getByLabel("Quantity to return").first().selectOption("1");
+  await box.getByPlaceholder("Why are you returning these items?").fill("The second one has a loose strap");
+  await box.getByRole("button", { name: "Ask to return" }).click();
+  await box.getByText("Return requested").first().waitFor();
+  expect(!(await page.getByRole("button", { name: "I received my order" }).count()), "no confirmation while a return is open");
+  const o = await api(`/orders/${paidOrderId}`);
+  unitPrice = o.items[0].price;
+  expect(o.returnRequest.amount === unitPrice, `refund of one unit (${o.returnRequest.amount})`);
+});
+
+await as(STORE);
+await step("the store accepts the return", async () => {
+  await page.goto(`${BASE}/orders/${paidOrderId}`);
+  const box = page.getByTestId("returns");
+  await box.getByRole("button", { name: "Accept the return" }).click();
+  await box.getByText("Return accepted – waiting for the items").waitFor();
+});
+
+await as(CLIENT);
+await step("the client sends the item back", async () => {
+  await page.goto(`${BASE}/orders/${paidOrderId}`);
+  const box = page.getByTestId("returns");
+  await box.getByPlaceholder("Tracking number (optional)").fill("YAL-RET-55");
+  await box.getByRole("button", { name: "I sent the items back" }).click();
+  await box.getByText("Items sent back").waitFor();
+});
+
+await as(STORE);
+await step("the store receives it: back in stock, the client is refunded that unit", async () => {
+  await page.goto(`${BASE}/orders/${paidOrderId}`);
+  const before = stockOf(await product(productId))["Red / M"];
+  const box = page.getByTestId("returns");
+  await box.getByRole("button", { name: "I received the items" }).click();
+  await box.getByText("Items received – refunded").waitFor();
+  const o = await api(`/orders/${paidOrderId}`);
+  expect(o.refundedAmount === unitPrice && o.partialRefunds[0].status === "succeeded", JSON.stringify(o.partialRefunds));
+  expect(o.platformFee + o.sellerEarning + o.refundedAmount === o.price, "fee split covers what is left");
+  expect(stockOf(await product(productId))["Red / M"] === before + 1, "the unit is back in stock");
+});
+
+await as(CLIENT);
+await step("the client confirms reception; the seller is paid for what was kept", async () => {
   await page.goto(`${BASE}/orders/${paidOrderId}`);
   await page.getByRole("button", { name: "I received my order" }).click();
   await page.waitForFunction(async (id) => (await (await fetch(`/api/orders/${id}`)).json()).status === "completed", paidOrderId);
   const o = await api(`/orders/${paidOrderId}`);
   expect(o.paymentStatus === "released", `payment ${o.paymentStatus}`);
+  expect(o.sellerEarning + o.platformFee === o.price - unitPrice, `earning ${o.sellerEarning} + fee ${o.platformFee} on ${o.price - unitPrice}`);
 });
 
 await browser.close();
-console.log("Shop: variants and parcel tracking");
+console.log("Shop: variants, parcel tracking and returns");
 console.log(results.join("\n"));
 if (errors.length) {
   console.log("Page errors:\n" + errors.join("\n"));

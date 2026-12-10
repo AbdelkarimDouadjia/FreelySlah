@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD, formatDateTime } from "../../utils/format";
-import { t as tr } from "../../i18n";
+import { t as tr, N_ } from "../../i18n";
 
 const W_STATUS = {
   pending: { label: "Pending", color: "bg-yellow-100 text-yellow-800" },
@@ -45,18 +45,23 @@ const Wallet = () => {
       <PageHeader title={tr("Earnings")} subtitle={tr("Money is added to your balance when the buyer accepts your delivery.")} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
-          ["Available balance", data.balance, "text-[#0E9F6E]"],
-          ["In escrow", data.inEscrow, "", `${data.inEscrowCount} active order(s)`],
-          ["Pending withdrawals", data.pendingWithdrawals],
-          ["Total earned", data.totalEarned],
+          [N_("Available balance"), data.balance, data.balance < 0 ? "text-red-600" : "text-[#0E9F6E]"],
+          [N_("In escrow"), data.inEscrow, "", tr("{{count}} active order(s)", { count: data.inEscrowCount })],
+          [N_("Pending withdrawals"), data.pendingWithdrawals],
+          [N_("Total earned"), data.totalEarned],
         ].map(([label, v, cls, sub]) => (
           <Card key={label} className="!p-5">
-            <p className="text-sm text-gray-500">{label}</p>
+            <p className="text-sm text-gray-500">{tr(label)}</p>
             <p className={`text-2xl font-semibold mt-1 ${cls || ""}`}>{formatDZD(v)}</p>
             {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
           </Card>
         ))}
       </div>
+      {data.balance < 0 && (
+        <p className="mb-6 text-sm bg-orange-50 border border-orange-200 rounded-lg p-4" data-testid="fees-owed">
+          {tr("You owe {{amount}} in platform fees on cash-on-delivery orders (you collected those payments yourself). It is taken from your next earnings; withdrawals open again once your balance is positive.", { amount: formatDZD(-data.balance) })}
+        </p>
+      )}
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
           <Tabs

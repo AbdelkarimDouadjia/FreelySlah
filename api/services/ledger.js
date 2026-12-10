@@ -6,9 +6,10 @@ import Transaction from "../models/transaction.model.js";
 /**
  * Post one ledger entry and update the cached balance, inside the caller's transaction.
  * A debit fails with 400 when the balance is too low. A repeated `key` fails with a duplicate
- * key error, so callers can't double-post.
+ * key error, so callers can't double-post. `allowNegative` lets a debit take the balance below zero
+ * (fees owed on cash-on-delivery orders: the seller then pays them out of later earnings).
  */
-export const postEntry = async ({ userId, amount, type, key, orderId, withdrawalId, description }, session = null) => {
+export const postEntry = async ({ userId, amount, type, key, orderId, withdrawalId, description }, session = null, { allowNegative = false } = {}) => {
   amount = Math.round(Number(amount));
   if (!Number.isInteger(amount) || amount === 0) throw createError(400, "Invalid amount.");
   const [entry] = await Transaction.create(
@@ -16,7 +17,7 @@ export const postEntry = async ({ userId, amount, type, key, orderId, withdrawal
     { session }
   );
   const user = await User.findOneAndUpdate(
-    { _id: userId, ...(amount < 0 ? { balance: { $gte: -amount } } : {}) },
+    { _id: userId, ...(amount < 0 && !allowNegative ? { balance: { $gte: -amount } } : {}) },
     { $inc: { balance: amount, ...(type === "earning" ? { totalEarned: amount } : {}) } },
     { returnDocument: "after", session }
   );

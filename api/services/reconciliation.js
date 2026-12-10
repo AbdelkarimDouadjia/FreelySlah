@@ -6,6 +6,7 @@ import Order from "../models/order.model.js";
 import Transaction from "../models/transaction.model.js";
 import Withdrawal from "../models/withdrawal.model.js";
 import Contract from "../models/contract.model.js";
+import User from "../models/user.model.js";
 import { reconcileWallets } from "./ledger.js";
 
 const STARTED = ["active", "delivered", "completed", "disputed", "refund_pending", "refunded"];
@@ -43,13 +44,25 @@ export const reconcilePayments = async ({ stalePendingMinutes = 120 } = {}) => {
     (await Transaction.find({ type: "earning", orderId: { $in: moneyOrders.map((o) => String(o._id)) } }).lean()).map((t) => [t.orderId, t])
   );
   for (const o of moneyOrders) {
-    if (o.platformFee + o.sellerEarning !== o.price) add("fee_split_mismatch", o._id, `fee ${o.platformFee} + earning ${o.sellerEarning} ≠ price ${o.price}`);
+    const partRefunded = o.refundedAmount || 0;
+    if (o.platformFee + o.sellerEarning + partRefunded !== o.price) {
+      add("fee_split_mismatch", o._id, `fee ${o.platformFee} + earning ${o.sellerEarning} + refunded ${partRefunded} ≠ price ${o.price}`);
+    }
+    const parts = o.partialRefunds || [];
+    const partSum = parts.reduce((s, r) => s + (r.amount || 0), 0);
+    if (partSum !== partRefunded) add("partial_refund_mismatch", o._id, `partial refunds ${partSum} DZD ≠ refunded amount ${partRefunded} DZD`, "critical");
+    for (const r of parts) {
+      if (["failed", "manual_required"].includes(r.status)) add("refund_waiting", o._id, `partial refund of ${r.amount} DZD ${r.status}${r.error ? `: ${r.error}` : ""}`, "medium");
+    }
+    const returned = (o.items || []).reduce((s, i) => s + (i.returnedQty || 0) * i.price, 0);
+    if (returned !== partRefunded) add("return_refund_mismatch", o._id, `returned items worth ${returned} DZD, refunded ${partRefunded} DZD`);
     const pay = o.paymentId && payments.get(o.paymentId);
     if (o.paymentMethod !== "cod" && (!pay || !["paid", "refunded"].includes(pay.status))) {
       add("held_without_payment", o._id, `order money is ${o.paymentStatus} but its payment is ${pay?.status || "missing"}`, "critical");
     }
     const e = earnings.get(String(o._id));
-    if (o.paymentStatus === "released" && !e) add("released_without_earning", o._id, `released ${o.sellerEarning} DZD with no ledger entry`, "critical");
+    // (returns can leave nothing to earn: a 0 DZD release has no entry)
+    if (o.paymentStatus === "released" && !e && o.sellerEarning > 0) add("released_without_earning", o._id, `released ${o.sellerEarning} DZD with no ledger entry`, "critical");
     if (e && e.amount !== o.sellerEarning) add("earning_amount_mismatch", o._id, `ledger ${e.amount} ≠ order earning ${o.sellerEarning}`, "critical");
     if (e && o.paymentStatus !== "released") add("earning_on_unreleased_order", o._id, `seller credited but order is ${o.paymentStatus}`, "critical");
     if (o.paymentStatus === "refunded" && o.refund?.status !== "succeeded" && o.paymentMethod !== "mock") {
@@ -91,7 +104,20 @@ export const reconcilePayments = async ({ stalePendingMinutes = 120 } = {}) => {
     }
   }
 
-  // 6. Wallet balances vs ledger
+  // 6. Cash on delivery: the seller collected the whole price, so each collected order owes its
+  // platform fee as a ledger debit (which may leave the seller's balance below zero)
+  const collected = await Order.find({ paymentStatus: "cod_collected", platformFee: { $gt: 0 } }).select("platformFee").lean();
+  const codFees = new Map(
+    (await Transaction.find({ type: "cod_fee", orderId: { $in: collected.map((o) => String(o._id)) } }).lean()).map((t) => [t.orderId, t])
+  );
+  for (const o of collected) {
+    const fee = codFees.get(String(o._id));
+    if (!fee) add("cod_fee_missing", o._id, `cash order collected, platform fee ${o.platformFee} DZD never charged`, "critical");
+    else if (fee.amount !== -o.platformFee) add("cod_fee_mismatch", o._id, `charged ${-fee.amount} DZD, fee is ${o.platformFee} DZD`, "critical");
+  }
+  const owing = await User.find({ balance: { $lt: 0 } }).select("balance").lean();
+
+  // 7. Wallet balances vs ledger
   for (const d of await reconcileWallets()) add("wallet_drift", d.userId, `balance ${d.balance} ≠ ledger ${d.ledger}`, "critical");
 
   // Totals for the admin overview (whole DZD)
@@ -101,11 +127,18 @@ export const reconcilePayments = async ({ stalePendingMinutes = 120 } = {}) => {
     checkedAt: new Date(),
     totals: {
       paidIn: sumOf(paid, "amount"),
-      heldInEscrow: sumOf(moneyOrders.filter((o) => o.paymentStatus === "held"), "price"),
+      heldInEscrow: moneyOrders.filter((o) => o.paymentStatus === "held").reduce((s, o) => s + o.price - (o.refundedAmount || 0), 0),
       releasedToSellers: sumOf(released, "sellerEarning"),
       platformFees: sumOf(released, "platformFee"),
-      refunded: sumOf(moneyOrders.filter((o) => o.paymentStatus === "refunded"), "price"),
-      refundsPending: sumOf(moneyOrders.filter((o) => o.paymentStatus === "refund_pending"), "price"),
+      refunded:
+        moneyOrders.filter((o) => o.paymentStatus === "refunded").reduce((s, o) => s + (o.refund?.amount ?? o.price), 0) +
+        moneyOrders.flatMap((o) => o.partialRefunds || []).filter((r) => r.status === "succeeded").reduce((s, r) => s + r.amount, 0),
+      refundsPending:
+        moneyOrders.filter((o) => o.paymentStatus === "refund_pending").reduce((s, o) => s + (o.refund?.amount ?? o.price), 0) +
+        moneyOrders.flatMap((o) => o.partialRefunds || []).filter((r) => r.status !== "succeeded").reduce((s, r) => s + r.amount, 0),
+      codFeesCharged: collected.reduce((s, o) => s + o.platformFee, 0),
+      owedBySellers: -owing.reduce((s, u) => s + u.balance, 0),
+      sellersOwing: owing.length,
       withdrawalsPaid: sumOf(withdrawals.filter((w) => w.status === "paid"), "amount"),
       withdrawalsPending: sumOf(withdrawals.filter((w) => w.status === "pending"), "amount"),
     },

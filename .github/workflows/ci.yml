@@ -186,7 +186,7 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
-      - name: Shop (product variants, cash on delivery, parcel tracking, returned parcel, prepaid delivery)
+      - name: Shop (product variants, cash on delivery, parcel tracking, returned parcel, return with partial refund)
         run: node e2e/shop.mjs
         env:
           BASE_URL: http://localhost:5173

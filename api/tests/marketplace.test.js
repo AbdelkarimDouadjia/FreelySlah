@@ -221,8 +221,9 @@ test("product cart with two sellers, cash on delivery, stock", async () => {
   assert.equal((await s1.agent.post(`/api/orders/${o1._id}/deliver`).send({})).status, 200);
   const done = await buyer.agent.post(`/api/orders/${o1._id}/complete`);
   assert.equal(done.body.paymentStatus, "cod_collected");
-  // COD money is collected by the seller directly: no wallet credit
-  assert.equal((await User.findById(s1.user._id)).balance, 0);
+  // COD money is collected by the seller directly: no wallet credit, and the platform fee
+  // (10 % of 8500) is owed from the wallet (see tests/returns.test.js)
+  assert.equal((await User.findById(s1.user._id)).balance, -850);
 
   // buyer can cancel the other COD order before shipping → stock restored
   const o2 = orders.find((o) => o.sellerId === s2.user._id);

@@ -167,6 +167,9 @@ const Users = () => {
   );
 };
 
+// the refund being settled: one for returned items, or the order's full refund
+const rf = (o) => o.part || o.refund || {};
+
 const Orders = () => {
   const qc = useQueryClient();
   const [params] = useQueryParams();
@@ -179,7 +182,7 @@ const Orders = () => {
   const q = useAdminList("orders", "/admin/orders", { page, status });
   const settle = (action) =>
     run(
-      () => newRequest.post(`/admin/orders/${refunding._id}/refund`, { action, reference, note }),
+      () => newRequest.post(`/admin/orders/${refunding._id}/refund`, { action, reference, note, ...(refunding.part && { partialId: refunding.part._id }) }),
       action === "confirm" ? "Refund recorded" : action === "check" ? "Refund status checked" : "Refund retried",
       qc
     ).then(() => {
@@ -216,10 +219,17 @@ const Orders = () => {
           )],
           ["Buyer → Seller", (o) => `${userName(o.buyer)} → ${userName(o.seller)}`],
           ["Amount", (o) => formatDZD(o.price)],
-          ["Payment", (o) => `${o.paymentMethod} · ${o.paymentStatus}${o.refund?.status ? ` · refund ${o.refund.status}` : ""}`],
+          ["Payment", (o) =>
+            `${o.paymentMethod} · ${o.paymentStatus}${o.refund?.status ? ` · refund ${o.refund.status}` : ""}${o.refundedAmount ? ` · ${formatDZD(o.refundedAmount)} returned` : ""}`],
           ["Status", (o) => <StatusBadge status={o.status} />],
-          ["", (o) =>
-            ["disputed", "active", "delivered"].includes(o.status) ? (
+          ["", (o) => {
+            // a refund for returned items that a person has to send or check
+            const part = o.partialRefunds?.find((r) => r.status !== "succeeded");
+            return part ? (
+              <button className="text-orange-700 hover:underline whitespace-nowrap" onClick={() => setRefunding({ ...o, part })}>
+                {t("Settle return refund")}
+              </button>
+            ) : ["disputed", "active", "delivered"].includes(o.status) ? (
               <button className="text-[#0E9F6E] hover:underline whitespace-nowrap" onClick={() => setResolving(o)}>
                 {t("Resolve")}
               </button>
@@ -227,7 +237,8 @@ const Orders = () => {
               <button className="text-orange-700 hover:underline whitespace-nowrap" onClick={() => setRefunding(o)}>
                 {t("Settle refund")}
               </button>
-            ) : null],
+            ) : null;
+          }],
         ]}
       />
       <Modal open={!!resolving} onClose={() => setResolving(null)} title={t("Resolve order")}>
@@ -254,14 +265,14 @@ const Orders = () => {
           <>
             <p className="font-medium">{refunding.title}</p>
             <p className="text-sm text-gray-500 mb-3">
-              {formatDZD(refunding.refund?.amount ?? refunding.price)} · {refunding.paymentMethod} {t("· refund")} {refunding.refund?.status || t("requested")}
+              {formatDZD(rf(refunding).amount ?? refunding.price)} · {refunding.paymentMethod} {refunding.part ? t("· returned items") : ""} {t("· refund")} {rf(refunding).status || t("requested")}
             </p>
-            {refunding.refund?.reason && <p className="text-sm mb-2">{t("Reason:")} {refunding.refund.reason}</p>}
-            {refunding.refund?.error && <p className="text-sm text-red-700 mb-2">{t("Last error:")} {refunding.refund.error}</p>}
+            {rf(refunding).reason && <p className="text-sm mb-2">{t("Reason:")} {rf(refunding).reason}</p>}
+            {rf(refunding).error && <p className="text-sm text-red-700 mb-2">{t("Last error:")} {rf(refunding).error}</p>}
             {refunding.paymentMethod === "stripe" ? (
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <button className="btn-outline" onClick={() => settle("retry")}>{t("Retry Stripe refund")}</button>
-                <button className="btn-outline" onClick={() => settle("check")} disabled={!refunding.refund?.providerRefundId}>{t("Check status")}</button>
+                <button className="btn-outline" onClick={() => settle("check")} disabled={!rf(refunding).providerRefundId}>{t("Check status")}</button>
               </div>
             ) : (
               <p className="text-sm bg-orange-50 border border-orange-200 rounded-lg p-3 mb-4">
@@ -290,7 +301,11 @@ const TOTAL_LABELS = {
   refundsPending: "Refunds pending",
   withdrawalsPaid: "Withdrawals paid",
   withdrawalsPending: "Withdrawals pending",
+  codFeesCharged: "Platform fees on cash orders",
+  owedBySellers: "Fees owed by sellers (negative balances)",
+  sellersOwing: "Sellers with a negative balance",
 };
+const COUNTS = new Set(["sellersOwing"]);
 
 // Cross-check of payments, orders, fees, ledger, refunds, withdrawals and balances
 const Reconciliation = () => {
@@ -309,7 +324,7 @@ const Reconciliation = () => {
         {Object.entries(data.totals).map(([k, v]) => (
           <Card key={k}>
             <p className="text-xs text-gray-500">{TOTAL_LABELS[k] || k}</p>
-            <p className="font-semibold">{formatDZD(v)}</p>
+            <p className="font-semibold">{COUNTS.has(k) ? v : formatDZD(v)}</p>
           </Card>
         ))}
       </div>

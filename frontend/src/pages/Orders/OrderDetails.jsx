@@ -6,6 +6,7 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import { BackLink, Card, Container, ErrorState, Modal, Spinner, StatusBadge } from "../../components/ui";
 import ReviewForm from "../../components/ReviewForm.jsx";
 import ShipmentPanel from "../../components/ShipmentPanel.jsx";
+import ReturnPanel, { OPEN_RETURN } from "../../components/ReturnPanel.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { PAYMENT_LABELS, avatar, formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
@@ -278,7 +279,12 @@ const OrderDetails = () => {
           <Card>
             <h2 className="font-semibold mb-4">{order.type === "product" ? t("Shipping updates") : t("Deliveries")}</h2>
             {order.type === "product" ? (
-              <ShipmentPanel order={order} role={role} onChange={refresh} />
+              <>
+                <ShipmentPanel order={order} role={role} onChange={refresh} />
+                <div className="mt-5 empty:hidden">
+                  <ReturnPanel order={order} role={role} onChange={refresh} />
+                </div>
+              </>
             ) : order.deliveries?.length ? (
               <ol className="space-y-4">
                 {order.deliveries.map((d, i) => (
@@ -368,6 +374,12 @@ const OrderDetails = () => {
                 <dt className="text-gray-500">{t("Total")}</dt>
                 <dd className="font-semibold">{formatDZD(order.price)}</dd>
               </div>
+              {order.refundedAmount > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-gray-500">{t("Refunded for returned items")}</dt>
+                  <dd>− {formatDZD(order.refundedAmount)}</dd>
+                </div>
+              )}
               {(role === "seller" || role === "admin") && (
                 <>
                   <div className="flex justify-between">
@@ -404,7 +416,7 @@ const OrderDetails = () => {
                   {order.type === "product" ? t("Mark as shipped") : t("Deliver work")}
                 </button>
               )}
-              {role === "buyer" && order.status === "delivered" && (
+              {role === "buyer" && order.status === "delivered" && !OPEN_RETURN.includes(order.returnRequest?.status) && (
                 <>
                   <button className="btn-primary" onClick={complete} disabled={busy}>
                     {order.type === "product" ? t("I received my order") : t("Accept delivery")}

@@ -1,4 +1,4 @@
-# Shop: product variants and parcel tracking
+# Shop: product variants, parcel tracking and returns
 
 ## Variants
 
@@ -61,6 +61,34 @@ the parcel forward with `POST /api/orders/:id/shipment { status, carrier?, track
 
 The carrier and tracking number are free text. FreelySlah does not call any carrier's API.
 
+## Returns and partial refunds
+
+Before confirming a **prepaid** product order that has been shipped, the buyer can send items
+back. The steps are `POST /api/orders/:id/return…`:
+
+| Step | Who | Call | Result |
+|---|---|---|---|
+| Ask | buyer | `/return { items: [{ index, qty }], reason }` | `requested`; the refund is the items' price, not the shipping |
+| Answer | seller | `/return/approve { note }` or `/return/refuse { note }` (a reason is required) | `approved` or `refused` (the buyer can still open a dispute) |
+| Send back | buyer | `/return/shipped { trackingNumber }` | `shipped_back` |
+| Receive | seller | `/return/received` | `received`: units back in stock, partial refund sent |
+
+- One return is open at a time. The buyer can't confirm the order while it is open. Each line
+  can only return what is left of it (`items[].returnedQty`).
+- Cash-on-delivery orders aren't returned: the buyer refuses the parcel at the door, and the
+  seller marks it **returned to the seller**.
+- **Receiving** happens in one transaction: re-check the quantities, restock, log the partial
+  refund, and recompute the fee split on what stays in escrow. Concurrent "received" calls
+  refund once. The refund is then sent: test payments at once, Stripe through its API, Chargily
+  by an admin (see [PAYMENTS.md](PAYMENTS.md#partial-refunds-returned-items)).
+- When every item has come back, the order completes on its own. The seller earns the shipping
+  fee, or nothing when shipping was free (then no ledger entry is posted).
+- A later full refund (dispute or cancellation) refunds only what is left. It restocks only
+  the units that were not already returned, and closes any open return.
+- Reconciliation checks `platformFee + sellerEarning + refundedAmount = price`. It also checks
+  that the partial refunds add up to `refundedAmount`, and that `refundedAmount` equals the
+  value of the returned units. Partial refunds that are waiting are listed for the admin.
+
 ## Tests
 
 - `api/tests/products.test.js`: variant validation and id keeping, checkout rules and
@@ -68,8 +96,15 @@ The carrier and tracking number are free text. FreelySlah does not call any carr
   seller cancellation, allowed parcel steps and roles, concurrent parcel updates, the old
   deliver action, and returned parcels for both COD and prepaid orders, ending with ledger
   reconciliation.
+- `api/tests/returns.test.js`: the full return flow with the recomputed fee split and the
+  seller paid on what was kept, refusals and invalid quantities, concurrent receipts, returning
+  everything (with and without a shipping fee), a full refund after a partial one, a Chargily
+  partial refund recorded by an admin, and cash-on-delivery fees. The COD tests cover a
+  negative balance, blocked withdrawals, payoff from later earnings, and a missing fee reported
+  by reconciliation. The fee recomputation and the COD fee debit are mutation-checked.
 - `e2e/shop.mjs` (browser): the store adds variants in the product form. The client must
   choose a variant, sees its price, and checks out two variants with cash on delivery. The
   store ships with a tracking number, the delivery fails and the parcel is returned (order
-  cancelled, stock restored). Then a prepaid order is prepared, shipped, delivered and
-  confirmed, and the seller is paid.
+  cancelled, stock restored). Then a prepaid order of two units is prepared, shipped and
+  delivered. The client returns one (accepted, sent back, received: restocked and refunded) and
+  confirms the rest, and the seller is paid on what was kept.

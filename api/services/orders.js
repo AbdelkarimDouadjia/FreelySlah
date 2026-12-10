@@ -3,7 +3,7 @@ import { Task } from "../models/workspace.model.js";
 import env from "../config/env.js";
 import createError from "../utils/createError.js";
 import { roundMoney } from "../utils/helpers.js";
-import Order from "../models/order.model.js";
+import Order, { OPEN_RETURN } from "../models/order.model.js";
 import Payment from "../models/payment.model.js";
 import User from "../models/user.model.js";
 import Gig from "../models/gig.model.js";
@@ -639,14 +639,33 @@ export const completeOrder = async (order, { by = "buyer" } = {}) => {
     resolveDispute(claimed, "released_to_seller", by);
     if (claimed.paymentStatus === "held") {
       claimed.paymentStatus = "released";
-      await creditWallet(
-        claimed.sellerId,
-        claimed.sellerEarning,
-        { type: "earning", key: `earning:${claimed._id}`, orderId: String(claimed._id), description: `Earning for "${claimed.title}"` },
-        session
-      );
+      // nothing to credit when returns refunded everything the seller would have earned
+      if (claimed.sellerEarning > 0) {
+        await creditWallet(
+          claimed.sellerId,
+          claimed.sellerEarning,
+          { type: "earning", key: `earning:${claimed._id}`, orderId: String(claimed._id), description: `Earning for "${claimed.title}"` },
+          session
+        );
+      }
     } else if (claimed.paymentStatus === "cod_pending") {
       claimed.paymentStatus = "cod_collected";
+      // The seller collected the whole price in cash: the platform fee is owed from their
+      // wallet. It may take the balance below zero; later earnings pay it off first.
+      if (claimed.platformFee > 0) {
+        await postEntry(
+          {
+            userId: claimed.sellerId,
+            amount: -claimed.platformFee,
+            type: "cod_fee",
+            key: `cod_fee:${claimed._id}`,
+            orderId: String(claimed._id),
+            description: `Platform fee on the cash order "${claimed.title}"`,
+          },
+          session,
+          { allowNegative: true }
+        );
+      }
     }
     await claimed.save({ session });
     if (claimed.contractId) await settleContract(claimed.contractId, session);
@@ -666,7 +685,9 @@ export const completeOrder = async (order, { by = "buyer" } = {}) => {
     message:
       done.paymentStatus === "released"
         ? `${done.sellerEarning} DZD for "${done.title}" was added to your balance.`
-        : `"${done.title}" was marked as completed.`,
+        : done.paymentStatus === "cod_collected" && done.platformFee > 0
+          ? `"${done.title}" was completed. The ${done.platformFee} DZD platform fee on this cash order was taken from your balance.`
+          : `"${done.title}" was marked as completed.`,
     link: orderLink(done),
   });
   if (by !== "buyer") {
@@ -691,14 +712,18 @@ export const refundOrder = async (order, { by = "admin", reason = "" } = {}) => 
     const cur = await Order.findOne({ _id: order._id, status: { $in: OPEN } }).session(session);
     if (!cur) return null;
     const wasHeld = cur.paymentStatus === "held";
+    // what is still in escrow: the price less what returns already refunded
+    const amount = roundMoney(cur.price - (cur.refundedAmount || 0));
     const update = wasHeld
       ? {
           status: "refund_pending",
           paymentStatus: "refund_pending",
           cancelledAt: new Date(),
-          refund: { status: "requested", amount: cur.price, provider: cur.paymentMethod, reason, requestedBy: by, requestedAt: new Date() },
+          refund: { status: "requested", amount, provider: cur.paymentMethod, reason, requestedBy: by, requestedAt: new Date() },
         }
       : { status: "cancelled", cancelledAt: new Date() };
+    // an open return ends with the order
+    if (OPEN_RETURN.includes(cur.returnRequest?.status)) update["returnRequest.status"] = "cancelled";
     // optimistic lock: only if nobody changed the order since we read it
     const claimed = await Order.findOneAndUpdate(
       { _id: cur._id, status: cur.status, paymentStatus: cur.paymentStatus },
@@ -709,8 +734,10 @@ export const refundOrder = async (order, { by = "admin", reason = "" } = {}) => 
     resolveDispute(claimed, "refunded_to_buyer", by);
     await claimed.save({ session });
     if (claimed.type === "product") {
+      // units already returned went back to stock when they arrived
       for (const item of claimed.items) {
-        await putBackStock(item, session, { sales: -item.qty });
+        const qty = item.qty - (item.returnedQty || 0);
+        if (qty > 0) await putBackStock({ ...item.toObject(), qty }, session, { sales: -qty });
       }
     }
     // A refunded milestone doesn't free the seat: the contract continues until someone ends it
@@ -737,9 +764,9 @@ export const refundOrder = async (order, { by = "admin", reason = "" } = {}) => 
     type: "order",
     title: waiting ? "Refund on its way" : refunded ? "Order refunded" : "Order cancelled",
     message: refunded
-      ? `${result.price} DZD for "${result.title}" was refunded. ${reason}`.trim()
+      ? `${result.refund?.amount ?? result.price} DZD for "${result.title}" was refunded. ${reason}`.trim()
       : waiting
-        ? `You will be refunded ${result.price} DZD for "${result.title}". ${reason}`.trim()
+        ? `You will be refunded ${result.refund?.amount ?? result.price} DZD for "${result.title}". ${reason}`.trim()
         : `"${result.title}" was cancelled. ${reason}`.trim(),
     link: orderLink(result),
   });
@@ -787,8 +814,9 @@ export const executeRefund = async (order) => {
   if (provider === "stripe") {
     try {
       const payment = await Payment.findById(order.paymentId);
-      const whole = payment && payment.orderIds.length === 1;
-      const r = await stripe.refund(payment?.providerPaymentId, whole ? undefined : order.price, `refund-${order._id}`);
+      const amount = order.refund?.amount ?? order.price;
+      const whole = payment && payment.orderIds.length === 1 && amount === payment.amount;
+      const r = await stripe.refund(payment?.providerPaymentId, whole ? undefined : amount, `refund-${order._id}`);
       if (r.status === "succeeded") {
         if (whole) await Payment.updateOne({ _id: payment._id }, { status: "refunded" });
         return finishRefund(order._id, { succeeded: true, fields: { status: "succeeded", providerRefundId: r.id, completedBy: "stripe" } });
@@ -804,7 +832,7 @@ export const executeRefund = async (order) => {
   }
   await notifyAdmins({
     title: "Manual refund needed",
-    message: `Refund ${order.price} DZD (${provider}) for "${order.title}", then record it in the admin panel.`,
+    message: `Refund ${order.refund?.amount ?? order.price} DZD (${provider}) for "${order.title}", then record it in the admin panel.`,
     link: "/admin?tab=orders&status=refund_pending",
   });
   return finishRefund(order._id, { fields: { status: "manual_required" } });
@@ -824,7 +852,7 @@ export const settleRefund = async (order, { action, reference = "", note = "", b
       const open = await Order.exists({ _id: { $in: payment.orderIds }, paymentStatus: "refund_pending" });
       if (!open) await Payment.updateOne({ _id: payment._id }, { needsRefund: false });
     }
-    notify(order.buyerId, { type: "order", title: "Refund sent", message: `${order.price} DZD for "${order.title}" was refunded.`, link: orderLink(order) });
+    notify(order.buyerId, { type: "order", title: "Refund sent", message: `${order.refund?.amount ?? order.price} DZD for "${order.title}" was refunded.`, link: orderLink(order) });
     return done;
   }
   if (action === "check" && order.refund?.providerRefundId && (order.refund.provider || order.paymentMethod) === "stripe") {
