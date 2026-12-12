@@ -7,7 +7,7 @@ import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, validate } from "../utils/helpers.js";
 import { setAuthCookie, clearAuthCookie, readToken } from "../middleware/jwt.js";
-import { sendMail, layout, escapeHtml } from "../services/mailer.js";
+import { accountMail } from "../services/accountMail.js";
 import { assertPassword, MAX_LENGTH } from "../services/passwordPolicy.js";
 import * as totp from "../services/totp.js";
 import env from "../config/env.js";
@@ -49,7 +49,7 @@ export const register = asyncHandler(async (req, res) => {
     username: await uniqueUsername(data.username || `${data.fname}${data.lname}`),
     password: bcrypt.hashSync(data.password, 10),
   });
-  await sendEmailToken(user, "verify");
+  await sendEmailToken(req, user, "verify");
 
   setAuthCookie(res, user);
   res.status(201).json(user);
@@ -219,7 +219,7 @@ export const google = asyncHandler(async (req, res) => {
     emailVerified: googleVerified,
     emailVerifiedAt: googleVerified ? new Date() : undefined,
   });
-  if (!googleVerified) await sendEmailToken(user, "verify");
+  if (!googleVerified) await sendEmailToken(req, user, "verify");
   setAuthCookie(res, user);
   res.status(201).json(user);
 });
@@ -240,17 +240,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   await user.save();
 
   const link = `${env.FRONTEND_URL}/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
-  await sendMail({
-    to: email,
-    subject: "Reset your FreelySlah password",
-    text: `Hi ${user.fname},\n\nUse this link to reset your password (valid for 1 hour):\n${link}\n\nIf you didn't ask for this, ignore this email.`,
-    html: layout(
-      "Reset your password",
-      `<p>Hi ${escapeHtml(user.fname)},</p><p>Click the button below to choose a new password. The link is valid for 1 hour.</p>
-       <p><a href="${link}" style="background:#0E9F6E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Reset password</a></p>
-       <p style="font-size:12px;color:#666">If you didn't ask for this, you can ignore this email.</p>`
-    ),
-  });
+  await accountMail(req, email, "reset", link, 1);
   res.json({ ...answer, ...(env.isTest ? { token } : {}) });
 });
 
@@ -326,7 +316,7 @@ const RESEND_COOLDOWN_S = 60;
 const RESEND_PER_HOUR = 5;
 
 /** Create a single-use token (only its hash is stored) and email the link. */
-async function sendEmailToken(user, purpose, to = user.email) {
+async function sendEmailToken(req, user, purpose, to = user.email) {
   const token = crypto.randomBytes(32).toString("hex");
   const hours = purpose === "change" ? CHANGE_HOURS : VERIFY_HOURS;
   const now = new Date();
@@ -339,17 +329,7 @@ async function sendEmailToken(user, purpose, to = user.email) {
   );
   const link = `${env.FRONTEND_URL}/verify-email?token=${token}`;
   const change = purpose === "change";
-  await sendMail({
-    to,
-    subject: change ? "Confirm your new FreelySlah email address" : "Verify your FreelySlah email address",
-    text: `Hi ${user.fname},\n\n${change ? "Confirm this address as your new FreelySlah login" : "Confirm your email address"} (link valid for ${hours} hour${hours > 1 ? "s" : ""}):\n${link}\n\nIf you didn't ask for this, ignore this email.`,
-    html: layout(
-      change ? "Confirm your new email" : "Verify your email",
-      `<p>Hi ${escapeHtml(user.fname)},</p><p>${change ? "Confirm this address as your new login." : "Please confirm your email address."} The link is valid for ${hours} hour${hours > 1 ? "s" : ""} and works once.</p>
-       <p><a href="${link}" style="background:#0E9F6E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Confirm</a></p>
-       <p style="font-size:12px;color:#666">If you didn't ask for this, you can ignore this email.</p>`
-    ),
-  });
+  await accountMail(req, to, change ? "change" : "verify", link, hours);
   return token;
 }
 
@@ -370,8 +350,8 @@ export const resendVerification = asyncHandler(async (req, res) => {
   if (user.emailVerified && !user.pendingEmail) return res.json({ message: "Your email address is already verified." });
   await assertCanSend(user._id);
   // A pending change is re-sent to the new address; otherwise verify the current one
-  if (user.pendingEmail) await sendEmailToken(user, "change", user.pendingEmail);
-  else await sendEmailToken(user, "verify");
+  if (user.pendingEmail) await sendEmailToken(req, user, "change", user.pendingEmail);
+  else await sendEmailToken(req, user, "verify");
   return res.json({ message: "We sent you a new link." });
 });
 
@@ -402,11 +382,7 @@ export const verifyEmail = asyncHandler(async (req, res) => {
       }
     );
     if (!done.modifiedCount) throw createError(400, "This link was already used.");
-    await sendMail({
-      to: old,
-      subject: "Your FreelySlah email address was changed",
-      text: `Hi ${user.fname},\n\nYour login email was changed to ${newEmail}. If this wasn't you, reset your password and contact support immediately.`,
-    });
+    await accountMail(req, old, "changed", newEmail);
     clearAuthCookie(res);
     return res.json({ message: "Your email address was changed. Please log in again with the new address.", changed: true });
   }
@@ -433,12 +409,8 @@ export const changeEmail = asyncHandler(async (req, res) => {
   await assertCanSend(user._id);
   user.pendingEmail = newEmail;
   await user.save();
-  await sendEmailToken(user, "change", newEmail);
-  await sendMail({
-    to: user.email,
-    subject: "Email change requested on FreelySlah",
-    text: `Hi ${user.fname},\n\nSomeone (hopefully you) asked to change your login email to ${newEmail}. Nothing changes until the link sent there is opened. If this wasn't you, change your password now.`,
-  });
+  await sendEmailToken(req, user, "change", newEmail);
+  await accountMail(req, user.email, "requested", newEmail);
   res.json({ message: `We sent a confirmation link to ${newEmail}. Your email changes when you open it.`, pendingEmail: newEmail });
 });
 
