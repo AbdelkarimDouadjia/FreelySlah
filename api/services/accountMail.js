@@ -33,16 +33,20 @@ const messages = {
   },
 };
 
-export function accountMail(req, to, kind, value, hours) {
+export function renderAccountMail(req, to, kind, value, hours) {
   const lang = req.acceptsLanguages("en", "fr", "ar") || "en";
   const copy = messages[lang];
   const subject = copy[kind];
   const body = hours ? copy.valid.replace("{{hours}}", hours) : copy[kind === "changed" ? "alert" : "pending"];
   const address = escapeHtml(value);
   const action = hours ? `<a href="${address}">${subject}</a>` : `<bdi dir="ltr">${address}</bdi>`;
-  return sendMail({
+  return {
     to, subject,
     text: `${subject}\n\n${value}\n\n${body}`,
     html: `<div lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}" style="font:16px/1.7 Arial,sans-serif;color:#14352c"><h2>${subject}</h2><p>${action}</p><p>${body}</p></div>`,
-  });
+  };
+}
+
+export function accountMail(req, to, kind, value, hours) {
+  return sendMail(renderAccountMail(req, to, kind, value, hours));
 }
