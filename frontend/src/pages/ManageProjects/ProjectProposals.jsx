@@ -1,3 +1,4 @@
+import TeamTimeline from "../../components/TeamTimeline.jsx";
 import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -202,7 +203,8 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
 
   return (
     <div data-testid="team-builder">
-      <label className="text-sm flex items-center gap-2 mb-3">
+      <p className="mb-3 text-sm font-medium">{tr("Scores compare suitability. They do not predict the chance of success.")}</p>
+      <label className="text-sm flex flex-wrap items-center gap-2 mb-3">
         {tr("Ranking")}
         <select className="input !w-auto !py-1" value={policy} onChange={(e) => setPolicy(e.target.value)} data-testid="team-policy">
           <option value="standard">{tr("Standard (counts experience on the platform)")}</option>
@@ -272,6 +274,7 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
                 </p>
               </div>
             </div>
+            <TeamTimeline option={o} roleTitle={roleTitle} />
             <div className="mt-4 space-y-3">
               {o.picks.map((x) => {
                 const c = cand.get(x.candidateId);

@@ -944,7 +944,7 @@ const Workspace = () => {
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold">{ws.project.title}</h1>
           <p className="text-gray-500 mt-1">
-            {tr("Workspace · you are the")} {ws.role === "member" ? tr("freelancer") : ws.role}
+            {tr("Workspace · you are the")} {tr(ws.role === "member" ? "freelancer" : ws.role)}
             {ws.role === "admin" && tr(" (read-only)")}
           </p>
           <div className="flex -space-x-2 rtl:space-x-reverse mt-3">
@@ -975,7 +975,12 @@ const Workspace = () => {
         </Card>
       )}
       <LifecyclePanel lifecycle={ws.lifecycle} canDecide={ws.permissions.includes("accept")} />
-      <div className="h-2 rounded-full bg-gray-100 overflow-hidden flex mb-6">
+      <dl className="work-summary">
+        {[[tr("Tasks completed"), p.done + " / " + p.total], [tr("In progress"), p.inProgress], [tr("Needs review"), p.review], [tr("Blocked"), p.blocked], [tr("overdue"), p.overdue]].map(([label, count]) => (
+          <div key={label}><dt>{label}</dt><dd>{count}</dd></div>
+        ))}
+      </dl>
+      <div aria-hidden="true" className="h-2 rounded-full bg-gray-100 overflow-hidden flex mb-6">
         <div className="bg-[#1F4B3F]" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
         <div className="bg-purple-400" style={{ width: `${p.total ? (p.review / p.total) * 100 : 0}%` }} />
         <div className="bg-blue-400" style={{ width: `${p.total ? (p.inProgress / p.total) * 100 : 0}%` }} />

@@ -2,6 +2,7 @@
 // ClientDiscovery: the client (or supervisor) sees who the platform suggests per role, who said they
 // are interested, candidate teams, and proposes a team. FreelancerDiscovery: a freelancer says they'd
 // take a role, answers a proposed team, and once it is confirmed sends their proposal.
+import TeamTimeline from "./TeamTimeline.jsx";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -96,6 +97,7 @@ export const ClientDiscovery = ({ project, isOwner }) => {
             {formatDZD(best.total)} · {best.finishDate ? t("Done by {{date}}", { date: formatDate(best.finishDate) }) : t("Finish date unknown")}
             {best.picks.length < roles.length && ` · ${t("Not covered:")} ${roles.filter((r) => !best.picks.some((x) => x.roleId === r.id)).map((r) => r.title).join(", ")}`}
           </p>
+          <TeamTimeline option={best} roleTitle={roleTitle} />
           <ul className="text-sm mt-2 space-y-1">
             {best.picks.map((x) => (
               <li key={x.candidateId}>

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { CATEGORIES, WILAYAS } from "../../constants/catalog";
-import { formatDZD } from "../../utils/format";
+import { formatDZD, formatDate } from "../../utils/format";
 import { Card, Container, Field, PageHeader, Spinner, ErrorState, BackLink } from "../../components/ui";
 import { t as tr, N_ } from "../../i18n";
 
@@ -68,6 +68,7 @@ const AiPanel = ({ plan, answers, setAnswer, busy, onRefine, onAddToDescription,
       <div className="flex items-start justify-between gap-4 mb-3">
         <div>
           <h3 className="font-semibold text-[#222]">{tr("✨ Analysis of your project")}</h3>
+          <p className="my-2 text-sm">{tr("Suggestions only. You choose what to apply. Publishing does not hire anyone or release funds.")}</p>
           <p className="text-xs text-gray-500">
             {plan.source === "ai" ? tr("Written by AI from your brief") : tr("From the words in your brief (built-in rules, no AI)")} ·{" "}
             {tr("read as {{language}}. You decide what to use.", { language: tr(LANGUAGE_LABELS[plan.language] || plan.language) })}
@@ -421,13 +422,19 @@ const ProjectForm = () => {
         title={editing ? tr("Edit project") : tr("Post a project")}
         subtitle={tr("Describe what you need and set your budget. We present it to the freelancers who have the right skills.")}
       />
-      <form onSubmit={submit}>
-        <Card className="mb-6">
+      <form onSubmit={submit} className="brief-flow">
+        <nav className="brief-steps" aria-label={tr("Post a project")}>
+          {["Your brief", "Skills and schedule", "Budget", "Team and supervision", "Review before publishing"].map((label, index) => (
+            <a key={label} href={"#brief-" + index}><b>{index + 1}</b>{tr(label)}</a>
+          ))}
+        </nav>
+        <Card id="brief-0" className="mb-6">
+          <h2 className="text-lg font-semibold mb-4">{tr("Your brief")}</h2>
           <Field label={tr("Project title")}>
             <input className="form-input" required minLength={5} maxLength={200} value={f.title} onChange={set("title")} placeholder={tr("e.g. Online store for my tailoring shop")} />
           </Field>
           <Field label={tr("Description")} hint={tr("What should be delivered, by when, and what you will provide.")}>
-            <textarea className="form-input min-h-[160px]" required minLength={30} value={f.description} onChange={set("description")} />
+            <textarea dir="auto" className="form-input min-h-[160px]" required minLength={30} value={f.description} onChange={set("description")} />
           </Field>
           <button type="button" className="btn-outline" onClick={() => askAi(false)} disabled={planning}>
             {planning && !plan ? tr("Analysing your project…") : tr("✨ Analyse my project")}
@@ -450,7 +457,8 @@ const ProjectForm = () => {
           />
         )}
 
-        <Card className="mb-6">
+        <Card id="brief-1" className="mb-6">
+          <h2 className="text-lg font-semibold mb-4">{tr("Skills and schedule")}</h2>
           <div className="grid md:grid-cols-2 gap-x-4">
             <Field label={tr("Category")}>
               <select
@@ -506,7 +514,7 @@ const ProjectForm = () => {
           </div>
         </Card>
 
-        <Card className="mb-6">
+        <Card id="brief-2" className="mb-6">
           <h2 className="text-lg font-semibold mb-4">{tr("Budget")}</h2>
           <div className="flex gap-3 mb-4">
             {[
@@ -541,7 +549,8 @@ const ProjectForm = () => {
           </Field>
         </Card>
 
-        <Card className="mb-6">
+        <Card id="brief-3" className="mb-6">
+          <h2 className="text-lg font-semibold mb-4">{tr("Team and supervision")}</h2>
           <label className="flex items-start gap-3 cursor-pointer">
             <input type="checkbox" className="mt-1 accent-[#5BBB7B]" checked={f.isTeam} onChange={set("isTeam")} disabled={f.roles.some((r) => r.filled)} />
             <span>
@@ -634,7 +643,16 @@ const ProjectForm = () => {
           )}
         </Card>
 
-        <Card className="mb-6">
+        <Card id="brief-4" className="mb-6">
+          <h2 className="text-lg font-semibold mb-4">{tr("Review before publishing")}</h2>
+          <div className="brief-summary">
+            <strong dir="auto">{f.title}</strong>
+            <span>{tr("Planned spending")} · {totalBudget ? formatDZD(totalBudget) : tr("No budget set")}</span>
+            <span>{f.deadline ? formatDate(f.deadline) : tr("No deadline set")}</span>
+            {f.isTeam && f.roles.map(role => <span key={role.key}>{role.title} · {formatDZD(role.budget)}</span>)}
+            {f.supervisorEnabled && <span>{tr("Supervisor")} · {formatDZD(fee)}</span>}
+          </div>
+          <p className="my-4 text-sm">{tr("Suggestions only. You choose what to apply. Publishing does not hire anyone or release funds.")}</p>
           <Field label={tr("Attachments (optional)")} hint={tr("Briefs, examples, plans… up to 10 files. Only signed-in freelancers can open them while the project is open, then only your team.")}>
             <input type="file" multiple onChange={(e) => setFiles([...e.target.files])} className="text-sm" />
           </Field>
