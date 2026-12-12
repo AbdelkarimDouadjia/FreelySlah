@@ -274,7 +274,14 @@ await step("the store receives it: back in stock, the client is refunded that un
 await as(CLIENT);
 await step("the client confirms reception; the seller is paid for what was kept", async () => {
   await page.goto(`${BASE}/orders/${paidOrderId}`);
-  await page.getByRole("button", { name: "I received my order" }).click();
+  // Wait for this confirmation request before reading the order again.
+  const [completion] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === "POST" && new URL(r.url()).pathname === `/api/orders/${paidOrderId}/complete`),
+    page.getByRole("button", { name: "I received my order" }).click(),
+  ]);
+  expect(completion.ok(), `order confirmation returned ${completion.status()}`);
+  const confirmed = await completion.json();
+  expect(confirmed.status === "completed" && confirmed.paymentStatus === "released", "confirmation must release payment");
   await page.waitForFunction(async (id) => (await (await fetch(`/api/orders/${id}`)).json()).status === "completed", paidOrderId);
   const o = await api(`/orders/${paidOrderId}`);
   expect(o.paymentStatus === "released", `payment ${o.paymentStatus}`);
