@@ -86,7 +86,7 @@ const HomeClient = () => {
                     className="flex items-center justify-between gap-4 bg-white border border-[#E9E9E9] rounded-xl p-4 hover:shadow-md"
                   >
                     <div className="min-w-0">
-                      <p className="font-medium truncate">{p.title}</p>
+                      <p dir="auto" className="font-medium truncate">{p.title}</p>
                       <p className="text-xs text-gray-500 mt-1">
                         {budgetLabel(p)} · {p.proposalsCount || 0} {t("proposals")}
                       </p>

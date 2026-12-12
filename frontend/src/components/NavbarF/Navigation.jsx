@@ -55,7 +55,7 @@ export const getNavigation = (user) => {
   return [
     {
       id: 1,
-      name: t("Hire"),
+      name: t("Projects"),
       children: [
         { name: t("Post a project"), path: "/createproject" },
         { name: t("My projects"), path: "/manageprojects" },

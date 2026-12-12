@@ -57,7 +57,7 @@ ErrorState.propTypes = { error: PropTypes.any, onRetry: PropTypes.func };
 
 export const StatusBadge = ({ status, map = ORDER_STATUS }) => {
   const s = map[status] || { label: status, color: "bg-gray-100 text-gray-700" };
-  return <span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-full ${s.color}`}>{tr(s.label)}</span>;
+  return <span className={`inline-block shrink-0 max-w-full text-xs font-medium px-2.5 py-1 rounded-full ${s.color}`}>{tr(s.label)}</span>;
 };
 StatusBadge.propTypes = { status: PropTypes.string, map: PropTypes.object };
 

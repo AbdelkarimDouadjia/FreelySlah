@@ -136,16 +136,18 @@ function NavbarF() {
   const iconBtn =
     "relative mx-[8px] text-[#6B7177] hover:text-[#1DBF73] py-[12px] dropdown flex items-center";
   const badge =
-    "absolute top-0 -end-2 min-w-[18px] h-[18px] px-1 bg-[#EB5A46] text-white rounded-full text-center text-[11px] leading-[18px]";
+    "absolute top-0 -end-2 min-w-[18px] h-[18px] px-1 bg-[#ac2632] text-white rounded-full text-center text-[11px] leading-[18px]";
 
   const rightIcons = currentUser && (
     <>
       <Link to="/message" className={iconBtn} title={tr("Messages")}>
+        <span className="sr-only">{tr("Messages")}</span>
         <IoChatbubbleOutline className="text-xl" />
         {unreadMessages > 0 && <span className={badge}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
       </Link>
       <div className="relative dropdown">
         <button aria-expanded={openDropdown === "notifications"} onClick={() => toggle("notifications")} className={iconBtn} title={tr("Notifications")}>
+          <span className="sr-only">{tr("Notifications")}</span>
           <RiNotification3Line className="text-xl" />
           {unread > 0 && <span className={badge}>{unread > 99 ? "99+" : unread}</span>}
         </button>
@@ -320,11 +322,11 @@ function NavbarF() {
           {cartIcon}
           {currentUser && (
             <>
-              <Link to="/message" aria-label={tr("Messages")} className={iconBtn}>
+              <Link to="/message" aria-label={[tr("Messages"), unreadMessages || ""].join(" ").trim()} className={iconBtn}>
                 <IoChatbubbleOutline className="text-xl" />
                 {unreadMessages > 0 && <span className={badge}>{unreadMessages}</span>}
               </Link>
-              <Link to="/notifications" aria-label={tr("Notifications")} className={iconBtn}>
+              <Link to="/notifications" aria-label={[tr("Notifications"), unread || ""].join(" ").trim()} className={iconBtn}>
                 <RiNotification3Line className="text-xl" />
                 {unread > 0 && <span className={badge}>{unread}</span>}
               </Link>

@@ -97,7 +97,7 @@ export const ClientDiscovery = ({ project, isOwner }) => {
             {formatDZD(best.total)} · {best.finishDate ? t("Done by {{date}}", { date: formatDate(best.finishDate) }) : t("Finish date unknown")}
             {best.picks.length < roles.length && ` · ${t("Not covered:")} ${roles.filter((r) => !best.picks.some((x) => x.roleId === r.id)).map((r) => r.title).join(", ")}`}
           </p>
-          <TeamTimeline option={best} roleTitle={roleTitle} />
+          <TeamTimeline roles={project.roles} option={best} roleTitle={roleTitle} />
           <ul className="text-sm mt-2 space-y-1">
             {best.picks.map((x) => (
               <li key={x.candidateId}>

@@ -150,8 +150,9 @@ await step("download my data and delete the account", async () => {
   if (!/freelyslah-data-.*\.json$/.test(download.suggestedFilename())) throw new Error(`unexpected file ${download.suggestedFilename()}`);
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete my account" }).first().click();
-  await page.locator('.fixed input[type="password"]').fill(PASSWORD);
-  await page.locator(".fixed").getByRole("button", { name: "Delete my account" }).click();
+  const confirmation = page.getByRole("dialog");
+  await confirmation.locator('input[type="password"]').fill(PASSWORD);
+  await confirmation.getByRole("button", { name: "Delete my account" }).click();
   await page.waitForURL(`${BASE}/`);
   const res = await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: EMAIL, password: PASSWORD }) });
   if (res.status !== 400) throw new Error(`deleted account could still log in (${res.status})`);

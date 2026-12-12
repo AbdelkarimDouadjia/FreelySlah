@@ -274,7 +274,7 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
                 </p>
               </div>
             </div>
-            <TeamTimeline option={o} roleTitle={roleTitle} />
+            <TeamTimeline roles={project.roles} option={o} roleTitle={roleTitle} />
             <div className="mt-4 space-y-3">
               {o.picks.map((x) => {
                 const c = cand.get(x.candidateId);
