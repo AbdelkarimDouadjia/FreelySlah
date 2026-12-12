@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AuthContext } from "../../context/AuthContext";
-import { Card, Container, EmptyState, Spinner } from "../../components/ui";
+import { Card, Container, EmptyState, ErrorState, Spinner } from "../../components/ui";
 import ProjectCard from "../../components/cards/ProjectCard.jsx";
 import OrderRow from "../../components/OrderRow.jsx";
 import useList from "../../hooks/useList";
@@ -13,7 +13,7 @@ import { t } from "../../i18n";
 const Stat = ({ label, value, to }) => (
   <Link to={to} className="bg-white border border-[#E9E9E9] rounded-2xl p-5 hover:shadow-md transition-shadow">
     <p className="text-sm text-gray-500">{label}</p>
-    <p className="text-2xl font-semibold text-[#222] mt-1">{value}</p>
+    <p className="text-lg md:text-2xl font-semibold text-[#222] mt-1">{value}</p>
   </Link>
 );
 Stat.propTypes = {};
@@ -31,7 +31,7 @@ const HomeFreelancer = () => {
       <Container>
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-semibold text-[#222]">{t("Welcome back,")} {userName(currentUser)} 👋</h1>
+            <h1 className="text-3xl font-semibold text-[#222]">{t("Welcome back,")} <bdi>{userName(currentUser)}</bdi></h1>
             <p className="text-gray-500 mt-1">{t("Here is what is happening with your business.")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -44,14 +44,22 @@ const HomeFreelancer = () => {
           </div>
         </div>
 
+        <nav className="desk-links">
+          <Link to="/proposals">{t("My proposals")}</Link>
+          <Link to="/appointments">{t("Appointments")}</Link>
+          <Link to="/settings/availability">{t("Availability and capacity")}</Link>
+          <Link to="/settings/supervisor">{t("Supervisor settings")}</Link>
+          <Link to="/manageproducts">{t("Manage my products")}</Link>
+        </nav>
+        {stats.isLoading ? <Spinner /> : stats.error ? <ErrorState error={stats.error} onRetry={stats.refetch} /> : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
           <Stat label={t("Available balance")} value={formatDZD(wallet.balance)} to="/wallet" />
           <Stat label={t("Total earned")} value={formatDZD(wallet.totalEarned)} to="/wallet" />
           <Stat label={t("Active orders")} value={(s.active?.count || 0) + (s.delivered?.count || 0)} to="/orders?role=seller" />
           <Stat label={t("Completed orders")} value={s.completed?.count || 0} to="/orders?role=seller&status=completed" />
-        </div>
+        </div>)}
 
-        <div className="grid lg:grid-cols-5 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
           <section className="lg:col-span-3">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold">{t("Projects you may like")}</h2>

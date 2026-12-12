@@ -49,14 +49,14 @@ const FindSupervisor = () => {
         subtitle={t("An independent, experienced professional you hire to plan your project, coordinate the freelancers, review their work and report to you. You keep every decision and every payment.")}
       />
       <div className="flex flex-wrap gap-3 mb-6">
-        <input className="input !w-64" placeholder={t("Search skills or names")} value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="input !w-auto" value={category} onChange={(e) => setCategory(e.target.value)}>
+        <input aria-label={t("Search skills or names")} className="input !w-64" placeholder={t("Search skills or names")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <select aria-label={t("Category")} className="input !w-auto" value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">{t("All categories")}</option>
           {Object.keys(CATEGORIES).map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
-        <select className="input !w-auto" value={wilaya} onChange={(e) => setWilaya(e.target.value)}>
+        <select aria-label={t("Wilaya")} className="input !w-auto" value={wilaya} onChange={(e) => setWilaya(e.target.value)}>
           <option value="">{t("All wilayas")}</option>
           {WILAYAS.map((w) => (
             <option key={w}>{w}</option>

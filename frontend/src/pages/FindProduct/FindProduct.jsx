@@ -30,7 +30,7 @@ const FindProduct = () => {
       subtitle={t("Handmade, new and second-hand products from sellers across the 58 wilayas.")}
       search={q.search}
       onSearch={(search) => setQ({ search })}
-      searchPlaceholder="Search products"
+      searchPlaceholder={t("Search products")}
       query={list}
       total={list.total}
       page={page}
@@ -38,7 +38,7 @@ const FindProduct = () => {
       onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
       grid="grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
       sort={
-        <select className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
+        <select aria-label={t("Sort by")} className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
           <option value="newest">{t("Newest")}</option>
           <option value="sales">{t("Best selling")}</option>
           <option value="rating">{t("Top rated")}</option>

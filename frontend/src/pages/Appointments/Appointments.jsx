@@ -280,6 +280,7 @@ const Appointments = () => {
         <EmptyState
           title={tab === "upcoming" ? t("No upcoming appointments") : t("Nothing here yet")}
           text={t("Services that take appointments show free times on their page.")}
+          action={<Link className="btn-outline" to="/findservice?mode=onsite">{t("Find a local professional")}</Link>}
         />
       ) : (
         <div className="space-y-6">

@@ -69,7 +69,7 @@ export default function BookingPanel({ gig }) {
     <Card data-testid="booking-panel">
       <h3 className="font-semibold">{fee > 0 ? t("Book an inspection visit") : t("Book an appointment")}</h3>
       {fee > 0 && (
-        <p className="text-sm text-gray-600 mt-1" data-testid="visit-fee">
+        <p className="text-sm text-green-900 bg-green-50 p-3 border-s-4 border-green-700 mt-2" data-testid="visit-fee">
           {t("Visit fee: {{fee}}, held in escrow. The seller then sends you a quote for the work.", { fee: formatDZD(fee) })}
         </p>
       )}
@@ -95,9 +95,9 @@ export default function BookingPanel({ gig }) {
                 {list.map((s) => (
                   <button
                     key={s.start}
-                    data-testid="slot"
+                    data-testid="slot" aria-pressed={chosen === s.start}
                     onClick={() => setChosen(s.start)}
-                    className={`text-xs px-2.5 py-1 rounded border ${
+                    className={`text-sm min-h-[44px] px-3 py-2 rounded-lg border ${
                       chosen === s.start ? "bg-[#222] text-white border-[#222]" : "border-[#E9E9E9] hover:border-[#5BBB7B]"
                     }`}
                   >

@@ -15,7 +15,7 @@ const GigCard = ({ gig }) => {
       className="group block bg-white border border-[#E9E9E9] rounded-xl overflow-hidden hover:shadow-lg transition-shadow"
     >
       <div className="aspect-[4/3] overflow-hidden bg-gray-100">
-        <img src={img} alt={gig.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+        <img loading="lazy" src={img} alt={gig.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
       </div>
       <div className="p-4">
         <p className="text-xs text-gray-500 mb-1 truncate">
@@ -23,7 +23,7 @@ const GigCard = ({ gig }) => {
           {gig.location && <> · 📍 {t(gig.location)}</>}
           {gig.distanceKm > 0 && <> · <Distance km={gig.distanceKm} /></>}
         </p>
-        <h3 className="text-[15px] font-medium text-[#222] line-clamp-2 min-h-[44px] group-hover:text-[#5BBB7B]">{gig.title}</h3>
+        <h3 dir="auto" className="text-[15px] font-medium text-[#222] line-clamp-2 min-h-[44px] group-hover:text-[#5BBB7B]">{gig.title}</h3>
         <div className="mt-2 flex items-center gap-1 text-sm">
           <Stars value={rating(gig.totalStars, gig.starNumber)} count={gig.starNumber || 0} />
         </div>

@@ -13,7 +13,7 @@ const ProductCard = ({ product, showCart = true }) => {
   return (
     <div className="group bg-white border border-[#E9E9E9] rounded-xl overflow-hidden hover:shadow-lg transition-shadow flex flex-col">
       <Link to={`/product/${product._id}`} className="aspect-square overflow-hidden bg-gray-100 relative">
-        <img
+        <img loading="lazy"
           src={product.images?.[0] || "/static/images/shop/1.png"}
           alt={product.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
@@ -33,13 +33,13 @@ const ProductCard = ({ product, showCart = true }) => {
             </>
           )}
         </p>
-        <Link to={`/product/${product._id}`} className="text-[15px] font-medium text-[#222] line-clamp-2 hover:text-[#5BBB7B]">
+        <Link dir="auto" to={`/product/${product._id}`} className="text-[15px] font-medium text-[#222] line-clamp-2 hover:text-[#5BBB7B]">
           {product.title}
         </Link>
         <div className="mt-1">
           <Stars value={rating(product.totalStars, product.starNumber)} count={product.starNumber || 0} />
         </div>
-        <div className="mt-auto pt-3 flex items-center justify-between">
+        <div className="mt-auto pt-3 flex flex-wrap gap-2 items-center justify-between">
           <b className="text-[#222]">{formatDZD(product.price)}</b>
           {showCart && (
             <button

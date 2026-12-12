@@ -58,7 +58,7 @@ const ShopCheckOut = () => {
   return (
     <Container className="py-10">
       <PageHeader title={t("Checkout")} subtitle={<Link to="/shopcart" className="hover:text-[#5BBB7B]">{t("← Back to cart")}</Link>} />
-      <form onSubmit={submit} className="grid lg:grid-cols-3 gap-8">
+      <form onSubmit={submit} className="checkout-flow grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
           <Card>
             <h2 className="font-semibold mb-4">{t("Shipping address")}</h2>
@@ -102,7 +102,7 @@ const ShopCheckOut = () => {
           </Card>
         </div>
         <aside>
-          <Card className="lg:sticky lg:top-24">
+          <Card className="lg:sticky lg:top-24 !border-green-800">
             <h2 className="font-semibold mb-4">{t("Your order")}</h2>
             <ul className="space-y-3 text-sm">
               {cart.items.map((i) => (

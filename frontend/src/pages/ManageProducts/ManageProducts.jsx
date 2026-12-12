@@ -38,6 +38,7 @@ const ManageProducts = () => {
 
   return (
     <Container className="py-10">
+      <nav className="desk-links"><Link to="/orders?role=seller">{t("Orders")}</Link><Link to="/wallet">{t("Earnings")}</Link></nav>
       <PageHeader
         title={t("My products")}
         actions={
@@ -77,7 +78,7 @@ const ManageProducts = () => {
                 type="number"
                 min="0"
                 defaultValue={p.stock}
-                className="form-input !w-20 !py-1"
+                aria-label={t("Stock") + " · " + p.title} className="form-input !w-20 !py-1"
                 onBlur={(e) => Number(e.target.value) !== p.stock && update(p, { stock: Number(e.target.value) }, N_("Stock updated"))}
               />
             ),

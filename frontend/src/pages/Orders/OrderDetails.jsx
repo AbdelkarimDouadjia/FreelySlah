@@ -157,7 +157,7 @@ const OrderDetails = () => {
         </div>
       )}
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           {order.status === "pending_payment" && role === "buyer" && (
             <Card className="!bg-yellow-50 !border-yellow-200">
@@ -277,7 +277,7 @@ const OrderDetails = () => {
           </Card>
 
           <Card>
-            <h2 className="font-semibold mb-4">{order.type === "product" ? t("Shipping updates") : t("Deliveries")}</h2>
+            <h2 className="font-semibold text-lg mb-4">{order.type === "product" ? t("Shipping updates") : t("Deliveries")}</h2>
             {order.type === "product" ? (
               <>
                 <ShipmentPanel order={order} role={role} onChange={refresh} />

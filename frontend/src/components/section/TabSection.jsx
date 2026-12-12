@@ -19,7 +19,7 @@ const TabSection = () => {
                   current === item ? "border-black" : "border-transparent hover:border-gray-400"
                 }`}
               >
-                {item || t("All categories")}
+                {item ? t(item) : t("All categories")}
               </Link>
             </li>
           ))}

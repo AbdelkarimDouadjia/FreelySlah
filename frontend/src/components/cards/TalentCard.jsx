@@ -13,13 +13,13 @@ const TalentCard = ({ user }) => {
       className="block bg-white border border-[#E9E9E9] rounded-xl p-5 text-center hover:shadow-lg transition-shadow"
     >
       <div className="relative w-20 h-20 mx-auto">
-        <img src={avatar(user)} alt="" className="w-20 h-20 rounded-full object-cover" />
+        <img loading="lazy" src={avatar(user)} alt="" className="w-20 h-20 rounded-full object-cover" />
         {user.isOnline && <span className="absolute bottom-1 end-1 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full" />}
       </div>
       <h3 className="font-semibold text-[#222] mt-3 truncate">{userName(user)}</h3>
       <p className="text-sm text-gray-500 truncate">{user.profileTitle || user.userOccupation || user.freelancerType || t("Freelancer")}</p>
       <div className="mt-2">
-        <Stars value={rating(user.ratingSum, user.ratingCount)} count={user.ratingCount || 0} />
+        {user.ratingCount ? <Stars value={rating(user.ratingSum, user.ratingCount)} count={user.ratingCount} /> : <span className="text-sm text-gray-500">{t("No reviews yet")}</span>}
       </div>
       {skills.length > 0 && (
         <div className="flex flex-wrap justify-center gap-1.5 mt-3">

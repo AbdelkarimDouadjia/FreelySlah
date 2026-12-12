@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { GoSearch } from "react-icons/go";
 import { Container, EmptyState, ErrorState, Pagination, Spinner } from "./ui";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -25,6 +25,7 @@ const ListingLayout = ({
   children,
 }) => {
   const [text, setText] = useState(search || "");
+  useEffect(() => setText(search || ""), [search]);
   const [showFilters, setShowFilters] = useState(false);
   return (
     <div className="py-10">
@@ -38,19 +39,19 @@ const ListingLayout = ({
             e.preventDefault();
             onSearch(text.trim());
           }}
-          className="flex gap-2 mb-6"
+          className="directory-search mb-6" role="search"
         >
           <div className="flex items-center flex-1 bg-white border border-[#E9E9E9] rounded-lg px-3">
             <GoSearch className="text-gray-400" />
             <input
-              value={text}
+              type="search" aria-label={t(searchPlaceholder)} value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t(searchPlaceholder)}
               className="w-full outline-none px-2 py-2.5 bg-transparent"
             />
           </div>
           <button className="btn-primary">{t("Search")}</button>
-          <button type="button" className="btn-outline lg:hidden" onClick={() => setShowFilters((v) => !v)}>
+          <button type="button" aria-expanded={showFilters} className="btn-outline lg:hidden" onClick={() => setShowFilters((v) => !v)}>
             {t("Filters")}
           </button>
         </form>
@@ -70,7 +71,7 @@ const ListingLayout = ({
             aria-busy={query.isFetching || query.isLoading}
           >
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <p className="text-sm text-gray-500">
+              <p role="status" className="text-sm text-gray-500">
                 {query.isFetching ? t("Searching…") : t("{{count}} result", { count: total })}
               </p>
               {sort}
@@ -110,16 +111,17 @@ ListingLayout.propTypes = {
   children: PropTypes.node,
 };
 
+const FilterName = createContext(undefined);
 export const FilterGroup = ({ label, children }) => (
-  <div>
+  <FilterName.Provider value={label}><div>
     <p className="text-sm font-semibold text-[#222] mb-2">{label}</p>
     {children}
-  </div>
+  </div></FilterName.Provider>
 );
 FilterGroup.propTypes = { label: PropTypes.node, children: PropTypes.node };
 
 export const SelectFilter = ({ value, onChange, options, placeholder = "All" }) => (
-  <select className="form-input" value={value || ""} onChange={(e) => onChange(e.target.value)}>
+  <select aria-label={useContext(FilterName)} className="form-input" value={value || ""} onChange={(e) => onChange(e.target.value)}>
     <option value="">{t(placeholder)}</option>
     {options.map((o) => {
       const v = typeof o === "string" ? o : o.value;

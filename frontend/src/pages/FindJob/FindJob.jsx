@@ -92,7 +92,7 @@ const FindJob = () => {
       subtitle={t("Browse open projects posted by clients and send your proposal.")}
       search={q.search}
       onSearch={(search) => setQ({ search, view: undefined })}
-      searchPlaceholder="Search projects by keyword or skill"
+      searchPlaceholder={t("Search projects by keyword or skill")}
       query={matchesView ? matches : list}
       total={matchesView ? items.length : list.total}
       page={matchesView ? 1 : page}

@@ -57,7 +57,7 @@ const Service = () => {
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
             <div>
-              <h1 className="text-2xl md:text-3xl font-semibold text-[#222]">{gig.title}</h1>
+              <h1 dir="auto" className="text-2xl md:text-3xl font-semibold text-[#222]">{gig.title}</h1>
 <ReportButton targetType="gig" targetId={id} ownerId={gig.userId} className="mt-1" />
               <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-500">
                 <Stars value={rating(gig.totalStars, gig.starNumber)} count={gig.starNumber || 0} />

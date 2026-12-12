@@ -2,8 +2,6 @@ import { useContext } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import TabSection from "../../components/section/TabSection.jsx";
-import PostJob from "../../components/section/PostJob.jsx";
-import FindWork from "../../components/section/FindWork.jsx";
 import { Container, EmptyState, Spinner, StatusBadge } from "../../components/ui";
 import OrderRow from "../../components/OrderRow.jsx";
 import TalentCard from "../../components/cards/TalentCard.jsx";
@@ -36,7 +34,7 @@ const HomeClient = () => {
       <Container className="py-10">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-semibold text-[#222]">{t("Hello,")} {userName(currentUser)} 👋</h1>
+            <h1 className="text-3xl font-semibold text-[#222]">{t("Hello,")} <bdi>{userName(currentUser)}</bdi></h1>
             <p className="text-gray-500 mt-1">
               {(b.active?.count || 0) + (b.delivered?.count || 0)} {t("orders in progress ·")} {b.completed?.count || 0} {t("completed")}
             </p>
@@ -51,10 +49,17 @@ const HomeClient = () => {
           </div>
         </div>
 
+        <nav className="desk-links">
+          <Link to="/manageprojects">{t("Manage projects")}</Link>
+          <Link to="/findtalent">{t("Find talent")}</Link>
+          <Link to="/supervisors">{t("Find a supervisor")}</Link>
+          <Link to="/appointments">{t("Appointments")}</Link>
+          <Link to="/findproduct">{t("Shop products")}</Link>
+        </nav>
         {b.delivered?.count > 0 && (
           <div className="mb-8 bg-purple-50 border border-purple-200 text-purple-900 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
             <span>
-              {t("You have")} <b>{b.delivered.count}</b> {t("delivered order")}{b.delivered.count > 1 ? "s" : ""} {t("waiting for your review.")}
+              {t("Needs review")} · <b>{b.delivered.count}</b>
             </span>
             <Link to="/orders?role=buyer&status=delivered" className="font-medium underline">
               {t("Review deliveries")}
@@ -62,7 +67,7 @@ const HomeClient = () => {
           </div>
         )}
 
-        <div className="grid lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <section>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold">{t("My projects")}</h2>
@@ -123,7 +128,7 @@ const HomeClient = () => {
           </section>
         </div>
       </Container>
-      <PostJob />
+
       <PopularServices title={t("Services you might need")} />
       {talent.items.length > 0 && (
         <Container className="py-12">
@@ -140,7 +145,7 @@ const HomeClient = () => {
           </div>
         </Container>
       )}
-      <FindWork />
+
     </>
   );
 };

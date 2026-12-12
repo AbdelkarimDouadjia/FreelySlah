@@ -745,7 +745,7 @@ const Admin = () => {
   return (
     <Container className="py-10">
       <h1 className="text-3xl font-semibold mb-6">{t("Admin panel")}</h1>
-      <Tabs tabs={SECTIONS} value={section.value} onChange={(tab) => setQ({ tab, status: "" })} />
+      <div className="admin-sections"><Tabs tabs={SECTIONS} value={section.value} onChange={(tab) => setQ({ tab, status: "" })} /></div>
       <div key={section.value}>{section.el}</div>
     </Container>
   );

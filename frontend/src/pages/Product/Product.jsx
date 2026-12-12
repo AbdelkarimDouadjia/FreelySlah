@@ -61,7 +61,7 @@ const Product = () => {
         </div>
         <aside className="space-y-6 lg:sticky lg:top-24 self-start">
           <Card>
-            <h1 className="text-2xl font-semibold">{p.title}</h1>
+            <h1 dir="auto" className="text-2xl font-semibold">{p.title}</h1>
 <ReportButton targetType="product" targetId={id} ownerId={p.userId} />
             <div className="mt-2">
               <Stars value={rating(p.totalStars, p.starNumber)} count={p.starNumber || 0} />
@@ -81,7 +81,7 @@ const Product = () => {
                     <span className="font-medium">{t("Variant")}</span>
                     <select
                       className="form-input mt-1"
-                      value={variantId}
+                      aria-label={t("Variant")} value={variantId}
                       onChange={(e) => {
                         setVariantId(e.target.value);
                         setQty(1);

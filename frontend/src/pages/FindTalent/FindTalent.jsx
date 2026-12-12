@@ -28,7 +28,7 @@ const FindTalent = () => {
       subtitle={t("Discover freelancers and sellers, check their reviews and contact them directly.")}
       search={q.search}
       onSearch={(search) => setQ({ search })}
-      searchPlaceholder="Search by name, title or skill"
+      searchPlaceholder={t("Search by name, title or skill")}
       query={list}
       total={list.total}
       page={page}
@@ -36,7 +36,7 @@ const FindTalent = () => {
       onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
       grid="grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
       sort={
-        <select className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
+        <select aria-label={t("Sort by")} className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
           <option value="online">{t("Online first")}</option>
           <option value="rating">{t("Top rated")}</option>
           {q.near && <option value="distance">{t("Nearest first")}</option>}

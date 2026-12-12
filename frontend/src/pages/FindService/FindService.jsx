@@ -58,14 +58,14 @@ const FindService = () => {
       subtitle={t("Hire Algerian freelancers for any job, with your payment held safely until delivery.")}
       search={q.search}
       onSearch={(search) => setQ({ search })}
-      searchPlaceholder="What service are you looking for?"
+      searchPlaceholder={t("What service are you looking for?")}
       query={list}
       total={list.total}
       page={page}
       pages={list.pages}
       onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
       sort={
-        <select className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
+        <select aria-label={t("Sort by")} className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
           <option value="newest">{t("Newest")}</option>
           <option value="sales">{t("Best selling")}</option>
           <option value="rating">{t("Top rated")}</option>

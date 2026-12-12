@@ -13,7 +13,7 @@ const OrderRow = ({ order, viewerId }) => {
       to={`/orders/${order._id}`}
       className="flex flex-wrap md:flex-nowrap items-center gap-4 bg-white border border-[#E9E9E9] rounded-xl p-4 hover:shadow-md transition-shadow"
     >
-      <img
+      <img loading="lazy"
         src={order.img || "/static/images/listings/g-1.jpg"}
         alt=""
         className="w-16 h-16 rounded-lg object-cover bg-gray-100 shrink-0"

@@ -46,11 +46,11 @@ const PublicProfile = () => {
               <img src={avatar(u)} alt="" className="w-28 h-28 rounded-full object-cover" />
               {u.isOnline && <span className="absolute bottom-2 end-2 w-4 h-4 bg-green-500 border-2 border-white rounded-full" />}
             </div>
-            <h1 className="text-2xl font-semibold mt-4">{userName(u)}</h1>
+            <h1 dir="auto" className="text-2xl font-semibold mt-4">{userName(u)}</h1>
 <ReportButton targetType="user" targetId={id} ownerId={id} className="mt-1" />
             <p className="text-gray-500">{u.profileTitle || u.userOccupation || (u.isSeller ? t("Freelancer") : t("Client"))}</p>
             <div className="mt-2">
-              <Stars value={rating(u.ratingSum, u.ratingCount)} count={u.ratingCount || 0} />
+              {u.ratingCount ? <Stars value={rating(u.ratingSum, u.ratingCount)} count={u.ratingCount} /> : <span className="text-sm text-gray-500">{t("No reviews yet")}</span>}
             </div>
             <dl className="text-sm text-start grid grid-cols-2 gap-2 mt-6 border-t pt-4">
               <dt className="text-gray-500">{t("Location")}</dt>
