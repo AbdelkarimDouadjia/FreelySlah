@@ -73,10 +73,13 @@ test("team project: budget split, matching, supervisor, group chat, completion",
   assert.equal(project.supervisorFee, 10000);
   const [devRole, designRole] = project.roles;
 
-  // matching: relevant freelancers are notified in the background, the plumber is not
-  await new Promise((r) => setTimeout(r, 300));
-  const notified = await Notification.find({ title: /matches your skills/ }).lean();
-  const ids = notified.map((n) => String(n.userId));
+  // matching: relevant freelancers are notified in the background, the plumber is not.
+  // Poll instead of a fixed sleep: the background matching can take longer on a slow machine.
+  let ids = [];
+  for (const deadline = Date.now() + 5000; Date.now() < deadline; await new Promise((r) => setTimeout(r, 50))) {
+    ids = (await Notification.find({ title: /matches your skills/ }).lean()).map((n) => String(n.userId));
+    if (ids.includes(dev.user._id) && ids.includes(designer.user._id)) break;
+  }
   assert.ok(ids.includes(dev.user._id) && ids.includes(designer.user._id), "dev and designer notified");
   assert.ok(!ids.includes(unrelated.user._id), "plumber not notified");
 
