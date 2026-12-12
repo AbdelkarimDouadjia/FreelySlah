@@ -10,7 +10,8 @@
 // Weights may only be tuned on the dev split; the test split is the result to quote.
 import { VERSION, freelancers, projects as allProjects, grade } from "./matching.v1.js";
 import { bootstrapWin, mean, ndcgAt, precisionAt, recallAt, reciprocalRank } from "./metrics.js";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { HYBRID, bm25, buildIndex, embeddingScores, hybrid, profileText, projectText, ranked } from "../services/ranking.js";
 import { scoreProfile } from "../services/matching.js";
 
@@ -170,7 +171,7 @@ export const tuneHybrid = () => {
   return results.sort((a, b) => b.ndcg - a.ndcg);
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes("--tune")) {
     const top = tuneHybrid().slice(0, 8);
     for (const t of top) console.log(t.ndcg.toFixed(4), JSON.stringify(t.w));
