@@ -1,45 +1,42 @@
-import { useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { useContext, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { GoSearch } from "react-icons/go";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { homePath } from "../../utils/format";
 import { t } from "../../i18n";
 
-const Banner = () => {
-  const navigate = useNavigate();
+export default function Banner() {
   const { currentUser } = useContext(AuthContext);
-
+  const [target, setTarget] = useState("/findservice");
+  const navigate = useNavigate();
   return (
-    <div className="max-w-screen-2xl container mx-auto xl:px-24 bg-gradient-to-r from-0% from-[#FAFAFA] to-[#FCFCFC] to-100%">
-      <div className="py-24 flex flex-col md:flex-row-reverse justify-between items-center gap-1 text-black">
-        <div className="md:w-1/2">
-          <img src="/images/banner.png" alt={t("FreelySlah")} />
-        </div>
-        <div className="md:w-1/2 px-4 space-y-7">
-          <h2 className="md:text-5xl text-4xl font-bold md:leading-snug leading-snug">
-            <span className="text-[#0E9F6E]">{t("FreelySlah")}</span>
-            {t("..Elevating Success through Hard Work and Innovation.")}
-          </h2>
-          <p className="text-[#4A4A4A] text-xl">
-            {t("Hire Algerian freelancers, sell your services and products, and get paid safely in DZD.")}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <button
-              className="bg-[#0E9F6E] text-white text-lg px-8 py-1 rounded-full"
-              onClick={() => navigate(currentUser ? homePath(currentUser) : "/signup")}
-            >
-              {currentUser ? t("Go to dashboard") : t("Get Started")}
-            </button>
-            <button
-              className="border border-[#0E9F6E] text-[#0E9F6E] text-lg px-8 py-1 rounded-full"
-              onClick={() => navigate("/findservice")}
-            >
-              {t("Browse services")}
-            </button>
-          </div>
+    <section className="market-hero">
+      <div>
+        <h1>{t("Find the right people")} <em>{t("for your project.")}</em></h1>
+        <p>{t("Describe your idea, compare professionals and build a team within your budget.")}</p>
+        <form role="search" aria-label={t("Browse the marketplace")} onSubmit={event => {
+          event.preventDefault();
+          const query = event.currentTarget.elements.query.value.trim();
+          navigate(query ? target + "?search=" + encodeURIComponent(query) : target);
+        }}>
+          <select aria-label={t("Search in")} value={target} onChange={event => setTarget(event.target.value)}>
+            <option value="/findservice">{t("Services")}</option>
+            <option value="/findtalent">{t("Talent")}</option>
+            <option value="/findproduct">{t("Products")}</option>
+            <option value="/findjob">{t("Projects")}</option>
+          </select>
+          <input type="search" name="query" aria-label={t("Search")} placeholder={t("Search…")} />
+          <button aria-label={t("Search")}><GoSearch /></button>
+        </form>
+        <div className="hero-links">
+          <Link to={currentUser ? homePath(currentUser) : "/signup"}>{currentUser ? t("Go to dashboard") : t("Get Started")}</Link>
+          <Link to="/findservice">{t("Browse services")}</Link>
+          <Link to="/findservice?mode=onsite">{t("Find a local professional")}</Link>
         </div>
       </div>
-    </div>
+      <div className="hero-art">
+        <img src="/images/banner.png" alt="" fetchPriority="high" />
+      </div>
+    </section>
   );
-};
-
-export default Banner;
+}

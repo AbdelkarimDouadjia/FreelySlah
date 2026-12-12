@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useRef, useContext, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { GoSearch, GoPeople } from "react-icons/go";
 import { RiNotification3Line } from "react-icons/ri";
@@ -37,7 +37,7 @@ const SEARCH_TARGETS = {
 
 const Logo = ({ to }) => (
   <Link className="cursor-pointer text-[#222] pe-2 flex items-center" to={to}>
-    <span className="text-xl font-bold text-[#022C22] playfair-display-regular relative">
+    <span dir="ltr" className="whitespace-nowrap text-xl font-bold text-[#022C22] playfair-display-regular relative">
       {tr("freely")}{" "}
       <span className="!text-base z-10 relative text-[#022C22] -ms-[2px] dancing-script-regular bg-[#BEF264]">{tr("Slah")}</span>
     </span>
@@ -50,9 +50,13 @@ function NavbarF() {
   const { notifications, unread, unreadMessages, markAllRead, markRead, clearAll } = useSocket();
   const cart = useCart();
   const navigate = useNavigate();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const drawer = useRef(null);
+  useEffect(() => {
+    if (mobileOpen) drawer.current?.showModal();
+  }, [mobileOpen]);
   const sticky = useStickyMenu(50);
   const [openDropdown, setOpenDropdown] = useState(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [searchTarget, setSearchTarget] = useState("Services");
 
@@ -60,9 +64,19 @@ function NavbarF() {
     const close = (e) => {
       if (!e.target.closest(".dropdown")) setOpenDropdown(null);
     };
+    const escape = e => {
+      if (e.key === "Escape" && openDropdown) {
+        document.querySelector(".dropdown button[aria-expanded=true]")?.focus();
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener("keydown", escape);
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [openDropdown]);
 
   const toggle = (name) => setOpenDropdown((d) => (d === name ? null : name));
 
@@ -131,7 +145,7 @@ function NavbarF() {
         {unreadMessages > 0 && <span className={badge}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
       </Link>
       <div className="relative dropdown">
-        <button onClick={() => toggle("notifications")} className={iconBtn} title={tr("Notifications")}>
+        <button aria-expanded={openDropdown === "notifications"} onClick={() => toggle("notifications")} className={iconBtn} title={tr("Notifications")}>
           <RiNotification3Line className="text-xl" />
           {unread > 0 && <span className={badge}>{unread > 99 ? "99+" : unread}</span>}
         </button>
@@ -155,14 +169,15 @@ function NavbarF() {
             <ul className="max-h-[380px] overflow-y-auto">
               {notifications.length === 0 && <li className="p-6 text-center text-gray-500 text-sm">{tr("You're all caught up.")}</li>}
               {notifications.map((n) => (
-                <li
-                  key={n._id}
+                <li key={n._id}>
+                <button type="button"
                   onClick={() => openNotification(n)}
-                  className={`px-4 py-3 border-b border-gray-100 cursor-pointer hover:bg-gray-50 ${n.read ? "" : "bg-green-50"}`}
+                  className={`w-full text-start px-4 py-3 border-b border-gray-100 cursor-pointer hover:bg-gray-50 ${n.read ? "" : "bg-green-50"}`}
                 >
                   <p className="font-semibold text-sm">{n.title}</p>
                   {n.message && <p className="text-sm text-gray-600 line-clamp-2">{n.message}</p>}
                   <p className="text-xs text-gray-400 mt-1">{timeAgo(n.createdAt)}</p>
+                </button>
                 </li>
               ))}
             </ul>
@@ -190,57 +205,34 @@ function NavbarF() {
     <>
       {/* Desktop */}
       <header
-        className={`header-nav main-menu bg-white border-[#E9E9E9] py-[12px] border-b px-0 max-[992px]:hidden text-[15px] text-[#6B7177] leading-[28px] transition-all duration-300 z-[99] ${
+        className={`market-header bg-white border-[#E9E9E9] py-[12px] border-b px-0 max-[992px]:hidden text-[15px] text-[#6B7177] leading-[28px] transition-all duration-300 z-[99] ${
           sticky ? "sticky top-0 shadow-sm" : ""
         }`}
       >
         <nav className="w-full px-4 mx-auto flex items-center justify-between">
           <div className="flex items-center">
             <Logo to={homePath(currentUser)} />
-            <div className="home1_style ms-4 border-s border-[#E9E9E9] ps-2">
+            <div className="ms-4 border-s border-[#E9E9E9] ps-2">
               <Navigation user={currentUser} />
             </div>
           </div>
           <div className="flex items-center">
             <LanguageSwitcher className="me-3" />
-            <form
+            <form role="search"
               onSubmit={submitSearch}
-              className="hidden xl:flex items-center border border-gray-300 rounded-3xl me-4 bg-white"
+              className="hidden 2xl:flex items-center border border-gray-300 rounded-3xl me-4 bg-white"
             >
               <GoSearch className="text-[#222] text-[18px] mx-3" />
               <input
-                type="text"
+                type="search" aria-label={tr("Search")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={tr("Search")}
-                className="outline-none bg-transparent w-[180px] 2xl:w-[260px] text-[#333] py-[6px]"
+                className="outline-none bg-transparent w-[145px] text-[#333] py-[6px]"
               />
-              <div className="relative dropdown border-s border-[#E9E9E9]">
-                <button
-                  type="button"
-                  onClick={() => toggle("searchFilter")}
-                  className="flex items-center px-3 py-1 text-[#333] whitespace-nowrap"
-                >
-                  {tr(searchTarget)} <IoIosArrowDown className="ms-1" />
-                </button>
-                {openDropdown === "searchFilter" && (
-                  <ul className="absolute end-0 mt-1 w-[160px] bg-white border border-gray-300 rounded-lg shadow-lg z-50 text-[#333]">
-                    {Object.entries(SEARCH_TARGETS).map(([name, t]) => (
-                      <li
-                        key={name}
-                        className="px-4 py-2 cursor-pointer hover:bg-gray-100 flex items-center"
-                        onClick={() => {
-                          setSearchTarget(name);
-                          setOpenDropdown(null);
-                        }}
-                      >
-                        {t.icon}
-                        {tr(name)}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <select aria-label={tr("Search in")} className="border-s ps-2 me-3 bg-white" value={searchTarget} onChange={e => setSearchTarget(e.target.value)}>
+                {Object.keys(SEARCH_TARGETS).map(name => <option key={name} value={name}>{tr(name)}</option>)}
+              </select>
             </form>
 
             {currentUser && !currentUser.isSeller && !currentUser.freelancerType && (
@@ -268,7 +260,7 @@ function NavbarF() {
               <div className="relative dropdown ms-3">
                 <button
                   className="flex items-center gap-2 hover:bg-[#F9F9F9] rounded-full p-1 pe-3 border border-[#E9E9E9] text-[#222]"
-                  onClick={() => toggle("user")}
+                  aria-expanded={openDropdown === "user"} onClick={() => toggle("user")}
                 >
                   <img className="w-8 h-8 rounded-full object-cover" src={avatar(currentUser)} alt="" />
                   <span className="max-w-[140px] truncate">{userName(currentUser)}</span>
@@ -328,23 +320,23 @@ function NavbarF() {
           {cartIcon}
           {currentUser && (
             <>
-              <Link to="/message" className={iconBtn}>
+              <Link to="/message" aria-label={tr("Messages")} className={iconBtn}>
                 <IoChatbubbleOutline className="text-xl" />
                 {unreadMessages > 0 && <span className={badge}>{unreadMessages}</span>}
               </Link>
-              <Link to="/notifications" className={iconBtn}>
+              <Link to="/notifications" aria-label={tr("Notifications")} className={iconBtn}>
                 <RiNotification3Line className="text-xl" />
                 {unread > 0 && <span className={badge}>{unread}</span>}
               </Link>
             </>
           )}
-          <button className="ms-3 text-2xl text-[#222]" onClick={() => setMobileOpen(true)} aria-label={tr("Open menu")}>
+          <button aria-expanded={mobileOpen} className="ms-3 text-2xl text-[#222]" onClick={() => setMobileOpen(true)} aria-label={tr("Open menu")}>
             <BiMenu />
           </button>
         </div>
       </header>
       {mobileOpen && (
-        <div className="fixed inset-0 z-[200] min-[993px]:hidden">
+        <dialog ref={drawer} aria-label={tr("Menu")} onClose={() => setMobileOpen(false)} className="mobile-drawer">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
           <aside className="absolute end-0 top-0 h-full w-[300px] max-w-[85vw] bg-white shadow-xl overflow-y-auto">
             <div className="flex items-center justify-between p-4 border-b">
@@ -363,13 +355,17 @@ function NavbarF() {
             <div className="px-4 pt-3">
               <LanguageSwitcher className="w-full" />
             </div>
-            <form onSubmit={(e) => { submitSearch(e); setMobileOpen(false); }} className="p-4 flex gap-2">
+            <form onSubmit={(e) => { submitSearch(e); setMobileOpen(false); }} className="p-4 grid gap-2">
+              <select aria-label={tr("Search in")} className="form-input" value={searchTarget} onChange={e => setSearchTarget(e.target.value)}>
+                {Object.keys(SEARCH_TARGETS).map(name => <option key={name} value={name}>{tr(name)}</option>)}
+              </select>
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={tr("Search services")}
+                type="search" aria-label={tr("Search")} placeholder={tr("Search")}
                 className="border rounded px-3 py-2 w-full"
               />
+              <button className="btn-primary">{tr("Search")}</button>
             </form>
             <nav className="px-2 pb-6" onClick={(e) => e.target.closest("a") && setMobileOpen(false)}>
               {getNavigation(currentUser).map((item) =>
@@ -417,7 +413,7 @@ function NavbarF() {
               </div>
             </nav>
           </aside>
-        </div>
+        </dialog>
       )}
     </>
   );

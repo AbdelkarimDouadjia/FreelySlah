@@ -33,9 +33,10 @@ export function SiteLayout({ footer = true }) {
   return (
     <>
       <ScrollTop />
+      <a className="skip" href="#content">{t("Skip to content")}</a>
       <NavbarF />
       <VerifyBanner />
-      <main className="min-h-[70vh] bg-[#FAFAFA]">
+      <main id="content" tabIndex={-1} className="min-h-[70vh] bg-[#FAFAFA]">
         <Suspense fallback={<Spinner full />}>
           <Outlet />
         </Suspense>

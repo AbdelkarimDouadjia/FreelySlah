@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useRef, useId } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
@@ -26,7 +26,7 @@ export const PageHeader = ({ title, subtitle, actions }) => (
 PageHeader.propTypes = { title: PropTypes.node, subtitle: PropTypes.node, actions: PropTypes.node };
 
 export const Spinner = ({ label = "Loading…", full = false }) => (
-  <div className={`flex flex-col items-center justify-center gap-3 text-gray-500 ${full ? "min-h-[60vh]" : "py-16"}`}>
+  <div role="status" className={`flex flex-col items-center justify-center gap-3 text-gray-500 ${full ? "min-h-[60vh]" : "py-16"}`}>
     <div className="w-10 h-10 border-4 border-[#5BBB7B] border-t-transparent rounded-full animate-spin" />
     <span className="text-sm">{tr(label)}</span>
   </div>
@@ -43,7 +43,7 @@ export const EmptyState = ({ title, text, action }) => (
 EmptyState.propTypes = { title: PropTypes.node, text: PropTypes.node, action: PropTypes.node };
 
 export const ErrorState = ({ error, onRetry }) => (
-  <div className="text-center py-12 px-4 border border-red-200 rounded-2xl bg-red-50 text-red-700">
+  <div role="alert" className="text-center py-12 px-4 border border-red-200 rounded-2xl bg-red-50 text-red-700">
     <p className="font-semibold">{tr("Something went wrong")}</p>
     <p className="text-sm mt-1">{typeof error === "string" ? error : error?.response?.data || error?.message}</p>
     {onRetry && (
@@ -84,19 +84,19 @@ export const Pagination = ({ page, pages, onChange }) => {
   const btn = "min-w-[38px] h-[38px] px-2 rounded-full border text-sm";
   return (
     <div className="flex items-center justify-center gap-2 mt-10">
-      <button disabled={page <= 1} onClick={() => onChange(page - 1)} className={`${btn} disabled:opacity-40`}>
+      <button aria-label={tr("Previous page")} disabled={page <= 1} onClick={() => onChange(page - 1)} className={`${btn} disabled:opacity-40`}>
         ‹
       </button>
       {list.map((p) => (
         <button
-          key={p}
+          key={p} aria-current={p === page ? "page" : undefined}
           onClick={() => onChange(p)}
           className={`${btn} ${p === page ? "bg-[#5BBB7B] text-white border-[#5BBB7B]" : "hover:bg-gray-100"}`}
         >
           {p}
         </button>
       ))}
-      <button disabled={page >= pages} onClick={() => onChange(page + 1)} className={`${btn} disabled:opacity-40`}>
+      <button aria-label={tr("Next page")} disabled={page >= pages} onClick={() => onChange(page + 1)} className={`${btn} disabled:opacity-40`}>
         ›
       </button>
     </div>
@@ -105,7 +105,7 @@ export const Pagination = ({ page, pages, onChange }) => {
 Pagination.propTypes = { page: PropTypes.number, pages: PropTypes.number, onChange: PropTypes.func };
 
 export const Card = ({ children, className = "", ...rest }) => (
-  <div className={`bg-white border border-[#E9E9E9] rounded-2xl p-6 ${className}`} {...rest}>
+  <div className={`surface bg-white border border-[#E9E9E9] rounded-2xl p-6 ${className}`} {...rest}>
     {children}
   </div>
 );
@@ -122,10 +122,10 @@ export const Field = ({ label, hint, error, children }) => (
 Field.propTypes = { label: PropTypes.node, hint: PropTypes.node, error: PropTypes.node, children: PropTypes.node };
 
 export const Tabs = ({ tabs, value, onChange }) => (
-  <div className="flex gap-1 border-b border-[#E9E9E9] mb-6 overflow-x-auto">
+  <div className="section-tabs flex gap-1 border-b border-[#E9E9E9] mb-6 overflow-x-auto">
     {tabs.map((t) => (
       <button
-        key={t.value}
+        key={t.value} aria-pressed={value === t.value}
         onClick={() => onChange(t.value)}
         className={`px-4 py-2.5 whitespace-nowrap text-sm font-medium border-b-2 -mb-px ${
           value === t.value ? "border-[#5BBB7B] text-[#222]" : "border-transparent text-gray-500 hover:text-[#222]"
@@ -141,11 +141,18 @@ Tabs.propTypes = { tabs: PropTypes.array, value: PropTypes.any, onChange: PropTy
 
 export const Modal = ({ open, onClose, title, children, width = "max-w-lg" }) => {
   const titleId = useId();
+  const dialog = useRef(null);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    node.showModal();
+    return () => node.close();
+  }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
+    <dialog ref={dialog} onCancel={onClose} aria-labelledby={titleId} className="market-modal">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={`relative bg-white rounded-2xl shadow-xl w-full ${width} max-h-[90vh] overflow-y-auto`}>
+      <div className={`relative bg-white rounded-2xl shadow-xl w-full ${width} max-h-[90vh] overflow-y-auto`}>
         <div className="flex items-center justify-between px-6 py-4 border-b">
           <h3 id={titleId} className="text-lg font-semibold">{title}</h3>
           <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700" aria-label={tr("Close")}>
@@ -154,7 +161,7 @@ export const Modal = ({ open, onClose, title, children, width = "max-w-lg" }) =>
         </div>
         <div className="p-6">{children}</div>
       </div>
-    </div>
+    </dialog>
   );
 };
 Modal.propTypes = {

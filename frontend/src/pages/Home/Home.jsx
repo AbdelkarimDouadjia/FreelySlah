@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Banner from "../../components/Banner/Banner";
 import Categories from "./Categories";
-import Testimonials from "./Testimonials";
 import Services from "./Services";
 import GigCard from "../../components/cards/GigCard.jsx";
 import ProductCard from "../../components/cards/ProductCard.jsx";
@@ -22,7 +21,7 @@ const Stats = () => {
   ];
   return (
     <Container className="py-12">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="market-stats grid grid-cols-2 md:grid-cols-4 gap-4">
         {items.map(([label, value]) => (
           <div key={label} className="bg-white border border-[#E9E9E9] rounded-2xl p-6 text-center">
             <p className="text-3xl font-bold text-[#0E9F6E]">{value}</p>
@@ -76,14 +75,14 @@ export const LatestProducts = () => {
 };
 
 const Home = () => (
-  <div className="bg-[#FCFCFC]">
+  <div className="market-home">
     <Banner />
     <Categories />
-    <Stats />
     <PopularServices />
+    <Stats />
     <Services />
     <LatestProducts />
-    <Testimonials />
+
   </div>
 );
 

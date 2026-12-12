@@ -1,9 +1,10 @@
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
+import { useState } from "react";
 import { IoIosArrowDown } from "react-icons/io";
 import PropTypes from "prop-types";
 import { t } from "../../i18n";
 
-/** Main navigation menus, by role. Every path here maps to a real route. */
+
 export const getNavigation = (user) => {
   if (!user) {
     return [
@@ -78,53 +79,39 @@ export const getNavigation = (user) => {
 };
 
 const Navigation = ({ user }) => {
-  const navigation = getNavigation(user);
+  const [open, setOpen] = useState(null);
   return (
-    <ul className="ace-responsive-menu ui-navigation w-full list-none m-0 p-0 bg-transparent md-b:w-auto">
-      {navigation.map((item) => (
-        <li
-          key={item.id}
-          className={`visible_list menu-active border-0 inline-block m-0 p-0 text-start list-none ${
-            item.id === 1 ? "home-menu-parent" : ""
-          }`}
-        >
+    <ul className="market-nav" onBlur={e => {
+      if (!e.currentTarget.contains(e.relatedTarget)) setOpen(null);
+    }} onKeyDown={e => {
+      if (e.key === "Escape" && open) {
+        e.currentTarget.querySelector('[aria-expanded="true"]')?.focus();
+        setOpen(null);
+      }
+    }}>
+      {getNavigation(user).map(item => (
+        <li key={item.id}>
           {item.children ? (
-            <span className="cursor-pointer border-0 m-0 !py-[18px] relative capitalize text-[#222] font-medium rounded-[60px] text-center max-[1199px]:px-[8px] max-[1399px]:px-[11px] !flex justify-center items-center gap-1 hover:text-[#5BBB7B]">
-              <span className="title">{item.name}</span> <IoIosArrowDown />
-            </span>
-          ) : (
-            <Link
-              to={item.path}
-              className="list-item cursor-pointer border-0 m-0 !py-[18px] relative capitalize text-[#222] font-medium rounded-[60px] text-center max-[1199px]:px-[8px] max-[1399px]:px-[11px] hover:text-[#5BBB7B]"
-            >
-              <span className="title">{item.name}</span>
-            </Link>
-          )}
-
-          {item.children && (
-            <ul
-              className={`sub-menu bg-white rounded-[12px] !shadow-na py-[15px] px-0 z-[9999] w-[260px] hidden list-none clear-both m-0 absolute ${
-                item.id === 1 ? "home-menu" : ""
-              }`}
-            >
-              {item.children.map((child) => (
-                <li
-                  key={child.path}
-                  className="menu-active border-s-2 border-l-transparent py-1 px-[30px] transition-all duration-500 ease-linear relative list-none hover:bg-[#F0EFEC] hover:border-s-[#5BBB7B] cursor-pointer"
-                >
-                  <Link to={child.path} className="block">
-                    <span className="title">{child.name}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+            <>
+              <button type="button" aria-expanded={open === item.id}
+                onClick={() => setOpen(open === item.id ? null : item.id)}>
+                {item.name} <IoIosArrowDown aria-hidden="true" />
+              </button>
+              {open === item.id && (
+                <ul>
+                  {item.children.map(child => (
+                    <li key={child.path}>
+                      <NavLink to={child.path} onClick={() => setOpen(null)}>{child.name}</NavLink>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : <NavLink to={item.path} onClick={() => setOpen(null)}>{item.name}</NavLink>}
         </li>
       ))}
     </ul>
   );
 };
-
 Navigation.propTypes = { user: PropTypes.object };
-
 export default Navigation;
