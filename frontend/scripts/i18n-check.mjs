@@ -6,11 +6,12 @@
 //   node scripts/i18n-check.mjs --strict        # fail if any file misses a translation or shows untranslated text
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import traverseModule from "@babel/traverse";
 
 const traverse = traverseModule.default || traverseModule;
-const SRC = new URL("../src/", import.meta.url).pathname;
+const SRC = fileURLToPath(new URL("../src/", import.meta.url));
 const LANGS = ["fr", "ar"];
 
 const files = [];
