@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext } from "react";
 import "./styles.module.css";
 import AppContext from "./Context";
 import FormOne1 from "./FormOne1";
-import FormTwo2 from "./FormTwo2";
+import { Spinner } from "../../components/ui";
 import FormThree3 from "./FormThree3.jsx";
 import FormFinish4 from "./FormFinish4";
 import MultiStep from "./MultiStep";
@@ -12,6 +12,9 @@ import FormFive5 from "./FormFive5.jsx";
 import FormSix6 from "./FormSix6.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { homePath } from "../../utils/format";
+
+// The location step imports the global city dataset. Earlier steps don't need it.
+const FormTwo2 = React.lazy(() => import("./FormTwo2"));
 
 const StepForm1 = () => {
   const { currentUser } = useContext(AuthContext);
@@ -118,7 +121,11 @@ const StepForm1 = () => {
         {step === 2 && <FormFive5 />}
         {step === 3 && <FormSix6 />}
         {step === 4 && <FormOne1 />}
-        {step === 5 && <FormTwo2 />}
+        {step === 5 && (
+          <React.Suspense fallback={<Spinner />}>
+            <FormTwo2 />
+          </React.Suspense>
+        )}
         {step === 6 && <FormThree3 />}
         {step === 7 && <FormFinish4 />}
       </div>
