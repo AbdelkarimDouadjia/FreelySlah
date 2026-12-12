@@ -474,6 +474,6 @@ export const migrateTeamDrafts = async () => {
         },
       },
     },
-  ]);
+  ], { updatePipeline: true });
   return r.modifiedCount;
 };
