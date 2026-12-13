@@ -1,0 +1,46 @@
+.ps .ps-assignee {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: #e8f1ec;
+  color: var(--forest);
+}
+.ps .is-agent .ps-assignee {
+  color: var(--lime);
+  background: var(--forest);
+  border-radius: 7px;
+}
+.ps .ps-phase h4 {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--on-dark);
+}
+.ps .ps-phase h4 svg, .ps .ps-approve svg {
+  color: var(--lime);
+  flex: none;
+  font-size: 16px;
+}
+.ps .ps-count { flex-wrap: wrap }
+.ps .ps-card, .ps .ps-modes button { overflow-wrap: anywhere }
+.ps .ps-modes button { justify-content: flex-start }
+.ps .ps-examples button { min-block-size: 36px }
+.ps :is(button, textarea, a):focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.ps .ps-go { padding-inline: .75rem; text-align: center }
+.ps .ps-go svg { flex: none; font-size: 18px }
+[dir=rtl] .ps .ps-go svg { scale: -1 1 }
+@media (prefers-reduced-motion: no-preference) {
+  .ps .ps-go svg { transition: translate .25s ease }
+  .ps .ps-go:is(:hover, :focus-visible) svg { translate: 3px -3px }
+  [dir=rtl] .ps .ps-go:is(:hover, :focus-visible) svg { translate: -3px -3px }
+}
+@media (max-width: 480px) {
+  .ps :is(.ps-brief, .ps-plan, .ps-bar) { padding-inline: 1rem }
+  .ps .ps-modes button { align-items: center; text-align: center }
+  .ps .ps-examples button { min-block-size: 44px }
+}
