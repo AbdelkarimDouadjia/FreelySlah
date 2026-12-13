@@ -1,10 +1,6 @@
-// The site footer, in four levels: a closing statement, the site map by audience, the region
-// preferences, and the brand closure. Every link goes to a page that exists; there are no social
-// links or newsletter until real ones exist. The logo sits on a light plate so it keeps its
-// original colours (it is never recoloured).
-import { Fragment, useRef } from "react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { FiArrowUpRight } from "react-icons/fi";
+import { FiArrowUpRight, FiArrowUp, FiGlobe } from "react-icons/fi";
 import { PreferenceFields } from "../Preferences.jsx";
 import { t, N_ } from "../../i18n";
 import { Wordmark } from "../ui";
@@ -18,7 +14,7 @@ const GROUPS = [
       [N_("Explore AI agents"), "/agents"],
       [N_("Build a team"), "/createproject"],
       [N_("Find local services"), "/findservice?mode=onsite"],
-      [N_("How it works"), "/#how"],
+      [N_("Shop products"), "/findproduct"],
     ],
   },
   {
@@ -52,61 +48,64 @@ const GROUPS = [
 
 export default function Footer() {
   const scope = useRef(null);
-  // the closing line writes itself in as the footer arrives; the wordmark rises onto its plate
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        gsap.from(".ft-move span", {
-          yPercent: 100, opacity: 0, stagger: 0.06, duration: 0.9, ease: "expo.out",
-          scrollTrigger: { trigger: ".ft-close", start: "top 85%", once: true },
-        });
-        gsap.from(".ft-plate .wordmark", {
-          yPercent: 45, ease: "none",
-          scrollTrigger: { trigger: ".ft-plate", start: "top bottom", end: "bottom bottom", scrub: 0.6 },
-        });
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add(MOTION_OK, () => {
+      const q = gsap.utils.selector(scope);
+      const tl = gsap.timeline({
+        scrollTrigger: { trigger: scope.current, start: "top 94%", toggleActions: "restart none none reverse" },
       });
-      return () => mm.revert();
-    },
-    { scope }
-  );
-  const move = t("What's your next move?").split(" ");
+      tl.from(q(".flight-lines path"), {strokeDashoffset: 1, stagger: .045, ease:"power2.inOut", duration:1.55})
+        .from(q(".paper-plane"), {x:-176, y:96, rotation:26, opacity:0, duration:1.35, svgOrigin:"402 92", ease:"power3.out"}, .6);
+    });
+    return () => mm.revert();
+  }, {scope});
+
   return (
-    <footer className="ft" ref={scope}>
-      <div className="ft-close">
-        <h2 className="ft-move" aria-label={t("What's your next move?")}>
-          {move.map((w, i) => <Fragment key={i}>{i > 0 && " "}<span aria-hidden="true">{w}</span></Fragment>)}
-        </h2>
-        <div className="ft-close-actions">
-          <Link className="btn-lime" to="/createproject">{t("Start with an idea")} <FiArrowUpRight aria-hidden="true" /></Link>
-          <Link className="ft-quiet" to="/become-seller">{t("Or offer your skills")}</Link>
-        </div>
-      </div>
-
-      <nav className="ft-map" aria-label={t("Site map")}>
-        {GROUPS.map((g) => (
-          <div key={g.title}>
-            <h3>{t(g.title)}</h3>
-            <ul>
-              {g.links.map(([label, to]) => (
-                <li key={label}><Link to={to}>{t(label)}</Link></li>
-              ))}
-            </ul>
+    <footer className="closing" ref={scope}>
+      <div className="flight">
+        <div>
+          <h2>{t("What's your next move?")}</h2>
+          <div className="flight-actions">
+            <Link className="btn-lime" to="/createproject">{t("Start with an idea")} <FiArrowUpRight aria-hidden="true" /></Link>
+            <Link to="/become-seller">{t("Or offer your skills")}</Link>
           </div>
-        ))}
-      </nav>
-
-      <section className="ft-prefs" aria-labelledby="ft-prefs-title">
-        <h3 id="ft-prefs-title">{t("Region and language")}</h3>
+        </div>
+        <svg className="flight-art" viewBox="0 0 540 260" aria-hidden="true">
+          <g className="flight-lines" fill="none" stroke="currentColor">
+            {Array.from({ length: 14 }, (_, i) =>
+              <path key={i} pathLength="1" strokeDasharray="1" d={`M-12 ${259 + i * 6} C100 ${40+i*10} 280 ${274+i*3} 257 ${131+i*3} C235 ${10+i*4} ${40+i*7} ${194-i*5} 222 ${187-i*3} Q319 ${184-i*2} 390 99`}/>
+            )}
+          </g>
+          <g className="paper-plane" fill="var(--lime)" stroke="var(--forest)" strokeLinejoin="round" strokeWidth="3">
+            <path d="M325 54 512 15 426 161 391 96Z"/>
+            <path d="m391 96-3 44 31-20 93-105Z" fill="#86bf45"/>
+            <path d="M512 15 391 96l-3 44 30-45Z" fill="#f3ffd9"/>
+          </g>
+        </svg>
+      </div>
+      <div className="closing-index">
+        <div className="closing-sign">
+          <Link to="/"><Wordmark /></Link>
+          <button type="button" onClick={()=>{
+            Array.from(document.querySelectorAll(".studio-brand")).find(link => link.getClientRects().length)?.focus({preventScroll:true});
+            window.scrollTo({top:0,behavior:window.matchMedia(MOTION_OK).matches?"smooth":"instant"});
+          }}><FiArrowUp aria-hidden="true"/>{t("Back to top")}</button>
+        </div>
+        <nav aria-label={t("Site map")}>
+          {GROUPS.map(g => <div key={g.title}>
+            <h3>{t(g.title)}</h3>
+            <ul>{g.links.map(([label, to]) => <li key={label}><Link to={to}>{t(label)}</Link></li>)}</ul>
+          </div>)}
+        </nav>
+      </div>
+      <section className="closing-region" aria-labelledby="region-title">
+        <h3 id="region-title"><FiGlobe aria-hidden="true"/>{t("Region and language")}</h3>
         <PreferenceFields />
       </section>
-
-      <div className="ft-plate">
-        <Link to="/" aria-label={t("FreelySlah home")} className="ft-mark"><Wordmark /></Link>
-        <p>
-          <span dir="ltr">© {new Date().getFullYear()} {t("FreelySlah")}</span>
-          <span>{t("Payments run in test mode in this version.")}</span>
-        </p>
+      <div className="closing-legal">
+        <span dir="ltr">© {new Date().getFullYear()} {t("FreelySlah")}</span>
+        <span>{t("Payments run in test mode in this version.")}</span>
       </div>
     </footer>
   );

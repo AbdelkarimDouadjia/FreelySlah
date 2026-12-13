@@ -2942,5 +2942,9 @@
  "Report accepted": "قُبل التقرير",
  "Competitor report": "تقرير المنافسين",
  "Another country": "بلد آخر",
- "Algerian dinar": "الدينار الجزائري"
+ "Algerian dinar": "الدينار الجزائري",
+ "Back to top": "العودة إلى الأعلى",
+ "Resume animation": "استئناف الحركة",
+ "Pause animation": "إيقاف الحركة مؤقتًا",
+ "Local services are available in Algeria. Payments are in demo mode only (DZD).": "الخدمات المحلية متاحة في الجزائر. المدفوعات بالدينار الجزائري تجريبية فقط."
 }

@@ -1,8 +1,8 @@
 // An illustration of the shared workspace: people and agents on one project, an agent run going
 // through its states (queued, running, awaiting review, completed) and the client's approval.
 // It plays on a loop while visible; with reduced motion it shows the run waiting for review.
-import { useRef } from "react";
-import { FiCheck } from "react-icons/fi";
+import { useRef, useState } from "react";
+import { FiCheck, FiPause, FiPlay } from "react-icons/fi";
 import { gsap, useGSAP, MOTION_OK } from "../../motion";
 import { t, N_ } from "../../i18n";
 
@@ -16,6 +16,15 @@ const RUN_STATES = [N_("Queued"), N_("Running"), N_("Awaiting review"), N_("Comp
 
 export default function WorkspaceDemo() {
   const scope = useRef(null);
+  const playback = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const manuallyPaused = useRef(false);
+
+  function togglePlayback() {
+    manuallyPaused.current = !manuallyPaused.current;
+    setPaused(manuallyPaused.current);
+    playback.current?.paused(manuallyPaused.current);
+  }
 
   useGSAP(
     () => {
@@ -32,6 +41,7 @@ export default function WorkspaceDemo() {
           });
         };
         const tl = gsap.timeline({ repeat: -1, repeatDelay: 1.2, paused: true });
+        playback.current = tl;
         tl.call(say(0))
           .set(q(".wd-progress i"), { scaleX: 0 })
           .set(q(".wd-output"), { opacity: 0, y: 12 })
@@ -49,9 +59,10 @@ export default function WorkspaceDemo() {
           .call(say(3), null, 5.7)
           .to(q(".wd-log li")[3], { opacity: 1, x: 0, duration: 0.4 }, 5.7)
           .to({}, { duration: 1.6 });
-        const st = gsap.timeline({ scrollTrigger: { trigger: scope.current, start: "top 75%", end: "bottom top", onToggle: (s) => (s.isActive ? tl.play() : tl.pause()) } });
+        const st = gsap.timeline({ scrollTrigger: { trigger: scope.current, start: "top 75%", end: "bottom top", onToggle: (s) => (s.isActive && !manuallyPaused.current ? tl.play() : tl.pause()) } });
         return () => {
-          tl.kill();
+          playback.current = null;
+          say(2)();
           st.kill();
         };
       });
@@ -70,6 +81,10 @@ export default function WorkspaceDemo() {
           <li><span className="wd-dot is-agent" aria-hidden="true" />{t("Agents run only the tasks you approved, within a spending cap.")}</li>
           <li><FiCheck aria-hidden="true" />{t("Nothing is final until you accept it.")}</li>
         </ul>
+        <button type="button" className="wd-toggle" onClick={togglePlayback}>
+          {paused ? <FiPlay aria-hidden="true" /> : <FiPause aria-hidden="true" />}
+          {paused ? t("Resume animation") : t("Pause animation")}
+        </button>
       </div>
 
       <figure className="wd-board">

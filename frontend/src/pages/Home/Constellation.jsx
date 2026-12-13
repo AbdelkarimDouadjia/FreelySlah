@@ -95,6 +95,7 @@ export default function Constellation() {
   return (
     <section className="cx" id="how" ref={scope} aria-labelledby="cx-title">
       <div className="cx-intro">
+        <span className="cx-caption">{t("Illustration")}</span>
         <h2 id="cx-title">{t("From a sentence to a finished project.")}</h2>
         <p>{t("How a brief turns into a team of people and agents, a schedule, and work you approve.")}</p>
       </div>

@@ -5,13 +5,58 @@
 import PropTypes from "prop-types";
 import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { FiArrowUpRight, FiArrowDown } from "react-icons/fi";
+import { FiArrowUpRight, FiArrowDown, FiUsers, FiCpu, FiLayers } from "react-icons/fi";
 
 import ProjectStudio from "./ProjectStudio";
 import Constellation from "./Constellation";
 import WorkspaceDemo from "./WorkspaceDemo";
 import { gsap, useGSAP, useReveal, MOTION_OK } from "../../motion";
 import { t, N_ } from "../../i18n";
+
+/* Two strands of work join the project studio. Each SVG keeps its own coordinate system. */
+function Strands() {
+  return (
+    <div className="strands" aria-hidden="true">
+      <svg viewBox="0 0 300 440" fill="none">
+        <path className="thread" pathLength="1" strokeDasharray="1" d="M-5 40C202 52 208 253 106 229S125 63 187 220S90 357 25 452"/>
+        <g transform="translate(109 87) rotate(-17)">
+          <g className="stamp">
+            <rect x="-43" y="-38" width="86" height="86" rx="18" fill="currentColor"/>
+            <rect x="-43" y="-43" width="86" height="86" rx="18" fill="var(--lime)"/>
+            <path d="M-25 23 -15 -10 7 -20 21 -6 11 16Z" fill="#ffffec"/>
+            <path d="m-25 23 19-19m8-24 8-8L28-10l-8 8" />
+            <circle r="6" cx="-2" cy="0" fill="var(--lime)"/>
+          </g>
+        </g>
+        <g transform="translate(168 324) rotate(12)">
+          <g className="stamp">
+            <circle r="34" cy="4" fill="currentColor"/>
+            <circle r="34" fill="#ffb489"/>
+            <path d="M-20 1Q-4-1 0-23Q2-3 20 1Q2 4 0 22Q-3 4-20 1" fill="currentColor"/>
+          </g>
+        </g>
+      </svg>
+      <svg viewBox="0 0 300 440" fill="none">
+        <path className="thread" pathLength="1" strokeDasharray="1" d="M306 8C230 86 119 23 108 171S278 367 235 239S-26 330 158 455"/>
+        <g transform="translate(130 100) rotate(14)">
+          <g className="stamp">
+            <circle r="38" cy="4" fill="currentColor"/>
+            <circle r="38" fill="#ffda75"/>
+            <path d="M-24 10 0-2 24 10 0 23Z" fill="currentColor"/>
+            <path d="M-24 0 0-12 24 0 0 13Z" fill="#fffdf3"/>
+            <path d="M-24-10 0-22 24-10 0 3Z" fill="#fffdf3"/>
+          </g>
+        </g>
+        <g transform="translate(169 279) rotate(-12)">
+          <g className="stamp">
+            <path d="m-28-39 76 41-34 7 19 29-19 10-17-31-25 23Z" fill="currentColor"/>
+            <path d="m-31-44 76 41-34 7 19 29-19 10-17-31-25 23Z" fill="var(--lime)"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  );
+}
 
 /** Headline lines rise out of their own line box, then the rest settles in. */
 const Hero = () => {
@@ -20,9 +65,27 @@ const Hero = () => {
     () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
+        const q = gsap.utils.selector(scope);
+        const stamps = q(".stamp");
+        gsap.from(q(".thread"), {strokeDashoffset:1, duration:2.2, ease:"power2.inOut"});
+        gsap.from(stamps, {scale:0, rotation:-50, transformOrigin:"center", ease:"back.out(1.8)", duration:.85, stagger:.18, delay:.32});
+        gsap.to(stamps, {y:-14, rotation:10, transformOrigin:"center", duration:.74, stagger:.12, yoyo:true, repeat:3, ease:"sine.inOut", delay:1.38});
+        const float = stamps.map(el => gsap.quickTo(el, "x", {duration:.6, ease:"power3.out"}));
+        const hero = scope.current;
+        const drift = e => {
+          if (e.pointerType === "touch") return;
+          const offset = e.type === "pointerleave" ? 0 : (e.clientX / window.innerWidth - .5) * 36;
+          float.forEach((move,i) => move(i % 2 ? offset : -offset));
+        };
+        hero.addEventListener("pointermove", drift);
+        hero.addEventListener("pointerleave", drift);
         gsap.timeline({ defaults: { ease: "expo.out" } })
           .from(".gx-line > span", { yPercent: 110, duration: 1.1, stagger: 0.12 })
           .from(".gx-sub, .gx-actions, .gx-ways", { opacity: 0, y: 16, duration: 0.8, stagger: 0.08 }, "-=0.7");
+        return () => {
+          hero.removeEventListener("pointermove", drift);
+          hero.removeEventListener("pointerleave", drift);
+        };
       });
       return () => mm.revert();
     },
@@ -30,6 +93,7 @@ const Hero = () => {
   );
   return (
     <header className="gx-hero" ref={scope}>
+      <Strands />
       <h1>
         <span className="gx-line"><span>{t("Good work comes")}</span></span>
         <span className="gx-line"><span className="gx-together">{t("together.")}</span></span>
@@ -39,7 +103,11 @@ const Hero = () => {
         <a className="btn-ink" href="#studio">{t("Start with an idea")} <FiArrowDown aria-hidden="true" /></a>
         <a className="btn-ghost" href="#how">{t("See how it works")}</a>
       </div>
-      <p className="gx-ways">{t("One expert, a digital teammate, or a whole team. You decide.")}</p>
+      <div className="gx-ways">
+        <Link to="/findtalent"><FiUsers aria-hidden="true"/>{t("People")}</Link>
+        <Link to="/agents"><FiCpu aria-hidden="true"/>{t("AI agents")}</Link>
+        <a href="#studio"><FiLayers aria-hidden="true"/>{t("Hybrid team")}</a>
+      </div>
     </header>
   );
 };
@@ -65,33 +133,10 @@ const WAYS = [
   },
 ];
 
-/** Pictograms: people are round, agents are square with a cut corner, a team is both, joined. */
-const WayArt = ({ id }) => (
-  <svg viewBox="0 0 120 64" className={`way-art is-${id}`} aria-hidden="true">
-    {id === "people" && (
-      <>
-        <circle cx="34" cy="22" r="11" /><path d="M14 60 a20 20 0 0 1 40 0" />
-        <circle className="way-pop" cx="80" cy="26" r="9" /><path className="way-pop" d="M64 60 a16 16 0 0 1 32 0" />
-      </>
-    )}
-    {id === "agents" && (
-      <>
-        <path d="M14 12 H40 L48 20 V46 H14 Z" />
-        <path className="way-flow" d="M48 29 H70" />
-        <path className="way-pop" d="M70 16 H96 L104 24 V44 H70 Z" />
-        <path className="way-tick" d="M80 31 l5 5 l9 -10" />
-      </>
-    )}
-    {id === "hybrid" && (
-      <>
-        <circle cx="22" cy="32" r="12" />
-        <path className="way-flow" d="M34 32 H50 M70 32 H86" />
-        <circle className="way-hub" cx="60" cy="32" r="9" />
-        <path d="M86 18 H106 L112 24 V46 H86 Z" />
-      </>
-    )}
-  </svg>
-);
+const WayArt = ({ id }) => {
+  const Icon = { people: FiUsers, agents: FiCpu, hybrid: FiLayers }[id];
+  return <span aria-hidden="true" className={`way-art is-${id}`}><Icon /></span>;
+};
 WayArt.propTypes = { id: PropTypes.string.isRequired };
 
 const Ways = () => {
