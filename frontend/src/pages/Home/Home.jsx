@@ -178,7 +178,7 @@ const Global = () => {
           strokeDashoffset: 1, duration: 1.6, ease: "power2.inOut", stagger: 0.2,
           scrollTrigger: { trigger: scope.current, start: "top 70%", once: true },
         });
-        gsap.to(".gl-spin", { rotate: 360, svgOrigin: "160 160", duration: 120, ease: "none", repeat: -1 });
+        gsap.to(".gl-spin", { rotation: 35, svgOrigin: "160 160", ease: "none", scrollTrigger: { trigger: scope.current, start: "top bottom", end: "bottom top", scrub: .6 } });
       });
       return () => mm.revert();
     },
@@ -188,10 +188,10 @@ const Global = () => {
     <section className="gl" id="global" ref={scope} aria-labelledby="gl-title">
       <div className="gl-copy">
         <h2 id="gl-title" data-reveal>{t("Remote work has no border. Local work needs a neighbour.")}</h2>
-        <p data-reveal>{t("Remote specialists and agents can work with you from anywhere. Services at your door, like repairs or photography, are offered country by country, starting with Algeria.")}</p>
+        <p data-reveal>{t("Explore remote specialists and try the available agents. For work that needs a visit, find local professionals in Algeria.")}</p>
         <dl className="gl-facts" data-reveal>
-          <div><dt>{t("Remote work")}</dt><dd>{t("Open to clients and professionals anywhere")}</dd></div>
-          <div><dt>{t("Local services and payments")}</dt><dd>{t("Algeria, in Algerian dinars")}</dd></div>
+          <div><dt>{t("Remote work")}</dt><dd>{t("Browse across borders")}</dd></div>
+          <div><dt>{t("Local services and test payments")}</dt><dd>{t("Algeria, in Algerian dinars")}</dd></div>
           <div><dt>{t("Languages")}</dt><dd>{t("English, French and Arabic")}</dd></div>
         </dl>
       </div>
@@ -217,8 +217,8 @@ const Global = () => {
 };
 
 const PROMISES = [
-  [N_("You approve the plan before anyone starts."), N_("Suggested teams are suggestions. Hiring is always your click.")],
-  [N_("Your payment waits for your approval."), N_("Money for a milestone is held and released when you accept the work.")],
+  [N_("You approve the plan before anyone starts."), N_("Compare the proposed teams and choose whom to hire.")],
+  [N_("Review each milestone before release."), N_("In this demo, accepting a milestone releases its simulated payment.")],
   [N_("Agents can't hire, pay or publish for you."), N_("They read only what you allow, for the task you approved, within a spending cap.")],
   [N_("Agent work is always labelled."), N_("You can tell what a person made and what an agent made, and review both.")],
 ];
