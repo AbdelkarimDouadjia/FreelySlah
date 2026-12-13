@@ -38,6 +38,19 @@ Median across the four viewport and locale combinations, before → after. API c
 
 Production comparison in uncompressed bytes, excluding shared imports. Home 6842 → 4944, ProjectForm 22415 → 23836, ProjectProposals 26133 → 26333, Workspace 34534 → 34853, CSS 100793 → 107852. A subsequent onboarding split reduced the first step from about 8.09 MB to 60,611 bytes. The location step still downloads 8,071,080 bytes. Reserve loading space, rerun with fixed data and throttling and measure interactions and large lists before beta.
 
+### Integration regression at `fcb81b9` (13 December 2026)
+
+Run after the last frontend and backend commits, on the production build, with a separately seeded database (`phase4_rcd`), never the demo database.
+
+| Check | Result |
+|---|---|
+| Frontend lint | Pass |
+| Strict translation check | fr 2253/2253, ar 2253/2253 |
+| Production build | Pass. Entry chunk 587,231 bytes (547 KB on `develop` at handover, about +7 %). The onboarding location step still loads 8,071,080 bytes |
+| Backend tests | 252/252 |
+| Browser suites | 14/14 suites, 179 steps, 0 failures: smoke, collaboration, account, milestones, workspace, supervision, i18n, geo, local, booking, shop, acceptance, flagship, teamflow |
+| Financial reconciliation after the suites | Everything reconciles |
+
 ## Retrieval evidence
 
 Run node eval/run-matching.js --json from api, then repeat with --no-category. Local raw reports are labelled.json and missing.json in the capture directory. The CLI entry check now resolves Windows paths. The author-generated seed contains 61 profiles and 24 briefs, evenly divided between development and test. No production ranking change.
