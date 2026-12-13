@@ -22,11 +22,11 @@ export function useReveal(scope, deps = []) {
       mm.add(MOTION_OK, () => {
         const items = gsap.utils.toArray("[data-reveal]", scope.current);
         if (!items.length) return;
-        gsap.set(items, { opacity: 0, y: 28 });
+
         ScrollTrigger.batch(items, {
           start: "top 92%",
           once: true,
-          onEnter: (batch) => gsap.to(batch, { opacity: 1, y: 0, duration: 0.8, ease: "expo.out", stagger: 0.08, overwrite: true }),
+          onEnter: (batch) => gsap.from(batch, { opacity: 0, y: 28, clearProps: "opacity,transform", duration: 0.8, ease: "expo.out", stagger: 0.08, overwrite: true }),
         });
         // anything already on screen, or above it after a jump, must not wait for a scroll
         ScrollTrigger.refresh();
@@ -43,7 +43,7 @@ export function usePageEnter(ref, key) {
     const el = ref.current;
     if (!el || !window.matchMedia(MOTION_OK).matches) return;
     const tween = gsap.fromTo(el, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out", clearProps: "transform,opacity" });
-    return () => tween.kill();
+    return () => tween.revert();
   }, [ref, key]);
 }
 

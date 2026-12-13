@@ -16,9 +16,11 @@ const ScrollTop = () => {
       window.scrollTo(0, 0);
       return undefined;
     }
+    let target;
+    try { target = decodeURIComponent(hash.slice(1)); } catch { return undefined; }
     let tries = 0;
     const timer = setInterval(() => {
-      const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      const el = document.getElementById(target);
       if (el || ++tries > 20) clearInterval(timer);
       el?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }, 100);
