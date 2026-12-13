@@ -49,7 +49,8 @@
 .studio-editor .surface[id^="brief-"] h2::before {content: counter(stage, decimal-leading-zero); font-size: .82rem; font-weight: 600; color: var(--studio-mark)}
 .studio-editor input[type=checkbox], .studio-editor input[type=radio] {inline-size: 1.05rem; block-size: 1.05rem; flex-shrink: 0; accent-color: var(--studio-action)}
 .studio-editor input, .studio-editor textarea, .studio-editor select {min-inline-size: 0; max-inline-size: 100%}
-.studio-editor textarea {line-height: 1.65; resize: vertical}
+.studio-editor textarea.form-input {min-block-size: 9rem; line-height: 1.65; resize: vertical}
+.studio-editor input::placeholder {color: #596961; opacity: 1}
 .studio-editor .studio-analyse {margin-block-start: .5rem}
 .studio-editor .studio-analysis {background: #edf5f0; border-color: #a4c6b8; padding: clamp(1.1rem, 3.6vw, 2.4rem)}
 .studio-analysis h3 {font-size: 1.3rem}
@@ -72,12 +73,21 @@
 .studio-ledger dt::before {display: inline-block; content: ""; inline-size: .6rem; block-size: .6rem; border-radius: 2px; margin-inline-end: .5rem; background: var(--part, var(--studio-action))}
 .studio-ledger dt,.studio-ledger dd {overflow-wrap: anywhere}
 .studio-editor .brief-summary {padding: 1.25rem; border-radius: .5rem; line-height: 1.6; overflow-wrap: anywhere}
+@media (min-width: 861px) and (max-width: 1200px) {
+  .studio-rail {inset-block-start: 9rem; max-block-size: calc(100dvh - 10rem)}
+  .studio-editor .surface[id^="brief-"] {scroll-margin-block-start: 4rem}
+}
 @media (max-width: 860px) {
   .project-studio .brief-flow {grid-template-columns: minmax(0, 1fr); gap: 1rem}
   .studio-rail {position: static; max-block-size: none; overflow: visible}
   .studio-total, .studio-rail h2 {display: none}
-  .studio-rail nav {display: flex; overflow-x: auto; gap: 1rem; padding: .35rem; scroll-snap-type: x proximity}
-  .studio-rail a {min-block-size: 2.75rem; flex-shrink: 0; scroll-snap-align: start}
+  .studio-rail nav {display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; position: relative; padding-block-end: 1.75rem}
+  .studio-rail a {min-block-size: 2.75rem; justify-content: center; border-block-start-width: 2px}
+  .studio-rail a span {position: absolute; inset-block-start: 2.75rem; inset-inline-start: 0}
+  .studio-rail a:not([aria-current]) span {clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden}
+  .studio-rail a:focus-visible {background: #e7f2eb}
+  .studio-rail a:focus-visible span {clip-path: none; width: auto; height: auto}
+  .studio-rail nav:has(a:focus-visible) a:not(:focus-visible) span {clip-path: inset(50%)}
   .studio-editor .grid > * {min-width: 0}
 }
 @media (max-width: 600px) {
