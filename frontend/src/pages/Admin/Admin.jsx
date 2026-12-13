@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { Card, Container, EmptyState, Modal, Pagination, Spinner, StatusBadge, Tabs } from "../../components/ui";
+import { DeskHeader, DeskSection, DeskStats } from "../HomeClient/Desk";
+import { Card, Container, EmptyState, ErrorState, Modal, Pagination, Spinner, StatusBadge } from "../../components/ui";
 import useQueryParams from "../../hooks/useQueryParams";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
@@ -35,11 +36,12 @@ const run = async (fn, msg, qc) => {
 
 const Table = ({ q, cols, page, setPage }) => {
   if (q.isLoading) return <Spinner />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={q.refetch} />;
   const items = q.data?.items || [];
   if (!items.length) return <EmptyState title={t("Nothing to show")} />;
   return (
     <>
-      <div className="bg-white border border-[#E9E9E9] rounded-2xl overflow-x-auto">
+      <div className="desk-admin-table bg-white border border-[#E9E9E9] rounded-xl overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-start text-gray-500 border-b">
@@ -52,7 +54,7 @@ const Table = ({ q, cols, page, setPage }) => {
             {items.map((row) => (
               <tr key={row._id} className="border-b last:border-0 align-top">
                 {cols.map(([label, render]) => (
-                  <td key={label} className="px-4 py-3">{render(row)}</td>
+                  <td key={label} className="px-4 py-3"><span aria-hidden="true" className="hidden max-sm:block text-xs text-gray-500">{label ? t(label) : ""}</span>{render(row)}</td>
                 ))}
               </tr>
             ))}
@@ -66,46 +68,62 @@ const Table = ({ q, cols, page, setPage }) => {
 Table.propTypes = {};
 
 const Overview = () => {
-  const { data, isLoading } = useQuery({ queryKey: ["admin", "stats"], queryFn: async () => (await newRequest.get("/admin/stats")).data });
-  if (isLoading) return <Spinner />;
+  const stats = useQuery({ queryKey: ["admin", "stats"], queryFn: async () => (await newRequest.get("/admin/stats")).data });
+  if (stats.isLoading) return <Spinner />;
+  if (stats.isError) return <ErrorState error={stats.error} onRetry={stats.refetch} />;
+  const { data } = stats;
   const o = data.orders || {};
-  const tiles = [
-    ["Users", data.users, `${data.freelancers} freelancers · ${data.clients} clients`],
-    ["New users (30 days)", data.newUsers],
-    ["Gross volume", formatDZD(data.gmv), "completed orders"],
-    ["Platform revenue", formatDZD(data.platformRevenue), "fees on completed orders"],
-    [N_("Active orders"), (o.active?.count || 0) + (o.delivered?.count || 0)],
-    ["Disputes", o.disputed?.count || 0, "need a decision"],
-    ["Withdrawals to pay", data.pendingWithdrawals.count, formatDZD(data.pendingWithdrawals.amount)],
-    ["New contact messages", data.newContacts],
-    ["Services", data.gigs],
-    ["Products", data.products],
-    ["Open projects", data.openProjects],
-    ["Suspended users", data.suspended],
-  ];
-  const max = Math.max(1, ...(data.signupsByDay || []).map((d) => d.count));
+  const history = data.signupsByDay || [];
+  const max = Math.max(1, ...history.map(d => d.count));
   return (
-    <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {tiles.map(([label, v, sub]) => (
-          <Card key={label} className="!p-5">
-            <p className="text-sm text-gray-500">{label}</p>
-            <p className="text-2xl font-semibold mt-1">{v}</p>
-            {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
-          </Card>
-        ))}
+    <div className="space-y-8">
+      <DeskSection title={t("Awaiting action")} to="/admin?tab=reconciliation" action={t("Reconciliation")}>
+        <DeskStats query={stats} items={[
+          { label: t("Disputes"), value: o.disputed?.count ?? 0, to: "/admin?tab=orders&status=disputed" },
+          { label: t("Withdrawals to pay"), value: data.pendingWithdrawals.count, to: "/admin?tab=withdrawals", priority: data.pendingWithdrawals.count > 0 },
+          { label: t("New contact messages"), value: data.newContacts, to: "/admin?tab=contacts" },
+          { label: t("Active orders"), value: (o.active?.count || 0) + (o.delivered?.count || 0), to: "/admin?tab=orders&status=active,delivered" },
+        ]} />
+        <nav className="desk-nav" aria-label={t("Moderation")}>
+          <Link to="/admin?tab=reports">{t("Reports")}</Link>
+          <Link to="/admin?tab=credentials">{t("Credentials")}</Link>
+          <Link to="/admin?tab=quarantine">{t("Quarantine")}</Link>
+          <Link to="/admin?tab=withdrawals">{t("Withdrawals to pay")} · <bdi>{formatDZD(data.pendingWithdrawals.amount)}</bdi></Link>
+        </nav>
+      </DeskSection>
+      <div className="desk-ops">
+        <DeskSection title={t("Completed orders")} to="/admin?tab=orders&status=completed" action={t("Orders")}>
+          <dl>
+            <div><dt>{t("Completed orders")}</dt><dd>{o.completed?.count ?? 0}</dd></div>
+            <div><dt>{t("Gross volume")}</dt><dd><bdi>{formatDZD(data.gmv)}</bdi></dd></div>
+            <div><dt>{t("Platform revenue")}</dt><dd><bdi>{formatDZD(data.platformRevenue)}</bdi></dd></div>
+          </dl>
+        </DeskSection>
+        <DeskSection title={t("Marketplace")} to="/admin?tab=users" action={t("Users")}>
+          <dl>
+            <div><dt>{t("Users")}<small>{t("Freelancers")} · {data.freelancers} / {t("Clients")} · {data.clients}</small></dt><dd>{data.users}</dd></div>
+            <div><dt>{t("Suspended users")}</dt><dd>{data.suspended}</dd></div>
+            <div><dt>{t("Open projects")}</dt><dd>{data.openProjects}</dd></div>
+            <div><dt>{t("Services")}</dt><dd>{data.gigs}</dd></div>
+            <div><dt>{t("Products")}</dt><dd>{data.products}</dd></div>
+          </dl>
+        </DeskSection>
       </div>
-      {data.signupsByDay?.length > 0 && (
-        <Card className="mt-6">
-          <h3 className="font-semibold mb-4">{t("Sign-ups, last 30 days")}</h3>
-          <div className="flex items-end gap-1 h-32">
-            {data.signupsByDay.map((d) => (
-              <div key={d._id} className="flex-1 bg-[#5BBB7B] rounded-t" style={{ height: `${(d.count / max) * 100}%` }} title={`${d._id}: ${d.count}`} />
-            ))}
-          </div>
-        </Card>
-      )}
-    </>
+      <details>
+        <summary className="cursor-pointer font-semibold py-3">{t("Sign-ups, last 30 days")} · {data.newUsers}</summary>
+        <dl className="desk-sheet">
+          {history.map(d => (
+            <div className="flex items-center justify-between gap-4" key={d._id}>
+              <dt><bdi>{d._id}</bdi></dt>
+              <dd className="flex-1 flex items-center gap-3 justify-end">
+                <span aria-hidden="true" className="h-2 bg-[#006851]" style={{ width: `${(d.count / max) * 90}%` }} />
+                {d.count}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+    </div>
   );
 };
 
@@ -119,8 +137,8 @@ const Users = () => {
   return (
     <>
       <div className="flex flex-wrap gap-2 mb-4">
-        <input className="form-input max-w-xs" placeholder={t("Search name or email")} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
-        <select className="form-input !w-auto" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}>
+        <input className="form-input max-w-xs" aria-label={t("Search name or email")} placeholder={t("Search name or email")} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        <select aria-label={t("Role")} className="form-input !w-auto" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}>
           <option value="">{t("All users")}</option>
           <option value="freelancer">{t("Freelancers")}</option>
           <option value="client">{t("Clients")}</option>
@@ -197,7 +215,7 @@ const Orders = () => {
     });
   return (
     <>
-      <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+      <select aria-label={t("Status")} className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
         <option value="">{t("All orders")}</option>
         <option value="disputed">{t("Disputed")}</option>
         <option value="active,delivered">{t("In progress")}</option>
@@ -252,7 +270,7 @@ const Orders = () => {
                 <p className="whitespace-pre-line">{resolving.dispute.reason}</p>
               </div>
             )}
-            <textarea className="form-input" placeholder={t("Decision note shared with both parties")} value={note} onChange={(e) => setNote(e.target.value)} />
+            <textarea className="form-input" aria-label={t("Decision note shared with both parties")} placeholder={t("Decision note shared with both parties")} value={note} onChange={(e) => setNote(e.target.value)} />
             <div className="grid grid-cols-2 gap-3 mt-4">
               <button className="btn-primary" onClick={() => resolve("release")}>{t("Release to seller")}</button>
               <button className="btn-danger" onClick={() => resolve("refund")}>{t("Refund buyer")}</button>
@@ -279,8 +297,8 @@ const Orders = () => {
                 {t("Chargily has no refund API. Send the money back to the buyer (Chargily dashboard or bank / CCP transfer), then record the reference here.")}
               </p>
             )}
-            <input className="form-input mb-2" placeholder={t("Refund reference (transfer or provider id)")} value={reference} onChange={(e) => setReference(e.target.value)} />
-            <textarea className="form-input" placeholder={t("Note (optional)")} value={note} onChange={(e) => setNote(e.target.value)} />
+            <input className="form-input mb-2" aria-label={t("Refund reference (transfer or provider id)")} placeholder={t("Refund reference (transfer or provider id)")} value={reference} onChange={(e) => setReference(e.target.value)} />
+            <textarea className="form-input" aria-label={t("Note (optional)")} placeholder={t("Note (optional)")} value={note} onChange={(e) => setNote(e.target.value)} />
             <button className="btn-primary w-full mt-4" disabled={!reference.trim()} onClick={() => settle("confirm")}>
               {t("I refunded the buyer – record it")}
             </button>
@@ -293,27 +311,28 @@ const Orders = () => {
 
 const SEVERITY = { critical: "bg-red-100 text-red-800", high: "bg-orange-100 text-orange-800", medium: "bg-yellow-100 text-yellow-800" };
 const TOTAL_LABELS = {
-  paidIn: "Paid in by clients",
-  heldInEscrow: "Held (work in progress)",
-  releasedToSellers: "Released to sellers",
-  platformFees: "Platform fees earned",
-  refunded: "Refunded",
-  refundsPending: "Refunds pending",
-  withdrawalsPaid: "Withdrawals paid",
-  withdrawalsPending: "Withdrawals pending",
-  codFeesCharged: "Platform fees on cash orders",
-  owedBySellers: "Fees owed by sellers (negative balances)",
-  sellersOwing: "Sellers with a negative balance",
+  paidIn: N_("Paid in by clients"),
+  heldInEscrow: N_("Held (work in progress)"),
+  releasedToSellers: N_("Released to sellers"),
+  platformFees: N_("Platform fees earned"),
+  refunded: N_("Refunded"),
+  refundsPending: N_("Refunds pending"),
+  withdrawalsPaid: N_("Withdrawals paid"),
+  withdrawalsPending: N_("Withdrawals pending"),
+  codFeesCharged: N_("Platform fees on cash orders"),
+  owedBySellers: N_("Fees owed by sellers (negative balances)"),
+  sellersOwing: N_("Sellers with a negative balance"),
 };
 const COUNTS = new Set(["sellersOwing"]);
 
 // Cross-check of payments, orders, fees, ledger, refunds, withdrawals and balances
 const Reconciliation = () => {
-  const { data, isLoading, refetch, isFetching } = useQuery({
+  const { data, isLoading, refetch, isFetching, error } = useQuery({
     queryKey: ["admin", "reconciliation"],
     queryFn: async () => (await newRequest.get("/admin/reconciliation")).data,
   });
   if (isLoading) return <Spinner />;
+  if (error) return <ErrorState error={error} onRetry={refetch} />;
   return (
     <>
       <div className="flex items-center justify-between mb-4">
@@ -323,7 +342,7 @@ const Reconciliation = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {Object.entries(data.totals).map(([k, v]) => (
           <Card key={k}>
-            <p className="text-xs text-gray-500">{TOTAL_LABELS[k] || k}</p>
+            <p className="text-xs text-gray-500">{t(TOTAL_LABELS[k] || k)}</p>
             <p className="font-semibold">{COUNTS.has(k) ? v : formatDZD(v)}</p>
           </Card>
         ))}
@@ -367,7 +386,7 @@ const Withdrawals = () => {
   };
   return (
     <>
-      <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+      <select aria-label={t("Status")} className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
         <option value="pending">{t("Pending")}</option>
         <option value="paid">{t("Paid")}</option>
         <option value="rejected">{t("Rejected")}</option>
@@ -421,7 +440,7 @@ const Reports = () => {
   };
   return (
     <>
-      <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+      <select aria-label={t("Status")} className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
         <option value="open">{t("Open")}</option>
         <option value="actioned">{t("Actioned")}</option>
         <option value="dismissed">{t("Dismissed")}</option>
@@ -481,7 +500,7 @@ const Credentials = () => {
       <p className="text-sm text-gray-600 mb-3">
         {t("Check the document against the issuer before verifying. Verifying shows a badge on the professional's services for the trades listed, and “Verified qualification” on their supervisor profile when it backs it.")}
       </p>
-      <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+      <select aria-label={t("Status")} className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
         <option value="pending">{t("Waiting for review")}</option>
         <option value="verified">{t("Verified")}</option>
         <option value="rejected">{t("Not accepted")}</option>
@@ -532,7 +551,7 @@ const AuditLog = () => {
   return (
     <>
       <p className="text-sm text-gray-600 mb-3">{t("Every change made by an administrator, including refused attempts. Entries can't be edited or deleted.")}</p>
-      <input className="form-input !w-72 mb-4" placeholder={t("Filter by action (e.g. withdrawals)")} value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} />
+      <input className="form-input !w-72 mb-4" aria-label={t("Filter by action (e.g. withdrawals)")} placeholder={t("Filter by action (e.g. withdrawals)")} value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }} />
       <Table
         q={q}
         page={page}
@@ -591,7 +610,7 @@ const Listings = ({ kind }) => {
   const link = { gigs: "/service/", products: "/product/", projects: "/project/" }[kind];
   return (
     <>
-      <input className="form-input max-w-xs mb-4" placeholder={t("Search by title")} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+      <input className="form-input max-w-xs mb-4" aria-label={t("Search by title")} placeholder={t("Search by title")} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
       <Table
         q={q}
         page={page}
@@ -659,9 +678,9 @@ const NewsAdmin = () => {
       <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?._id ? t("Edit announcement") : t("New announcement")} width="max-w-2xl">
         {editing && (
           <form onSubmit={save} className="space-y-3">
-            <input className="form-input" required minLength={3} placeholder={t("Title")} value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
-            <input className="form-input" placeholder={t("Image URL (optional)")} value={editing.image} onChange={(e) => setEditing({ ...editing, image: e.target.value })} />
-            <textarea className="form-input min-h-[200px]" required minLength={10} placeholder={t("Content")} value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} />
+            <input className="form-input" required minLength={3} aria-label={t("Title")} placeholder={t("Title")} value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+            <input className="form-input" aria-label={t("Image URL (optional)")} placeholder={t("Image URL (optional)")} value={editing.image} onChange={(e) => setEditing({ ...editing, image: e.target.value })} />
+            <textarea className="form-input min-h-[200px]" required minLength={10} aria-label={t("Content")} placeholder={t("Content")} value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={editing.isPublished} onChange={(e) => setEditing({ ...editing, isPublished: e.target.checked })} /> {t("Published")}
             </label>
@@ -685,7 +704,7 @@ const Contacts = () => {
   const q = useAdminList("contacts", "/contact", { page, status });
   return (
     <>
-      <select className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+      <select aria-label={t("Status")} className="form-input !w-auto mb-4" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
         <option value="new">{t("New")}</option>
         <option value="read">{t("Read")}</option>
         <option value="resolved">{t("Resolved")}</option>
@@ -710,7 +729,7 @@ const Contacts = () => {
           )],
           [N_("Date"), (c) => formatDateTime(c.createdAt)],
           ["", (c) => (
-            <select className="form-input !w-auto !py-1" value={c.status} onChange={(e) => run(() => newRequest.put(`/contact/${c._id}`, { status: e.target.value }), N_("Updated"), qc)}>
+            <select aria-label={t("Status") + " · " + c.name} className="form-input !w-auto !py-1" value={c.status} onChange={(e) => run(() => newRequest.put(`/contact/${c._id}`, { status: e.target.value }), N_("Updated"), qc)}>
               <option value="new">{t("New")}</option>
               <option value="read">{t("Read")}</option>
               <option value="resolved">{t("Resolved")}</option>
@@ -743,10 +762,24 @@ const Admin = () => {
   const [q, setQ] = useQueryParams({ tab: "overview" });
   const section = SECTIONS.find((s) => s.value === q.tab) || SECTIONS[0];
   return (
-    <Container className="py-10">
-      <h1 className="text-3xl font-semibold mb-6">{t("Admin panel")}</h1>
-      <div className="admin-sections"><Tabs tabs={SECTIONS} value={section.value} onChange={(tab) => setQ({ tab, status: "" })} /></div>
-      <div key={section.value}>{section.el}</div>
+    <Container className="role-desk">
+      <DeskHeader label={t("Operations")} title={t("Admin panel")}>
+        <Link className="btn-outline" to="/admin?tab=audit">{t("Audit log")}</Link>
+      </DeskHeader>
+      <div className="desk-rail">
+        <nav aria-label={t("Admin panel")}>
+          {SECTIONS.map(item => (
+            <Link key={item.value} aria-current={section.value === item.value ? "page" : undefined} to={`/admin?tab=${item.value}`}>{t(item.label)}</Link>
+          ))}
+        </nav>
+        <select className="form-input" aria-label={t("Admin panel")} value={section.value} onChange={event => setQ({ tab: event.target.value, status: "" })}>
+          {SECTIONS.map(item => <option key={item.value} value={item.value}>{t(item.label)}</option>)}
+        </select>
+        <div key={section.value + (q.status || "")}>
+          {section.value !== "overview" && <h2 className="desk-title mb-5">{t(section.label)}</h2>}
+          {section.el}
+        </div>
+      </div>
     </Container>
   );
 };

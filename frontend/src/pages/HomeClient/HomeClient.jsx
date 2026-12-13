@@ -1,15 +1,16 @@
 import { useContext } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import TabSection from "../../components/section/TabSection.jsx";
-import { Container, EmptyState, Spinner, StatusBadge } from "../../components/ui";
+import { DeskHeader, DeskSection, DeskStats } from "./Desk";
+import { Container, EmptyState, ErrorState, Spinner, StatusBadge } from "../../components/ui";
 import OrderRow from "../../components/OrderRow.jsx";
 import TalentCard from "../../components/cards/TalentCard.jsx";
+import TabSection from "../../components/section/TabSection";
 import { PopularServices } from "../Home/Home.jsx";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { AuthContext } from "../../context/AuthContext";
-import { budgetLabel, userName } from "../../utils/format";
+import { budgetLabel, formatDate, formatDZD, userName } from "../../utils/format";
 import { t, N_ } from "../../i18n";
 
 const PROJECT_STATUS = {
@@ -30,34 +31,26 @@ const HomeClient = () => {
 
   return (
     <>
-      <TabSection />
-      <Container className="py-10">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-3xl font-semibold text-[#222]">{t("Hello,")} <bdi>{userName(currentUser)}</bdi></h1>
-            <p className="text-gray-500 mt-1">
-              {(b.active?.count || 0) + (b.delivered?.count || 0)} {t("orders in progress ·")} {b.completed?.count || 0} {t("completed")}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/createproject" className="btn-primary">
-              {t("+ Post a project")}
-            </Link>
-            <Link to="/findservice" className="btn-outline">
-              {t("Browse services")}
-            </Link>
-          </div>
-        </div>
-
-        <nav className="desk-links">
-          <Link to="/manageprojects">{t("Manage projects")}</Link>
+      <Container className="role-desk">
+        <DeskHeader label={t("Client workspace")} title={<>{t("Hello,")} <bdi>{userName(currentUser)}</bdi></>}>
+          <Link to="/createproject" className="btn-primary">{t("+ Post a project")}</Link>
+          <Link to="/findservice" className="btn-outline">{t("Browse services")}</Link>
+        </DeskHeader>
+        <DeskStats query={stats} items={[
+          { label: t("In progress"), value: b.active?.count ?? 0, to: "/orders?role=buyer&status=active" },
+          { label: t("Needs review"), value: b.delivered?.count ?? 0, to: "/orders?role=buyer&status=delivered", priority: b.delivered?.count > 0 },
+          { label: t("Disputed"), value: b.disputed?.count ?? 0, to: "/orders?role=buyer&status=disputed", priority: b.disputed?.count > 0 },
+          { label: t("Completed orders"), value: b.completed?.count ?? 0, to: "/orders?role=buyer&status=completed" },
+        ]} />
+        <nav className="desk-nav" aria-label={t("Shortcuts")}>
+          <Link to="/orders?role=buyer&status=pending_payment">{t("Awaiting payment")}</Link>
           <Link to="/findtalent">{t("Find talent")}</Link>
           <Link to="/supervisors">{t("Find a supervisor")}</Link>
           <Link to="/appointments">{t("Appointments")}</Link>
           <Link to="/findproduct">{t("Shop products")}</Link>
         </nav>
         {b.delivered?.count > 0 && (
-          <div className="mb-8 bg-purple-50 border border-purple-200 text-purple-900 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="desk-call">
             <span>
               {t("Needs review")} · <b>{b.delivered.count}</b>
             </span>
@@ -67,32 +60,25 @@ const HomeClient = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">{t("My projects")}</h2>
-              <Link to="/manageprojects" className="text-[#5BBB7B] text-sm font-medium">
-                {t("Manage →")}
-              </Link>
-            </div>
-            {projects.isLoading ? (
+        <div className="desk-columns">
+          <DeskSection title={t("My projects")} to="/manageprojects" action={t("Manage projects")}>
+            {projects.isError ? <ErrorState error={projects.error} onRetry={projects.refetch} /> : projects.isLoading ? (
               <Spinner />
             ) : projects.items.length ? (
-              <div className="space-y-3">
+              <div className="desk-sheet">
                 {projects.items.map((p) => (
-                  <Link
-                    key={p._id}
-                    to={`/manageprojects/${p._id}`}
-                    className="flex items-center justify-between gap-4 bg-white border border-[#E9E9E9] rounded-xl p-4 hover:shadow-md"
-                  >
-                    <div className="min-w-0">
-                      <p dir="auto" className="font-medium truncate">{p.title}</p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        {budgetLabel(p)} · {p.proposalsCount || 0} {t("proposals")}
-                      </p>
+                  <article key={p._id} className="desk-project">
+                    <div>
+                      <Link dir="auto" to={`/manageprojects/${p._id}`}>{p.title}</Link>
+                      <div className="desk-meta">
+                        <bdi>{p.isTeam && p.budget ? formatDZD(p.budget) : budgetLabel(p)}</bdi>
+                        <span>{t("Proposals")} · {p.proposalsCount ?? 0}</span>
+                        {p.deadline && <span>{t("Deadline")} · {formatDate(p.deadline)}</span>}
+                        {p.status === "in_progress" && <Link to={`/project/${p._id}/workspace`}>{t("Workspace")}</Link>}
+                      </div>
                     </div>
                     <StatusBadge status={p.status} map={PROJECT_STATUS} />
-                  </Link>
+                  </article>
                 ))}
               </div>
             ) : (
@@ -106,18 +92,12 @@ const HomeClient = () => {
                 }
               />
             )}
-          </section>
-          <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">{t("Recent orders")}</h2>
-              <Link to="/orders?role=buyer" className="text-[#5BBB7B] text-sm font-medium">
-                {t("All orders →")}
-              </Link>
-            </div>
-            {orders.isLoading ? (
+          </DeskSection>
+          <DeskSection title={t("Recent orders")} to="/orders?role=buyer" action={t("All orders")}>
+            {orders.isError ? <ErrorState error={orders.error} onRetry={orders.refetch} /> : orders.isLoading ? (
               <Spinner />
             ) : orders.items.length ? (
-              <div className="space-y-3">
+              <div className="desk-sheet">
                 {orders.items.map((o) => (
                   <OrderRow key={o._id} order={o} viewerId={currentUser._id} />
                 ))}
@@ -125,10 +105,11 @@ const HomeClient = () => {
             ) : (
               <EmptyState title={t("No orders yet")} text={t("Order a service or a product and track it here.")} />
             )}
-          </section>
+          </DeskSection>
         </div>
       </Container>
 
+      <TabSection />
       <PopularServices title={t("Services you might need")} />
       {talent.items.length > 0 && (
         <Container className="py-12">

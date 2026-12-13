@@ -1,76 +1,106 @@
+import PropTypes from "prop-types";
 import { useContext } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AuthContext } from "../../context/AuthContext";
-import { Card, Container, EmptyState, ErrorState, Spinner } from "../../components/ui";
+import { DeskHeader, DeskSection, DeskStats } from "../HomeClient/Desk";
+import { Container, EmptyState, ErrorState, Spinner } from "../../components/ui";
 import ProjectCard from "../../components/cards/ProjectCard.jsx";
 import OrderRow from "../../components/OrderRow.jsx";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
-import { formatDZD, userName } from "../../utils/format";
+import { formatDate, formatDZD, userName } from "../../utils/format";
 import { t } from "../../i18n";
 
-const Stat = ({ label, value, to }) => (
-  <Link to={to} className="bg-white border border-[#E9E9E9] rounded-2xl p-5 hover:shadow-md transition-shadow">
-    <p className="text-sm text-gray-500">{label}</p>
-    <p className="text-lg md:text-2xl font-semibold text-[#222] mt-1">{value}</p>
-  </Link>
-);
-Stat.propTypes = {};
+const Supervision = ({ order }) => {
+  const { projectId } = order;
+  const workspace = useQuery({
+    queryKey: ["workspace", projectId],
+    queryFn: async () => (await newRequest.get(`/workspace/${projectId}`)).data,
+  });
+  const tasks = workspace.data?.tasks.filter(task => task.status !== "cancelled") || [];
+  const done = tasks.filter(task => task.status === "done").length;
+  return (
+    <article>
+      <Link className="font-semibold hover:underline" to={`/project/${projectId}/workspace`}><bdi>{workspace.data?.project.title || order.title}</bdi></Link>
+      {workspace.isError ? <ErrorState error={workspace.error} onRetry={workspace.refetch} /> : workspace.isLoading ? <Spinner /> : (
+        <>
+          <div className="desk-meta">
+            <span>{t("Done")} · {done} / {tasks.length}</span>
+            <span>{t("Blocked")} · {tasks.filter(task => task.status === "blocked").length}</span>
+            <span>{t("Risks")} · {workspace.data.risks.filter(risk => risk.status !== "closed").length}</span>
+          </div>
+          {tasks.length > 0 && <progress aria-label={t("Done")} value={done} max={tasks.length} />}
+        </>
+      )}
+    </article>
+  );
+};
+Supervision.propTypes = { order: PropTypes.object.isRequired };
 
 const HomeFreelancer = () => {
   const { currentUser } = useContext(AuthContext);
   const stats = useQuery({ queryKey: ["order-stats"], queryFn: async () => (await newRequest.get("/orders/stats")).data });
   const orders = useList("orders", "/orders", { role: "seller", limit: 5 });
   const projects = useList("projects", "/projects", { limit: 5 });
+  const commitments = useList("orders", "/orders", { role: "seller", status: "active", limit: 50 });
+  const byDue = [...commitments.items].sort((a, b) => (Date.parse(a.dueDate) || Infinity) - (Date.parse(b.dueDate) || Infinity));
+  const supervised = byDue.filter(order => order.seat?.kind === "supervisor" && order.projectId);
   const s = stats.data?.seller || {};
   const wallet = stats.data?.wallet || {};
 
   return (
-    <div className="py-10">
-      <Container>
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-3xl font-semibold text-[#222]">{t("Welcome back,")} <bdi>{userName(currentUser)}</bdi></h1>
-            <p className="text-gray-500 mt-1">{t("Here is what is happening with your business.")}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/createservice" className="btn-primary">
-              {t("+ New service")}
-            </Link>
-            <Link to="/createproduct" className="btn-outline">
-              {t("+ New product")}
-            </Link>
-          </div>
-        </div>
-
-        <nav className="desk-links">
-          <Link to="/proposals">{t("My proposals")}</Link>
-          <Link to="/appointments">{t("Appointments")}</Link>
-          <Link to="/settings/availability">{t("Availability and capacity")}</Link>
-          <Link to="/settings/supervisor">{t("Supervisor settings")}</Link>
-          <Link to="/manageproducts">{t("Manage my products")}</Link>
-        </nav>
-        {stats.isLoading ? <Spinner /> : stats.error ? <ErrorState error={stats.error} onRetry={stats.refetch} /> : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-          <Stat label={t("Available balance")} value={formatDZD(wallet.balance)} to="/wallet" />
-          <Stat label={t("Total earned")} value={formatDZD(wallet.totalEarned)} to="/wallet" />
-          <Stat label={t("Active orders")} value={(s.active?.count || 0) + (s.delivered?.count || 0)} to="/orders?role=seller" />
-          <Stat label={t("Completed orders")} value={s.completed?.count || 0} to="/orders?role=seller&status=completed" />
-        </div>)}
-
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-          <section className="lg:col-span-3">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">{t("Projects you may like")}</h2>
-              <Link to="/findjob" className="text-[#5BBB7B] text-sm font-medium">
-                {t("Browse all →")}
-              </Link>
-            </div>
-            {projects.isLoading ? (
+    <Container className="role-desk">
+      <DeskHeader label={t("Freelancer workspace")} title={<>{t("Welcome back,")} <bdi>{userName(currentUser)}</bdi></>}>
+        <Link to="/createservice" className="btn-primary">{t("+ New service")}</Link>
+        <Link to="/createproduct" className="btn-outline">{t("+ New product")}</Link>
+      </DeskHeader>
+      <DeskStats query={stats} items={[
+        { label: t("Available balance"), value: wallet.balance == null ? "—" : formatDZD(wallet.balance), to: "/wallet" },
+        { label: t("Total earned"), value: wallet.totalEarned == null ? "—" : formatDZD(wallet.totalEarned), to: "/wallet" },
+        { label: t("Active orders"), value: (s.active?.count || 0) + (s.delivered?.count || 0), to: "/orders?role=seller&status=active,delivered" },
+        { label: t("Completed orders"), value: s.completed?.count || 0, to: "/orders?role=seller&status=completed" },
+      ]} />
+      <nav className="desk-nav" aria-label={t("Shortcuts")}>
+        <Link to="/proposals">{t("My proposals")}</Link>
+        <Link to="/appointments">{t("Appointments")}</Link>
+        <Link to="/settings/availability">{t("Availability and capacity")}</Link>
+        <Link to="/settings/supervisor">{t("Supervisor settings")}</Link>
+        <Link to="/manageproducts">{t("Manage my products")}</Link>
+        <Link to="/manageservices">{t("Manage my services")}</Link>
+      </nav>
+      <div className="desk-columns">
+        <div className="space-y-8">
+          {supervised.length > 0 && (
+            <DeskSection title={t("Projects I supervise")} to="/orders?role=seller&type=project&status=active" action={t("All orders")}>
+              <div className="desk-sheet">
+                {supervised.slice(0, 3).map(order => <Supervision key={order._id} order={order} />)}
+              </div>
+            </DeskSection>
+          )}
+          <DeskSection title={t("Current commitments")} to={byDue.length ? "/orders?role=seller&status=active" : undefined} action={t("Active orders")}>
+            {commitments.isError ? <ErrorState error={commitments.error} onRetry={commitments.refetch} /> : commitments.isLoading ? <Spinner /> : byDue.length ? (
+              <div className="desk-sheet">
+                {byDue.slice(0, 5).map(order => (
+                  <article key={order._id} className="desk-project">
+                    <div>
+                      <Link dir="auto" to={`/orders/${order._id}`}>{order.title}</Link>
+                      <div className="desk-meta">
+                        <bdi>{userName(order.buyer)}</bdi>
+                        {order.dueDate && <span className={Date.parse(order.dueDate) < Date.now() ? "desk-warning" : ""}>{t("Deadline")} · {formatDate(order.dueDate)}</span>}
+                        {order.projectId && <Link to={`/project/${order.projectId}/workspace`}>{t("Workspace")}</Link>}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : <div className="desk-call desk-empty"><span>{t("No active orders")}</span><Link to="/findjob">{t("Browse projects")}</Link></div>}
+          </DeskSection>
+          <DeskSection title={t("Projects you may like")} to="/findjob" action={t("Browse all")}>
+            {projects.isError ? <ErrorState error={projects.error} onRetry={projects.refetch} /> : projects.isLoading ? (
               <Spinner />
             ) : projects.items.length ? (
-              <div className="space-y-4">
+              <div className="desk-sheet">
                 {projects.items.map((p) => (
                   <ProjectCard key={p._id} project={p} />
                 ))}
@@ -78,19 +108,14 @@ const HomeFreelancer = () => {
             ) : (
               <EmptyState title={t("No open projects right now")} text={t("Check back soon or improve your services meanwhile.")} />
             )}
-          </section>
-          <section className="lg:col-span-2 space-y-6">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold">{t("Recent orders")}</h2>
-                <Link to="/orders?role=seller" className="text-[#5BBB7B] text-sm font-medium">
-                  {t("All orders →")}
-                </Link>
-              </div>
-              {orders.isLoading ? (
+          </DeskSection>
+        </div>
+        <div className="space-y-8">
+          <DeskSection title={t("Recent orders")} to="/orders?role=seller" action={t("All orders")}>
+              {orders.isError ? <ErrorState error={orders.error} onRetry={orders.refetch} /> : orders.isLoading ? (
                 <Spinner />
               ) : orders.items.length ? (
-                <div className="space-y-3">
+                <div className="desk-sheet">
                   {orders.items.map((o) => (
                     <OrderRow key={o._id} order={o} viewerId={currentUser._id} />
                   ))}
@@ -98,22 +123,17 @@ const HomeFreelancer = () => {
               ) : (
                 <EmptyState title={t("No orders yet")} text={t("Publish a service or send proposals to get your first order.")} />
               )}
+          </DeskSection>
+          <DeskSection title={t("Shortcuts")}>
+            <div className="desk-sheet">
+              <Link className="block" to="/savedprojects">{t("Saved projects")}</Link>
+              <Link className="block" to={`/profile/${currentUser._id}`}>{t("View my public profile")}</Link>
+              <Link className="block" to="/settings/get-paid">{t("Payout method")}</Link>
             </div>
-            <Card>
-              <h3 className="font-semibold mb-3">{t("Shortcuts")}</h3>
-              <ul className="space-y-2 text-sm">
-                <li><Link className="hover:text-[#5BBB7B]" to="/manageservices">{t("Manage my services")}</Link></li>
-                <li><Link className="hover:text-[#5BBB7B]" to="/manageproducts">{t("Manage my products")}</Link></li>
-                <li><Link className="hover:text-[#5BBB7B]" to="/proposals">{t("My proposals")}</Link></li>
-                <li><Link className="hover:text-[#5BBB7B]" to="/savedprojects">{t("Saved projects")}</Link></li>
-                <li><Link className="hover:text-[#5BBB7B]" to={`/profile/${currentUser._id}`}>{t("View my public profile")}</Link></li>
-                <li><Link className="hover:text-[#5BBB7B]" to="/settings/get-paid">{t("Payout method")}</Link></li>
-              </ul>
-            </Card>
-          </section>
+          </DeskSection>
         </div>
-      </Container>
-    </div>
+      </div>
+    </Container>
   );
 };
 
