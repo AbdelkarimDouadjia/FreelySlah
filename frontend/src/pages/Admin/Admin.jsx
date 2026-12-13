@@ -123,7 +123,7 @@ const Overview = () => {
             <div className="flex items-center justify-between gap-4" key={d._id}>
               <dt><bdi>{d._id}</bdi></dt>
               <dd className="flex-1 flex items-center gap-3 justify-end">
-                <span aria-hidden="true" className="h-2 bg-[#1f3fd1]" style={{ width: `${(d.count / max) * 90}%` }} />
+                <span aria-hidden="true" className="h-2 bg-fs-brand" style={{ width: `${(d.count / max) * 90}%` }} />
                 {d.count}
               </dd>
             </div>
@@ -158,7 +158,7 @@ const Users = () => {
         setPage={setPage}
         cols={[
           [N_("User"), (u) => (
-            <Link to={`/profile/${u._id}`} className="hover:text-[#1f3fd1]">
+            <Link to={`/profile/${u._id}`} className="hover:text-fs-brand">
               <span className="font-medium">{userName(u)}</span>
               <span className="block text-xs text-gray-500">{u.email}</span>
             </Link>
@@ -237,7 +237,7 @@ const Orders = () => {
         setPage={setPage}
         cols={[
           [N_("Order"), (o) => (
-            <Link to={`/orders/${o._id}`} className="hover:text-[#1f3fd1]">
+            <Link to={`/orders/${o._id}`} className="hover:text-fs-brand">
               <span className="font-medium line-clamp-1">{o.title}</span>
               <span className="block text-xs text-gray-500">#{o.invoiceNumber || o._id.slice(-8)} · {o.type} · {formatDate(o.createdAt)}</span>
             </Link>
@@ -255,7 +255,7 @@ const Orders = () => {
                 {t("Settle return refund")}
               </button>
             ) : ["disputed", "active", "delivered"].includes(o.status) ? (
-              <button className="text-[#1f3fd1] hover:underline whitespace-nowrap" onClick={() => setResolving(o)}>
+              <button className="text-fs-brand hover:underline whitespace-nowrap" onClick={() => setResolving(o)}>
                 {t("Resolve")}
               </button>
             ) : o.paymentStatus === "refund_pending" ? (
@@ -418,7 +418,7 @@ const Withdrawals = () => {
           ["", (w) =>
             w.status === "pending" ? (
               <span className="flex gap-3 whitespace-nowrap">
-                <button className="text-[#1f3fd1] hover:underline" onClick={() => process(w, "paid")}>{t("Mark paid")}</button>
+                <button className="text-fs-brand hover:underline" onClick={() => process(w, "paid")}>{t("Mark paid")}</button>
                 <button className="text-red-600 hover:underline" onClick={() => process(w, "rejected")}>{t("Reject")}</button>
               </span>
             ) : null],
@@ -462,7 +462,7 @@ const Reports = () => {
             const link = TARGET_LINKS[r.targetType]?.(r.targetId);
             return (
               <span>
-                {link ? <Link to={link} className="text-[#1f3fd1] hover:underline">{r.targetType}</Link> : r.targetType}
+                {link ? <Link to={link} className="text-fs-brand hover:underline">{r.targetType}</Link> : r.targetType}
                 {r.openReports > 1 && <span className="ms-2 text-xs bg-red-50 text-red-700 rounded px-1.5">{r.openReports} {t("open reports")}</span>}
                 <span className="block text-xs text-gray-500">{t("Owner:")} {userName(r.owner)} {r.owner?.isSuspended ? t("(suspended)") : ""}</span>
               </span>
@@ -519,7 +519,7 @@ const Credentials = () => {
         cols={[
           [N_("Professional"), (r) => (
             <span>
-              <Link to={`/profile/${r.userId}`} className="text-[#1f3fd1] hover:underline">{userName(r.user)}</Link>
+              <Link to={`/profile/${r.userId}`} className="text-fs-brand hover:underline">{userName(r.user)}</Link>
               <span className="block text-xs text-gray-500">{r.user.email} · {r.user.state || "—"} {r.user.isIdVerified ? `· ${t("ID verified")}` : ""}</span>
             </span>
           )],
@@ -527,13 +527,13 @@ const Credentials = () => {
             <span>
               <b>{r.credential.title}</b> <span className="text-xs text-gray-500">({r.credential.kind})</span>
               <span className="block text-xs">{r.credential.issuer}{r.credential.year ? ` · ${r.credential.year}` : ""}{r.credential.number ? ` · ${t("No.")} ${r.credential.number}` : ""}</span>
-              {r.credential.documentUrl && <a href={r.credential.documentUrl} target="_blank" rel="noreferrer" className="text-xs text-[#1f3fd1] underline">{t("Open document")}</a>}
+              {r.credential.documentUrl && <a href={r.credential.documentUrl} target="_blank" rel="noreferrer" className="text-xs text-fs-brand underline">{t("Open document")}</a>}
             </span>
           )],
           [N_("Trades"), (r) => (
             <span className="text-xs">
               {(r.credential.trades || []).map((x) => t(x)).join(", ") || "—"}
-              {r.credential.supervision && <span className="block font-medium text-[#1f3fd1]">{t("Supervisor qualification")}</span>}
+              {r.credential.supervision && <span className="block font-medium text-fs-brand">{t("Supervisor qualification")}</span>}
               {r.credential.validUntil && <span className="block text-gray-500">{t("valid until")} {formatDate(r.credential.validUntil)}</span>}
             </span>
           )],
@@ -596,7 +596,7 @@ const Quarantine = () => {
           [N_("When"), (f) => <span className="text-xs whitespace-nowrap">{formatDateTime(f.createdAt)}</span>],
           [N_("File"), (f) => <span className="text-xs">{f.fileName}<span className="block text-gray-500">{f.folder} · {Math.ceil(f.size / 1024)} KB</span></span>],
           [N_("Found"), (f) => <code className="text-xs text-red-600">{f.signature}</code>],
-          [N_("Owner"), (f) => (f.owner ? <Link to={`/profile/${f.ownerId}`} className="text-xs hover:text-[#1f3fd1]">{f.owner.email}</Link> : <span className="text-xs text-gray-500">{f.publicPath || "—"}</span>)],
+          [N_("Owner"), (f) => (f.owner ? <Link to={`/profile/${f.ownerId}`} className="text-xs hover:text-fs-brand">{f.owner.email}</Link> : <span className="text-xs text-gray-500">{f.publicPath || "—"}</span>)],
           [N_("Source"), (f) => <span className="text-xs">{f.source === "rescan" ? t("Found by a rescan") : t("Refused at upload")}</span>],
           ["", (f) => (
             <button className="text-red-600 hover:underline text-sm" data-testid="erase-quarantined" onClick={() => erase(f)}>
@@ -623,7 +623,7 @@ const Listings = ({ kind }) => {
         page={page}
         setPage={setPage}
         cols={[
-          [N_("Title"), (x) => <Link to={`${link}${x._id}`} className="font-medium hover:text-[#1f3fd1] line-clamp-2">{x.title}</Link>],
+          [N_("Title"), (x) => <Link to={`${link}${x._id}`} className="font-medium hover:text-fs-brand line-clamp-2">{x.title}</Link>],
           [N_("Category"), (x) => x.category],
           [N_("Price"), (x) => formatDZD(x.startingPrice ?? x.price ?? x.fixedPrice ?? x.hourlyRateFrom)],
           [N_("Created"), (x) => formatDate(x.createdAt)],
@@ -669,7 +669,7 @@ const NewsAdmin = () => {
         page={page}
         setPage={setPage}
         cols={[
-          [N_("Title"), (n) => <Link to={`/news/${n._id}`} className="font-medium hover:text-[#1f3fd1]">{n.title}</Link>],
+          [N_("Title"), (n) => <Link to={`/news/${n._id}`} className="font-medium hover:text-fs-brand">{n.title}</Link>],
           [N_("Date"), (n) => formatDate(n.createdAt)],
           [N_("Published"), (n) => (n.isPublished ? t("Yes") : t("Draft"))],
           ["", (n) => (
@@ -725,7 +725,7 @@ const Contacts = () => {
           [N_("From"), (c) => (
             <span>
               {c.name}
-              <a href={`mailto:${c.email}`} className="block text-xs text-[#1f3fd1]">{c.email}</a>
+              <a href={`mailto:${c.email}`} className="block text-xs text-fs-brand">{c.email}</a>
             </span>
           )],
           [N_("Message"), (c) => (

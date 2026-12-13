@@ -217,7 +217,7 @@ export const ResendButton = () => {
     }
   };
   return (
-    <button className="text-sm text-[#1f3fd1] hover:underline disabled:opacity-50" onClick={send} disabled={busy}>
+    <button className="text-sm text-fs-brand hover:underline disabled:opacity-50" onClick={send} disabled={busy}>
       {t("Resend the link")}
     </button>
   );

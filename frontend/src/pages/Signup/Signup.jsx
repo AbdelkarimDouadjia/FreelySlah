@@ -1,4 +1,4 @@
-import Mosaic from "../../components/Mosaic";
+import TeamStage from "../../components/TeamStage";
 import { useContext, useState } from "react";
 import { Country } from "country-state-city";
 import { useNavigate } from "react-router-dom";
@@ -149,7 +149,7 @@ const Signup = () => {
                   type="text"
                   id="fname"
                   name="fname"
-                  className="input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
                   placeholder={t("First name")}
                   onChange={handleChange}
                 />
@@ -166,7 +166,7 @@ const Signup = () => {
                   type="text"
                   id="lname"
                   name="lname"
-                  className="input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
                   placeholder={t("Last name")}
                   onChange={handleChange}
                 />
@@ -183,7 +183,7 @@ const Signup = () => {
                 type="email"
                 id="email"
                 name="email"
-                className="input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
                 placeholder={t("your@email.com")}
                 onChange={handleChange}
               />
@@ -202,7 +202,7 @@ const Signup = () => {
                   id="password"
                   name="password"
                   minLength={10}
-                  className="input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3] "
+                  className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3] "
                   placeholder={t("Password (10+ characters, a short phrase works well)")}
                   onChange={handleChange}
                 />
@@ -258,7 +258,7 @@ const Signup = () => {
                 name="country"
                 value={user.country}
                 onChange={handleChange}
-                className="input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3] "
+                className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3] "
               >
                 <option value="">{t("Select Country")}</option>
                 {countryData.map((country) => (
@@ -295,7 +295,7 @@ const Signup = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="text-white text-sm w-fit !bg-[#1f3fd1]  hover:!bg-[#14268f] font-semibold rounded-md py-2 px-4 tracking-[0.05em] disabled:opacity-60"
+                className="text-white text-sm w-fit !bg-fs-brand  hover:!bg-fs-brand-deep font-semibold rounded-md py-2 px-4 tracking-[0.05em] disabled:opacity-60"
               >
                 {loading ? t("Creating account…") : t("Signup")}
               </button>
@@ -306,7 +306,7 @@ const Signup = () => {
         </div>
       </div>
 
-      <aside className="studio-poster" aria-hidden="true"><p>{t("Big ideas.")}<br/>{t("Right people.")}</p><Mosaic lit={[5, 30, 35]}/></aside>
+      <aside className="studio-poster"><p aria-hidden="true">{t("Big ideas.")}<br/><span className="hl">{t("Right people.")}</span></p><TeamStage compact /></aside>
     </main>
   );
 };

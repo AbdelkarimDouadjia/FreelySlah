@@ -56,7 +56,7 @@ const ReviewsList = ({ itemId, sellerId, title = "Reviews" }) => {
                 <Stars value={r.star} />
               </div>
               <p className="text-sm text-[#444] mt-2 whitespace-pre-line">{r.desc}</p>
-              <button type="button" onClick={() => helpful(r._id)} className="text-xs text-gray-500 mt-2 hover:text-[#1f3fd1]">
+              <button type="button" onClick={() => helpful(r._id)} className="text-xs text-gray-500 mt-2 hover:text-fs-brand">
                 {t("👍 Helpful (")}{r.helpful?.length ?? r.helpfulCount ?? 0})
               </button>
             </li>

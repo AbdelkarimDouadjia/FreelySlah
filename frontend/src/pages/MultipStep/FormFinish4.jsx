@@ -104,7 +104,7 @@ const FormFinish = () => {
             {t("You have completed your profile set up successfully, you can now start using the FreelySlah ✨")}
           </h4>
 
-          <button disabled={saving} className="disabled:opacity-60 border mt-8 w-fit font-bold px-7 py-[5px] text-lg   border-[#1f3fd1] !bg-[#1f3fd1]  hover:!bg-[#14268f] text-white rounded-md   ">
+          <button disabled={saving} className="disabled:opacity-60 border mt-8 w-fit font-bold px-7 py-[5px] text-lg   border-fs-brand !bg-fs-brand  hover:!bg-fs-brand-deep text-white rounded-md   ">
             {saving ? t("Saving…") : t("Finish")}
           </button>
 

@@ -60,9 +60,9 @@ const MultiStep = () => {
                 </h2>
                 <div className="flex flex-wrap justify-center lg-b:px-4  xl-b:px-28	mb-16">
                   <div
-                    className={`custom-control w-full md-b:w-2/5 md-b:me-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-[#1f3fd1]  focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]  ${
+                    className={`custom-control w-full md-b:w-2/5 md-b:me-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-fs-brand  focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]  ${
                       selectedValue === "client"
-                        ? "bg-[#fafafa] border-2 !border-[#1f3fd1]  cursor-pointer  "
+                        ? "bg-[#fafafa] border-2 !border-fs-brand  cursor-pointer  "
                         : ""
                     }`}
                   >
@@ -95,9 +95,9 @@ const MultiStep = () => {
                     </label>
                   </div>
                   <div
-                    className={`custom-control w-full md-b:w-2/5 md-b:me-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-[#1f3fd1]  focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3] ${
+                    className={`custom-control w-full md-b:w-2/5 md-b:me-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-fs-brand  focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3] ${
                       selectedValue === "freelancer"
-                        ? "bg-[#fafafa] border-2 !border-[#1f3fd1] cursor-pointer  "
+                        ? "bg-[#fafafa] border-2 !border-fs-brand cursor-pointer  "
                         : ""
                     }`}
                   >
@@ -144,7 +144,7 @@ const MultiStep = () => {
                   <button
                     type="button"
                     onClick={next}
-                    className="w-[200px] h-[50px] rounded-3xl font-extrabold ud-btn btn-thm btn-white relative add-joining text-[15px] py-[13px] px-[25px] xxs-b:py-[5px] xxs-b:px-[30px]  transition-all duration-500 ease-linear cursor-pointer outline-none !bg-[#1f3fd1] border-2 !border-[#1f3fd1] text-white hover:!text-white hover:!border-[#0d1640] "
+                    className="w-[200px] h-[50px] rounded-3xl font-extrabold ud-btn btn-thm btn-white relative add-joining text-[15px] py-[13px] px-[25px] xxs-b:py-[5px] xxs-b:px-[30px]  transition-all duration-500 ease-linear cursor-pointer outline-none !bg-fs-brand border-2 !border-fs-brand text-white hover:!text-white hover:!border-fs-ink "
                   >
                     {t("Continue")}
                   </button>

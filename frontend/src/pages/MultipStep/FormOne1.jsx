@@ -47,7 +47,7 @@ const FormOne = () => {
   const userInfo = useAuth().currentUser;
 
   const inputClassName =
-    "block p-4 w-full input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]";
+    "block p-4 w-full input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]";
   const labelClassName =
     "mb-2 text-[10px]  font-semibold text-gray-900  dark:text-[#333]";
 
@@ -162,7 +162,7 @@ const FormOne = () => {
             </div>
             <div className="w-full flex flex-wrap justify-between">
               <button
-                className="text-white !bg-[#1f3fd1] hover:!bg-[#14268f] font-semibold rounded-md py-2 px-4 w-full tracking-[0.05em]"
+                className="text-white !bg-fs-brand hover:!bg-fs-brand-deep font-semibold rounded-md py-2 px-4 w-full tracking-[0.05em]"
                 type="button"
                 onClick={next}
               >

@@ -433,7 +433,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
                 </p>
                 {s.note && <p className="whitespace-pre-line">{s.note}</p>}
                 {[...s.files.map((f) => [f.url, `📎 ${f.fileName}`]), ...s.links.map((l) => [l, `🔗 ${l}`])].map(([url, label]) => (
-                  <a key={url} href={url} target="_blank" rel="noreferrer" className="block text-[#1f3fd1] underline truncate">
+                  <a key={url} href={url} target="_blank" rel="noreferrer" className="block text-fs-brand underline truncate">
                     {label}
                   </a>
                 ))}
@@ -614,7 +614,7 @@ const Board = ({ ws, refresh }) => {
                 {cards(status).map((t) => {
                   const a = member(t.assigneeId);
                   return (
-                    <button key={t._id} onClick={() => setOpenId(t._id)} className="w-full text-start bg-white border rounded-lg p-3 hover:border-[#1f3fd1]">
+                    <button key={t._id} onClick={() => setOpenId(t._id)} className="w-full text-start bg-white border rounded-lg p-3 hover:border-fs-brand">
                       <p className="text-sm font-medium" dir="auto">{t.title}</p>
                       {dependencies(t).length > 0 && <p className="work-waits" title={dependencies(t).map(d => d.title).join(" · ")}>{tr("Has dependencies")} · {dependencies(t).length}</p>}
                       {t.status === "blocked" && t.blockedReason && <p className="work-waits">{t.blockedReason}</p>}
@@ -698,7 +698,7 @@ const Documents = ({ ws, refresh }) => {
                   <p className="font-medium">
                     {d.title} <span className="text-xs text-gray-500">· {d.kind} · v{d.versions.length}</span>
                   </p>
-                  <a href={latest.file.url} target="_blank" rel="noreferrer" className="text-sm text-[#1f3fd1] underline">
+                  <a href={latest.file.url} target="_blank" rel="noreferrer" className="text-sm text-fs-brand underline">
                     📎 {latest.file.fileName}
                   </a>
                 </div>
@@ -1190,7 +1190,7 @@ const Workspace = () => {
         ))}
       </dl>
       <div aria-hidden="true" className="work-track h-2 rounded-full bg-gray-100 overflow-hidden flex mb-6">
-        <div className="bg-[#0d1640]" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
+        <div className="bg-fs-ink" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
         <div className="bg-purple-400" style={{ width: `${p.total ? (p.review / p.total) * 100 : 0}%` }} />
         <div className="bg-blue-400" style={{ width: `${p.total ? (p.inProgress / p.total) * 100 : 0}%` }} />
       </div>

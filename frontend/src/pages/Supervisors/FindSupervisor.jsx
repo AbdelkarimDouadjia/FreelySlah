@@ -22,7 +22,7 @@ TrackRecord.propTypes = { stats: PropTypes.object.isRequired };
 
 /** Shown when our team checked a qualification backing the supervisor profile (not self-declared). */
 export const VerifiedQualification = ({ className = "" }) => (
-  <span className={`inline-flex items-center gap-1 text-xs font-medium text-[#1f3fd1] bg-green-50 border border-green-200 rounded-full px-2 py-0.5 ${className}`} data-testid="verified-qualification">
+  <span className={`inline-flex items-center gap-1 text-xs font-medium text-fs-brand bg-green-50 border border-green-200 rounded-full px-2 py-0.5 ${className}`} data-testid="verified-qualification">
     ✓ {t("Verified qualification")}
   </span>
 );
@@ -63,7 +63,7 @@ const FindSupervisor = () => {
           ))}
         </select>
         <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <input type="checkbox" className="accent-[#1f3fd1]" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
+          <input type="checkbox" className="accent-fs-brand" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
           {t("Verified qualification only")}
         </label>
       </div>
@@ -77,7 +77,7 @@ const FindSupervisor = () => {
         <div className="grid md:grid-cols-2 gap-4">
           {data.map((s) => (
             <Link key={s._id} to={`/supervisors/${s._id}`} data-testid="supervisor-card">
-              <Card className="h-full hover:border-[#1f3fd1]">
+              <Card className="h-full hover:border-fs-brand">
                 <div className="flex gap-4">
                   <img src={avatar(s)} alt="" className="w-14 h-14 rounded-full object-cover" />
                   <div className="flex-1">

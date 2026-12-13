@@ -84,7 +84,7 @@ const SupervisorProfile = () => {
       <Field label={t("Categories you can supervise")}>
         <div className="flex flex-wrap gap-2">
           {Object.keys(CATEGORIES).map((c) => (
-            <label key={c} className={`px-3 py-1.5 rounded-full border text-sm cursor-pointer ${f.categories.includes(c) ? "border-[#1f3fd1] bg-green-50" : ""}`}>
+            <label key={c} className={`px-3 py-1.5 rounded-full border text-sm cursor-pointer ${f.categories.includes(c) ? "border-fs-brand bg-green-50" : ""}`}>
               <input
                 type="checkbox"
                 className="hidden"

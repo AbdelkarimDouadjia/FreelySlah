@@ -32,7 +32,7 @@ const SavedProjects = () => {
               key={p._id}
               project={p}
               actions={
-                <button className="text-xl text-[#1f3fd1]" onClick={() => saved.toggle(p._id)} title={t("Remove")}>
+                <button className="text-xl text-fs-brand" onClick={() => saved.toggle(p._id)} title={t("Remove")}>
                   <BsBookmarkFill />
                 </button>
               }

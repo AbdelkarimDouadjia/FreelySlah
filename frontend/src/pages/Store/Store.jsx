@@ -21,7 +21,7 @@ const Store = () => {
   const store = owner?.userStore || {};
   return (
     <>
-      <div className="bg-[#0d1640] text-white">
+      <div className="bg-fs-ink text-white">
         <Container className="py-12 flex flex-wrap items-center gap-6">
           <img src={store.storeImg || avatar(owner)} alt="" className="w-24 h-24 rounded-2xl object-cover bg-white" />
           <div>

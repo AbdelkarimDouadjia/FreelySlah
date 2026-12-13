@@ -79,7 +79,7 @@ const FindJob = () => {
           type="button"
           aria-pressed={(q.view || "") === v}
           onClick={() => setQ({ view: v || undefined })}
-          className={`px-4 py-1.5 ${(q.view || "") === v ? "bg-[#0d1640] text-white" : "bg-white"}`}
+          className={`px-4 py-1.5 ${(q.view || "") === v ? "bg-fs-ink text-white" : "bg-white"}`}
         >
           {t(label)}
         </button>
@@ -163,7 +163,7 @@ const FindJob = () => {
               <button
                 type="button"
                 onClick={() => saved.toggle(p._id)}
-                className="text-xl text-[#1f3fd1] shrink-0"
+                className="text-xl text-fs-brand shrink-0"
                 title={saved.isSaved(p._id) ? t("Unsave") : t("Save")}
               >
                 {saved.isSaved(p._id) ? <BsBookmarkFill /> : <BsBookmark />}

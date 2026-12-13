@@ -112,7 +112,7 @@ const Gallery = () => {
               className="w-full h-full object-contain"
             />
             <button
-              className="absolute top-1 end-1 bg-white rounded-full hover:bg-gray-200 text-[#1f3fd1] hover:text-red-500 border border-gray-300 hover:border-red-500 p-2"
+              className="absolute top-1 end-1 bg-white rounded-full hover:bg-gray-200 text-fs-brand hover:text-red-500 border border-gray-300 hover:border-red-500 p-2"
               onClick={() => handleRemoveImage(index)}
             >
               <GoTrash className="w-4 h-4 hover:text-red-500" />
@@ -134,7 +134,7 @@ const Gallery = () => {
             <CiImageOn size={38} className="mb-2" />
             <span>
               {t("Drag image here or")}{" "}
-              <span className="text-[#1f3fd1] cursor-pointer font-medium">
+              <span className="text-fs-brand cursor-pointer font-medium">
                 {t("browse")}
               </span>
             </span>
@@ -157,14 +157,14 @@ const Gallery = () => {
 
       <div className="w-full flex flex-wrap justify-between mt-11">
         <button
-          className="px-4 py-2 me-2 text-[#1f3fd1] border border-[#1f3fd1] rounded-3xl"
+          className="px-4 py-2 me-2 text-fs-brand border border-fs-brand rounded-3xl"
           type="button"
           onClick={() => updateContext.setStep(updateContext.currentPage - 1)}
         >
           {t("Previous")}
         </button>
         <button
-          className="px-5 py-2 !bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
+          className="px-5 py-2 !bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep"
           type="button"
           onClick={next}
           //disabled={uploading} // Disable the button while uploading

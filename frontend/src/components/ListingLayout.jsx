@@ -234,7 +234,7 @@ export const LocationFilter = ({ q, setQ, field = "location", defaultSort = "" }
               ? setQ({ near: "", radius: "", [field]: "", ...nearSort(false) })
               : setQ({ near: mine, radius: "100", [field]: "", ...nearSort(true) })
           }
-          className={`w-full text-start text-sm px-3 py-2 rounded-lg border ${nearMeOn ? "border-[#1f3fd1] bg-green-50 text-[#0d1640]" : ""}`}
+          className={`w-full text-start text-sm px-3 py-2 rounded-lg border ${nearMeOn ? "border-fs-brand bg-green-50 text-fs-ink" : ""}`}
         >
           {t("📍 Near me ({{wilaya}})", { wilaya: t(mine) })}
         </button>

@@ -56,7 +56,7 @@ const ManageServices = () => {
             render: (g) => (
               <Link to={`/service/${g._id}`} className="flex items-center gap-3 min-w-[240px]">
                 <img src={g.serviceImages?.[0] || "/static/images/listings/g-1.jpg"} alt="" className="w-16 h-11 rounded object-cover" />
-                <span className="font-medium hover:text-[#1f3fd1] line-clamp-2">{g.title}</span>
+                <span className="font-medium hover:text-fs-brand line-clamp-2">{g.title}</span>
               </Link>
             ),
           },
@@ -79,7 +79,7 @@ const ManageServices = () => {
             className: "text-end whitespace-nowrap",
             render: (g) => (
               <span className="flex gap-3 justify-end">
-                <Link to={`/updateservice/${g._id}`} className="text-[#1f3fd1] hover:underline">{t("Edit")}</Link>
+                <Link to={`/updateservice/${g._id}`} className="text-fs-brand hover:underline">{t("Edit")}</Link>
                 <button onClick={() => toggle(g)} className="hover:underline">{g.isActive ? t("Pause") : t("Activate")}</button>
                 <button onClick={() => remove(g)} className="text-red-600 hover:underline">{t("Delete")}</button>
               </span>

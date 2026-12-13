@@ -52,14 +52,14 @@ const DescriptionFAQ = () => {
       </div>
       <div className="w-full flex flex-wrap justify-between mt-11">
         <button
-          className="px-4 py-2 me-2 text-[#1f3fd1] border border-[#1f3fd1] rounded-3xl"
+          className="px-4 py-2 me-2 text-fs-brand border border-fs-brand rounded-3xl"
           type="button"
           onClick={() => updateContext.setStep(updateContext.currentPage - 1)}
         >
           {t("Previous")}
         </button>
         <button
-          className="px-5 py-2 !bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
+          className="px-5 py-2 !bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep"
           type="button"
           onClick={next}
         >

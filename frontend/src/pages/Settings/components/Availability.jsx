@@ -74,7 +74,7 @@ const Availability = () => {
             </div>
           ))}
           {f.absences.length < 20 && (
-            <button type="button" className="text-sm text-[#0d1640] font-medium" onClick={() => setF((s) => ({ ...s, absences: [...s.absences, { from: "", to: "" }] }))}>
+            <button type="button" className="text-sm text-fs-ink font-medium" onClick={() => setF((s) => ({ ...s, absences: [...s.absences, { from: "", to: "" }] }))}>
               {t("+ Add time off")}
             </button>
           )}

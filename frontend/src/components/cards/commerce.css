@@ -15,18 +15,18 @@
 .package-picker button {flex-basis:5rem; border:1px solid var(--catalog-line);border-radius:.5rem; padding:.45rem;overflow-wrap:anywhere}
 .package-picker button[aria-pressed=true],.visit-panel button[aria-pressed=true] {background:var(--catalog-jade);color:white;border-color:var(--catalog-jade)}
 .visit-panel h3 {font-size:1.25rem}
-.visit-panel [data-testid=visit-fee],.visit-panel .chosen-time {background:#e4e9f8;color:#0d1640;padding:.75rem;border-radius:.375rem}
+.visit-panel [data-testid=visit-fee],.visit-panel .chosen-time {background:var(--wash);color:var(--ink);padding:.75rem;border-radius:.375rem}
 .visit-panel [data-testid=slot] {min-inline-size:4rem}
 .visit-panel button[aria-pressed=false]:hover {border-color:var(--catalog-jade)}
 .visit-panel select,.visit-panel textarea,.visit-panel input:not([type=radio]) {inline-size:100%}
 .visit-panel .chosen-time {display:flex;flex-wrap:wrap;justify-content:space-between;font-weight:600;gap:.5rem}
 .detail-story h2,.profile-folio h2,.shop-bag h2,.agenda-day h2 {font-size:1.3rem;letter-spacing:-.02em;color:var(--catalog-ink)}
-.detail-story table th {background:#e4e9f8}
+.detail-story table th {background:var(--wash)}
 .detail-story table :is(th,td) {min-inline-size:8rem}
 .profile-folio .surface,.shop-bag .checkout-flow > div > .surface,.shop-bag .cart-line,.agenda-day [data-testid=booking-row] {
   border:0;border-radius:0;background:transparent;border-block-start:1px solid var(--catalog-line);padding:1.3rem 0;
 }
-.profile-folio .surface.folio-person {border:0; border-radius:.75rem; padding:1.25rem;background:#e4e9f8}
+.profile-folio .surface.folio-person {border:0; border-radius:.75rem; padding:1.25rem;background:var(--wash)}
 .folio-person .talent-picture {inline-size:7rem}
 .shop-bag .cart-line img {inline-size:5rem;aspect-ratio:1}
 .shop-bag .cart-line > button {display:grid;place-items:center}

@@ -36,7 +36,7 @@ PageHeader.propTypes = { title: PropTypes.node, subtitle: PropTypes.node, action
 
 export const Spinner = ({ label = "Loading…", full = false }) => (
   <div role="status" className={`flex flex-col items-center justify-center gap-3 text-gray-500 ${full ? "min-h-[60vh]" : "py-16"}`}>
-    <div className="w-10 h-10 border-4 border-[#1f3fd1] border-t-[#c8f25a] rounded-full animate-spin" />
+    <div className="w-10 h-10 border-4 border-fs-brand border-t-fs-lime rounded-full animate-spin" />
     <span className="text-sm">{tr(label)}</span>
   </div>
 );
@@ -100,7 +100,7 @@ export const Pagination = ({ page, pages, onChange }) => {
         <button
           key={p} aria-current={p === page ? "page" : undefined}
           onClick={() => onChange(p)}
-          className={`${btn} ${p === page ? "bg-[#1f3fd1] text-white border-[#1f3fd1]" : "hover:bg-gray-100"}`}
+          className={`${btn} ${p === page ? "bg-fs-brand text-white border-fs-brand" : "hover:bg-gray-100"}`}
         >
           {p}
         </button>
@@ -137,7 +137,7 @@ export const Tabs = ({ tabs, value, onChange }) => (
         key={t.value} aria-pressed={value === t.value}
         onClick={() => onChange(t.value)}
         className={`px-4 py-2.5 whitespace-nowrap text-sm font-medium border-b-2 -mb-px ${
-          value === t.value ? "border-[#1f3fd1] text-[#222]" : "border-transparent text-gray-500 hover:text-[#222]"
+          value === t.value ? "border-fs-brand text-[#222]" : "border-transparent text-gray-500 hover:text-[#222]"
         }`}
       >
         {tr(t.label)}
@@ -182,7 +182,7 @@ Modal.propTypes = {
 };
 
 export const BackLink = ({ to, children }) => (
-  <Link to={to} className="text-sm text-gray-500 hover:text-[#1f3fd1] inline-block mb-4">
+  <Link to={to} className="text-sm text-gray-500 hover:text-fs-brand inline-block mb-4">
     ← {children}
   </Link>
 );

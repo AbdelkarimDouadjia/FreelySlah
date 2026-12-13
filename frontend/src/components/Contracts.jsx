@@ -70,7 +70,7 @@ export const MilestoneEditor = ({ value, onChange, total }) => {
         </div>
       ))}
       <div className="flex justify-between items-center text-sm">
-        <button type="button" className="text-[#1f3fd1] underline" onClick={() => onChange([...value, { title: "", amount: "", dueDate: "" }])}>
+        <button type="button" className="text-fs-brand underline" onClick={() => onChange([...value, { title: "", amount: "", dueDate: "" }])}>
           {t("+ Add milestone")}
         </button>
         {total != null && (
@@ -144,7 +144,7 @@ const ChangeForm = ({ contract, onDone }) => {
         {add.length ? (
           <MilestoneEditor value={add} onChange={setAdd} />
         ) : (
-          <button type="button" className="text-sm text-[#1f3fd1] underline" onClick={() => setAdd([{ title: "", amount: "", dueDate: "" }])}>
+          <button type="button" className="text-sm text-fs-brand underline" onClick={() => setAdd([{ title: "", amount: "", dueDate: "" }])}>
             {t("+ Add a milestone")}
           </button>
         )}
@@ -227,8 +227,8 @@ const ContractCard = ({ contract, refresh }) => {
 
       <div>
         <div className="h-2 rounded-full bg-gray-100 overflow-hidden flex">
-          <div className="bg-[#0d1640]" style={{ width: `${pct}%` }} />
-          <div className="bg-[#1f3fd1]/60" style={{ width: `${contract.amount ? (contract.totals.inEscrow / contract.amount) * 100 : 0}%` }} />
+          <div className="bg-fs-ink" style={{ width: `${pct}%` }} />
+          <div className="bg-fs-brand/60" style={{ width: `${contract.amount ? (contract.totals.inEscrow / contract.amount) * 100 : 0}%` }} />
         </div>
         <p className="text-xs text-gray-500 mt-1">
           {t("Paid out")} {formatDZD(contract.totals.released)} {t("· In escrow")} {formatDZD(contract.totals.inEscrow)} {t("· Not funded")} {formatDZD(contract.totals.unfunded + contract.totals.awaitingFunding)}

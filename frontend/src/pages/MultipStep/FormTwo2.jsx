@@ -96,7 +96,7 @@ const FormTwo2 = () => {
                   {t("Date of Birth")}
                 </label>
                 <input
-                  className="block p-4 w-full input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="block p-4 w-full input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
                   type="date"
                   name="dob"
                   id="dob"
@@ -116,7 +116,7 @@ const FormTwo2 = () => {
                   country={"dz"}
                   value={updateContext.userPhone}
                   onChange={(phone) => updateContext.setPhone(phone)}
-                  inputClass="!block !w-full !input focus:!outline-none focus:!border-[#1f3fd1] focus-within:!outline-none focus-within:!border-[#1f3fd1] placeholder:!text-sm placeholder:!text-[#BEB5C3]"
+                  inputClass="!block !w-full !input focus:!outline-none focus:!border-fs-brand focus-within:!outline-none focus-within:!border-fs-brand placeholder:!text-sm placeholder:!text-[#BEB5C3]"
                   maxLength="13"
                 />
               </div>
@@ -137,7 +137,7 @@ const FormTwo2 = () => {
                     setState(e.target.value);
                     updateContext.setState(e.target.value);
                   }}
-                  className="block w-full input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="block w-full input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
                   disabled={!userCountry}
                 >
                   <option value="">{t("Select State")}</option>
@@ -160,7 +160,7 @@ const FormTwo2 = () => {
                   id="city"
                   name="city"
                   onChange={(e) => updateContext.setCity(e.target.value)}
-                  className="block w-full input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="block w-full input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
                   disabled={!state}
                 >
                   <option value="">{t("Select City")}</option>
@@ -182,7 +182,7 @@ const FormTwo2 = () => {
                   {t("Gender")}
                 </label>
                 <select
-                  className="block w-full input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="block w-full input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
                   name="gender"
                   id="gender"
                   onChange={(e) => updateContext.setGender(e.target.value)}
@@ -201,7 +201,7 @@ const FormTwo2 = () => {
                   {t("Occupation")}
                 </label>
                 <input
-                  className="block p-4 w-full input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="block p-4 w-full input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
                   type="text"
                   name="occupation"
                   id="occupation"
@@ -213,7 +213,7 @@ const FormTwo2 = () => {
             </div>
             <div className="w-full flex flex-wrap justify-between">
               <button
-                className="border mt-3 w-fit font-semibold px-5 py-[5px] text-lg border-[#1f3fd1] !bg-white ud-btn btn-thm btn-white hover:!bg-[#14268f] text-[#1f3fd1] hover:text-white rounded-md"
+                className="border mt-3 w-fit font-semibold px-5 py-[5px] text-lg border-fs-brand !bg-white ud-btn btn-thm btn-white hover:!bg-fs-brand-deep text-fs-brand hover:text-white rounded-md"
                 type="button"
                 onClick={() =>
                   updateContext.setStep(updateContext.currentPage - 1)
@@ -222,7 +222,7 @@ const FormTwo2 = () => {
                 {t("Previous")}
               </button>
               <button
-                className="border ud-btn btn-thm btn-white mt-3 w-fit font-semibold px-5 py-[5px] text-lg border-[#1f3fd1] !bg-[#1f3fd1] hover:!bg-[#14268f] text-white rounded-md"
+                className="border ud-btn btn-thm btn-white mt-3 w-fit font-semibold px-5 py-[5px] text-lg border-fs-brand !bg-fs-brand hover:!bg-fs-brand-deep text-white rounded-md"
                 type="button"
                 onClick={next}
               >

@@ -299,13 +299,13 @@ const ContactInfo = () => {
             </div>
             <div className="flex items-center mt-7">
               <button
-                className="px-5 py-2 !bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f] me-5"
+                className="px-5 py-2 !bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep me-5"
                 type="submit"
               >
                 {t("Update")}
               </button>
               <button
-                className="text-[#1f3fd1] font-medium hover:underline"
+                className="text-fs-brand font-medium hover:underline"
                 type="button"
                 onClick={handleCancelAccountClick}
               >
@@ -421,13 +421,13 @@ const ContactInfo = () => {
             </div>
             <div className="flex items-center mt-7">
               <button
-                className="px-5 py-2 !bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f] me-5"
+                className="px-5 py-2 !bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep me-5"
                 type="submit"
               >
                 {t("Update")}
               </button>
               <button
-                className="text-[#1f3fd1] font-medium hover:underline"
+                className="text-fs-brand font-medium hover:underline"
                 type="button"
                 onClick={handleCancelPersonalClick}
               >
@@ -609,13 +609,13 @@ const ContactInfo = () => {
             </div>
             <div className="flex items-center mt-7">
               <button
-                className="px-5 py-2 !bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f] me-5"
+                className="px-5 py-2 !bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep me-5"
                 type="submit"
               >
                 {t("Update")}
               </button>
               <button
-                className="text-[#1f3fd1] font-medium hover:underline"
+                className="text-fs-brand font-medium hover:underline"
                 type="button"
                 onClick={handleCancelLocationClick}
               >

@@ -19,7 +19,7 @@ const Gallery = ({ images, alt = "" }) => {
               aria-pressed={idx === i}
               key={src + idx}
               onClick={() => setI(idx)}
-              className={`w-20 h-14 shrink-0 rounded-lg overflow-hidden border-2 ${idx === i ? "border-[#1f3fd1]" : "border-transparent"}`}
+              className={`w-20 h-14 shrink-0 rounded-lg overflow-hidden border-2 ${idx === i ? "border-fs-brand" : "border-transparent"}`}
             >
               <img src={src} alt="" className="w-full h-full object-cover" />
             </button>

@@ -260,13 +260,13 @@ const Overview = () => {
             <div className="flex justify-end mt-4">
               <button
                 onClick={() => setShowEditServiceCategoryModal(false)}
-                className="px-4 py-2 me-2 text-[#1f3fd1]"
+                className="px-4 py-2 me-2 text-fs-brand"
               >
                 {tr("Cancel")}
               </button>
               <button
                 onClick={handleEditServiceCategory}
-                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
+                className="px-5 py-2 bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep"
               >
                 {tr("Save")}
               </button>
@@ -302,7 +302,7 @@ const Overview = () => {
             <div className="flex justify-end mt-4">
               <button
                 onClick={handleAddTag}
-                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
+                className="px-5 py-2 bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep"
               >
                 {tr("Add")}
               </button>
@@ -313,7 +313,7 @@ const Overview = () => {
 
       <div className="w-full flex flex-wrap justify-between mt-11">
         <button
-          className="px-5 py-2 !bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
+          className="px-5 py-2 !bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep"
           type="button"
           onClick={next}
         >

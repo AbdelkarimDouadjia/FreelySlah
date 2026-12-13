@@ -1,12 +1,29 @@
 /* Shared interface tokens. Breakpoints follow Tailwind's existing sm/md/lg scale. */
 :root {
-  --ink:#0d1640; --muted:#4a5578; --brand:#1f3fd1; --deep:#14268f;
-  --paper:#f3f5f9; --line:#d3d9e8; --mint:#e4e9f8; --lime:#c8f25a; --saffron:#f0b23e; --pomegranate:#c62f2f;
-  --success:#0d1640; --warning:#8a5300; --error:#b3261e;
-  --step:.5rem; --radius:.375rem; --panel:.75rem;
-  --lift:0 12px 32px #0d16401a; --focus:3px solid #1f3fd1; --speed:160ms;
-  --latin:"Bricolage Grotesque",system-ui,sans-serif; --arabic:"Noto Sans Arabic",Tahoma,sans-serif; --kufi:"Noto Kufi Arabic","Noto Sans Arabic",sans-serif;
-  --content:80rem; --gutter:clamp(1rem,4vw,4rem);
+  /* FreelySlah palette, taken from the logo: pine ink #00251E and the lime highlighter #BEF264 behind "Slah".
+     Lime never carries text on a light ground (1.3:1); it is always paired with pine, as in the logo. */
+  --ink:#00251E; --ink-rgb:0 37 30;
+  --brand:#0E6B4C; --brand-rgb:14 107 76;
+  --brand-deep:#00412F; --brand-deep-rgb:0 65 47;
+  --muted:#4D605A; --muted-rgb:77 96 90;
+  --line:#D8E2DB; --line-rgb:216 226 219;
+  --line-strong:#7A8D86; --line-strong-rgb:122 141 134;
+  --wash:#EEF6E2; --wash-rgb:238 246 226;
+  --paper:#F6F9F1; --paper-rgb:246 249 241;
+  --lime:#BEF264; --lime-rgb:190 242 100;
+  --amber:#F2B13C; --amber-rgb:242 177 60;
+  --amber-ink:#8A5A00; --amber-ink-rgb:138 90 0;
+  --amber-wash:#FFF4DC; --amber-wash-rgb:255 244 220;
+  --amber-line:#F3D9A6; --amber-line-rgb:243 217 166;
+  --late:#B8341F; --late-rgb:184 52 31;
+  --late-deep:#8A2414; --late-deep-rgb:138 36 20;
+  --deep:var(--brand-deep); --mint:var(--wash); --saffron:var(--amber); --pomegranate:var(--late);
+  --success:var(--brand); --warning:var(--amber-ink); --error:var(--late);
+  --step:.5rem; --radius:.75rem; --panel:1.25rem;
+  --lift:0 18px 40px -18px rgb(0 37 30 / .28); --focus:3px solid var(--brand); --speed:180ms; --ease:cubic-bezier(.22,1,.36,1);
+  --display:"Playfair Display",Georgia,serif; --latin:"Instrument Sans",system-ui,sans-serif;
+  --arabic:"IBM Plex Sans Arabic",Tahoma,sans-serif; --display-ar:"Amiri","IBM Plex Sans Arabic",serif; --kufi:var(--display-ar);
+  --content:84rem; --gutter:clamp(1rem,4vw,4rem);
 }
 body {font-family:var(--latin);color:var(--ink);font-variant-numeric:tabular-nums}
 html[lang=ar] body {font-family:var(--arabic);line-height:1.75}
@@ -20,15 +37,15 @@ html {scroll-padding-block-start:6rem}
 .skip {position:fixed;inset-inline-start:1rem;inset-block-start:-10rem;background:white;padding:1rem;z-index:400}
 .skip:focus {inset-block-start:1rem}
 body :is(.btn-primary,.btn-outline,.btn-danger) {min-block-size:44px;border-radius:var(--radius);font-weight:600;transition:background var(--speed);text-align:center}
-body .btn-primary,body .bg-\[\#1f3fd1\] {background:var(--brand);border-color:var(--brand);color:white}
+body .btn-primary,body .bg-fs-brand {background:var(--brand);border-color:var(--brand);color:white}
 body .btn-primary:hover {background:var(--deep)}
-body .btn-outline {border-color:#8c96b4;color:var(--deep)}
+body .btn-outline {border-color:var(--line-strong);color:var(--deep)}
 body .btn-outline:hover {background:var(--mint);color:var(--deep)}
 main :is(.text-gray-500,.text-gray-400) {color:var(--muted)}
-body :is(.text-\[\#1f3fd1\],.text-\[\#1f3fd1\],.text-\[\#1f3fd1\]) {color:var(--brand)}
+body :is(.text-fs-brand,.text-fs-brand,.text-fs-brand) {color:var(--brand)}
 main .surface {border-radius:var(--panel);border-color:var(--line);padding:clamp(1rem,2vw,1.7rem)}
-main .form-input, main .input {border:1px solid #8c96b4;min-block-size:44px;max-inline-size:100%;text-align:start;border-radius:var(--radius)}
-:where(input,textarea)::placeholder {color:#4a5578;opacity:1}
+main .form-input, main .input {border:1px solid var(--line-strong);min-block-size:44px;max-inline-size:100%;text-align:start;border-radius:var(--radius)}
+:where(input,textarea)::placeholder {color:var(--muted);opacity:1}
 .market-header > nav,.market-footer > div {max-inline-size:90rem;margin:auto;padding-inline:var(--gutter)}
 .market-header {color:var(--ink);padding-block:6px}
 .market-header > nav {gap:1rem;flex-wrap:wrap}
@@ -54,7 +71,7 @@ dialog::backdrop {background:transparent}
 .market-hero h1 {font-size:clamp(2.4rem,4.35vw,4.2rem);font-weight:700;line-height:1.06;letter-spacing:-.052em;text-wrap:pretty}
 .market-hero em {color:var(--brand);font-style:normal}
 .market-hero p {font-size:clamp(1rem,1.4vw,1.18rem);line-height:1.6;color:var(--muted);max-width:48ch;margin-block:1.3rem 1.7rem}
-.market-hero form {display:flex;gap:.7rem;align-items:center;background:white;border:1px solid #8c96b4;border-radius:.9rem;box-shadow:var(--lift);padding:.35rem}
+.market-hero form {display:flex;gap:.7rem;align-items:center;background:white;border:1px solid var(--line-strong);border-radius:.9rem;box-shadow:var(--lift);padding:.35rem}
 .market-hero select {max-width:42%;padding-inline:.5rem;background:white;font-weight:600}
 .market-hero input {width:100%;min-width:0;padding-inline-start:1rem;border-inline-start:1px solid var(--line);height:2rem}
 .market-hero button {background:var(--brand);color:white;display:grid;place-items:center;min-width:3rem;height:3rem;border-radius:var(--radius);font-size:1.4rem}
@@ -88,7 +105,7 @@ dialog::backdrop {background:transparent}
 .brief-flow .surface:target {border-color:var(--brand);box-shadow:var(--lift)}
 .brief-summary,.team-time {display:grid;gap:.8rem;padding:1rem;background:var(--paper);border-inline-start:3px solid var(--brand);margin-block:1rem;font-size:.93rem}
 .team-time figcaption {font-weight:600}
-.time-track {background:#e4e9f8;border-radius:4px;margin-block-start:.35rem}
+.time-track {background:var(--wash);border-radius:4px;margin-block-start:.35rem}
 .time-track div {height:.5rem;background:var(--brand);border-radius:4px}
 .work-summary {background:white;border:1px solid var(--line);border-radius:var(--radius);padding:1rem;margin-block-end:.5rem}
 .work-summary div {flex:1 1 8rem;padding-inline:.5rem}

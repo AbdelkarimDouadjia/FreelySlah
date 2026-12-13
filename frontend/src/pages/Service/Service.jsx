@@ -50,8 +50,8 @@ const Service = () => {
       <TabSection />
       <Container className="shop-detail py-8">
         <nav className="text-sm text-gray-500 mb-4">
-          <Link to="/findservice" className="hover:text-[#1f3fd1]">{tr("Services")}</Link> /{" "}
-          <Link to={`/findservice?category=${encodeURIComponent(gig.category)}`} className="hover:text-[#1f3fd1]">
+          <Link to="/findservice" className="hover:text-fs-brand">{tr("Services")}</Link> /{" "}
+          <Link to={`/findservice?category=${encodeURIComponent(gig.category)}`} className="hover:text-fs-brand">
             {tr(gig.category)}
           </Link>
           {gig.subCategory && <> / {tr(gig.subCategory)}</>}
@@ -96,7 +96,7 @@ const Service = () => {
                         {tiers.map((t, i) => (
                           <th key={i} className="text-start p-3">
                             {t.title || tr("Package {{number}}", { number: i + 1 })}
-                            <div className="font-semibold text-[#1f3fd1]">{formatDZD(t.price)}</div>
+                            <div className="font-semibold text-fs-brand">{formatDZD(t.price)}</div>
                           </th>
                         ))}
                       </tr>
@@ -139,7 +139,7 @@ const Service = () => {
                         aria-pressed={i === tierIndex}
                         onClick={() => setTierIndex(i)}
                         className={`flex-1 py-3 text-sm font-medium border-b-2 ${
-                          i === tierIndex ? "border-[#1f3fd1] text-[#222]" : "border-transparent text-gray-500"
+                          i === tierIndex ? "border-fs-brand text-[#222]" : "border-transparent text-gray-500"
                         }`}
                       >
                         {t.title || tr("Package {{number}}", { number: i + 1 })}

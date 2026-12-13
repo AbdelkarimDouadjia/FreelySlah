@@ -41,7 +41,7 @@ export const userName = (u) =>
 export const avatar = (u) =>
   u?.img && u.img !== "null" && u.img !== "undefined"
     ? u.img
-    : `https://ui-avatars.com/api/?background=1F3FD1&color=fff&name=${encodeURIComponent(userName(u))}`;
+    : `https://ui-avatars.com/api/?background=00251E&color=BEF264&name=${encodeURIComponent(userName(u))}`;
 
 export const rating = (totalStars, starNumber) =>
   starNumber ? Math.round((totalStars / starNumber) * 10) / 10 : 0;

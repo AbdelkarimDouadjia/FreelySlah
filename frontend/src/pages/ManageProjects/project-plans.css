@@ -1,8 +1,8 @@
 .project-plans, .project-catalog {
-  --project-line: var(--line, #d3d9e8);
-  --project-accent: var(--brand, #1f3fd1);
-  --project-ink: var(--ink, #0d1640);
-  --project-mark: #c62f2f;
+  --project-line: var(--line);
+  --project-accent: var(--brand);
+  --project-ink: var(--ink);
+  --project-mark: var(--late);
 }
 .project-plans h1, .project-catalog h1 {overflow-wrap: anywhere}
 .project-plans .section-tabs {display: flex; flex-wrap: wrap; gap: .3rem; padding-block-end: .6rem}
@@ -10,19 +10,19 @@
 .project-plans button[aria-pressed=true] {border-color: var(--project-accent)}
 .project-plans button[aria-pressed] {min-block-size: 2.75rem}
 .project-plans [data-testid=team-policy] {max-width: 100%; text-overflow: ellipsis}
-.project-plans [data-testid=team-infeasible] {background: #fdf3de; border-inline-start: .25rem solid var(--project-mark)}
+.project-plans [data-testid=team-infeasible] {background: var(--amber-wash); border-inline-start: .25rem solid var(--project-mark)}
 .project-plans [data-testid=team-infeasible] li {margin-block: .7rem}
 .plan-comparison {margin-block: 1.8rem .75rem}
 .plan-comparison h2, .project-plans .plan-heading h3 {font-size: clamp(1.3rem, 2.4vw, 1.75rem); line-height: 1.25; font-weight: 650}
-.plan-comparison > p {font-size: .88rem; margin-block: .45rem; color: var(--muted, #4a5578)}
+.plan-comparison > p {font-size: .88rem; margin-block: .45rem; color: var(--muted)}
 .plan-comparison table {width: 100%; border-collapse: separate; border-spacing: 0; margin-block: 1.4rem .8rem; font-size: .95rem; overflow: hidden; border-radius: .75rem; background: white; border: 1px solid var(--project-line)}
 .plan-comparison :is(th,td) {text-align: start; padding: 1rem; text-wrap: pretty; vertical-align: middle}
-.plan-comparison thead th {font-size: .82rem; font-weight: 550; background: #0d1640; color: #fff}
+.plan-comparison thead th {font-size: .82rem; font-weight: 550; background: var(--ink); color: #fff}
 .plan-comparison tbody tr + tr > * {border-block-start: 1px solid var(--project-line)}
-.plan-comparison tbody tr:is(:hover,:focus-within) {background: #e4e9f8}
+.plan-comparison tbody tr:is(:hover,:focus-within) {background: var(--wash)}
 .plan-comparison a {color: var(--project-accent); text-decoration: underline; text-underline-offset: .25rem; display: inline-flex; align-items: center; min-height: 2.75rem}
-.plan-comparison small {display: block; color: var(--muted, #4a5578); font-weight: normal; max-inline-size: 20rem}
-.plan-comparison .cost-track {display: block; height: 5px; background: #e4e9f8; margin-block-start: .5rem}
+.plan-comparison small {display: block; color: var(--muted); font-weight: normal; max-inline-size: 20rem}
+.plan-comparison .cost-track {display: block; height: 5px; background: var(--wash); margin-block-start: .5rem}
 .plan-comparison .cost-track i {display: block; height: 100%; background: var(--project-accent)}
 .plan-options {display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(30rem,100%),1fr))}
 .plan-options .surface, .candidate-list {scroll-margin-block-start: 2rem; overflow-wrap: anywhere}
@@ -33,15 +33,15 @@
 .plan-heading > div:first-child {flex: 1 1 11rem}
 .plan-heading p {margin-block-start: .35rem}
 .plan-members a {font-weight: 650; color: var(--project-accent)}
-.project-plans .team-time {padding: 1rem; background: #e4e9f8; border: 0; border-radius: .65rem; margin-block: 1rem .5rem; gap: 1.2rem; font-size: .85rem}
-.team-time figcaption {display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; border-block-end: 1px solid #d3d9e8; padding-block-end: .7rem}
-.team-time .time-track {height: .7rem; margin-block-start: .55rem; background: repeating-linear-gradient(to right,#e4e9f8 0 calc(10% - 1px),#e4e9f8 calc(10% - 1px) 10%)}
+.project-plans .team-time {padding: 1rem; background: var(--wash); border: 0; border-radius: .65rem; margin-block: 1rem .5rem; gap: 1.2rem; font-size: .85rem}
+.team-time figcaption {display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; border-block-end: 1px solid var(--line); padding-block-end: .7rem}
+.team-time .time-track {height: .7rem; margin-block-start: .55rem; background: repeating-linear-gradient(to right,var(--wash) 0 calc(10% - 1px),var(--wash) calc(10% - 1px) 10%)}
 .team-time .time-track > div {height: 100%; background: var(--project-accent)}
 .team-time .critical-role .time-track > div {background: var(--project-mark)}
 .team-time .critical-role small {font-size: .78rem; color: var(--project-mark)}
 .role-index {display: grid; grid-template-columns: repeat(auto-fit,minmax(min(13rem,100%),1fr)); gap: .65rem}
 .role-index a {display: flex; flex-wrap: wrap; align-content: start; gap: .45rem .8rem; padding: 1rem; border-block-start: 2px solid var(--project-accent); background: white}
-.role-index a:hover {background: #e4e9f8}
+.role-index a:hover {background: var(--wash)}
 .role-index strong {flex: 1 1 calc(100% - 3rem)}
 .role-index span {color: var(--project-mark); font-weight: bold}
 .role-index small {font-size: .8rem}
@@ -58,7 +58,7 @@
   .plan-comparison thead {position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden}
   .plan-comparison :is(th,td) {display: block; padding: .25rem 0}
   .plan-comparison td {text-align: end; display: flow-root}
-  .plan-comparison td::before {content: attr(data-field); float: inline-start; color: var(--muted, #4a5578); font-size: .85rem; margin-inline-end: .5rem}
+  .plan-comparison td::before {content: attr(data-field); float: inline-start; color: var(--muted); font-size: .85rem; margin-inline-end: .5rem}
   .plan-comparison .cost-track {clear: both}
   .project-plans .section-tabs {flex-wrap: nowrap; overflow-x: auto}
   .project-plans .section-tabs button {white-space: nowrap}
@@ -82,7 +82,7 @@
 .plan-intro {display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; margin-block-end: 1.5rem}
 .plan-intro > div {flex: 1 1 32rem; min-width: 0}
 .plan-intro h2 {font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 650; letter-spacing: -.03em; line-height: 1.2}
-.plan-intro p {font-size: .9rem; line-height: 1.6; color: #4a5578; margin-block-start: .4rem; max-inline-size: 70ch}
+.plan-intro p {font-size: .9rem; line-height: 1.6; color: var(--muted); margin-block-start: .4rem; max-inline-size: 70ch}
 .plan-policy {display: grid; gap: .3rem; font-size: .82rem; font-weight: 600; flex: 0 1 19rem; min-width: 0}
 .plan-policy select {font-size: .9rem}
 .plan-board {display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); grid-template-areas: "picker picker" "detail side"; gap: clamp(1rem, 2.5vw, 1.75rem); align-items: start}
@@ -90,62 +90,56 @@
 .plan-board > .plan-detail {grid-area: detail}
 .plan-side {grid-area: side; display: grid; gap: .8rem; position: sticky; top: 5.5rem}
 .plan-map {background: #fff; border: 1px solid var(--project-line); border-radius: .85rem; padding: .85rem .85rem .4rem}
-.plan-map figcaption {display: grid; gap: .15rem; font-size: .78rem; color: #4a5578}
+.plan-map figcaption {display: grid; gap: .15rem; font-size: .78rem; color: var(--muted)}
 .plan-map figcaption strong {font-size: .9rem; color: var(--project-ink)}
 .plan-map svg {width: 100%; height: auto; margin-block-start: .4rem; font: 600 12px var(--latin); overflow: visible}
-.plan-map-field {fill: #e4e9f8}
+.plan-map-field {fill: var(--wash)}
 .plan-map-limit line {stroke: var(--project-mark); stroke-dasharray: 5 4; stroke-width: 1.5}
 .plan-map-limit text {fill: var(--project-mark); font-size: 12px}
-.plan-map-axis {fill: #4a5578; font-size: 11px; font-weight: 500}
+.plan-map-axis {fill: var(--muted); font-size: 11px; font-weight: 500}
 .plan-map-point {cursor: pointer}
 .plan-map-point circle {fill: #fff; stroke: var(--project-ink); stroke-width: 2.5; transition: r .2s}
 .plan-map-point text {fill: var(--project-ink)}
-.plan-map-point.is-selected circle {fill: var(--lime, #c8f25a); stroke-width: 3}
-.plan-map-point:hover circle {fill: #e4e9f8}
+.plan-map-point.is-selected circle {fill: var(--lime); stroke-width: 3}
+.plan-map-point:hover circle {fill: var(--wash)}
 .plan-picker {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .6rem}
 .plan-picker button {display: grid; gap: .3rem; width: 100%; text-align: start; padding: .85rem 1rem; border: 1px solid var(--project-line); border-radius: .75rem; background: #fff; transition: border-color .15s, box-shadow .15s}
 .plan-picker button:hover {border-color: var(--project-accent)}
-.plan-picker button[aria-pressed=true] {border-color: var(--project-ink); box-shadow: inset .3rem 0 0 var(--lime, #c8f25a), 0 4px 14px #172c2814}
-[dir=rtl] .plan-picker button[aria-pressed=true] {box-shadow: inset -.3rem 0 0 var(--lime, #c8f25a), 0 4px 14px #172c2814}
+.plan-picker button[aria-pressed=true] {border-color: var(--project-ink); box-shadow: inset .3rem 0 0 var(--lime), 0 4px 14px #172c2814}
+[dir=rtl] .plan-picker button[aria-pressed=true] {box-shadow: inset -.3rem 0 0 var(--lime), 0 4px 14px #172c2814}
 .plan-name {font-weight: 650}
 .plan-picker small {font-size: .76rem; color: var(--project-accent)}
 .plan-cost {display: grid; gap: .3rem; font-size: 1.15rem; font-weight: 650; font-variant-numeric: tabular-nums}
-.plan-cost .cost-track {display: block; height: 4px; background: #e4e9f8; border-radius: 2px}
+.plan-cost .cost-track {display: block; height: 4px; background: var(--wash); border-radius: 2px}
 .plan-cost .cost-track i {display: block; height: 100%; background: var(--project-accent); border-radius: 2px}
-.plan-meta, .plan-diff {font-size: .8rem; color: #4a5578}
+.plan-meta, .plan-diff {font-size: .8rem; color: var(--muted)}
 .plan-diff {color: var(--project-ink); font-weight: 600}
-.plan-honesty {font-size: .78rem; line-height: 1.5; color: #4a5578}
+.plan-honesty {font-size: .78rem; line-height: 1.5; color: var(--muted)}
 .plan-detail {background: #fff; border: 1px solid var(--project-line); border-radius: 1rem; padding: clamp(1rem, 2.2vw, 1.75rem); display: grid; gap: 1.25rem; min-width: 0; scroll-margin-block-start: 6rem}
 .plan-detail .plan-heading {display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-block-end: 1.1rem; border-block-end: 1px solid var(--project-line)}
 .plan-detail .plan-heading h3 {font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-weight: 650; letter-spacing: -.03em}
-.plan-detail .plan-heading > div:first-child p {font-size: .88rem; color: #4a5578; margin-block-start: .35rem; max-inline-size: 48ch}
+.plan-detail .plan-heading > div:first-child p {font-size: .88rem; color: var(--muted); margin-block-start: .35rem; max-inline-size: 48ch}
 .plan-detail .plan-heading .plan-also {color: var(--project-accent); font-weight: 600}
-.plan-figures {text-align: end; font-size: .82rem; color: #4a5578; display: grid; gap: .2rem; align-content: start}
+.plan-figures {text-align: end; font-size: .82rem; color: var(--muted); display: grid; gap: .2rem; align-content: start}
 .plan-total {font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 650; color: var(--project-ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums}
-.plan-subhead {font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #4a5578}
+.plan-subhead {font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted)}
 :lang(ar) .plan-subhead {text-transform: none; letter-spacing: normal; font-size: .9rem}
-.plan-money-bar {display: flex; height: .9rem; border-radius: .45rem; overflow: hidden; background: repeating-linear-gradient(-45deg, #e4e9f8 0 6px, #d3d9e8 6px 12px)}
+.plan-money-bar {display: flex; height: .9rem; border-radius: .45rem; overflow: hidden; background: repeating-linear-gradient(-45deg, var(--wash) 0 6px, var(--line) 6px 12px)}
 .plan-money-bar i {display: block; height: 100%; border-inline-end: 2px solid #fff}
 .plan-money ul {display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin-block-start: .6rem; font-size: .83rem}
 .plan-money li {display: flex; align-items: center; gap: .4rem}
 .plan-money li::before {content: ""; inline-size: .65rem; block-size: .65rem; border-radius: 2px; flex: none}
-.plan-money li.is-free::before {background: #d3d9e8}
-.plan-money-bar i:nth-of-type(6n+1), .plan-money li:nth-of-type(6n+1)::before {background: #1f3fd1}
-.plan-money-bar i:nth-of-type(6n+2), .plan-money li:nth-of-type(6n+2)::before {background: #6678a5}
-.plan-money-bar i:nth-of-type(6n+3), .plan-money li:nth-of-type(6n+3)::before {background: #8a5300}
-.plan-money-bar i:nth-of-type(6n+4), .plan-money li:nth-of-type(6n+4)::before {background: #1f3fd1}
-.plan-money-bar i:nth-of-type(6n+5), .plan-money li:nth-of-type(6n+5)::before {background: #7a5aa6}
-.plan-money-bar i:nth-of-type(6n), .plan-money li:nth-of-type(6n)::before {background: #c62f2f}
-.plan-money li.is-free::before {background: #d3d9e8}
+.plan-money li.is-free::before {background: var(--line)}
+.plan-money li.is-free::before {background: var(--line)}
 .plan-flow {display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13.5rem, 1fr); gap: 1.6rem; overflow-x: auto; padding-block-end: .4rem; counter-reset: step}
 .plan-step {position: relative; display: grid; align-content: start; gap: .6rem}
 .plan-step + .plan-step::before {content: ""; position: absolute; inset-inline-start: -1.25rem; top: 2.35rem; inline-size: .9rem; block-size: .9rem; border-block-start: 2px solid var(--project-ink); border-inline-end: 2px solid var(--project-ink); transform: rotate(45deg)}
-[dir=rtl] .plan-step + .plan-step::before {transform: rotate(-135deg)}
-.plan-step-label {font-size: .75rem; font-weight: 700; color: #4a5578}
+[dir=rtl] .plan-step + .plan-step::before {transform: rotate(-45deg)}
+.plan-step-label {font-size: .75rem; font-weight: 700; color: var(--muted)}
 .plan-step > ul {display: grid; gap: .6rem}
-.plan-seat {border: 1px solid var(--project-line); border-block-start: 4px solid var(--project-accent); border-radius: .7rem; padding: .85rem; background: #ffffff; display: grid; gap: .45rem; font-size: .84rem}
+.plan-seat {border: 1px solid var(--project-line); border-block-start: 4px solid var(--project-accent); border-radius: .7rem; padding: .85rem; background: #fff; display: grid; gap: .45rem; font-size: .84rem}
 .plan-seat.is-critical {border-block-start-color: var(--project-mark)}
-.plan-seat-role {font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #4a5578}
+.plan-seat-role {font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted)}
 :lang(ar) .plan-seat-role {text-transform: none; letter-spacing: normal}
 .plan-seat-person {display: flex; align-items: center; gap: .6rem}
 .plan-seat-person img {inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%; object-fit: cover; flex: none}
@@ -154,7 +148,7 @@
 .plan-seat-person a:hover {text-decoration: underline}
 .plan-seat-person span {font-weight: 600; font-variant-numeric: tabular-nums}
 .plan-seat-dates {font-weight: 600}
-.plan-seat-note {font-size: .78rem; color: #4a5578; line-height: 1.45}
+.plan-seat-note {font-size: .78rem; color: var(--muted); line-height: 1.45}
 .plan-seat-note:empty {display: none}
 .plan-seat.is-critical .plan-seat-note:last-of-type {color: var(--project-mark)}
 .plan-seat-why summary {cursor: pointer; font-weight: 600; font-size: .8rem; color: var(--project-accent); min-height: 2rem; display: flex; align-items: center}
@@ -162,15 +156,15 @@
 .plan-seat-why li {display: grid; grid-template-columns: 1fr 4rem 2.6rem; align-items: center; gap: .4rem; font-size: .76rem}
 .plan-seat-why meter {inline-size: 100%; block-size: .45rem}
 .plan-seat-why b {text-align: end}
-.plan-seat-why p {font-size: .76rem; color: #4a5578}
-.plan-warning {font-size: .84rem; color: #8f1f1f; background: #fdf3de; border-inline-start: 3px solid var(--project-mark); padding: .65rem .9rem; border-radius: .3rem}
+.plan-seat-why p {font-size: .76rem; color: var(--muted)}
+.plan-warning {font-size: .84rem; color: var(--late-deep); background: var(--amber-wash); border-inline-start: 3px solid var(--project-mark); padding: .65rem .9rem; border-radius: .3rem}
 .plan-use {justify-self: start; min-inline-size: min(100%, 16rem); min-block-size: 3rem}
 .plan-detail .team-time {margin: 0}
 .plan-blockers {margin-block-end: 1.5rem}
-.plan-blockers-title {font-size: 1.15rem; font-weight: 650; color: #8f1f1f}
+.plan-blockers-title {font-size: 1.15rem; font-weight: 650; color: var(--late-deep)}
 .plan-blockers-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem 2rem; margin-block-start: .8rem}
 .plan-blockers-grid ul {margin-block-start: .5rem; font-size: .9rem}
-.plan-blockers-grid li {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; padding-block: .55rem; border-block-start: 1px solid #f5dfae}
+.plan-blockers-grid li {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .8rem; padding-block: .55rem; border-block-start: 1px solid var(--amber-line)}
 .plan-fix {display: inline-flex; align-items: center; min-height: 2.5rem; padding-inline: .9rem; border: 1px solid var(--project-ink); border-radius: 99px; font-weight: 600; font-size: .84rem; background: #fff; white-space: nowrap}
 .plan-fix:hover {background: var(--project-ink); color: #fff}
 .project-plans details.plan-comparison {margin-block: 1.5rem}
@@ -185,40 +179,40 @@ details.plan-comparison summary {cursor: pointer; font-weight: 600; color: var(-
 @media (max-width: 640px) {
   .plan-flow {grid-auto-flow: row; grid-auto-columns: auto}
   .plan-step + .plan-step::before {inset-inline-start: 1rem; top: -1.15rem; transform: rotate(135deg)}
-  [dir=rtl] .plan-step + .plan-step::before {transform: rotate(135deg)}
+  [dir=rtl] .plan-step + .plan-step::before {transform: rotate(-135deg)}
   .plan-figures {text-align: start}
   .plan-use {inline-size: 100%}
 }
 @media (prefers-reduced-motion: reduce) {.plan-map-point circle, .plan-picker button {transition: none}}
-.plan-money li.is-free::before {background: #d3d9e8}
+.plan-money li.is-free::before {background: var(--line)}
 .plan-map svg {direction: ltr; unicode-bidi: isolate}
 
-/* ---------- zellige pass ----------
+/* ---------- logo pass ----------
    Critical path = the bottleneck, shown with weight (night), not alarm. Pomegranate stays for limits only. */
-.project-plans {--project-critical: var(--ink, #0d1640)}
+.project-plans {--project-critical: var(--ink)}
 .team-time .critical-role .time-track > div {background: var(--project-critical)}
 .team-time .critical-role small, .role-index span {color: var(--project-critical)}
 .plan-seat.is-critical {border-block-start-color: var(--project-critical)}
 .plan-seat.is-critical .plan-seat-note:last-of-type {color: var(--project-critical); font-weight: 650}
-/* plan picker: the chosen plan becomes a cobalt tile, the others stay chalk slips */
+/* plan picker: the chosen plan turns pine, its price gets the lime highlighter */
 .plan-picker button {border: 1.5px solid var(--project-line); border-radius: .375rem; transition: border-color .15s, background .2s, color .2s, translate .15s, box-shadow .15s}
 .plan-picker button:hover {border-color: var(--project-ink); translate: 0 -2px}
-.plan-picker button[aria-pressed=true], [dir=rtl] .plan-picker button[aria-pressed=true] {background: var(--project-accent); border-color: var(--project-ink); color: #fff; box-shadow: 5px 5px 0 var(--project-ink)}
-.plan-picker button[aria-pressed=true] :is(small, span, p) {color: #e4e9f8}
-.plan-picker button[aria-pressed=true] small {color: var(--lime, #c8f25a)}
-/* money split: one hue per seat from the tile set */
-.plan-money-bar i:nth-of-type(6n+1), .plan-money li:nth-of-type(6n+1)::before {background: #1f3fd1}
-.plan-money-bar i:nth-of-type(6n+2), .plan-money li:nth-of-type(6n+2)::before {background: #f0b23e}
-.plan-money-bar i:nth-of-type(6n+3), .plan-money li:nth-of-type(6n+3)::before {background: #0d1640}
-.plan-money-bar i:nth-of-type(6n+4), .plan-money li:nth-of-type(6n+4)::before {background: #7d8fe6}
-.plan-money-bar i:nth-of-type(6n+5), .plan-money li:nth-of-type(6n+5)::before {background: #6678a5}
-.plan-money-bar i:nth-of-type(6n), .plan-money li:nth-of-type(6n)::before {background: #b98a1e}
+.plan-picker button[aria-pressed=true], [dir=rtl] .plan-picker button[aria-pressed=true] {background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: 5px 5px 0 var(--lime)}
+.plan-picker button[aria-pressed=true] :is(small, span, p) {color: var(--wash)}
+.plan-picker button[aria-pressed=true] small {color: var(--lime)}
+/* money split: one tone per seat, all from the logo palette */
+.plan-money-bar i:nth-of-type(6n+1), .plan-money li:nth-of-type(6n+1)::before {background: var(--brand)}
+.plan-money-bar i:nth-of-type(6n+2), .plan-money li:nth-of-type(6n+2)::before {background: var(--lime)}
+.plan-money-bar i:nth-of-type(6n+3), .plan-money li:nth-of-type(6n+3)::before {background: var(--ink)}
+.plan-money-bar i:nth-of-type(6n+4), .plan-money li:nth-of-type(6n+4)::before {background: var(--amber)}
+.plan-money-bar i:nth-of-type(6n+5), .plan-money li:nth-of-type(6n+5)::before {background: #7FA391}
+.plan-money-bar i:nth-of-type(6n), .plan-money li:nth-of-type(6n)::before {background: var(--amber-ink)}
 /* headings speak in the display voice; no all-caps labels */
-.plan-detail .plan-heading h3, .plan-comparison h2, .project-plans .plan-heading h3 {font-family: var(--latin); font-weight: 780; font-stretch: 80%; letter-spacing: -.01em}
-.plan-total {font-weight: 780; font-stretch: 82%}
-.plan-subhead, :lang(ar) .plan-subhead {font-family: var(--latin); font-size: 1.15rem; font-weight: 720; font-stretch: 88%; text-transform: none; letter-spacing: normal; color: var(--project-ink)}
+.plan-detail .plan-heading h3, .plan-comparison h2, .project-plans .plan-heading h3 {font-family: var(--display); font-weight: 700; letter-spacing: -.01em}
+.plan-total {font-family: var(--display); font-weight: 700}
+.plan-subhead, :lang(ar) .plan-subhead {font-family: var(--display); font-size: 1.2rem; font-weight: 700; text-transform: none; letter-spacing: normal; color: var(--project-ink)}
 .plan-seat-role, :lang(ar) .plan-seat-role {font-size: .95rem; font-weight: 700; text-transform: none; letter-spacing: normal; color: var(--project-ink)}
 .plan-seat {border-radius: .375rem; border-block-start-width: 5px}
-:lang(ar) :is(.plan-detail .plan-heading h3, .plan-subhead) {font-family: var(--kufi)}
-.plan-picker button[aria-pressed=true] .cost-track {background: #ffffff38}
-.plan-picker button[aria-pressed=true] .cost-track i {background: var(--lime, #c8f25a)}
+:lang(ar) :is(.plan-detail .plan-heading h3, .plan-comparison h2, .plan-subhead, .plan-total) {font-family: var(--display-ar)}
+.plan-picker button[aria-pressed=true] .cost-track {background: rgb(255 255 255 / .22)}
+.plan-picker button[aria-pressed=true] .cost-track i {background: var(--lime)}

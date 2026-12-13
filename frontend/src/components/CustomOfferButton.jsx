@@ -9,7 +9,7 @@ export default function CustomOfferButton({ to }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="text-sm text-[#1f3fd1] hover:underline" onClick={() => setOpen(true)} data-testid="custom-offer">
+      <button className="text-sm text-fs-brand hover:underline" onClick={() => setOpen(true)} data-testid="custom-offer">
         {t("Send a custom offer")}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t("Custom offer")}>

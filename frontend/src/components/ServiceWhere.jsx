@@ -27,7 +27,7 @@ const ServiceWhere = ({ value, onChange, category, subCategory }) => {
         {MODES.map((m) => (
           <label
             key={m.value}
-            className={`border rounded-lg p-3 cursor-pointer text-sm ${value.serviceMode === m.value ? "border-[#1f3fd1] bg-green-50" : ""}`}
+            className={`border rounded-lg p-3 cursor-pointer text-sm ${value.serviceMode === m.value ? "border-fs-brand bg-green-50" : ""}`}
           >
             <input type="radio" name="serviceMode" className="me-2" value={m.value} checked={value.serviceMode === m.value} onChange={() => set({ serviceMode: m.value })} />
             <b>{t(m.label)}</b>
@@ -64,7 +64,7 @@ const ServiceWhere = ({ value, onChange, category, subCategory }) => {
       {CREDENTIAL_ADVISED.includes(subCategory) && (
         <p className="mt-4 text-sm bg-amber-50 border border-amber-200 rounded-lg p-3">
           {t("Clients often ask for a licence or certificate for {{trade}} work.", { trade: t(subCategory) })}{" "}
-          <Link to="/settings/credentials" className="underline text-[#1f3fd1]">
+          <Link to="/settings/credentials" className="underline text-fs-brand">
             {t("Add yours to get a verified badge.")}
           </Link>
         </p>

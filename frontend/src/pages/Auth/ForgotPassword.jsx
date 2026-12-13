@@ -48,7 +48,7 @@ const ForgotPassword = () => {
         </form>
       )}
       <p className="text-sm text-center mt-6">
-        <Link to="/login" className="text-[#1f3fd1] font-medium">
+        <Link to="/login" className="text-fs-brand font-medium">
           {t("Back to login")}
         </Link>
       </p>

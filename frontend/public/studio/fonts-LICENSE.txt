@@ -1,0 +1,6 @@
+Fonts in this folder are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org):
+- Playfair Display (Copyright 2017 The Playfair Display Project Authors) - also the logo's "freely"
+- Dancing Script (Copyright 2016 The Dancing Script Project Authors) - the logo's "Slah", subset
+- Instrument Sans (Copyright 2022 The Instrument Sans Project Authors)
+- Amiri (Copyright 2010-2022 The Amiri Project Authors)
+- IBM Plex Sans Arabic (Copyright 2017 IBM Corp.)

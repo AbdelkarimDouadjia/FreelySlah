@@ -1,9 +1,9 @@
 .work-shell {
-  --work-line: var(--line,#d3d9e8);
-  --work-ink: var(--ink,#0d1640);
-  --work-active: var(--brand,#1f3fd1);
-  --work-alert: #c62f2f;
-  --work-surface: #e4e9f8;
+  --work-line: var(--line,var(--line));
+  --work-ink: var(--ink,var(--ink));
+  --work-active: var(--brand,var(--brand));
+  --work-alert: var(--late);
+  --work-surface: var(--wash);
 }
 .work-shell h1 {overflow-wrap: anywhere}
 .work-shell > .flex > div {max-inline-size: 100%}
@@ -23,19 +23,19 @@
 .work-shell .work-summary dd {font-size: clamp(1.35rem, 3vw, 2rem); margin-block-start: .25rem; font-weight: 600; font-variant-numeric: tabular-nums}
 .work-shell .work-track {border-radius: 0 0 .4rem .4rem}
 .work-shell .work-track > div:nth-child(1) {background: var(--work-active)}
-.work-shell .work-track > div:nth-child(2) {background: #f0b23e}
-.work-shell .work-track > div:nth-child(3) {background: #6678a5}
+.work-shell .work-track > div:nth-child(2) {background: var(--amber)}
+.work-shell .work-track > div:nth-child(3) {background: #7FA391}
 .work-shell .section-tabs {display: flex; padding: .3rem; overflow-x: auto; gap: .45rem}
 .work-shell .section-tabs button {min-block-size: 2.8rem; white-space: nowrap; border-radius: .5rem}
 .work-tools {display: flex; gap: .65rem; flex-wrap: wrap; margin-block-end: 1.15rem}
 .work-tools [role=group] {display: flex; border: 1px solid var(--work-line); padding: .2rem; background: white; border-radius: .65rem; margin-inline-end: auto}
 .work-tools button {border-radius: .5rem; font-weight: 550; font-size: .9rem; padding-inline: 1rem; min-block-size: 2.6rem}
-.work-tools button[aria-pressed=true] {color: white; background: #0d1640}
+.work-tools button[aria-pressed=true] {color: white; background: var(--ink)}
 .work-tools select.input {width: auto; max-width: min(100%, 17rem); font-size: .875rem; padding-block: .4rem; overflow: hidden; text-overflow: ellipsis}
 .work-board {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; align-items: start}
-.work-board > div {background: var(--work-surface); padding: .8rem; min-width: 0; border-top: 3px solid #8c96b4}
-.work-board > div:nth-child(2) {border-color: #6678a5}
-.work-board > div:nth-child(3) {border-color: #f0b23e}
+.work-board > div {background: var(--work-surface); padding: .8rem; min-width: 0; border-top: 3px solid var(--line-strong)}
+.work-board > div:nth-child(2) {border-color: #7FA391}
+.work-board > div:nth-child(3) {border-color: var(--amber)}
 .work-board > div:nth-child(4) {border-color: var(--work-active)}
 .work-board > div > p {display: flex; align-items: center; justify-content: space-between; gap: .5rem}
 .work-board button {padding: 1rem .85rem; border-color: var(--work-line); border-radius: .6rem; font-size: .875rem; transition: border-color .16s}
@@ -78,26 +78,26 @@
 /* ---------- project shell: what to do next, side navigation, timeline ---------- */
 .work-layout {display: grid; grid-template-columns: minmax(0, 12.5rem) minmax(0, 1fr); gap: 1.75rem; align-items: start; margin-block-start: 1.5rem}
 .work-layout > .section-tabs {position: sticky; top: 5.5rem; flex-direction: column; border: 0; padding: 0; margin: 0; gap: .15rem; overflow: visible}
-.work-layout > .section-tabs button {display: flex; justify-content: space-between; align-items: center; border: 0; margin: 0; border-radius: .5rem; text-align: start; white-space: normal; color: #4a5578; padding: .65rem .85rem}
+.work-layout > .section-tabs button {display: flex; justify-content: space-between; align-items: center; border: 0; margin: 0; border-radius: .5rem; text-align: start; white-space: normal; color: var(--muted); padding: .65rem .85rem}
 .work-layout > .section-tabs button:hover {background: var(--work-surface); color: var(--work-ink)}
 .work-layout > .section-tabs button[aria-pressed=true] {background: var(--work-ink); color: #fff}
-.work-layout > .section-tabs button[aria-pressed=true] span {color: var(--lime, #c8f25a)}
+.work-layout > .section-tabs button[aria-pressed=true] span {color: var(--lime, var(--lime))}
 .work-pane {min-width: 0}
 .work-timeline {border: 1px solid var(--work-line); border-radius: .8rem; background: #fff; padding: 1rem}
-.work-timeline-scale {display: flex; justify-content: space-between; font-size: .78rem; color: #4a5578; margin-inline-start: 38%; padding-block-end: .4rem; border-block-end: 1px solid var(--work-line)}
+.work-timeline-scale {display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); margin-inline-start: 38%; padding-block-end: .4rem; border-block-end: 1px solid var(--work-line)}
 .work-timeline-track::after {content: ""; position: absolute; inset-block: -.35rem; inset-inline-start: var(--today); border-inline-start: 2px solid var(--work-alert)}
-.work-timeline li + li {border-block-start: 1px solid #e4e9f8}
+.work-timeline li + li {border-block-start: 1px solid var(--wash)}
 .work-timeline button {display: grid; grid-template-columns: 38% 1fr; align-items: center; width: 100%; text-align: start; padding-block: .55rem; gap: 1rem; border-radius: .4rem}
 .work-timeline button:hover {background: var(--work-surface)}
 .work-timeline-name {display: grid; min-width: 0; font-size: .88rem; font-weight: 600}
-.work-timeline-name small {font-weight: 400; color: #4a5578; font-size: .76rem}
-.work-timeline-track {position: relative; display: block; block-size: .8rem; background: repeating-linear-gradient(to right, #e4e9f8 0 calc(10% - 1px), #fff calc(10% - 1px) 10%); margin-inline-end: 1rem}
-.work-timeline-track i {position: absolute; inset-block: 0; border-radius: .4rem; background: #8c96b4}
-.work-timeline-track i.is-in_progress {background: #6678a5}
-.work-timeline-track i.is-review {background: #f0b23e}
+.work-timeline-name small {font-weight: 400; color: var(--muted); font-size: .76rem}
+.work-timeline-track {position: relative; display: block; block-size: .8rem; background: repeating-linear-gradient(to right, var(--wash) 0 calc(10% - 1px), #fff calc(10% - 1px) 10%); margin-inline-end: 1rem}
+.work-timeline-track i {position: absolute; inset-block: 0; border-radius: .4rem; background: var(--line-strong)}
+.work-timeline-track i.is-in_progress {background: #7FA391}
+.work-timeline-track i.is-review {background: var(--amber)}
 .work-timeline-track i.is-done {background: var(--work-active)}
 .work-timeline-track i.is-late, .work-timeline-track i.is-blocked {background: var(--work-alert)}
-.work-timeline-key {font-size: .78rem; color: #4a5578; margin-block-start: .75rem}
+.work-timeline-key {font-size: .78rem; color: var(--muted); margin-block-start: .75rem}
 @media (max-width: 900px) {
   .work-layout {grid-template-columns: minmax(0, 1fr); gap: .5rem}
   .work-layout > .section-tabs {position: static; flex-direction: row; overflow-x: auto; padding-block-end: .4rem}

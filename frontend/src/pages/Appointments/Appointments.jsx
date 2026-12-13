@@ -94,7 +94,7 @@ function BookingRow({ b, onChange, hasOpenQuote }) {
         <div>
           <p className="font-semibold">{dateTimeLabel(b.start)} – {timeLabel(b.end)}</p>
           <p className="text-sm text-gray-600">
-            {b.gig ? <Link to={`/service/${b.gigId}`} className="hover:text-[#1f3fd1]">{b.gig.title}</Link> : t("Service removed")}
+            {b.gig ? <Link to={`/service/${b.gigId}`} className="hover:text-fs-brand">{b.gig.title}</Link> : t("Service removed")}
             {" · "}
             {seller ? t("with client {{name}}", { name: userName(otherUser) }) : t("with {{name}}", { name: userName(otherUser) })}
           </p>

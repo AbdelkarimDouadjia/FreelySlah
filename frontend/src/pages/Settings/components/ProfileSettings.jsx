@@ -148,13 +148,13 @@ const ProfileSettings = () => {
             </div>
             <div className="flex items-center mt-7">
               <button
-                className="px-5 py-2 !bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f] me-5"
+                className="px-5 py-2 !bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep me-5"
                 type="submit"
               >
                 {t("Update")}
               </button>
               <button
-                className="text-[#1f3fd1] font-medium hover:underline"
+                className="text-fs-brand font-medium hover:underline"
                 type="button"
                 onClick={() => setIsEditing(false)}
               >
@@ -206,7 +206,7 @@ const ProfileSettings = () => {
         <div className="flex justify-between">
           <button
             className={`border rounded-xl py-7 px-5 w-1/3 text-start ${
-              experienceLevel === "entry" ? "border-[#1f3fd1]" : ""
+              experienceLevel === "entry" ? "border-fs-brand" : ""
             }`}
             onClick={() => setExperienceLevel("entry")}
           >
@@ -215,7 +215,7 @@ const ProfileSettings = () => {
           </button>
           <button
             className={`border rounded-xl py-7 px-5 w-1/3 mx-2 text-start ${
-              experienceLevel === "intermediate" ? "border-[#1f3fd1]" : ""
+              experienceLevel === "intermediate" ? "border-fs-brand" : ""
             }`}
             onClick={() => setExperienceLevel("intermediate")}
           >
@@ -226,7 +226,7 @@ const ProfileSettings = () => {
           </button>
           <button
             className={`border rounded-xl py-7 px-5 w-1/3 text-start ${
-              experienceLevel === "expert" ? "border-[#1f3fd1]" : ""
+              experienceLevel === "expert" ? "border-fs-brand" : ""
             }`}
             onClick={() => setExperienceLevel("expert")}
           >
@@ -253,14 +253,14 @@ const ProfileSettings = () => {
             <div
               key={account.name}
               className={`flex justify-between items-center border rounded-xl px-5 py-3 cursor-pointer ${
-                linkedAccounts[account.name] ? "border-[#1f3fd1]" : ""
+                linkedAccounts[account.name] ? "border-fs-brand" : ""
               }`}
               onClick={() => toggleAccount(account.name)}
             >
               <div className="flex items-center">
                 <div
                   className={`text-2xl me-3 ${
-                    linkedAccounts[account.name] ? "text-[#1f3fd1]" : ""
+                    linkedAccounts[account.name] ? "text-fs-brand" : ""
                   }`}
                 >
                   {account.icon}
@@ -269,7 +269,7 @@ const ProfileSettings = () => {
               </div>
               <div
                 className={`text-2xl ${
-                  linkedAccounts[account.name] ? "text-[#1f3fd1]" : ""
+                  linkedAccounts[account.name] ? "text-fs-brand" : ""
                 }`}
               >
                 {linkedAccounts[account.name] ? "✓" : "✕"}

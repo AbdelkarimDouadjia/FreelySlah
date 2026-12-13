@@ -147,7 +147,7 @@ const Credentials = () => {
             <span className="block text-sm font-medium mb-2">{t("Trades it covers")}</span>
             <div className="flex flex-wrap gap-2">
               {TRADES.map((trade) => (
-                <label key={trade} className={`text-sm border rounded-full px-3 py-1 cursor-pointer ${f.trades.includes(trade) ? "border-[#1f3fd1] bg-green-50" : ""}`}>
+                <label key={trade} className={`text-sm border rounded-full px-3 py-1 cursor-pointer ${f.trades.includes(trade) ? "border-fs-brand bg-green-50" : ""}`}>
                   <input type="checkbox" className="me-1" checked={f.trades.includes(trade)} onChange={() => toggleTrade(trade)} />
                   {t(trade)}
                 </label>
@@ -167,7 +167,7 @@ const Credentials = () => {
             </span>
           </label>
           <div className="sm:col-span-2">
-            <button type="submit" disabled={busy} className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl disabled:opacity-50">
+            <button type="submit" disabled={busy} className="px-5 py-2 bg-fs-brand text-white rounded-3xl disabled:opacity-50">
               {t("Send for review")}
             </button>
           </div>

@@ -45,7 +45,7 @@ const Wallet = () => {
       <PageHeader title={tr("Earnings")} subtitle={tr("Money is added to your balance when the buyer accepts your delivery.")} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
-          [N_("Available balance"), data.balance, data.balance < 0 ? "text-red-600" : "text-[#1f3fd1]"],
+          [N_("Available balance"), data.balance, data.balance < 0 ? "text-red-600" : "text-fs-brand"],
           [N_("In escrow"), data.inEscrow, "", tr("{{count}} active order(s)", { count: data.inEscrowCount })],
           [N_("Pending withdrawals"), data.pendingWithdrawals],
           [N_("Total earned"), data.totalEarned],
@@ -83,7 +83,7 @@ const Wallet = () => {
                       <p className="text-sm font-medium truncate">{t.description || t.type}</p>
                       <p className="text-xs text-gray-500">{formatDateTime(t.createdAt)}</p>
                     </div>
-                    <span className={`font-semibold whitespace-nowrap ${t.amount >= 0 ? "text-[#1f3fd1]" : "text-red-600"}`}>
+                    <span className={`font-semibold whitespace-nowrap ${t.amount >= 0 ? "text-fs-brand" : "text-red-600"}`}>
                       {t.amount >= 0 ? "+" : "−"} {formatDZD(Math.abs(t.amount))}
                     </span>
                   </li>
@@ -133,7 +133,7 @@ const Wallet = () => {
             ) : (
               <p className="text-sm">{tr("Add a payout method first.")}</p>
             )}
-            <Link to="/settings/get-paid" className="text-sm text-[#1f3fd1] underline mt-3 inline-block">
+            <Link to="/settings/get-paid" className="text-sm text-fs-brand underline mt-3 inline-block">
               {hasPayout ? tr("Change payout method") : tr("Add payout method")}
             </Link>
           </Card>

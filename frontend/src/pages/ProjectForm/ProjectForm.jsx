@@ -27,7 +27,7 @@ const SkillInput = ({ value, onChange, placeholder = "Type a skill and press Ent
   return (
     <div className="form-input flex flex-wrap gap-2 items-center min-h-[46px]">
       {value.map((s) => (
-        <span key={s} className="flex items-center gap-1 bg-green-50 text-[#0d1640] border border-green-200 rounded-full px-3 py-0.5 text-sm">
+        <span key={s} className="flex items-center gap-1 bg-green-50 text-fs-ink border border-green-200 rounded-full px-3 py-0.5 text-sm">
           {s}
           <button type="button" aria-label={tr("Remove {{name}}", { name: s })} className="text-gray-500 hover:text-red-500" onClick={() => onChange(value.filter((x) => x !== s))}>
             ×
@@ -116,7 +116,7 @@ const AiPanel = ({ plan, answers, setAnswer, busy, onRefine, onAddToDescription,
                         key={o}
                         dir="auto"
                         onClick={() => setAnswer(q.id, o)}
-                        className={`px-3 py-1 rounded-full border text-xs ${answers[q.id] === o ? "border-[#1f3fd1] bg-green-50" : "bg-white"}`}
+                        className={`px-3 py-1 rounded-full border text-xs ${answers[q.id] === o ? "border-fs-brand bg-green-50" : "bg-white"}`}
                       >
                         {o}
                       </button>
@@ -149,7 +149,7 @@ const AiPanel = ({ plan, answers, setAnswer, busy, onRefine, onAddToDescription,
       {facts.length > 0 && (
         <p className="text-sm mb-4">
           {tr("Found in your brief:")} {facts.join(", ")}.{" "}
-          <button type="button" className="underline text-[#1f3fd1]" onClick={onApplyFacts}>
+          <button type="button" className="underline text-fs-brand" onClick={onApplyFacts}>
             {tr("Fill these in")}
           </button>
         </p>
@@ -556,8 +556,8 @@ const ProjectForm = () => {
               ["fixed", N_("Fixed price")],
               ["hourly", N_("Hourly rate")],
             ].map(([v, label]) => (
-              <label key={v} className={`flex-1 border rounded-xl p-3 cursor-pointer ${f.budgetType === v ? "border-[#1f3fd1] bg-green-50" : ""}`}>
-                <input type="radio" name="budgetType" className="me-2 accent-[#1f3fd1]" checked={f.budgetType === v} onChange={() => setF((s) => ({ ...s, budgetType: v }))} />
+              <label key={v} className={`flex-1 border rounded-xl p-3 cursor-pointer ${f.budgetType === v ? "border-fs-brand bg-green-50" : ""}`}>
+                <input type="radio" name="budgetType" className="me-2 accent-fs-brand" checked={f.budgetType === v} onChange={() => setF((s) => ({ ...s, budgetType: v }))} />
                 {tr(label)}
               </label>
             ))}
@@ -587,7 +587,7 @@ const ProjectForm = () => {
         <Card id="brief-3" className="mb-6">
           <h2 className="text-lg font-semibold mb-4">{tr("Team and supervision")}</h2>
           <label className="flex items-start gap-3 cursor-pointer">
-            <input type="checkbox" className="mt-1 accent-[#1f3fd1]" checked={f.isTeam} onChange={set("isTeam")} disabled={f.roles.some((r) => r.filled)} />
+            <input type="checkbox" className="mt-1 accent-fs-brand" checked={f.isTeam} onChange={set("isTeam")} disabled={f.roles.some((r) => r.filled)} />
             <span>
               <span className="font-semibold block">{tr("Build a team of freelancers")}</span>
               <span className="text-sm text-gray-500">{tr("Split a large project into roles with their share of your budget. You hire one freelancer per role and the team works together in a group chat.")}</span>
@@ -616,7 +616,7 @@ const ProjectForm = () => {
                           <label key={x.key} className="flex items-center gap-1 cursor-pointer">
                             <input
                               type="checkbox"
-                              className="accent-[#1f3fd1]"
+                              className="accent-fs-brand"
                               checked={(r.dependsOn || []).includes(x.key)}
                               onChange={(e) =>
                                 updateRole(r.key, "dependsOn", e.target.checked ? [...(r.dependsOn || []), x.key] : (r.dependsOn || []).filter((k) => k !== x.key))
@@ -630,7 +630,7 @@ const ProjectForm = () => {
                 </div>
               ))}
               {f.roles.length < 12 && (
-                <button type="button" className="text-sm text-[#0d1640] font-medium" onClick={() => setF((s) => ({ ...s, roles: [...s.roles, emptyRole()] }))}>
+                <button type="button" className="text-sm text-fs-ink font-medium" onClick={() => setF((s) => ({ ...s, roles: [...s.roles, emptyRole()] }))}>
                   {tr("+ Add a role")}
                 </button>
               )}
@@ -639,7 +639,7 @@ const ProjectForm = () => {
 
           <hr className="my-5" />
           <label className="flex items-start gap-3 cursor-pointer">
-            <input type="checkbox" className="mt-1 accent-[#1f3fd1]" checked={f.supervisorEnabled} onChange={set("supervisorEnabled")} disabled={f.supervisorHired} />
+            <input type="checkbox" className="mt-1 accent-fs-brand" checked={f.supervisorEnabled} onChange={set("supervisorEnabled")} disabled={f.supervisorHired} />
             <span>
               <span className="font-semibold block">{tr("Hire a supervisor (third party)")}</span>
               <span className="text-sm text-gray-500">{tr("An experienced professional reviews the proposals, recommends the best freelancers and coordinates the work for a percentage of your budget. You keep the final decision.")}</span>
@@ -653,7 +653,7 @@ const ProjectForm = () => {
           )}
           {f.supervisorEnabled && (
             <label className="mt-3 flex items-start gap-3 cursor-pointer text-sm">
-              <input type="checkbox" className="mt-1 accent-[#1f3fd1]" checked={f.requireVerified} onChange={set("requireVerified")} disabled={f.supervisorHired} />
+              <input type="checkbox" className="mt-1 accent-fs-brand" checked={f.requireVerified} onChange={set("requireVerified")} disabled={f.supervisorHired} />
               <span>
                 <span className="font-medium block">{tr("Only supervisors with a verified qualification")}</span>
                 <span className="text-gray-500">{tr("Our team checked one of their certificates or diplomas. Others can't apply or be invited.")}</span>
@@ -708,7 +708,7 @@ const ProjectForm = () => {
             <ul className="text-sm space-y-1">
               {existing.data.attachments.map((a) => (
                 <li key={a._id} className="flex items-center gap-2">
-                  <input type="checkbox" className="accent-[#1f3fd1]" checked={keep?.includes(a._id)} onChange={(e) => setKeep((k) => (e.target.checked ? [...k, a._id] : k.filter((x) => x !== a._id)))} />
+                  <input type="checkbox" className="accent-fs-brand" checked={keep?.includes(a._id)} onChange={(e) => setKeep((k) => (e.target.checked ? [...k, a._id] : k.filter((x) => x !== a._id)))} />
                   <a href={a.url} target="_blank" rel="noreferrer" className="underline">
                     {a.fileName}
                   </a>

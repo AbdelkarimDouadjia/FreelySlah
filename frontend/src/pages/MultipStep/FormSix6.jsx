@@ -166,7 +166,7 @@ const FormSix6 = () => {
             </button>
             <button
               onClick={next}
-              className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
+              className="px-5 py-2 bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep"
             >
               {t("Next")}
             </button>

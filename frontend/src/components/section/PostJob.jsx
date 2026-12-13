@@ -30,7 +30,7 @@ const PostJob = () => {
               <div className="mb-4 lg-b:text-end">
                 <Link
                   to="/createproject"
-                  className="cursor-pointer flex items-center justify-center mt-[20px] !py-3 !px-4 hover:text-white rounded-[60px] bg-[#1f3fd1] hover:bg-[#14268f] text-white hover:border-none transition-all duration-300 ease-linear font-medium w-fit"
+                  className="cursor-pointer flex items-center justify-center mt-[20px] !py-3 !px-4 hover:text-white rounded-[60px] bg-fs-brand hover:bg-fs-brand-deep text-white hover:border-none transition-all duration-300 ease-linear font-medium w-fit"
                 >
                   <FaPlus className="text-2xl me-[11px] font-light" />
                   {t("Post a Project")}

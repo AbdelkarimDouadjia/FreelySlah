@@ -23,7 +23,7 @@ const BillingPayments = () => {
           <ul className="mt-5 space-y-2">
             {methods.map((m) => (
               <li key={m} className="flex items-center gap-2 text-sm">
-                <span className="w-2 h-2 rounded-full bg-[#1f3fd1]" /> {PAYMENT_LABELS[m] || m}
+                <span className="w-2 h-2 rounded-full bg-fs-brand" /> {PAYMENT_LABELS[m] || m}
               </li>
             ))}
           </ul>
@@ -33,7 +33,7 @@ const BillingPayments = () => {
         <h3 className="text-2xl font-medium tracking-tighter mb-3">{t("Receipts")}</h3>
         <p className="text-gray-600 text-sm">
           {t("Every paid order has a printable invoice. Open an order from")}{" "}
-          <Link to="/orders?role=buyer" className="text-[#1f3fd1] underline">
+          <Link to="/orders?role=buyer" className="text-fs-brand underline">
             {t("your purchases")}
           </Link>{" "}
           {t("and click “View invoice”.")}

@@ -1,4 +1,4 @@
-import { Suspense, useContext, useEffect } from "react";
+import { Suspense, useContext, useEffect, useRef } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { safeNextPath } from "../utils/format";
@@ -6,6 +6,7 @@ import NavbarF from "../components/NavbarF/NavbarF";
 import Footer from "../components/section/Footer.jsx";
 import { Spinner } from "../components/ui";
 import { t } from "../i18n";
+import { usePageEnter } from "../motion";
 
 const ScrollTop = () => {
   const { pathname } = useLocation();
@@ -30,13 +31,16 @@ const VerifyBanner = () => {
 };
 
 export function SiteLayout({ footer = true }) {
+  const main = useRef(null);
+  const { pathname } = useLocation();
+  usePageEnter(main, pathname);
   return (
     <>
       <ScrollTop />
       <a className="skip" href="#content">{t("Skip to content")}</a>
       <NavbarF />
       <VerifyBanner />
-      <main id="content" tabIndex={-1} className="min-h-[70vh] bg-[#FAFAFA]">
+      <main ref={main} id="content" tabIndex={-1} className="min-h-[70vh]">
         <Suspense fallback={<Spinner full />}>
           <Outlet />
         </Suspense>
