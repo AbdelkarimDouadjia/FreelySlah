@@ -1,48 +1,20 @@
 import { Link } from "react-router-dom";
-import { t } from "../../i18n";
-const categoryItems = [
-  {
-    id: 1,
-    title: "Business",
-    image: "/images/home/category/business.png",
-  },
-  {
-    id: 2,
-    title: "Graphics & Design",
-    image: "/images/home/category/graphicdesign.png",
-  },
-  {
-    id: 3,
-    title: "Lifestyle",
-    image: "/images/home/category/lifestyle.png",
-  },
-  {
-    id: 4,
-    title: "Programming & Tech",
-    image: "/images/home/category/programming.png",
-  },
-  {
-    id: 5, // Corrected ID for uniqueness
-    title: "Music & Audio",
-    image: "/images/home/category/voice.png",
-  },
-  {
-    id: 6, // Corrected ID for uniqueness
-    title: "Writing & Translation",
-    image: "/images/home/category/writing.png",
-  },
+import { FiArrowUpRight, FiCode, FiPenTool, FiMusic, FiBriefcase, FiFeather, FiSun } from "react-icons/fi";
+import { t, N_ } from "../../i18n";
+const items = [
+  [N_("Graphics & Design"), FiPenTool, "#f7bba3"],
+  [N_("Programming & Tech"), FiCode, "#b7dcd1"],
+  [N_("Writing & Translation"), FiFeather, "#f4d67e"],
+  [N_("Music & Audio"), FiMusic, "#d4ccfa"],
+  [N_("Business"), FiBriefcase, "#f9c5d2"],
+  [N_("Lifestyle"), FiSun, "#cce2a4"],
 ];
-const Categories = () => (
-  <section className="specialties">
-    <h2>{t("Popular Categories")}</h2>
-    <div>
-      {categoryItems.map(item => (
-        <Link key={item.id} to={`/findservice?category=${encodeURIComponent(item.title)}`}>
-          <img src={item.image} alt="" width="42" height="42" />
-          {t(item.title)}
-        </Link>
-      ))}
-    </div>
-  </section>
-);
-export default Categories;
+export default function Categories() {
+  return <section className="trade-index">
+    <div><h2>{t("Popular Categories")}</h2><Link to="/findservice">{t("Browse services")} <FiArrowUpRight/></Link></div>
+    <nav aria-label={t("Popular Categories")}>{items.map(([name, Icon, color])=>
+      <Link key={name} to={`/findservice?category=${encodeURIComponent(name)}`} style={{"--swatch":color}}>
+        <Icon aria-hidden="true"/>{t(name)}
+      </Link>)}</nav>
+  </section>;
+}

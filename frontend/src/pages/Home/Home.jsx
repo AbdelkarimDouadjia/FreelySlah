@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+
 import Banner from "../../components/Banner/Banner";
 import Categories from "./Categories";
 import Services from "./Services";
@@ -7,31 +7,8 @@ import GigCard from "../../components/cards/GigCard.jsx";
 import ProductCard from "../../components/cards/ProductCard.jsx";
 import { Container } from "../../components/ui";
 import useList from "../../hooks/useList";
-import newRequest from "../../utils/newRequest";
-import { t } from "../../i18n";
 
-const Stats = () => {
-  const { data } = useQuery({ queryKey: ["public-stats"], queryFn: async () => (await newRequest.get("/meta/stats")).data });
-  if (!data) return null;
-  const items = [
-    [t("Freelancers & sellers"), data.freelancers],
-    [t("Services"), data.gigs],
-    [t("Products"), data.products],
-    [t("Open projects"), data.projects],
-  ];
-  return (
-    <Container className="py-12">
-      <div className="market-stats grid grid-cols-2 md:grid-cols-4 gap-4">
-        {items.map(([label, value]) => (
-          <div key={label} className="bg-white border border-[#E9E9E9] rounded-2xl p-6 text-center">
-            <p className="text-3xl font-bold text-[#0E9F6E]">{value}</p>
-            <p className="text-sm text-gray-500 mt-1">{t(label)}</p>
-          </div>
-        ))}
-      </div>
-    </Container>
-  );
-};
+import { t } from "../../i18n";
 
 export const PopularServices = ({ title = t("Popular services") }) => {
   const list = useList("gigs", "/gigs", { sort: "sales", limit: 8 });
@@ -79,9 +56,17 @@ const Home = () => (
     <Banner />
     <Categories />
     <PopularServices />
-    <Stats />
+    <section className="project-story">
+      <div><h2>{t("One brief. A whole team.")}</h2><Link to="/createproject">{t("Post a project")} ↗</Link></div>
+      <ol>
+        <li>{t("Describe the result you want, your budget and your deadline.")}</li>
+        <li>{t("Review suggested skills and compare teams by price and schedule.")}</li>
+        <li>{t("Choose who to hire, review deliveries and approve payments yourself.")}</li>
+      </ol>
+    </section>
     <Services />
     <LatestProducts />
+    <Link className="studio-closing" to="/become-seller">{t("Bring your skills to FreelySlah")} ↗</Link>
 
   </div>
 );

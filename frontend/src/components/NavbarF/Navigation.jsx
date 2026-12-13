@@ -19,8 +19,9 @@ export const getNavigation = (user) => {
           { name: t("Shop products"), path: "/findproduct" },
         ],
       },
-      { id: 2, name: t("News"), path: "/news" },
-      { id: 3, name: t("About"), path: "/aboutus" },
+      { id: 2, name: t("Find talent"), path: "/findtalent" },
+      { id: 3, name: t("Find projects"), path: "/findjob" },
+      { id: 4, name: t("Shop"), path: "/findproduct" },
     ];
   }
   const admin = user.role === "admin" ? [{ id: 9, name: t("Admin"), path: "/admin" }] : [];

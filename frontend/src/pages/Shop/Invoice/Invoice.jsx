@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Spinner } from "../../../components/ui";
+import { Spinner, Wordmark } from "../../../components/ui";
 import newRequest from "../../../utils/newRequest";
 import { PAYMENT_LABELS, formatDZD, formatDate, userName } from "../../../utils/format";
 import { t } from "../../../i18n";
@@ -32,9 +32,7 @@ export default function Invoice() {
         </div>
         <div className="bg-white rounded-xl shadow p-8 md:p-12 print:shadow-none">
           <div className="flex flex-wrap justify-between gap-6 mb-10">
-            <span className="text-4xl font-bold text-[#022C22] playfair-display-regular">
-              {t("freely")} <span className="text-lg dancing-script-regular bg-[#BEF264]">{t("Slah")}</span>
-            </span>
+            <Wordmark className="wordmark--large" />
             <div className="text-end text-sm">
               <p className="text-xl font-semibold">{t("Invoice")}</p>
               <p className="text-gray-500">#{o.invoiceNumber || o._id}</p>

@@ -5,6 +5,15 @@ import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
 import { ORDER_STATUS } from "../../utils/format";
 import { t as tr } from "../../i18n";
 
+// The original FreelySlah logo: "freely" set in Playfair Display italic, "Slah" in
+// Dancing Script on a lime block. Keep it as is; only its colors may follow the theme.
+export const Wordmark = ({ inverse = false, className = "" }) => (
+  <span dir="ltr" translate="no" className={`wordmark${inverse ? " wordmark--inverse" : ""} ${className}`}>
+    <span className="wordmark-freely">{tr("freely")}</span> <span className="wordmark-slah">{tr("Slah")}</span>
+  </span>
+);
+Wordmark.propTypes = { inverse: PropTypes.bool, className: PropTypes.string };
+
 export const Container = ({ children, className = "" }) => (
   <div
     className={`w-full mx-auto px-4 min-[576px]:max-w-[540px] min-[768px]:max-w-[720px] min-[992px]:max-w-[960px] min-[1200px]:max-w-[1140px] min-[1400px]:max-w-[1320px] ${className}`}
@@ -15,7 +24,7 @@ export const Container = ({ children, className = "" }) => (
 Container.propTypes = { children: PropTypes.node, className: PropTypes.string };
 
 export const PageHeader = ({ title, subtitle, actions }) => (
-  <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+  <div className="studio-heading flex flex-wrap items-end justify-between gap-4 mb-8">
     <div>
       <h1 className="text-3xl md:text-4xl font-semibold text-[#222]">{title}</h1>
       {subtitle && <p className="text-gray-500 mt-2">{subtitle}</p>}
@@ -27,14 +36,14 @@ PageHeader.propTypes = { title: PropTypes.node, subtitle: PropTypes.node, action
 
 export const Spinner = ({ label = "Loading…", full = false }) => (
   <div role="status" className={`flex flex-col items-center justify-center gap-3 text-gray-500 ${full ? "min-h-[60vh]" : "py-16"}`}>
-    <div className="w-10 h-10 border-4 border-[#5BBB7B] border-t-transparent rounded-full animate-spin" />
+    <div className="w-10 h-10 border-4 border-[#006851] border-t-[#bef264] rounded-full animate-spin" />
     <span className="text-sm">{tr(label)}</span>
   </div>
 );
 Spinner.propTypes = { label: PropTypes.string, full: PropTypes.bool };
 
 export const EmptyState = ({ title, text, action }) => (
-  <div className="text-center py-16 px-4 border border-dashed border-gray-300 rounded-2xl bg-white">
+  <div className="studio-empty">
     <p className="text-lg font-semibold text-[#222]">{title}</p>
     {text && <p className="text-gray-500 mt-2">{text}</p>}
     {action && <div className="mt-5">{action}</div>}

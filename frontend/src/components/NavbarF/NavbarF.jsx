@@ -27,6 +27,7 @@ import { useCart } from "../../context/CartContext.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { avatar, homePath, timeAgo, userName } from "../../utils/format";
 import { t as tr } from "../../i18n";
+import { Wordmark } from "../ui";
 
 const SEARCH_TARGETS = {
   Services: { path: "/findservice", icon: <IoBriefcaseOutline className="me-2" /> },
@@ -36,12 +37,7 @@ const SEARCH_TARGETS = {
 };
 
 const Logo = ({ to }) => (
-  <Link className="cursor-pointer text-[#222] pe-2 flex items-center" to={to}>
-    <span dir="ltr" className="whitespace-nowrap text-xl font-bold text-[#022C22] playfair-display-regular relative">
-      {tr("freely")}{" "}
-      <span className="!text-base z-10 relative text-[#022C22] -ms-[2px] dancing-script-regular bg-[#BEF264]">{tr("Slah")}</span>
-    </span>
-  </Link>
+  <Link className="studio-brand" aria-label={tr("FreelySlah")} to={to}><Wordmark /></Link>
 );
 Logo.propTypes = { to: PropTypes.string };
 
@@ -207,7 +203,7 @@ function NavbarF() {
     <>
       {/* Desktop */}
       <header
-        className={`market-header bg-white border-[#E9E9E9] py-[12px] border-b px-0 max-[992px]:hidden text-[15px] text-[#6B7177] leading-[28px] transition-all duration-300 z-[99] ${
+        className={`market-header bg-white border-[#E9E9E9] py-[12px] border-b px-0 max-[1129px]:hidden text-[15px] text-[#6B7177] leading-[28px] transition-all duration-300 z-[99] ${
           sticky ? "sticky top-0 shadow-sm" : ""
         }`}
       >
@@ -253,7 +249,7 @@ function NavbarF() {
                   className="text-[15px] py-[6px] px-[25px] rounded font-medium bg-[#5BBB7B] border-2 border-[#5BBB7B] text-white hover:bg-[#1F4B3F] hover:border-[#1F4B3F]"
                   to="/signup"
                 >
-                  {tr("Join")}
+                  {tr("Join FreelySlah")}
                 </Link>
               </>
             )}
@@ -316,7 +312,7 @@ function NavbarF() {
       </header>
 
       {/* Mobile */}
-      <header className="min-[993px]:hidden sticky top-0 z-[99] bg-white border-b border-[#E9E9E9] px-4 py-2 flex items-center justify-between">
+      <header className="min-[1130px]:hidden sticky top-0 z-[99] bg-white border-b border-[#E9E9E9] px-4 py-2 flex items-center justify-between">
         <Logo to={homePath(currentUser)} />
         <div className="flex items-center">
           {cartIcon}

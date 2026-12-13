@@ -1,7 +1,4 @@
-import { useState, useEffect, useRef, useContext } from "react";
-import Slider from "react-slick";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
+import { useState, useContext } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../../utils/newRequest.js";
@@ -9,6 +6,7 @@ import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { homePath, safeNextPath } from "../../utils/format.js";
 import { t } from "../../i18n";
+import { Wordmark } from "../../components/ui";
 
 export const Login = () => {
   const { updateUser } = useContext(AuthContext);
@@ -78,47 +76,8 @@ export const Login = () => {
     setShow(!show);
   };
 
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [timer, setTimer] = useState(0);
-  const sliderRef = useRef(null);
-
-  const settings = {
-    dots: false,
-    infinite: true,
-    speed: 500,
-    slidesToShow: 1,
-    slidesToScroll: 1,
-    autoplay: false,
-    beforeChange: (current, next) => setCurrentSlide(next),
-    afterChange: () => setTimer(0),
-    prevArrow: null, // Remove the left arrow
-    nextArrow: null, // Remove the right arrow
-  };
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setTimer((prevTimer) =>
-        prevTimer < 5 ? prevTimer + 1 : handleNextSlide()
-      );
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const handleNextSlide = () => {
-    sliderRef.current.slickNext();
-    setTimer(0);
-  };
-
-  const handlePointClick = (index) => {
-    setCurrentSlide(index);
-    sliderRef.current.slickGoTo(index);
-    setTimer(0);
-  };
-
   return (
-    // Container
-    <div className="bg-[#fcfcfc] flex justify-center items-center h-screen w-full relative">
+    <main className="studio-access">
       {mfa && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <form onSubmit={submitCode} className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
@@ -159,13 +118,7 @@ export const Login = () => {
         <div className="flex items-center flex-row justify-between p-6 bg-[#fcfcfc]  w-full ">
           {/* Login Header */}
           <div>
-            <a href="/">
-              <img
-                src="/static/images/home/Logo.PNG"
-                alt={t("FreelySlah")}
-                className="max-w-[80px]"
-              />
-            </a>
+            <a href="/" className="studio-brand" aria-label={t("FreelySlah")}><Wordmark /></a>
           </div>
           <div>
             <span className="text-[#8a8a8a] font-normal me-2 text-sm hidden sm:inline">
@@ -175,7 +128,7 @@ export const Login = () => {
               className="cursor-pointer text-sm font-semibold text-[#6941c6]"
               href="/signup"
             >
-              {t("Get an invite")}
+              {t("Join")}
             </a>
           </div>
         </div>
@@ -184,9 +137,9 @@ export const Login = () => {
 
         <div className="flex-1 w-full pt-6 px-5 pb-12 flex items-center">
           <div className="w-full">
-            <h4 className="max-w-[450px] mx-auto text-[#333] text-2xl font-normal mb-6">
+            <h1 className="max-w-[450px] mx-auto text-[#333] text-2xl font-normal mb-6">
               {t("Sign into your account")}
-            </h4>
+            </h1>
             <form onSubmit={handleSubmit}>
               {/* <!-- Email Input --> */}
               <div className="max-w-[450px] mx-auto">
@@ -341,95 +294,9 @@ export const Login = () => {
         </div>
       </div>
 
-      {/* <!-- Right: Image --> */}
-      <div
-        className="w-2/5 h-screen hidden border-s-2 border-[#f0f0f0] relative lg:flex lg:flex-col lg:justify-between  bg-[#F7F6FB]"
-        // style={{ background: "linear-gradient(45deg, #F7F6FB, #F7F6FB)" }}
-      >
-        {/* <img
-          src="/images/banner2.png"
-          alt="Placeholder Image"
-          className="object-cover w-full h-full"
-        /> */}
-        {/* <div className="h-full! h-screen! w-full flex flex-col justify-between"> */}
-        <Slider
-          ref={sliderRef}
-          {...settings}
-          className="w-full max-w-xl m-auto"
-        >
-          <div className="p-6 text-center h-full">
-            <div className="w-5/6 h-80 mt-5 mb-8 m-auto">
-              <img
-                src="/static/pic1.png"
-                alt={t("image")}
-                className="w-full h-full m-auto"
-              />
-            </div>
-            <div className="text-center">
-              <h3 className="text-lg font-semibold mb-2">
-                {t("Unleash Your Potential")}
-              </h3>
-              <p className="text-gray-600 text-sm">
-                {t("FreelySlah is a leading freelancing platform that connects skilled professionals with clients worldwide, empowering you to unlock your full potential and grow your career.")}
-              </p>
-            </div>
-          </div>
-          <div className="p-5 text-center h-full">
-            <div className="w-9/12 h-80 mt-5 mb-8 m-auto pt-14">
-              <img
-                src="/static/pic2.png"
-                alt={t("image")}
-                className="w-full m-auto"
-              />
-            </div>
-            <div className="text-center">
-              <h3 className="text-lg font-semibold mb-2">
-                {t("Explore Global Opportunities")}
-              </h3>
-              <p className="text-gray-600 text-sm">
-                {t("With FreelySlah, you can access a wide range of freelance projects from clients around the globe, expanding your horizons and allowing you to showcase your talents on a global stages")}
-              </p>
-            </div>
-          </div>
-          <div className="p-5 text-center h-full">
-            <div className="w-9/12 h-80 mt-5 mb-8 m-auto">
-              <img
-                src="/static/secure.png"
-                alt={t("image")}
-                className=" h-full m-auto"
-              />
-            </div>
-            <div className="text-center">
-              <h3 className="text-lg font-semibold mb-2">
-                {t("Flexible and Secure")}
-              </h3>
-              <p className="text-gray-600 text-sm">
-                {t("Our platform provides a flexible and secure environment, ensuring seamless collaboration, transparent communication, and secure payments for both freelancers and clients.")}
-              </p>
-            </div>
-          </div>
-        </Slider>
-        <div className="flex justify-center points-container mb-8">
-          {[0, 1, 2].map((index) => (
-            <div
-              className={`point ${
-                currentSlide === index ? "active-point" : ""
-              }`}
-              key={index}
-              onClick={() => handlePointClick(index)}
-            >
-              {currentSlide === index && (
-                <div
-                  className="progress"
-                  style={{ width: `${(timer / 5) * 100}%` }}
-                ></div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-    // </div>
+      <aside className="studio-poster" aria-hidden="true"><p>{t("Big ideas.")}<br/><em>{t("Right people.")}</em></p><img src="/studio/atelier.webp" alt="" width="920" height="1150"/></aside>
+    </main>
   );
 };
+
 export default Login;

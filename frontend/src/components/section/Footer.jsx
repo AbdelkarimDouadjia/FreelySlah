@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import LanguageSwitcher from "../LanguageSwitcher.jsx";
 import { t } from "../../i18n";
+import { Wordmark } from "../ui";
 
 export default function Footer() {
   return (
     <footer className="market-footer">
       <div>
-        <strong dir="ltr">{t("FreelySlah")} © {new Date().getFullYear()}</strong>
+        <strong className="market-footer-brand"><Wordmark inverse /> <small dir="ltr">© {new Date().getFullYear()}</small></strong>
         <nav aria-label={t("Explore")}>
           <Link to="/findservice">{t("Find services")}</Link>
           <Link to="/findtalent">{t("Find talent")}</Link>

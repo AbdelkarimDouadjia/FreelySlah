@@ -7,6 +7,7 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { t } from "../../i18n";
+import { Wordmark } from "../../components/ui";
 
 const Signup = () => {
   const { updateUser } = useContext(AuthContext);
@@ -71,19 +72,13 @@ const Signup = () => {
 
   return (
     // Container
-    <div className="bg-[#FCFCFC] flex justify-center items-center h-screen w-full relative ">
+    <main className="studio-access">
       {/* <!-- Right: Login Form --> */}
       <div className=" w-full h-screen lg:w-2/3 flex flex-col justify-between items-center">
         <div className="flex items-center flex-row justify-between p-6 bg-[#fcfcfc]   w-full ">
           {/* Login Header */}
           <div>
-            <a href="/">
-              <img
-                src="/static/images/home/Logo.PNG"
-                alt={t("FreelySlah")}
-                className="max-w-[80px]"
-              />
-            </a>
+            <a href="/" className="studio-brand" aria-label={t("FreelySlah")}><Wordmark /></a>
           </div>
           <div>
             <span className="text-[#8a8a8a] font-normal me-2 text-sm hidden sm:inline">
@@ -101,9 +96,9 @@ const Signup = () => {
         {/* Signup main */}
 
         <div className="scroll-signup flex-1  w-full pt-6 px-5 pb-12 overflow-y-scroll min-h-minus-72">
-          <h4 className="max-w-[450px] mx-auto text-[#333] text-2xl font-normal mb-6">
+          <h1 className="max-w-[450px] mx-auto text-[#333] text-2xl font-normal mb-6">
             {t("Create an account")}
-          </h4>
+          </h1>
           {/* <!-- Google Login --> */}
           <div className="flex items-center justify-between max-w-[450px] mx-auto">
             <button
@@ -310,45 +305,8 @@ const Signup = () => {
         </div>
       </div>
 
-      {/* <!-- Right: Image --> */}
-      <div className="w-1/3 h-screen hidden border-s-2 border-[#f0f0f0] relative lg:flex lg:flex-col lg:justify-between">
-        <div className="relative h-full">
-          <img
-            src="/static/bg4.png"
-            alt={t("Background Image")}
-            className="object-cover w-full h-full"
-          />
-          {/* <div className="absolute inset-0 bg-gradient-to-r from-[#0e9f6e] to-[#0e9f6e] opacity-90"></div> */}
-          <div className="absolute inset-0 flex flex-col justify-center text-white p-6 pt-10">
-            <h4 className="text-sm font-semibold mb-4 inline-block w-fit h-fit px-4 py-5 relative z-10 overflow-hidden rounded text-start">
-              {t("Explore a universe of skilled professionals Talents")}
-              <span className="inline-flex ms-2 me-1">
-                <img
-                  alt={t("svgImg")}
-                  src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHg9IjBweCIgeT0iMHB4IiB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxwYXRoIGZpbGw9IiNmZmE2MDIiIGQ9Ik00OC44NDcsMjQuNTI5bDguOTIzLDMuNzgzYzEuOTMyLDAuODE5LDEuOTMyLDMuNTU3LDAsNC4zNzZsLTguOTIzLDMuNzgzCWMtMS4xMzUsMC40ODEtMi4wMzksMS4zODUtMi41MjEsMi41MjFsLTMuNzgzLDguOTIzYy0wLjgxOSwxLjkzMi0zLjU1NywxLjkzMi00LjM3NiwwbC0zLjc4My04LjkyMwljLTAuNDgxLTEuMTM1LTEuMzg1LTIuMDM5LTIuNTIxLTIuNTIxbC04LjkyMy0zLjc4M2MtMS45MzItMC44MTktMS45MzItMy41NTcsMC00LjM3Nmw4LjkyMy0zLjc4MwljMS4xMzUtMC40ODEsMi4wMzktMS4zODUsMi41MjEtMi41MjFsMy43ODMtOC45MjNjMC44MTktMS45MzIsMy41NTctMS45MzIsNC4zNzYsMGwzLjc4Myw4LjkyMwlDNDYuODA4LDIzLjE0NCw0Ny43MTIsMjQuMDQ4LDQ4Ljg0NywyNC41Mjl6Ij48L3BhdGg+PGVsbGlwc2UgY3g9IjMyIiBjeT0iNjEiIG9wYWNpdHk9Ii4zIiByeD0iMjIuNSIgcnk9IjMiPjwvZWxsaXBzZT48cGF0aCBmaWxsPSIjZmZhNjAyIiBkPSJNMjIuMDYsMTQuMDQ4bDQuOTQzLDIuMDk2YzEuMDcsMC40NTQsMS4wNywxLjk3LDAsMi40MjRsLTQuOTQzLDIuMDk2CWMtMC42MjksMC4yNjctMS4xMywwLjc2Ny0xLjM5NiwxLjM5NmwtMi4wOTYsNC45NDNjLTAuNDU0LDEuMDctMS45NywxLjA3LTIuNDI0LDBsLTIuMDk2LTQuOTQzCWMtMC4yNjctMC42MjktMC43NjctMS4xMy0xLjM5Ni0xLjM5NmwtNC45NDMtMi4wOTZjLTEuMDctMC40NTQtMS4wNy0xLjk3LDAtMi40MjRsNC45NDMtMi4wOTZjMC42MjktMC4yNjcsMS4xMy0wLjc2NywxLjM5Ni0xLjM5NglsMi4wOTYtNC45NDNjMC40NTQtMS4wNywxLjk3LTEuMDcsMi40MjQsMGwyLjA5Niw0Ljk0M0MyMC45MywxMy4yODEsMjEuNDMxLDEzLjc4MiwyMi4wNiwxNC4wNDh6Ij48L3BhdGg+PHBhdGggZmlsbD0iI2ZmYTYwMiIgZD0iTTIyLjA2LDQxLjA0OGw0Ljk0MywyLjA5NmMxLjA3LDAuNDU0LDEuMDcsMS45NywwLDIuNDI0bC00Ljk0MywyLjA5NgljLTAuNjI5LDAuMjY3LTEuMTMsMC43NjctMS4zOTYsMS4zOTZsLTIuMDk2LDQuOTQzYy0wLjQ1NCwxLjA3LTEuOTcsMS4wNy0yLjQyNCwwbC0yLjA5Ni00Ljk0MwljLTAuMjY3LTAuNjI5LTAuNzY3LTEuMTMtMS4zOTYtMS4zOTZsLTQuOTQzLTIuMDk2Yy0xLjA3LTAuNDU0LTEuMDctMS45NywwLTIuNDI0bDQuOTQzLTIuMDk2YzAuNjI5LTAuMjY3LDEuMTMtMC43NjcsMS4zOTYtMS4zOTYJbDIuMDk2LTQuOTQzYzAuNDU0LTEuMDcsMS45Ny0xLjA3LDIuNDI0LDBsMi4wOTYsNC45NDNDMjAuOTMsNDAuMjgxLDIxLjQzMSw0MC43ODIsMjIuMDYsNDEuMDQ4eiI+PC9wYXRoPjxwYXRoIGQ9Ik01Ny43NywyOC4zMTJsLTEuMTM1LTAuNDgxYy0wLjI3NCwwLjA2NS0wLjU0OCwwLjE0LTAuODE3LDAuMjU0bC04LjkyMywzLjc4MyBjLTIuMzQyLDAuOTkzLTQuMTc4LDIuODMtNS4xNzIsNS4xNzJsLTMuNzgzLDguOTIzYy0wLjExNCwwLjI2OC0wLjE4OSwwLjU0My0wLjI1MywwLjgxN2wwLjQ4MSwxLjEzNCBjMC44MTksMS45MzIsMy41NTcsMS45MzIsNC4zNzYsMGwzLjc4My04LjkyM2MwLjQ4MS0xLjEzNSwxLjM4NS0yLjAzOSwyLjUyMS0yLjUyMWw4LjkyMy0zLjc4MyBDNTkuNzAyLDMxLjg2OSw1OS43MDIsMjkuMTMxLDU3Ljc3LDI4LjMxMnoiIG9wYWNpdHk9Ii4xNSI+PC9wYXRoPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0zOC45ODksMjMuOTZsMy43ODMtOC45MjNjMC4xMTQtMC4yNjgsMC4xODktMC41NDIsMC4yNTMtMC44MTdsLTAuNDgxLTEuMTM1IGMtMC44MTktMS45MzItMy41NTctMS45MzItNC4zNzYsMGwtMy43ODMsOC45MjNjLTAuNDgxLDEuMTM1LTEuMzg1LDIuMDM5LTIuNTIxLDIuNTIxbC04LjkyMywzLjc4MyBjLTEuOTMyLDAuODE5LTEuOTMyLDMuNTU3LDAsNC4zNzZsMS4xMzQsMC40ODFjMC4yNzUtMC4wNjQsMC41NDktMC4xMzksMC44MTctMC4yNTNsOC45MjMtMy43ODMgQzM2LjE1OSwyOC4xMzksMzcuOTk1LDI2LjMwMywzOC45ODksMjMuOTZ6IiBvcGFjaXR5PSIuMyI+PC9wYXRoPjxsaW5lIHgxPSIzOC4wNjgiIHgyPSI0MC4zNTYiIHkxPSIyMy41NyIgeTI9IjE4LjE3MyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1taXRlcmxpbWl0PSIxMCIgc3Ryb2tlLXdpZHRoPSIzIj48L2xpbmU+Cjwvc3ZnPg=="
-                />
-              </span>
-              .<div className="glass-overlay absolute inset-0 z-0"></div>
-            </h4>
-            <p className="text-gray-350 text-sm ps-4 max-w-[550px]">
-              {t("Discover the world's top freelance talents on FreelySlah. Join our community and unlock new opportunities.")}
-            </p>
-            <div className="w-* h-96 mt-1 mb-8 m-auto">
-              <video
-                className="w-full h-full m-auto"
-                autoPlay
-                loop
-                muted
-                playsInline
-              >
-                <source src="/static/signup.webm" type="video/webm" />
-                {t("Your browser does not support the video tag.")}
-              </video>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      <aside className="studio-poster" aria-hidden="true"><p>{t("Big ideas.")}<br/><em>{t("Right people.")}</em></p><img src="/studio/atelier.webp" alt="" width="920" height="1150"/></aside>
+    </main>
   );
 };
 
