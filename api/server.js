@@ -1,3 +1,4 @@
+import { drainMatchNotifications } from "./services/matching.js";
 import http from "node:http";
 import { purgeOrphanFiles } from "./services/storage.js";
 import mongoose from "mongoose";
@@ -83,7 +84,11 @@ const start = async () => {
 
   const shutdown = (sig) => {
     console.log(`${sig} received, shutting down…`);
-    server.close(() => mongoose.disconnect().finally(() => process.exit(0)));
+    server.close(async () => {
+      await drainMatchNotifications();
+      await mongoose.disconnect();
+      process.exit(0);
+    });
     setTimeout(() => process.exit(1), 10000).unref();
   };
   process.on("SIGTERM", () => shutdown("SIGTERM"));

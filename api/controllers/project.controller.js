@@ -6,7 +6,7 @@ import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from ".
 import { storeFile } from "../services/storage.js";
 import { bindFiles, unbindFiles } from "../services/fileAccess.js";
 import { attachUsers } from "../services/users.js";
-import { findMatchesDetailed, notifyMatches, recommendProjects } from "../services/matching.js";
+import { findMatchesDetailed, queueMatchNotifications, recommendProjects } from "../services/matching.js";
 import { budgetSummary, committedFor } from "../services/projectBudget.js";
 import { withTransaction } from "../services/db.js";
 import { maybeCompleteProject } from "../services/orders.js";
@@ -159,7 +159,7 @@ export const createProject = asyncHandler(async (req, res) => {
   // if the save above failed they stay unattached and the orphan sweep removes them.
   await bindFiles(attachments.map((a) => a.url), { kind: "project", id: project._id });
   // Present the requirements to the freelancers who can do the job
-  notifyMatches(project).catch((e) => console.warn("[matching]", e.message));
+  queueMatchNotifications(project);
   res.status(201).json(project);
 });
 

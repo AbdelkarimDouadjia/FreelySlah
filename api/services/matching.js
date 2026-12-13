@@ -143,16 +143,25 @@ export const notifyMatches = async (project, { limit = 25 } = {}) => {
   if (!matches.length) return [];
   const ids = matches.map((m) => String(m.freelancer._id));
   await Project.updateOne({ _id: project._id }, { $addToSet: { matchedFreelancers: { $each: ids } } });
-  for (const m of matches) {
-    notify(m.freelancer._id, {
-      type: "project",
-      title: "A new project matches your skills",
-      message: `"${project.title}"${m.matchedSkills.length ? ` needs ${m.matchedSkills.slice(0, 3).join(", ")}` : ""}. Send a proposal before others do.`,
-      link: `/project/${project._id}`,
-    });
-  }
+  await Promise.all(matches.map(m => notify(m.freelancer._id, {
+    type: "project",
+    title: "A new project matches your skills",
+    message: `"${project.title}"${m.matchedSkills.length ? ` needs ${m.matchedSkills.slice(0, 3).join(", ")}` : ""}. Send a proposal before others do.`,
+    link: `/project/${project._id}`,
+  })));
   return ids;
 };
+
+// Project creation returns immediately. Keep the writes drainable before closing Mongo.
+const pendingMatches = new Set();
+export function queueMatchNotifications(project) {
+  const task = notifyMatches(project)
+    .catch(error => console.warn("[matching]", error.message))
+    .finally(() => pendingMatches.delete(task));
+  pendingMatches.add(task);
+}
+
+export const drainMatchNotifications = () => Promise.all(pendingMatches);
 
 /**
  * Open projects that fit a freelancer, best first ("Best matches" feed). The same components in the

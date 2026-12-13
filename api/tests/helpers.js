@@ -1,3 +1,4 @@
+import { drainMatchNotifications } from "../services/matching.js";
 import mongoose from "mongoose";
 import request from "supertest";
 import { createApp } from "../app.js";
@@ -23,6 +24,7 @@ export const setupDb = async () => {
 };
 
 export const teardownDb = async () => {
+  await drainMatchNotifications();
   await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
 };
