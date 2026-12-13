@@ -2,7 +2,9 @@ import React, { useContext, useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import AppContext from "./Context";
 import "./styles.module.css";
-import { Country, State, City } from "country-state-city";
+import Country from "country-state-city/lib/country";
+import State from "country-state-city/lib/state";
+import cityNames from "virtual:city-names";
 import { toast } from "react-toastify";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
@@ -12,45 +14,29 @@ const FormTwo2 = () => {
   const myContext = useContext(AppContext);
   const updateContext = myContext.userDetails;
   const userInfo = useAuth().currentUser;
-    const getCountryIsoCode = (countryName) => {
-      const countries = Country.getAllCountries();
-      const country = countries.find(
-        (c) => c.name.toLowerCase() === countryName.toLowerCase()
-      );
-      return country ? country.isoCode : "N/A";
-    };
-  const userCountry = getCountryIsoCode(userInfo.country);
-
-
-  // Function to get the state name from the state code and country ISO code
-  const getStateName = (stateCode, countryIsoCode) => {
-    const state = State.getStateByCodeAndCountry(stateCode, countryIsoCode);
-    return state ? state.name : "N/A";
-  };
-
-
-
-  const [state, setState] = useState("");
-  const [statesData, setStatesData] = useState([]);
-  const [citiesData, setCitiesData] = useState([]);
+  const country = userInfo?.country?.trim().toLowerCase();
+  const userCountry = Country.getAllCountries().find(
+    c => c.isoCode.toLowerCase() === country || c.name.toLowerCase() === country
+  )?.isoCode;
+  const statesData = State.getStatesOfCountry(userCountry);
+  const state = statesData.find(s => s.name === updateContext.state || s.isoCode === updateContext.state)?.isoCode;
+  const [regions, setRegions] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const citiesData = regions?.[state] ?? [];
 
   useEffect(() => {
-    if (userCountry) {
-      setStatesData(State.getStatesOfCountry(userCountry));
-    } else {
-      setStatesData([]);
-      setState("");
-      setCitiesData([]);
-    }
-  }, [userCountry]);
-
-  useEffect(() => {
-    if (state) {
-      setCitiesData(City.getCitiesOfState(userCountry, state));
-    } else {
-      setCitiesData([]);
-    }
-  }, [state, userCountry]);
+    let active = true;
+    setFailed(false);
+    setRegions(null);
+    const load = cityNames[userCountry];
+    if (load) load().then(
+      module => { if (active) setRegions(module.default); },
+      () => { if (active) setFailed(true); }
+    );
+    else setRegions({});
+    return () => { active = false; };
+  }, [userCountry, retry]);
 
   const next = () => {
     if (!updateContext.userDOB) {
@@ -60,9 +46,9 @@ const FormTwo2 = () => {
       updateContext.userPhone.length < 10
     ) {
       toast.error(t("Please enter your phone number correctly"));
-    } else if (!updateContext.city) {
+    } else if (!citiesData.includes(updateContext.city)) {
       toast.error(t("Please enter your City"));
-    } else if (!updateContext.state) {
+    } else if (!state) {
       toast.error(t("Please enter your State"));
       // add the state name rather than the state isoCode
     } else if (!updateContext.userGender) {
@@ -70,7 +56,7 @@ const FormTwo2 = () => {
     } else if (!updateContext.userOccupation) {
       toast.error(t("Please enter your Occupation"));
     } else {
-      updateContext.setState(getStateName(updateContext.state, userCountry));
+      updateContext.setState(State.getStateByCodeAndCountry(state, userCountry).name);
       updateContext.setStep(updateContext.currentPage + 1);
     }
   };
@@ -113,7 +99,7 @@ const FormTwo2 = () => {
                   {t("Mobile Number")}
                 </label>
                 <PhoneInput
-                  country={"dz"}
+                  country={userCountry?.toLowerCase()}
                   value={updateContext.userPhone}
                   onChange={(phone) => updateContext.setPhone(phone)}
                   inputClass="!block !w-full !input focus:!outline-none focus:!border-fs-brand focus-within:!outline-none focus-within:!border-fs-brand placeholder:!text-sm placeholder:!text-[#BEB5C3]"
@@ -132,9 +118,10 @@ const FormTwo2 = () => {
                 </label>
                 <select
                   id="state"
+                  value={state || ""}
                   name="state"
                   onChange={(e) => {
-                    setState(e.target.value);
+                    updateContext.setCity("");
                     updateContext.setState(e.target.value);
                   }}
                   className="block w-full input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
@@ -158,18 +145,21 @@ const FormTwo2 = () => {
                 </label>
                 <select
                   id="city"
+                  value={updateContext.city || ""}
+                  aria-busy={!regions && !failed}
                   name="city"
                   onChange={(e) => updateContext.setCity(e.target.value)}
                   className="block w-full input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
-                  disabled={!state}
+                  disabled={!state || !regions}
                 >
-                  <option value="">{t("Select City")}</option>
+                  <option value="">{!regions && !failed ? t("Loading…") : t("Select City")}</option>
                   {citiesData.map((city) => (
-                    <option key={city.name} value={city.name}>
-                      {city.name}
+                    <option key={city} value={city}>
+                      {city}
                     </option>
                   ))}
                 </select>
+                {failed && <button type="button" className="underline" onClick={() => setRetry(n => n + 1)}>{t("Try again")}</button>}
               </div>
             </div>
             <div className="flex justify-between flex-wrap w-full text-start">
