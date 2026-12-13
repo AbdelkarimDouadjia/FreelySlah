@@ -1,3 +1,4 @@
+import "./project-plans.css";
 import TeamTimeline from "../../components/TeamTimeline.jsx";
 import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -164,6 +165,8 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
   if (q.error) return <ErrorState error={q.error} onRetry={q.refetch} />;
   const { roles, options, infeasible, candidates, budget, deadlineDate } = q.data;
   if (!roles.length) return <EmptyState title={tr("Every role is filled or being hired")} />;
+  const dates = options.flatMap(o => o.picks.flatMap(pick => [pick.startDate, pick.finishDate])).filter(Boolean).map(Date.parse).filter(Number.isFinite);
+  const range = dates.length ? [Math.min(...dates), Math.max(...dates)] : undefined;
   const cand = new Map(candidates.map((c) => [c.id, c]));
   const roleTitle = (id) => roles.find((r) => r.id === id)?.title;
   const placed = new Set(options.flatMap((o) => o.picks.map((x) => x.candidateId)));
@@ -202,7 +205,42 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
   };
 
   return (
-    <div data-testid="team-builder">
+    <div className="team-builder" data-testid="team-builder">
+      {!!options.length && (
+        <section className="plan-comparison">
+          <h2>{tr("Compare teams")}</h2>
+          <p>{tr("Select a plan to see its members, schedule and trade-offs.")}</p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{tr("Plan")}</th>
+                <th scope="col">{tr("Total cost")}</th>
+                <th scope="col">{tr("Estimated finish")}</th>
+                <th scope="col">{tr("Roles covered")}</th>
+                <th scope="col">{tr("Suitability")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {options.map(o => (
+                <tr key={o.kind}>
+                  <th scope="row">
+                    <a href={"#plan-" + o.kind}>{tr(OPTION_LABELS[o.kind][0])}</a>
+                    {!!o.also?.length && <small>{o.also.map(kind => tr(OPTION_LABELS[kind][0])).join(" · ")}</small>}
+                  </th>
+                  <td data-field={tr("Total cost")}>
+                    <bdi>{formatDZD(o.total)}</bdi>
+                    {budget > 0 && <span className="cost-track" aria-hidden="true"><i style={{inlineSize: Math.min(100, o.total * 100 / budget) + "%"}} /></span>}
+                  </td>
+                  <td data-field={tr("Estimated finish")}>{o.finishDate ? formatDate(o.finishDate) : tr("Dates unknown")}</td>
+                  <td data-field={tr("Roles covered")}><bdi>{o.picks.length} / {roles.length}</bdi></td>
+                  <td data-field={tr("Suitability")}><bdi>{Math.round(o.quality / Math.max(1, o.picks.length))} / 100</bdi></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>{tr("These estimates include only the roles shown.")}</p>
+        </section>
+      )}
       <p className="mb-3 text-sm font-medium">{tr("Scores compare suitability. They do not predict the chance of success.")}</p>
       <label className="text-sm flex flex-wrap items-center gap-2 mb-3">
         {tr("Ranking")}
@@ -249,12 +287,12 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
           </ul>
         </Card>
       )}
-      <div className="grid lg:grid-cols-2 gap-4">
+      <div className="plan-options">
         {options.map((o) => (
-          <Card key={o.kind} data-testid={`team-option-${o.kind}`}>
-            <div className="flex justify-between gap-3">
+          <Card id={"plan-" + o.kind} tabIndex={-1} key={o.kind} data-testid={`team-option-${o.kind}`}>
+            <div className="plan-heading">
               <div>
-                <p className="font-semibold">{tr(OPTION_LABELS[o.kind][0])}</p>
+                <h3 className="font-semibold">{tr(OPTION_LABELS[o.kind][0])}</h3>
                 <p className="text-xs text-gray-500">{tr(OPTION_LABELS[o.kind][1])}</p>
                 {o.also?.length > 0 && (
                   <p className="text-xs text-[#1F4B3F] mt-1" data-testid="team-option-also">
@@ -274,8 +312,8 @@ const TeamBuilder = ({ project, isOwner, onApplied }) => {
                 </p>
               </div>
             </div>
-            <TeamTimeline roles={project.roles} option={o} roleTitle={roleTitle} />
-            <div className="mt-4 space-y-3">
+            <TeamTimeline range={range} roles={project.roles} option={o} roleTitle={roleTitle} />
+            <div className="plan-members mt-4 space-y-3">
               {o.picks.map((x) => {
                 const c = cand.get(x.candidateId);
                 return (
@@ -363,7 +401,7 @@ const ProjectProposals = () => {
   });
 
   if (project.isLoading || proposals.isLoading) return <Spinner full />;
-  if (project.error) return <Container className="py-10"><ErrorState error={project.error} /></Container>;
+  if (project.error) return <Container className="py-10 project-plans"><ErrorState error={project.error} /></Container>;
   const p = project.data;
   const isOwner = String(p.userId) === currentUser._id;
   const isSupervisor = p.supervisor?.userId === currentUser._id;
@@ -454,7 +492,7 @@ const ProjectProposals = () => {
             {isSupervisor && tr(" · you supervise this project")}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link to={`/project/${id}`} className="btn-outline">{tr("View project")}</Link>
           {(p.isTeam || p.supervisor?.userId) && <Link to={`/message?c=project_${id}`} className="btn-outline">{tr("Team chat")}</Link>}
           {p.status !== "open" && <Link to={`/project/${id}/workspace`} className="btn-outline">{tr("Workspace")}</Link>}
@@ -472,6 +510,7 @@ const ProjectProposals = () => {
           {[{ key: "all", label: tr("All seats") }, ...seats].map((s) => (
             <button
               key={s.key}
+              aria-pressed={seat === s.key}
               onClick={() => setSeat(s.key)}
               className={`px-3 py-1.5 rounded-full border text-sm ${seat === s.key ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
             >

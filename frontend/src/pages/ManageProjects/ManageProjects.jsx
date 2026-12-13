@@ -1,4 +1,5 @@
-import { useContext } from "react";
+import "./project-plans.css";
+import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -22,19 +23,22 @@ const ManageProjects = () => {
   const { currentUser } = useContext(AuthContext);
   const qc = useQueryClient();
   const list = useList("my-projects", "/projects", { userId: currentUser._id, limit: 100 });
+  const [query, setQuery] = useState("");
+  const [status, setFilter] = useState("");
+  const visible = list.items.filter(p => (!status || p.status === status) && p.title.toLowerCase().includes(query.trim().toLowerCase()));
   const refresh = () => qc.invalidateQueries({ queryKey: ["my-projects"] });
 
   const setStatus = async (p, status) => {
     try {
       await newRequest.put(`/projects/${p._id}`, { status });
-      toast.success(status === "open" ? "Project reopened" : "Project closed");
+      toast.success(status === "open" ? t("Project reopened") : t("Project closed"));
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
     }
   };
   const remove = async (p) => {
-    if (!window.confirm(`Delete "${p.title}"?`)) return;
+    if (!window.confirm(t("Delete “{{title}}”?", { title: p.title }))) return;
     try {
       await newRequest.delete(`/projects/${p._id}`);
       toast.success(t("Project deleted"));
@@ -45,12 +49,23 @@ const ManageProjects = () => {
   };
 
   return (
-    <Container className="py-10">
+    <Container className="py-10 project-catalog">
       <PageHeader title={t("My projects")} actions={<Link to="/createproject" className="btn-primary">{t("+ Post a project")}</Link>} />
+      {list.items.length > 0 && (
+        <div className="project-filters">
+          <input type="search" aria-label={t("Search your projects")} className="form-input" placeholder={t("Search your projects")} value={query} onChange={event => setQuery(event.target.value)} />
+          <select className="form-input" aria-label={t("Filter by status")} value={status} onChange={event => setFilter(event.target.value)}>
+            <option value="">{t("All")}</option>
+            {Object.entries(PROJECT_STATUS).map(([key, details]) => <option key={key} value={key}>{t(details.label)}</option>)}
+          </select>
+        </div>
+      )}
       <ManageTable
         query={list}
-        rows={list.items}
-        empty={
+        rows={visible}
+        empty={list.items.length ? (
+          <EmptyState title={t("No matching projects")} action={<button className="btn-outline" onClick={() => { setQuery(""); setFilter(""); }}>{t("Clear filters")}</button>} />
+        ) :
           <EmptyState
             title={t("No projects yet")}
             text={t("Post a project and receive proposals from freelancers.")}
@@ -63,8 +78,8 @@ const ManageProjects = () => {
             label: t("Project"),
             render: (p) => (
               <Link to={`/manageprojects/${p._id}`} className="font-medium hover:text-[#5BBB7B] block min-w-[220px]">
-                {p.title}
-                <span className="block text-xs text-gray-500 font-normal">{p.category}</span>
+                <bdi>{p.title}</bdi>
+                <span className="block text-xs text-gray-500 font-normal">{t(p.category)}</span>
               </Link>
             ),
           },
@@ -73,7 +88,7 @@ const ManageProjects = () => {
             key: "proposals",
             label: t("Proposals"),
             render: (p) => (
-              <Link to={`/manageprojects/${p._id}`} className="text-[#0E9F6E] underline">
+              <Link to={`/manageprojects/${p._id}`} className="text-[#0E9F6E] underline"><span className="sr-only">{t("Proposals")} · </span>
                 {p.proposalsCount || 0}
               </Link>
             ),

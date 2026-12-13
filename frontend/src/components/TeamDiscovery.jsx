@@ -57,6 +57,16 @@ export const ClientDiscovery = ({ project, isOwner }) => {
 
   return (
     <div data-testid="team-discovery" className="space-y-4">
+      <nav className="role-index" aria-label={t("Project structure")}>
+        {roles.map((r, i) => (
+          <a href={"#candidate-" + r.id} key={r.id}>
+            <span>{String(i + 1).padStart(2, "0")}</span>
+            <strong><bdi>{r.title}</bdi></strong>
+            <small>{t("Interested")} · {candidates.filter(c => c.roleId === r.id && c.status === "interested").length}</small>
+            <small>{t("Confirmed")} · {candidates.filter(c => c.roleId === r.id && c.status === "confirmed").length}</small>
+          </a>
+        ))}
+      </nav>
       <p className="text-sm text-gray-600">
         {t("Build a team before anyone bids. Suggested freelancers are the platform's matches; interested ones told you their price and schedule; a team is confirmed only when every member accepts. Nobody is hired and no money moves until you hire each member's proposal.")}
       </p>
@@ -122,11 +132,12 @@ export const ClientDiscovery = ({ project, isOwner }) => {
           )}
         </Card>
       )}
+      <p className="text-sm">{t("Scores compare suitability. They do not predict the chance of success.")}</p>
       {roles.map((r) => {
         const list = candidates.filter((c) => c.roleId === r.id).sort((a, b) => ["confirmed", "interested", "suggested"].indexOf(a.status) - ["confirmed", "interested", "suggested"].indexOf(b.status) || b.quality - a.quality);
         return (
-          <Card key={r.id}>
-            <p className="font-semibold">{r.title}</p>
+          <Card id={"candidate-" + r.id} key={r.id} className="candidate-list" tabIndex={-1}>
+            <h3 className="font-semibold"><bdi>{r.title}</bdi></h3>
             {!list.length && <p className="text-sm text-gray-500 mt-1">{t("No match yet.")}</p>}
             <ul className="text-sm mt-2 space-y-2">
               {list.map((c) => (

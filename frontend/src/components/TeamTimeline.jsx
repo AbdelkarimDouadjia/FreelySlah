@@ -2,11 +2,12 @@ import PropTypes from "prop-types";
 import { formatDate } from "../utils/format";
 import { t } from "../i18n";
 
-export default function TeamTimeline({ option, roleTitle, roles = [] }) {
+export default function TeamTimeline({ option, roleTitle, roles = [], range }) {
   const rows = option.picks.filter(p => p.startDate && p.finishDate && Date.parse(p.finishDate) >= Date.parse(p.startDate));
   if (!rows.length) return null;
-  const start = Math.min(...rows.map(p => Date.parse(p.startDate)));
-  const end = Math.max(...rows.map(p => Date.parse(p.finishDate)));
+  const unknown = option.picks.filter(p => !rows.includes(p));
+  const start = range?.[0] ?? Math.min(...rows.map(p => Date.parse(p.startDate)));
+  const end = range?.[1] ?? Math.max(...rows.map(p => Date.parse(p.finishDate)));
   const day = 86400000;
   const percent = ms => (100 * ms / (end - start + day)) + "%";
   const dependencies = new Map(roles.map(role => [
@@ -15,11 +16,14 @@ export default function TeamTimeline({ option, roleTitle, roles = [] }) {
   ]));
   return (
     <figure className="team-time">
-      <figcaption>{t("Proposed schedule")}</figcaption>
+      <figcaption>
+        <span>{t("Proposed schedule")}</span>
+        <span>{formatDate(start)} – {formatDate(end)}</span>
+      </figcaption>
       {rows.map(p => (
-        <div key={p.candidateId}>
+        <div key={p.candidateId} className={option.critical?.includes(p.roleId) ? "critical-role" : undefined}>
           <div className="flex flex-wrap justify-between gap-1">
-            <bdi>{roleTitle(p.roleId)}</bdi>
+            <strong><bdi>{roleTitle(p.roleId)}</bdi>{option.critical?.includes(p.roleId) && rows.length > 1 && <small> · {t("on the critical path")}</small>}</strong>
             <span>{formatDate(p.startDate)} – {formatDate(p.finishDate)}</span>
           </div>
           {dependencies.get(p.roleId)?.length > 0 && (
@@ -30,7 +34,8 @@ export default function TeamTimeline({ option, roleTitle, roles = [] }) {
           </div>
         </div>
       ))}
+      {!!unknown.length && <p>{t("Awaiting dates")} · <bdi>{unknown.map(p => roleTitle(p.roleId)).join(" · ")}</bdi></p>}
     </figure>
   );
 }
-TeamTimeline.propTypes = { option: PropTypes.object.isRequired, roleTitle: PropTypes.func.isRequired, roles: PropTypes.array };
+TeamTimeline.propTypes = { option: PropTypes.object.isRequired, roleTitle: PropTypes.func.isRequired, roles: PropTypes.array, range: PropTypes.arrayOf(PropTypes.number) };

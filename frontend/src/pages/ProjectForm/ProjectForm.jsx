@@ -1,3 +1,4 @@
+import "./project-studio.css";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,7 +65,7 @@ const AiPanel = ({ plan, answers, setAnswer, busy, onRefine, onAddToDescription,
     plan.constraints.location && tr("wilaya {{name}}", { name: tr(plan.constraints.location) }),
   ].filter(Boolean);
   return (
-    <Card className="border-[#5BBB7B] bg-green-50/40 mb-6" data-testid="ai-panel">
+    <Card className="studio-analysis mb-6" data-testid="ai-panel">
       <div className="flex items-start justify-between gap-4 mb-3">
         <div>
           <h3 className="font-semibold text-[#222]">{tr("✨ Analysis of your project")}</h3>
@@ -125,6 +126,7 @@ const AiPanel = ({ plan, answers, setAnswer, busy, onRefine, onAddToDescription,
                 <input
                   className="form-input mt-2 !py-1.5 text-sm"
                   dir="auto"
+                  aria-label={q.question}
                   name={`answer-${q.id}`}
                   placeholder={tr("Your answer")}
                   value={answers[q.id] || ""}
@@ -173,11 +175,12 @@ const AiPanel = ({ plan, answers, setAnswer, busy, onRefine, onAddToDescription,
           <p className="text-sm font-medium mb-1">
             {plan.teamRecommended ? tr("This project needs several specialists. Suggested team:") : tr("Possible team:")}
           </p>
-          <ul className="text-sm space-y-1 mb-2">
+          <ul className="studio-roles" aria-label={tr("Suggested split")}>
             {plan.roles.map((r) => (
               <li key={r.title} dir="auto">
-                <span className="font-medium">{r.title}</span> – {r.skills.join(", ")} · {r.budgetShare}{tr("% of the budget")}
-                {r.budget ? ` (${formatDZD(r.budget)})` : ""}
+                <div><strong>{r.title}</strong><span>{r.budgetShare}{tr("% of the budget")}</span></div>
+                <div className="studio-meter" aria-hidden="true"><i style={{inlineSize: Math.min(100, r.budgetShare) + "%"}} /></div>
+                <div><span>{r.skills.join(", ")}</span>{!!r.budget && <b>{formatDZD(r.budget)}</b>}</div>
               </li>
             ))}
           </ul>
@@ -202,6 +205,8 @@ const AiPanel = ({ plan, answers, setAnswer, busy, onRefine, onAddToDescription,
     </Card>
   );
 };
+
+const STAGES = [N_("Your brief"), N_("Skills and schedule"), N_("Budget"), N_("Team and supervision"), N_("Review before publishing")];
 
 const ProjectForm = () => {
   const { id } = useParams();
@@ -241,6 +246,8 @@ const ProjectForm = () => {
   const [files, setFiles] = useState([]);
   const [keep, setKeep] = useState(null);
   const [plan, setPlan] = useState(null);
+  const [analysed, setAnalysed] = useState(null);
+  const [stage, setStage] = useState(0);
   const [answers, setAnswers] = useState({});
   const [planning, setPlanning] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -284,6 +291,18 @@ const ProjectForm = () => {
   const allocated = useMemo(() => (f.isTeam ? f.roles.reduce((s, r) => s + (Number(r.budget) || 0), 0) : 0), [f.isTeam, f.roles]);
   const overBudget = f.isTeam && totalBudget > 0 && allocated + fee > totalBudget;
 
+  useEffect(() => {
+    const sections = STAGES.map((_, i) => document.getElementById("brief-" + i));
+    if (!sections.every(Boolean)) return;
+    const track = () => {
+      const current = sections.filter(section => section.getBoundingClientRect().top < window.innerHeight * 0.4).length - 1;
+      setStage(Math.max(0, current));
+    };
+    track();
+    window.addEventListener("scroll", track, { passive: true });
+    return () => window.removeEventListener("scroll", track);
+  }, [existing.isLoading, existing.error, editing]);
+
   const askAi = async (withAnswers = false) => {
     if (f.title.trim().length < 3) return toast.info(tr("Write a project title first."));
     setPlanning(true);
@@ -297,6 +316,7 @@ const ProjectForm = () => {
         answers: sent,
       });
       setPlan(data);
+      setAnalysed({ title: f.title, description: f.description, totalBudget });
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -328,7 +348,7 @@ const ProjectForm = () => {
   };
   const applyTeam = () => {
     const supervisor = plan.supervisorRecommended;
-    const pct = supervisor ? Number(f.feePercent || 10) : 0;
+    const pct = supervisor || f.supervisorEnabled ? Number(f.feePercent || 10) : 0;
     // Leave room for the supervisor's percentage when splitting the budget
     const forRoles = totalBudget ? totalBudget * (1 - pct / 100) : 0;
     setF((s) => ({
@@ -416,18 +436,30 @@ const ProjectForm = () => {
   if (editing && existing.error) return <ErrorState error={existing.error} onRetry={existing.refetch} />;
 
   return (
-    <Container className="py-10 max-w-4xl">
+    <Container className="py-10 project-studio">
       <BackLink to="/manageprojects">{tr("My projects")}</BackLink>
       <PageHeader
         title={editing ? tr("Edit project") : tr("Post a project")}
         subtitle={tr("Describe what you need and set your budget. We present it to the freelancers who have the right skills.")}
       />
       <form onSubmit={submit} className="brief-flow">
-        <nav className="brief-steps" aria-label={tr("Post a project")}>
-          {["Your brief", "Skills and schedule", "Budget", "Team and supervision", "Review before publishing"].map((label, index) => (
-            <a key={label} href={"#brief-" + index}><b>{index + 1}</b>{tr(label)}</a>
-          ))}
-        </nav>
+        <aside className="studio-rail">
+          <h2>{tr("Project outline")}</h2>
+          <nav aria-label={tr("Project stages")}>
+            {STAGES.map((label, index) => (
+              <a key={label} href={"#brief-" + index} aria-current={index === stage ? "step" : undefined}>
+                <b>{String(index + 1).padStart(2, "0")}</b><span>{tr(label)}</span>
+              </a>
+            ))}
+          </nav>
+          <div className="studio-total">
+            <span>{tr("Draft budget")}</span>
+            <strong>{totalBudget > 0 ? formatDZD(totalBudget) : tr("No budget set")}</strong>
+            <span>{f.deadline ? formatDate(f.deadline) : tr("No deadline set")}</span>
+            {f.isTeam && <span>{tr("Team of {{count}}", { count: f.roles.length })}</span>}
+          </div>
+        </aside>
+        <div className="studio-editor">
         <Card id="brief-0" className="mb-6">
           <h2 className="text-lg font-semibold mb-4">{tr("Your brief")}</h2>
           <Field label={tr("Project title")}>
@@ -436,12 +468,15 @@ const ProjectForm = () => {
           <Field label={tr("Description")} hint={tr("What should be delivered, by when, and what you will provide.")}>
             <textarea dir="auto" className="form-input min-h-[160px]" required minLength={30} value={f.description} onChange={set("description")} />
           </Field>
-          <button type="button" className="btn-outline" onClick={() => askAi(false)} disabled={planning}>
+          <button type="button" className="btn-primary studio-analyse" aria-busy={planning} onClick={() => askAi(false)} disabled={planning}>
             {planning && !plan ? tr("Analysing your project…") : tr("✨ Analyse my project")}
           </button>
           <p className="text-xs text-gray-500 mt-2">{tr("Write in English, French, Arabic or Darija. We suggest skills, a team and the questions freelancers will ask.")}</p>
         </Card>
 
+        {analysed && plan && (analysed.title !== f.title || analysed.description !== f.description || analysed.totalBudget !== totalBudget) && (
+          <p role="status" className="studio-stale">{tr("Your brief has changed. Update the analysis to refresh these suggestions.")}</p>
+        )}
         {plan && (
           <AiPanel
             plan={plan}
@@ -562,9 +597,9 @@ const ProjectForm = () => {
             <div className="mt-5 space-y-3">
               {f.roles.map((r, i) => (
                 <div key={r.key} className="grid md:grid-cols-[1fr_1.3fr_150px_auto] gap-2 items-start border rounded-xl p-3">
-                  <input className="form-input" placeholder={tr("Role {{n}}, e.g. Web developer", { n: i + 1 })} value={r.title} disabled={r.filled} onChange={(e) => updateRole(r.key, "title", e.target.value)} required />
-                  <input className="form-input" placeholder={tr("Skills, comma separated")} value={r.skills} disabled={r.filled} onChange={(e) => updateRole(r.key, "skills", e.target.value)} />
-                  <input className="form-input" type="number" min="0" step="100" placeholder={tr("Budget DZD")} value={r.budget} disabled={r.filled} onChange={(e) => updateRole(r.key, "budget", e.target.value)} required />
+                  <input className="form-input" aria-label={tr("Role {{n}}", { n: i + 1 })} placeholder={tr("Role {{n}}, e.g. Web developer", { n: i + 1 })} value={r.title} disabled={r.filled} onChange={(e) => updateRole(r.key, "title", e.target.value)} required />
+                  <input className="form-input" aria-label={tr("Skills, comma separated")} placeholder={tr("Skills, comma separated")} value={r.skills} disabled={r.filled} onChange={(e) => updateRole(r.key, "skills", e.target.value)} />
+                  <input className="form-input" type="number" min="0" step="100" aria-label={tr("Budget DZD")} placeholder={tr("Budget DZD")} value={r.budget} disabled={r.filled} onChange={(e) => updateRole(r.key, "budget", e.target.value)} required />
                   {r.filled ? (
                     <span className="text-xs text-green-700 self-center px-2">{tr("Filled")}</span>
                   ) : (
@@ -612,7 +647,7 @@ const ProjectForm = () => {
           </label>
           {f.supervisorEnabled && (
             <div className="mt-4 flex items-center gap-3">
-              <input type="number" min="1" max="30" className="form-input !w-24" value={f.feePercent} disabled={f.supervisorHired} onChange={set("feePercent")} />
+              <input type="number" aria-label={tr("% of the budget")} min="1" max="30" className="form-input !w-24" value={f.feePercent} disabled={f.supervisorHired} onChange={set("feePercent")} />
               <span className="text-sm text-gray-600">{fee ? tr("% of the budget = {{amount}}", { amount: formatDZD(fee) }) : tr("% of the budget")}</span>
             </div>
           )}
@@ -636,9 +671,16 @@ const ProjectForm = () => {
                   {overBudget ? tr("Over budget by {{amount}}", { amount: formatDZD(allocated + fee - totalBudget) }) : tr("{{amount}} unallocated", { amount: formatDZD(totalBudget - allocated - fee) })}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-                <div className={`h-full ${overBudget ? "bg-red-500" : "bg-[#5BBB7B]"}`} style={{ width: `${Math.min(100, ((allocated + fee) / totalBudget) * 100)}%` }} />
+              <div className="studio-meter studio-split" aria-hidden="true">
+                {f.isTeam && f.roles.map(r => <i key={r.key} style={{ inlineSize: Math.max(0, Number(r.budget) / Math.max(totalBudget, allocated + fee)) * 100 + "%" }} />)}
+                {fee > 0 && <i className="studio-fee" style={{ inlineSize: fee / Math.max(totalBudget, allocated + fee) * 100 + "%" }} />}
               </div>
+              <dl className="studio-ledger" aria-label={tr("Budget split")}>
+                {f.isTeam && f.roles.map((r, i) => (
+                  <div key={r.key}><dt><bdi>{r.title || tr("Role {{n}}", { n: i + 1 })}</bdi></dt><dd>{formatDZD(r.budget)}</dd></div>
+                ))}
+                {fee > 0 && <div className="studio-fee"><dt>{tr("Supervisor")}</dt><dd>{formatDZD(fee)}</dd></div>}
+              </dl>
             </div>
           )}
         </Card>
@@ -649,7 +691,13 @@ const ProjectForm = () => {
             <strong dir="auto">{f.title}</strong>
             <span>{tr("Planned spending")} · {totalBudget ? formatDZD(totalBudget) : tr("No budget set")}</span>
             <span>{f.deadline ? formatDate(f.deadline) : tr("No deadline set")}</span>
-            {f.isTeam && f.roles.map(role => <span key={role.key}>{role.title} · {formatDZD(role.budget)}</span>)}
+            {f.skills.length > 0 && <span>{tr("Skills needed")} · <bdi>{f.skills.join(" · ")}</bdi></span>}
+            {f.isTeam && f.roles.map(role => (
+              <div key={role.key}>
+                <strong><bdi>{role.title}</bdi> · {formatDZD(role.budget)}</strong>
+                {!!role.dependsOn?.length && <p>{tr("Starts after:")} <bdi>{role.dependsOn.map(k => f.roles.find(r => r.key === k)?.title).filter(Boolean).join(" · ")}</bdi></p>}
+              </div>
+            ))}
             {f.supervisorEnabled && <span>{tr("Supervisor")} · {formatDZD(fee)}</span>}
           </div>
           <p className="my-4 text-sm">{tr("Suggestions only. You choose what to apply. Publishing does not hire anyone or release funds.")}</p>
@@ -677,6 +725,7 @@ const ProjectForm = () => {
           <button className="btn-primary" disabled={busy || overBudget}>
             {busy ? tr("Saving…") : editing ? tr("Save changes") : tr("Post project")}
           </button>
+        </div>
         </div>
       </form>
     </Container>

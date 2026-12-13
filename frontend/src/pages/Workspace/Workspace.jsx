@@ -1,5 +1,6 @@
 // Shared project workspace: board of tasks with dependencies and reviews, documents,
 // scope changes, risks and the activity log.
+import "./workspace.css";
 import { useContext, useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -95,6 +96,7 @@ const RISK_STATUS = {
   mitigating: { label: N_("Mitigating"), color: "bg-yellow-100 text-yellow-800" },
   closed: { label: N_("Closed"), color: "bg-gray-100 text-gray-500" },
 };
+const PRIORITY_LABEL = { high: N_("High"), medium: N_("Medium"), low: N_("Low") };
 const PRIORITY = { high: "text-red-600", medium: "text-yellow-700", low: "text-gray-500" };
 
 const useAct = (refresh) => {
@@ -254,7 +256,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
     <div className="space-y-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={task.status} map={TASK_STATUS} />
-        <span className={PRIORITY[task.priority]}>{task.priority} {tr("priority")}</span>
+        <span className={PRIORITY[task.priority]}>{tr(PRIORITY_LABEL[task.priority])} {tr("priority")}</span>
         {task.dueDate && <span className="text-gray-500">{tr("· due")} {formatDate(task.dueDate)}</span>}
         {task.revisionCount > 0 && <span className="text-gray-500">· {task.revisionCount} {tr("revision(s)")}</span>}
       </div>
@@ -379,7 +381,19 @@ const Board = ({ ws, refresh }) => {
   const [editing, setEditing] = useState(null); // task, or "new"
   const open = ws.tasks.find((t) => t._id === openId);
   const member = (id) => ws.members.find((m) => m._id === id);
-  const cards = (status) => ws.tasks.filter((t) => (status === "todo" ? ["todo", "blocked"].includes(t.status) : t.status === status));
+  const [agenda, setAgenda] = useState(false);
+  const [owner, setOwner] = useState("");
+  const [filter, setFilter] = useState("");
+  const lookup = new Map(ws.tasks.map(task => [task._id, task]));
+  const dependencies = task => task.dependsOn.map(id => lookup.get(id)).filter(dep => dep && !["done", "cancelled"].includes(dep.status));
+  const overdue = task => task.dueDate && Date.parse(task.dueDate) < Date.now() && task.status !== "done";
+  const tasks = ws.tasks.filter(task =>
+    task.status !== "cancelled" &&
+    (!owner || (owner === "none" ? !task.assigneeId : task.assigneeId === owner)) &&
+    (!filter || (filter === "overdue" ? overdue(task) : task.status === filter))
+  );
+  const sorted = [...tasks].sort((a,b) => (Date.parse(a.dueDate) || Infinity) - (Date.parse(b.dueDate) || Infinity));
+  const cards = (status) => tasks.filter((t) => (status === "todo" ? ["todo", "blocked"].includes(t.status) : t.status === status));
   const close = () => {
     setEditing(null);
     refresh();
@@ -398,27 +412,70 @@ const Board = ({ ws, refresh }) => {
           </button>
         )}
       </div>
-      {ws.tasks.length === 0 ? (
+      {ws.progress.total > 0 && (
+        <div className="work-tools">
+          <div role="group" aria-label={tr("Task view")}>
+            <button type="button" aria-pressed={!agenda} onClick={() => setAgenda(false)}>{tr("Board")}</button>
+            <button type="button" aria-pressed={agenda} onClick={() => setAgenda(true)}>{tr("Due dates")}</button>
+          </div>
+          <select aria-label={tr("Filter by status")} className="input" value={filter} onChange={event => setFilter(event.target.value)}>
+            <option value="">{tr("Show all tasks")}</option>
+            {Object.entries(TASK_STATUS).filter(([key]) => key !== "cancelled").map(([key,status]) => <option key={key} value={key}>{tr(status.label)}</option>)}
+            <option value="overdue">{tr("overdue")}</option>
+          </select>
+          <select aria-label={tr("Task owner")} className="input" value={owner} onChange={event => setOwner(event.target.value)}>
+            <option value="">{tr("All members")}</option>
+            <option value="none">{tr("unassigned")}</option>
+            {ws.members.map(m => <option key={m._id} value={m._id}>{userName(m)}</option>)}
+          </select>
+        </div>
+      )}
+      {!ws.progress.total ? (
         <EmptyState title={tr("No tasks yet")} text={tr("Break the project into tasks, assign them and link them to milestones.")} />
+      ) : !tasks.length ? (
+        <EmptyState title={tr("No matching tasks")} action={<button className="btn-outline" onClick={() => {setOwner(""); setFilter("");}}>{tr("Clear filters")}</button>} />
+      ) : agenda ? (
+        <ol className="work-agenda">
+          {sorted.map(task => (
+            <li key={task._id}>
+              <button onClick={() => setOpenId(task._id)}>
+                <span className={overdue(task) ? "work-late" : ""}>
+                  {task.dueDate ? formatDate(task.dueDate) : tr("No due date")}
+                  {overdue(task) && <small>{tr("overdue")}</small>}
+                </span>
+                <span>
+                  <strong><bdi>{task.title}</bdi></strong>
+                  {dependencies(task).length > 0 && <small>{tr("Waiting for")} · <bdi>{dependencies(task).map(d => d.title).join(" · ")}</bdi></small>}
+                </span>
+                <span>{member(task.assigneeId) ? userName(member(task.assigneeId)) : tr("unassigned")}</span>
+                <StatusBadge status={task.status} map={TASK_STATUS} />
+              </button>
+            </li>
+          ))}
+        </ol>
       ) : (
-        <div className="grid md:grid-cols-4 gap-4">
+        <div className="work-board">
           {COLUMNS.map(([status, label]) => (
             <div key={status} className="bg-gray-50 rounded-xl p-3 min-h-[160px]" data-testid={`column-${status}`}>
               <p className="text-sm font-semibold mb-3">
-                {label} <span className="text-gray-400">({cards(status).length})</span>
+                {tr(label)} <span className="text-gray-400">({cards(status).length})</span>
               </p>
               <div className="space-y-2">
                 {cards(status).map((t) => {
                   const a = member(t.assigneeId);
                   return (
                     <button key={t._id} onClick={() => setOpenId(t._id)} className="w-full text-start bg-white border rounded-lg p-3 hover:border-[#5BBB7B]">
-                      <p className="text-sm font-medium">{t.title}</p>
+                      <p className="text-sm font-medium" dir="auto">{t.title}</p>
+                      {dependencies(t).length > 0 && <p className="work-waits" title={dependencies(t).map(d => d.title).join(" · ")}>{tr("Has dependencies")} · {dependencies(t).length}</p>}
+                      {t.status === "blocked" && t.blockedReason && <p className="work-waits">{t.blockedReason}</p>}
                       <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
-                        <span className={PRIORITY[t.priority]}>{t.priority}</span>
+                        <span className={PRIORITY[t.priority]}>{tr(PRIORITY_LABEL[t.priority])}</span>
                         {t.status === "blocked" && <span className="text-red-600">{tr("blocked")}</span>}
-                        {t.dependsOn.length > 0 && <span title={tr("Has dependencies")}>⛓ {t.dependsOn.length}</span>}
+                        {overdue(t) && <span className="work-late">{tr("overdue")}</span>}
                         {t.dueDate && <span>{formatDate(t.dueDate, { month: "short", day: "numeric" })}</span>}
-                        {a ? <img src={avatar(a)} alt={userName(a)} title={userName(a)} className="w-6 h-6 rounded-full" /> : <span>{tr("unassigned")}</span>}
+                      </div>
+                      <div className="work-owner">
+                        {a ? <><img src={avatar(a)} alt="" className="w-6 h-6 rounded-full" /><bdi>{userName(a)}</bdi></> : <span>{tr("unassigned")}</span>}
                       </div>
                     </button>
                   );
@@ -938,7 +995,7 @@ const Workspace = () => {
     act(() => newRequest.post(`/workspace/${id}/accept`, { note }), N_("Project accepted"));
   };
   return (
-    <Container className="py-10">
+    <Container className="py-10 work-shell">
       <BackLink to={`/project/${id}`}>{tr("Project")}</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
@@ -975,12 +1032,12 @@ const Workspace = () => {
         </Card>
       )}
       <LifecyclePanel lifecycle={ws.lifecycle} canDecide={ws.permissions.includes("accept")} />
-      <dl className="work-summary">
+      <dl className="work-summary" aria-label={tr("Team progress")}>
         {[[tr("Tasks completed"), p.done + " / " + p.total], [tr("In progress"), p.inProgress], [tr("Needs review"), p.review], [tr("Blocked"), p.blocked], [tr("overdue"), p.overdue]].map(([label, count]) => (
-          <div key={label}><dt>{label}</dt><dd>{count}</dd></div>
+          <div key={label}><dt>{label}</dt><dd dir="auto">{count}</dd></div>
         ))}
       </dl>
-      <div aria-hidden="true" className="h-2 rounded-full bg-gray-100 overflow-hidden flex mb-6">
+      <div aria-hidden="true" className="work-track h-2 rounded-full bg-gray-100 overflow-hidden flex mb-6">
         <div className="bg-[#1F4B3F]" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
         <div className="bg-purple-400" style={{ width: `${p.total ? (p.review / p.total) * 100 : 0}%` }} />
         <div className="bg-blue-400" style={{ width: `${p.total ? (p.inProgress / p.total) * 100 : 0}%` }} />
