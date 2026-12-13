@@ -1,3 +1,4 @@
+import "../../components/cards/commerce.css";
 import ReportButton from "../../components/ReportButton.jsx";
 import { useContext } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -31,30 +32,30 @@ const PublicProfile = () => {
   const products = useList("products", "/products", { userId: id, limit: 6 });
 
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+  if (error) return <Container className="profile-folio py-10"><ErrorState error={error} /></Container>;
 
   const profile = u.userProfile?.[0] || {};
   const skills = (profile.userSkills || []).map((s) => s.skill).filter(Boolean);
   const me = currentUser?._id === u._id;
 
   return (
-    <Container className="py-10">
+    <Container className="profile-folio py-10">
       <div className="grid lg:grid-cols-3 gap-8">
         <aside className="space-y-6">
-          <Card className="text-center">
-            <div className="relative w-28 h-28 mx-auto">
-              <img src={avatar(u)} alt="" className="w-28 h-28 rounded-full object-cover" />
+          <Card className="folio-person">
+            <div className="relative w-28 h-28">
+              <img src={avatar(u)} alt="" className="w-28 h-28 talent-picture" />
               {u.isOnline && <span className="absolute bottom-2 end-2 w-4 h-4 bg-green-500 border-2 border-white rounded-full" />}
             </div>
             <h1 dir="auto" className="text-2xl font-semibold mt-4">{userName(u)}</h1>
-<ReportButton targetType="user" targetId={id} ownerId={id} className="mt-1" />
+            <ReportButton targetType="user" targetId={id} ownerId={id} className="mt-1" />
             <p className="text-gray-500">{u.profileTitle || u.userOccupation || (u.isSeller ? t("Freelancer") : t("Client"))}</p>
             <div className="mt-2">
               {u.ratingCount ? <Stars value={rating(u.ratingSum, u.ratingCount)} count={u.ratingCount} /> : <span className="text-sm text-gray-500">{t("No reviews yet")}</span>}
             </div>
             <dl className="text-sm text-start grid grid-cols-2 gap-2 mt-6 border-t pt-4">
               <dt className="text-gray-500">{t("Location")}</dt>
-              <dd className="text-end">{[u.city, u.country].filter(Boolean).join(", ") || "—"}</dd>
+              <dd className="text-end">{[u.city, u.country].filter(Boolean).map(name => t(name)).join(", ") || "—"}</dd>
               <dt className="text-gray-500">{t("Member since")}</dt>
               <dd className="text-end">{formatDate(u.createdAt, { year: "numeric", month: "short" })}</dd>
               {!u.isOnline && u.lastSeenAt && (
@@ -66,22 +67,22 @@ const PublicProfile = () => {
               {u.hourlyRateFrom ? (
                 <>
                   <dt className="text-gray-500">{t("Hourly rate")}</dt>
-                  <dd className="text-end">
+                  <dd className="text-end"><bdi>
                     {formatDZD(u.hourlyRateFrom)}
                     {u.hourlyRateTo ? ` – ${formatDZD(u.hourlyRateTo)}` : ""}
-                  </dd>
+                  </bdi></dd>
                 </>
               ) : null}
               {u.availability && (
                 <>
                   <dt className="text-gray-500">{t("Availability")}</dt>
-                  <dd className="text-end">{u.availability}</dd>
+                  <dd className="text-end">{t(u.availability)}</dd>
                 </>
               )}
               {u.isIdVerified && (
                 <>
                   <dt className="text-gray-500">{t("Identity")}</dt>
-                  <dd className="text-end text-green-600">{t("Verified ✓")}</dd>
+                  <dd className="text-end text-emerald-900">{t("Verified ✓")}</dd>
                 </>
               )}
             </dl>
@@ -103,8 +104,8 @@ const PublicProfile = () => {
               <ul className="text-sm space-y-1">
                 {profile.userLanguages.map((l, i) => (
                   <li key={i} className="flex justify-between">
-                    <span>{l.language}</span>
-                    <span className="text-gray-500">{l.proficiency}</span>
+                    <span>{t(l.language)}</span>
+                    <span className="text-gray-500">{l.proficiency === "Native" ? t("Native language") : t(l.proficiency)}</span>
                   </li>
                 ))}
               </ul>
@@ -131,7 +132,7 @@ const PublicProfile = () => {
             <Section title={t("Skills")}>
               <div className="flex flex-wrap gap-2">
                 {skills.map((s) => (
-                  <span key={s} className="text-xs bg-[#F1F2F4] px-3 py-1 rounded-full">{s}</span>
+                  <span key={s} className="catalogue-skill">{s}</span>
                 ))}
               </div>
             </Section>

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useState } from "react";
 import PropTypes from "prop-types";
 
@@ -14,6 +15,8 @@ const Gallery = ({ images, alt = "" }) => {
           {list.map((src, idx) => (
             <button
               type="button"
+              aria-label={t("Photo {{number}}", { number: idx + 1 })}
+              aria-pressed={idx === i}
               key={src + idx}
               onClick={() => setI(idx)}
               className={`w-20 h-14 shrink-0 rounded-lg overflow-hidden border-2 ${idx === i ? "border-[#5BBB7B]" : "border-transparent"}`}

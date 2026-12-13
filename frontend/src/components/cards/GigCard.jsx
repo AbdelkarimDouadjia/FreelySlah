@@ -1,7 +1,9 @@
+import { serviceArt } from "./serviceArt";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
-import { Stars } from "../ui";
-import { avatar, formatDZD, rating, userName } from "../../utils/format";
+import "./directory.css";
+import ReviewMark from "./ReviewMark";
+import { avatar, formatDZD, userName } from "../../utils/format";
 import { t } from "../../i18n";
 import Distance from "../Distance.jsx";
 import { CredentialBadge, ModeBadge } from "../ServiceBadges.jsx";
@@ -12,20 +14,20 @@ const GigCard = ({ gig }) => {
   return (
     <Link
       to={`/service/${gig._id}`}
-      className="group block bg-white border border-[#E9E9E9] rounded-xl overflow-hidden hover:shadow-lg transition-shadow"
+      className="work-sample"
     >
-      <div className="aspect-[4/3] overflow-hidden bg-gray-100">
-        <img loading="lazy" src={img} alt={gig.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+      <div className="sample-art aspect-[4/3]">
+        <img loading="lazy" src={serviceArt(gig, img)} alt="" className="w-full h-full object-cover" />
       </div>
-      <div className="p-4">
-        <p className="text-xs text-gray-500 mb-1 truncate">
+      <div className="sample-copy">
+        <p className="sample-meta">
           {t(gig.subCategory || gig.category)}
           {gig.location && <> · 📍 {t(gig.location)}</>}
           {gig.distanceKm > 0 && <> · <Distance km={gig.distanceKm} /></>}
         </p>
-        <h3 dir="auto" className="text-[15px] font-medium text-[#222] line-clamp-2 min-h-[44px] group-hover:text-[#5BBB7B]">{gig.title}</h3>
+        <h3 dir="auto" className="sample-title line-clamp-2">{gig.title}</h3>
         <div className="mt-2 flex items-center gap-1 text-sm">
-          <Stars value={rating(gig.totalStars, gig.starNumber)} count={gig.starNumber || 0} />
+          <ReviewMark total={gig.totalStars} count={gig.starNumber} />
         </div>
         {(gig.serviceMode && gig.serviceMode !== "remote") || seller?.verifiedTrades?.includes(gig.subCategory) ? (
           <div className="mt-2 flex flex-wrap gap-1">
@@ -33,16 +35,16 @@ const GigCard = ({ gig }) => {
             <CredentialBadge seller={seller} trade={gig.subCategory} />
           </div>
         ) : null}
-        <div className="flex items-center justify-between border-t border-[#E9E9E9] mt-3 pt-3">
+        <div className="sample-end">
           {seller ? (
             <span className="flex items-center gap-2 text-sm text-[#222] min-w-0">
               <img src={avatar(seller)} alt="" className="w-7 h-7 rounded-full object-cover" />
-              <span className="truncate">{userName(seller)}</span>
+              <bdi className="truncate">{userName(seller)}</bdi>
             </span>
           ) : (
             <span />
           )}
-          <span className="text-sm whitespace-nowrap">
+          <span className="sample-price">
             <span className="text-gray-500">{gig.priceOnQuote ? t("Visit from") : t("From")} </span>
             <b className="text-[#222]">{formatDZD(gig.startingPrice)}</b>
           </span>

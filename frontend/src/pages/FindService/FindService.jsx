@@ -55,7 +55,7 @@ const FindService = () => {
   return (
     <ListingLayout
       title={q.category ? t(q.category) : t("Find a service")}
-      subtitle={t("Hire Algerian freelancers for any job, with your payment held safely until delivery.")}
+      subtitle={t("Compare prices, check credentials and book a local visit or a remote service.")}
       search={q.search}
       onSearch={(search) => setQ({ search })}
       searchPlaceholder={t("What service are you looking for?")}
@@ -111,9 +111,6 @@ const FindService = () => {
           <FilterGroup label={t("Budget (starting price)")}>
             <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />
           </FilterGroup>
-          <button type="button" className="text-sm text-gray-500 underline" onClick={() => setQ({ category: "", subCategory: "", min: "", max: "", search: "", location: "", near: "", radius: "", mode: "", covers: "" })}>
-            {t("Clear filters")}
-          </button>
         </>
       }
     >

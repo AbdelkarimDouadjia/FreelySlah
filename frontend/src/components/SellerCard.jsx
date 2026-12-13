@@ -6,7 +6,7 @@ import { AuthContext } from "../context/AuthContext.jsx";
 import { avatar, formatDate, rating, userName } from "../utils/format";
 import { t } from "../i18n";
 
-const SellerCard = ({ seller, title = "About the seller" }) => {
+const SellerCard = ({ seller, title = t("About the seller") }) => {
   const { currentUser } = useContext(AuthContext);
   if (!seller) return null;
   const me = currentUser?._id === seller._id;
@@ -19,14 +19,14 @@ const SellerCard = ({ seller, title = "About the seller" }) => {
           {seller.isOnline && <span className="absolute bottom-0 end-0 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full" />}
         </div>
         <div className="min-w-0">
-          <p className="font-semibold truncate">{userName(seller)}</p>
+          <p className="font-semibold truncate"><bdi>{userName(seller)}</bdi></p>
           <p className="text-sm text-gray-500 truncate">{seller.profileTitle || seller.userOccupation || t("Seller")}</p>
           <Stars value={rating(seller.ratingSum, seller.ratingCount)} count={seller.ratingCount || 0} />
         </div>
       </Link>
       <dl className="grid grid-cols-2 gap-2 text-sm mt-4">
         <dt className="text-gray-500">{t("From")}</dt>
-        <dd className="text-end">{[seller.city, seller.country].filter(Boolean).join(", ") || "—"}</dd>
+        <dd className="text-end">{[seller.city, seller.country].filter(Boolean).map(name => t(name)).join(", ") || "—"}</dd>
         {seller.createdAt && (
           <>
             <dt className="text-gray-500">{t("Member since")}</dt>

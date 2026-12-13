@@ -1,3 +1,4 @@
+import "../../../components/cards/commerce.css";
 import { useContext, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -56,7 +57,7 @@ const ShopCheckOut = () => {
   };
 
   return (
-    <Container className="py-10">
+    <Container className="shop-bag py-10">
       <PageHeader title={t("Checkout")} subtitle={<Link to="/shopcart" className="hover:text-[#5BBB7B]">{t("← Back to cart")}</Link>} />
       <form onSubmit={submit} className="checkout-flow grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
@@ -64,13 +65,13 @@ const ShopCheckOut = () => {
             <h2 className="font-semibold mb-4">{t("Shipping address")}</h2>
             <div className="grid sm:grid-cols-2 gap-x-4">
               <Field label={t("Full name")}>
-                <input className="form-input" required value={addr.fullName} onChange={set("fullName")} />
+                <input className="form-input" required autoComplete="name" value={addr.fullName} onChange={set("fullName")} />
               </Field>
               <Field label={t("Phone")}>
-                <input className="form-input" required placeholder="0550 00 00 00" value={addr.phone} onChange={set("phone")} />
+                <input className="form-input" required autoComplete="tel" type="tel" dir="ltr" placeholder="0550 00 00 00" value={addr.phone} onChange={set("phone")} />
               </Field>
               <Field label={t("Email (optional)")}>
-                <input className="form-input" type="email" value={addr.email} onChange={set("email")} />
+                <input className="form-input" type="email" autoComplete="email" dir="ltr" value={addr.email} onChange={set("email")} />
               </Field>
               <Field label={t("Wilaya")}>
                 <select className="form-input" required value={addr.state} onChange={set("state")}>
@@ -107,7 +108,7 @@ const ShopCheckOut = () => {
             <ul className="space-y-3 text-sm">
               {cart.items.map((i) => (
                 <li key={i.key} className="flex justify-between gap-3">
-                  <span className="truncate">
+                  <span className="min-w-0 break-words">
                     {i.title}
                     {i.variantLabel && <span className="text-gray-500"> ({i.variantLabel})</span>} <span className="text-gray-500">× {i.qty}</span>
                   </span>

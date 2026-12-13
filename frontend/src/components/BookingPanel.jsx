@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { Card } from "./ui";
+import { Card, ErrorState } from "./ui";
 import { AuthContext } from "../context/AuthContext.jsx";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { WILAYAS } from "../constants/catalog";
@@ -33,7 +33,7 @@ export default function BookingPanel({ gig }) {
   // A service priced on quote books paid inspection visits: its first package is the visit fee
   const fee = gig.priceOnQuote ? gig.pricingTiers?.[0]?.price || 0 : 0;
   const from = useMemo(() => new Date(Date.now() + week * WEEK * DAY).toISOString(), [week]);
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["slots", gig._id, week],
     queryFn: async () => (await newRequest.get(`/bookings/slots`, { params: { gigId: gig._id, from, days: WEEK } })).data,
   });
@@ -66,7 +66,7 @@ export default function BookingPanel({ gig }) {
   };
 
   return (
-    <Card data-testid="booking-panel">
+    <Card className="visit-panel" data-testid="booking-panel">
       <h3 className="font-semibold">{fee > 0 ? t("Book an inspection visit") : t("Book an appointment")}</h3>
       {fee > 0 && (
         <p className="text-sm text-green-900 bg-green-50 p-3 border-s-4 border-green-700 mt-2" data-testid="visit-fee">
@@ -75,15 +75,17 @@ export default function BookingPanel({ gig }) {
       )}
       <p className="text-xs text-gray-500 mt-1">{t("Times are in Algerian time.")}</p>
       <div className="flex items-center justify-between mt-3 text-sm">
-        <button className="text-[#5BBB7B] disabled:text-gray-300" disabled={week === 0} onClick={() => setWeek(week - 1)}>
+        <button className="text-[#5BBB7B] disabled:text-gray-300" disabled={week === 0} onClick={() => { setChosen(null); setWeek(week - 1); }}>
           {t("← Earlier")}
         </button>
-        <button className="text-[#5BBB7B] disabled:text-gray-300" disabled={week >= 12} onClick={() => setWeek(week + 1)}>
+        <button className="text-[#5BBB7B] disabled:text-gray-300" disabled={week >= 12} onClick={() => { setChosen(null); setWeek(week + 1); }}>
           {t("Later →")}
         </button>
       </div>
       {isLoading ? (
         <p className="text-sm text-gray-500 mt-3">{t("Loading…")}</p>
+      ) : error ? (
+        <ErrorState error={error} onRetry={refetch} />
       ) : days.length === 0 ? (
         <p className="text-sm text-gray-500 mt-3">{t("No free time this week.")}</p>
       ) : (
@@ -111,8 +113,9 @@ export default function BookingPanel({ gig }) {
       )}
       {chosen && (
         <div className="mt-4 space-y-2 text-sm">
+          <p role="status" className="chosen-time">{t("Time selected")} <bdi>{dayLabel(chosen)} {timeLabel(chosen)}</bdi></p>
           {gig.serviceMode === "both" && (
-            <select className="input" value={mode} onChange={(e) => setMode(e.target.value)}>
+            <select className="input" aria-label={t("Where the work happens")} value={mode} onChange={(e) => setMode(e.target.value)}>
               <option value="remote">{t("Online")}</option>
               <option value="onsite">{t("On site")}</option>
             </select>
@@ -125,10 +128,10 @@ export default function BookingPanel({ gig }) {
                   <option key={w} value={w}>{w}</option>
                 ))}
               </select>
-              <input className="input" maxLength={500} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t("Address details (shared with the seller only)")} />
+              <input className="input" aria-label={t("Address details (shared with the seller only)")} maxLength={500} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t("Address details (shared with the seller only)")} />
             </>
           )}
-          <textarea className="input" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("What is it about? (optional)")} />
+          <textarea className="input" aria-label={t("What is it about? (optional)")} rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("What is it about? (optional)")} />
           {fee > 0 && (
             <>
               <p className="text-xs text-gray-500">

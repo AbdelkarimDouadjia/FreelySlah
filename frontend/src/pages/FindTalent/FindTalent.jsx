@@ -34,7 +34,7 @@ const FindTalent = () => {
       page={page}
       pages={list.pages}
       onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
-      grid="grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
+      grid="grid-cols-1 md:grid-cols-2"
       sort={
         <select aria-label={t("Sort by")} className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
           <option value="online">{t("Online first")}</option>
@@ -47,7 +47,7 @@ const FindTalent = () => {
           <FilterGroup label={t("Skill")}>
             <input
               className="form-input"
-              defaultValue={q.skill}
+              key={q.skill} defaultValue={q.skill} aria-label={t("Skill")}
               placeholder={t("e.g. React")}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), setQ({ skill: e.currentTarget.value.trim() }))}
               onBlur={(e) => e.target.value.trim() !== (q.skill || "") && setQ({ skill: e.target.value.trim() })}
@@ -67,7 +67,7 @@ const FindTalent = () => {
             <LocationFilter q={q} setQ={setQ} field="city" defaultSort="online" />
           </FilterGroup>
           <FilterGroup label={t("Max hourly rate")}>
-            <RangeFilter key={q.maxRate} max={q.maxRate} onApply={(_, maxRate) => setQ({ maxRate })} />
+            <RangeFilter maxOnly key={q.maxRate} max={q.maxRate} onApply={(_, maxRate) => setQ({ maxRate })} />
           </FilterGroup>
         </>
       }

@@ -1,3 +1,4 @@
+import "../../components/cards/commerce.css";
 import { useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useSearchParams } from "react-router-dom";
@@ -242,12 +243,14 @@ const Appointments = () => {
   }
 
   return (
-    <Container className="py-10">
+    <Container className="agenda py-10">
       <PageHeader title={t("Appointments")} subtitle={t("Times are in Algerian time.")} />
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
       {tab === "quotes" ? (
         quotes.isLoading ? (
           <Spinner />
+        ) : quotes.error ? (
+          <ErrorState error={quotes.error} onRetry={quotes.refetch} />
         ) : threads.size === 0 ? (
           <EmptyState title={t("No quotes yet")} text={t("After an appointment or a visit, the seller can send a priced quote here.")} />
         ) : (
@@ -285,7 +288,7 @@ const Appointments = () => {
       ) : (
         <div className="space-y-6">
           {groups.map((g) => (
-            <section key={g.key}>
+            <section className="agenda-day" key={g.key}>
               <h2 className="text-sm font-semibold text-gray-600 mb-2">{dayLabel(g.list[0].start)}</h2>
               <div className="space-y-3">
                 {g.list.map((b) => (

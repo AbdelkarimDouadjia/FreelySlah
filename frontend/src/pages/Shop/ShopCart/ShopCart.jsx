@@ -1,3 +1,4 @@
+import "../../../components/cards/commerce.css";
 import { useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { RiDeleteBinLine } from "react-icons/ri";
@@ -15,7 +16,7 @@ const ShopCart = () => {
   const checkout = () => navigate(currentUser ? "/shopcheckout" : "/login?next=/shopcheckout");
 
   return (
-    <Container className="py-10">
+    <Container className="shop-bag py-10">
       <PageHeader title={t("Shopping cart")} subtitle={t("{{count}} item", { count: cart.count })} />
       {cart.items.length === 0 ? (
         <EmptyState
@@ -29,7 +30,7 @@ const ShopCart = () => {
         />
       ) : (
         <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-3">
+          <div className="bag-items lg:col-span-2 space-y-3">
             {cart.items.map((i) => (
               <div key={i.key} className="cart-line flex items-center gap-4 bg-white border border-[#E9E9E9] rounded-xl p-4">
                 <img src={i.image || "/static/images/shop/1.png"} alt="" className="w-20 h-20 rounded-lg object-cover" />
@@ -41,11 +42,11 @@ const ShopCart = () => {
                   <p className="text-sm text-gray-500 mt-1">{formatDZD(i.price)} × {i.qty}</p>
                 </div>
                 <div className="flex items-center border rounded-lg">
-                  <button className="px-3 py-1" onClick={() => cart.updateQty(i.key, i.qty - 1)} aria-label={t("Less")}>
+                  <button className="px-3 py-1" disabled={i.qty <= 1} onClick={() => cart.updateQty(i.key, i.qty - 1)} aria-label={t("Less")}>
                     −
                   </button>
                   <span className="px-2 min-w-[2ch] text-center">{i.qty}</span>
-                  <button className="px-3 py-1" onClick={() => cart.updateQty(i.key, i.qty + 1)} aria-label={t("More")}>
+                  <button className="px-3 py-1" disabled={i.qty >= (i.stock ?? 99)} onClick={() => cart.updateQty(i.key, i.qty + 1)} aria-label={t("More")}>
                     +
                   </button>
                 </div>
@@ -62,7 +63,7 @@ const ShopCart = () => {
           <aside>
             <Card>
               <h2 className="font-semibold mb-4">{t("Summary")}</h2>
-              <dl className="text-sm space-y-2">
+              <dl aria-live="polite" className="text-sm space-y-2">
                 <div className="flex justify-between"><dt className="text-gray-500">{t("Subtotal")}</dt><dd>{formatDZD(cart.subtotal)}</dd></div>
                 <div className="flex justify-between"><dt className="text-gray-500">{t("Shipping")}</dt><dd>{cart.shipping ? formatDZD(cart.shipping) : t("Free")}</dd></div>
                 <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>{t("Total")}</dt><dd>{formatDZD(cart.total)}</dd></div>

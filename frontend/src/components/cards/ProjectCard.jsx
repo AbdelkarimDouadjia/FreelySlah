@@ -1,10 +1,11 @@
+import "./directory.css";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { budgetLabel, formatDZD, timeAgo, userName } from "../../utils/format";
 import { t } from "../../i18n";
 
 const ProjectCard = ({ project, actions }) => (
-  <div className="bg-white border border-[#E9E9E9] rounded-xl p-5 hover:shadow-md transition-shadow">
+  <article className="project-entry">
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
         <p className="text-xs text-gray-500">
@@ -12,7 +13,7 @@ const ProjectCard = ({ project, actions }) => (
           {project.client && <> {t("· by")} {userName(project.client)}</>}
           {project.location && <> · {project.location}</>}
         </p>
-        <Link to={`/project/${project._id}`} className="block text-lg font-medium text-[#222] hover:text-[#5BBB7B] mt-1">
+        <Link to={`/project/${project._id}`} dir="auto" className="block sample-title mt-1">
           {project.title}
         </Link>
       </div>
@@ -40,7 +41,7 @@ const ProjectCard = ({ project, actions }) => (
         </>
       ) : (
         <>
-          <span className="capitalize">{project.budgetType}</span>: <b className="text-[#222]">{budgetLabel(project)}</b>
+          <span>{project.budgetType === "fixed" ? t("Fixed price") : project.budgetType === "hourly" ? t("Hourly") : project.budgetType}</span>: <b className="text-[#222]">{budgetLabel(project)}</b>
         </>
       )}
       {project.scopeLevel && <> · {project.scopeLevel}</>}
@@ -50,16 +51,16 @@ const ProjectCard = ({ project, actions }) => (
     {project.skills?.length > 0 && (
       <div className="flex flex-wrap gap-2 mt-3">
         {[...new Set([...project.skills, ...(project.roles || []).flatMap((r) => r.skills || [])])].slice(0, 8).map((s) => (
-          <span key={s} className="text-xs bg-[#F1F2F4] text-[#222] px-3 py-1 rounded-full">
+          <span key={s} className="catalogue-skill">
             {s}
           </span>
         ))}
       </div>
     )}
     <p className="text-xs text-gray-500 mt-3">
-      {project.category} {t("· Proposals:")} {project.proposalsCount || 0}
+      {t(project.category)} {t("· Proposals:")} {project.proposalsCount || 0}
     </p>
-  </div>
+  </article>
 );
 ProjectCard.propTypes = { project: PropTypes.object.isRequired, actions: PropTypes.node };
 export default ProjectCard;

@@ -71,16 +71,17 @@ const FindJob = () => {
   const viewToggle = saved.enabled && (
     <div className="flex rounded-full border overflow-hidden text-sm">
       {[
-        ["", "All projects"],
-        ["matches", "Best matches for you"],
+        ["", N_("All projects")],
+        ["matches", N_("Best matches for you")],
       ].map(([v, label]) => (
         <button
           key={label}
           type="button"
+          aria-pressed={(q.view || "") === v}
           onClick={() => setQ({ view: v || undefined })}
           className={`px-4 py-1.5 ${(q.view || "") === v ? "bg-[#1F4B3F] text-white" : "bg-white"}`}
         >
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>
@@ -105,7 +106,7 @@ const FindJob = () => {
           <EmptyState title={t("No matches yet")} text={t("Add skills to your profile and publish services: we match projects with what you do.")} />
         ) : undefined
       }
-      filters={
+      filters={!matchesView && (
         <>
           <FilterGroup label={t("Project type")}>
             <SelectFilter
@@ -151,7 +152,7 @@ const FindJob = () => {
             <SelectFilter value={q.location} onChange={(location) => setQ({ location })} options={WILAYAS} />
           </FilterGroup>
         </>
-      }
+      )}
     >
       {items.map((p) => (
         <ProjectCard

@@ -36,7 +36,7 @@ const FindProduct = () => {
       page={page}
       pages={list.pages}
       onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
-      grid="grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
+      grid="grid-cols-2 md:grid-cols-3 2xl:grid-cols-4"
       sort={
         <select aria-label={t("Sort by")} className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
           <option value="newest">{t("Newest")}</option>
