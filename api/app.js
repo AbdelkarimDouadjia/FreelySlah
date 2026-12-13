@@ -39,6 +39,7 @@ import supervisorRoute from "./routes/supervisor.route.js";
 import metaRoute from "./routes/meta.route.js";
 import { webhookRouter } from "./routes/payment.route.js";
 import aiRoute from "./routes/ai.route.js";
+import agentRoute from "./routes/agent.route.js";
 import crypto from "node:crypto";
 import { httpMetrics, renderMetrics, jobStatus, staleJobs } from "./services/metrics.js";
 import { clamdPing, scanningEnabled } from "./services/malwareScan.js";
@@ -169,6 +170,7 @@ export const createApp = () => {
   app.use("/api/supervisors", supervisorRoute);
   app.use("/api/meta", metaRoute);
   app.use("/api/ai", aiRoute);
+  app.use("/api/agents", agentRoute);
 
   // Development mail capture (see services/mailer.js). Never mounted in production.
   if (env.MAIL_CAPTURE) {

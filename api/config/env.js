@@ -103,6 +103,8 @@ const env = {
   // "anthropic", or "rules" (no external calls). Any failure falls back to the rules.
   AI_PROVIDER: ["auto", "anthropic", "rules"].includes(process.env.AI_PROVIDER) ? process.env.AI_PROVIDER : "auto",
   AI_TIMEOUT_MS: num(process.env.AI_TIMEOUT_MS, 45000),
+  // AI agents (catalog and runs). On unless explicitly turned off.
+  AGENTS_ENABLED: process.env.AGENTS_ENABLED !== "false",
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || "",
   ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL || "claude-opus-5-5",
 

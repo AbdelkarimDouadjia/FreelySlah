@@ -16,6 +16,7 @@ import { pruneSellerIndex, syncSellerIndex } from "./services/sellerIndex.js";
 import { migrateTeamDrafts } from "./services/teamDiscovery.js";
 import { scheduleJob, recordReconciliation } from "./services/metrics.js";
 import { reconcilePayments } from "./services/reconciliation.js";
+import { recoverRuns } from "./services/agents/runner.js";
 
 // One-off for gigs created before locations were copied from the seller's profile
 const backfillGigLocations = async () => {
@@ -65,6 +66,9 @@ const start = async () => {
     const high = report.exceptions.filter((e) => ["critical", "high"].includes(e.severity));
     if (high.length) log.warn("reconciliation found exceptions", { count: report.exceptions.length, high: high.length, kinds: [...new Set(high.map((e) => e.kind))] });
   });
+
+  // Agent runs cut off by the last shutdown: queued ones start again, running ones become retryable
+  await recoverRuns().catch((e) => console.warn("[agents] recovery:", e.message));
 
   // Teams saved before team versions existed
   await migrateTeamDrafts().catch((e) => console.warn("[teams] migration:", e.message));

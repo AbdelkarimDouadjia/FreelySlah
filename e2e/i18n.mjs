@@ -40,7 +40,7 @@ await step("switching to Arabic turns the page right to left and translates the 
   await page.getByRole("link", { name: "تسجيل الدخول" }).first().waitFor();
   await expect((await html("dir")) === "rtl", "dir should be rtl");
   await expect((await html("lang")) === "ar", "lang should be ar");
-  await page.getByText("التصنيفات الشائعة").waitFor(); // home page section
+  await page.getByText("القرار يبقى بيدك.").waitFor(); // home page section (trust)
 });
 
 await step("the choice is kept after a reload", async () => {

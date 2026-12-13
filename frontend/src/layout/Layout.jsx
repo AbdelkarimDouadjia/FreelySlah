@@ -8,11 +8,22 @@ import { Spinner } from "../components/ui";
 import { t } from "../i18n";
 import { usePageEnter } from "../motion";
 
+/** New page: back to the top. A link with a #section lands on that section once it has rendered. */
 const ScrollTop = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (!hash) {
+      window.scrollTo(0, 0);
+      return undefined;
+    }
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (el || ++tries > 20) clearInterval(timer);
+      el?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }, 100);
+    return () => clearInterval(timer);
+  }, [pathname, hash]);
   return null;
 };
 

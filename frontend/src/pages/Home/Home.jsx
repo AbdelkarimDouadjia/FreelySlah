@@ -1,215 +1,212 @@
+// The public home page. One story, in order:
+//   the proposition -> try it (project studio) -> three ways to get work done -> how a brief becomes
+//   a team, a schedule and deliveries -> the shared workspace -> remote and local -> who stays in charge.
+// The closing statement and the footer are the site footer's (components/section/Footer.jsx).
 import PropTypes from "prop-types";
 import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { FiArrowUpRight, FiCheck } from "react-icons/fi";
+import { FiArrowUpRight, FiArrowDown } from "react-icons/fi";
 
-import Banner from "../../components/Banner/Banner";
-import Categories from "./Categories";
-import Services from "./Services";
-import GigCard from "../../components/cards/GigCard.jsx";
-import ProductCard from "../../components/cards/ProductCard.jsx";
-import { Container } from "../../components/ui";
-import useList from "../../hooks/useList";
-import { gsap, ScrollTrigger, useGSAP, useReveal, MOTION_OK, isRtl } from "../../motion";
-import { formatDZD } from "../../utils/format";
+import ProjectStudio from "./ProjectStudio";
+import Constellation from "./Constellation";
+import WorkspaceDemo from "./WorkspaceDemo";
+import { gsap, useGSAP, useReveal, MOTION_OK } from "../../motion";
 import { t, N_ } from "../../i18n";
 
-const SectionHead = ({ title, to }) => (
-  <div className="home-head" data-reveal>
-    <h2>{title}</h2>
-    <Link to={to}>{t("Browse all")} <FiArrowUpRight aria-hidden="true" /></Link>
-  </div>
-);
-SectionHead.propTypes = { title: PropTypes.string.isRequired, to: PropTypes.string.isRequired };
-
-const STEPS = [
-  [N_("Describe the result"), N_("Describe the result you want, your budget and your deadline.")],
-  [N_("Compare whole teams"), N_("Review suggested skills and compare teams by price and schedule.")],
-  [N_("Stay in control"), N_("Choose who to hire, review deliveries and approve payments yourself.")],
-];
-
-/** What the screen shows at each step: a brief, a comparison of teams, the shared workspace. */
-const StoryScreens = () => (
-  <div className="story-screen" aria-hidden="true">
-    <div className="story-panel" data-panel="0">
-      <p className="panel-title">{t("New project")}</p>
-      <div className="panel-field"><span>{t("Result")}</span><b>{t("Online store for a caftan brand")}</b></div>
-      <div className="panel-row">
-        <div className="panel-field"><span>{t("Budget")}</span><b><bdi>{formatDZD(180000)}</bdi></b></div>
-        <div className="panel-field"><span>{t("Deadline")}</span><b>{t("6 weeks")}</b></div>
-      </div>
-      <p className="panel-sub">{t("Suggested skills")}</p>
-      <ul className="panel-chips">
-        {[N_("Brand designer"), N_("Web developer"), N_("Photographer")].map((x) => <li key={x}><FiCheck aria-hidden="true" />{t(x)}</li>)}
-      </ul>
-    </div>
-    <div className="story-panel" data-panel="1">
-      <p className="panel-title">{t("Compare teams")}</p>
-      {[
-        [N_("Best team"), 151000, 84, true],
-        [N_("Lowest cost"), 107000, 60, false],
-        [N_("Earliest finish"), 136000, 76, false],
-      ].map(([name, cost, fill, chosen]) => (
-        <div key={name} className={"panel-plan" + (chosen ? " is-chosen" : "")}>
-          <span className="panel-plan-name">{chosen ? <span className="hl">{t(name)}</span> : t(name)}</span>
-          <span className="panel-plan-bar"><i style={{ inlineSize: fill + "%" }} /></span>
-          <b><bdi>{formatDZD(cost)}</bdi></b>
-        </div>
-      ))}
-    </div>
-    <div className="story-panel" data-panel="2">
-      <p className="panel-title">{t("Workspace")}</p>
-      <div className="panel-board">
-        {[
-          [N_("To do"), [N_("Product photos")]],
-          [N_("In review"), [N_("Logo and visual identity")]],
-          [N_("Done"), [N_("Shop catalogue and cart")]],
-        ].map(([col, cards]) => (
-          <div key={col}>
-            <span>{t(col)}</span>
-            {cards.map((c) => <p key={c}>{t(c)}</p>)}
-          </div>
-        ))}
-      </div>
-      <p className="panel-paid"><FiCheck aria-hidden="true" /> {t("Payment released after your approval")}</p>
-    </div>
-  </div>
-);
-
-/**
- * How a team project works, told while the section is pinned: each step lights up with the
- * highlighter and the screen beside it changes. Below 960px it is a plain list with all three screens.
- */
-const HowItWorks = () => {
-  const scope = useRef(null);
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(`${MOTION_OK} and (min-width: 960px)`, () => {
-        const steps = gsap.utils.toArray(".story-steps li");
-        const panels = gsap.utils.toArray(".story-panel");
-        const x = isRtl() ? -40 : 40;
-        gsap.set(panels.slice(1), { opacity: 0, x, scale: 0.97 });
-        const tl = gsap.timeline({
-          defaults: { ease: "power2.inOut", duration: 1 },
-          scrollTrigger: {
-            trigger: scope.current, start: "top top", end: "+=160%", pin: true, scrub: 0.7,
-            onUpdate: (st) => {
-              const at = Math.min(steps.length - 1, Math.floor(st.progress * steps.length * 0.999));
-              steps.forEach((li, i) => li.classList.toggle("is-active", i === at));
-            },
-          },
-        });
-        // one panel leaves completely before the next arrives: no translucent overlap
-        tl.to(panels[0], { opacity: 0, x: -x, scale: 0.97, duration: 0.45 }, 0.7)
-          .to(panels[1], { opacity: 1, x: 0, scale: 1, duration: 0.55 }, 1.15)
-          .from(".story-panel[data-panel='1'] .panel-plan-bar i", { scaleX: 0, transformOrigin: isRtl() ? "100% 50%" : "0 50%", stagger: 0.1, duration: 0.6 }, 1.3)
-          .to(panels[1], { opacity: 0, x: -x, scale: 0.97, duration: 0.45 }, 2.1)
-          .to(panels[2], { opacity: 1, x: 0, scale: 1, duration: 0.55 }, 2.55)
-          .to({}, { duration: 0.5 });
-        steps[0].classList.add("is-active");
-      });
-      return () => mm.revert();
-    },
-    { scope }
-  );
-  // ScrollTrigger wraps a pinned element in a spacer div. The stable wrapper keeps that DOM change away
-  // from the siblings React inserts later (the shelves load asynchronously).
-  return (
-    <div className="story-wrap">
-    <section className="story" ref={scope}>
-      <div className="story-copy">
-        <h2>{t("One brief. A whole team.")}</h2>
-        <ol className="story-steps">
-          {STEPS.map(([title, text]) => (
-            <li key={title}>
-              <h3><span className="hl">{t(title)}</span></h3>
-              <p>{t(text)}</p>
-            </li>
-          ))}
-        </ol>
-        <Link to="/createproject" className="btn-lime">{t("Post a project")} <FiArrowUpRight aria-hidden="true" /></Link>
-      </div>
-      <StoryScreens />
-    </section>
-    </div>
-  );
-};
-
-const Shelf = ({ title, to, items, render, className }) => {
-  const scope = useRef(null);
-  useReveal(scope, [items.length]);
-  if (!items.length) return null;
-  return (
-    <Container className="home-shelf">
-      <div ref={scope}>
-        <SectionHead title={title} to={to} />
-        <div className={className}>
-          {items.map((x) => <div key={x._id} data-reveal>{render(x)}</div>)}
-        </div>
-      </div>
-    </Container>
-  );
-};
-Shelf.propTypes = { title: PropTypes.string, to: PropTypes.string, items: PropTypes.array, render: PropTypes.func, className: PropTypes.string };
-
-export const PopularServices = ({ title = N_("Popular services") }) => {
-  const list = useList("gigs", "/gigs", { sort: "sales", limit: 8 });
-  return <Shelf title={t(title)} to="/findservice" items={list.items} className="grid gap-x-5 gap-y-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" render={(g) => <GigCard gig={g} />} />;
-};
-PopularServices.propTypes = { title: PropTypes.string };
-
-export const LatestProducts = () => {
-  const list = useList("products", "/products", { sort: "newest", limit: 8 });
-  return <Shelf title={t("Fresh in the shop")} to="/findproduct" items={list.items} className="grid gap-x-5 gap-y-8 grid-cols-2 lg:grid-cols-4" render={(p) => <ProductCard product={p} />} />;
-};
-
-const TRADES = [N_("Brand designer"), N_("Plumber"), N_("Web developer"), N_("Tailor"), N_("Photographer"), N_("Translator"), N_("Electrician"), N_("Video editor")];
-
-/** Closing: the trades of the platform run past; the line stops when you hover it. */
-const Closing = () => {
+/** Headline lines rise out of their own line box, then the rest settles in. */
+const Hero = () => {
   const scope = useRef(null);
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
-        const track = scope.current.querySelector(".marquee-track");
-        const loop = gsap.to(track, { xPercent: isRtl() ? 50 : -50, ease: "none", duration: 38, repeat: -1 });
-        const st = ScrollTrigger.create({ trigger: scope.current, onToggle: (self) => (self.isActive ? loop.play() : loop.pause()) });
-        const pause = () => gsap.to(loop, { timeScale: 0, duration: 0.6 });
-        const play = () => gsap.to(loop, { timeScale: 1, duration: 0.6 });
-        scope.current.addEventListener("pointerenter", pause);
-        scope.current.addEventListener("pointerleave", play);
-        return () => { st.kill(); scope.current?.removeEventListener("pointerenter", pause); scope.current?.removeEventListener("pointerleave", play); };
+        gsap.timeline({ defaults: { ease: "expo.out" } })
+          .from(".gx-line > span", { yPercent: 110, duration: 1.1, stagger: 0.12 })
+          .from(".gx-sub, .gx-actions, .gx-ways", { opacity: 0, y: 16, duration: 0.8, stagger: 0.08 }, "-=0.7");
       });
       return () => mm.revert();
     },
     { scope }
   );
-  const row = TRADES.map((x) => <span key={x}>{t(x)}</span>);
   return (
-    <section className="closing" ref={scope}>
-      <div className="marquee" aria-hidden="true">
-        <div className="marquee-track">{row}{row}</div>
+    <header className="gx-hero" ref={scope}>
+      <h1>
+        <span className="gx-line"><span>{t("Good work comes")}</span></span>
+        <span className="gx-line"><span className="gx-together">{t("together.")}</span></span>
+      </h1>
+      <p className="gx-sub">{t("Find the right people, put AI agents to work, and bring them together around one project, from the first idea to the final delivery.")}</p>
+      <div className="gx-actions">
+        <a className="btn-ink" href="#studio">{t("Start with an idea")} <FiArrowDown aria-hidden="true" /></a>
+        <a className="btn-ghost" href="#how">{t("See how it works")}</a>
       </div>
-      <div className="closing-cta">
-        <h2>{t("Bring your skills to FreelySlah")}</h2>
-        <p>{t("Offer a service, sell what you make or join a team. You set your prices.")}</p>
-        <Link className="btn-lime" to="/become-seller">{t("Start selling")} <FiArrowUpRight aria-hidden="true" /></Link>
+      <p className="gx-ways">{t("One expert, a digital teammate, or a whole team. You decide.")}</p>
+    </header>
+  );
+};
+
+const WAYS = [
+  {
+    id: "people",
+    title: N_("Hire a specialist."),
+    text: N_("Independent professionals for creative, technical and hands-on work, remote or near you."),
+    links: [[N_("Find talent"), "/findtalent"], [N_("Services near you"), "/findservice?mode=onsite"]],
+  },
+  {
+    id: "agents",
+    title: N_("Hand a task to an agent."),
+    text: N_("Platform-approved AI agents for bounded work, with clear inputs, outputs, permissions and a review step."),
+    links: [[N_("Explore AI agents"), "/agents"]],
+  },
+  {
+    id: "hybrid",
+    title: N_("Assemble a team."),
+    text: N_("Combine people and agents on one project, within one budget and one deadline, and review the work in one place."),
+    links: [[N_("Post a project"), "/createproject"]],
+  },
+];
+
+/** Pictograms: people are round, agents are square with a cut corner, a team is both, joined. */
+const WayArt = ({ id }) => (
+  <svg viewBox="0 0 120 64" className={`way-art is-${id}`} aria-hidden="true">
+    {id === "people" && (
+      <>
+        <circle cx="34" cy="22" r="11" /><path d="M14 60 a20 20 0 0 1 40 0" />
+        <circle className="way-pop" cx="80" cy="26" r="9" /><path className="way-pop" d="M64 60 a16 16 0 0 1 32 0" />
+      </>
+    )}
+    {id === "agents" && (
+      <>
+        <path d="M14 12 H40 L48 20 V46 H14 Z" />
+        <path className="way-flow" d="M48 29 H70" />
+        <path className="way-pop" d="M70 16 H96 L104 24 V44 H70 Z" />
+        <path className="way-tick" d="M80 31 l5 5 l9 -10" />
+      </>
+    )}
+    {id === "hybrid" && (
+      <>
+        <circle cx="22" cy="32" r="12" />
+        <path className="way-flow" d="M34 32 H50 M70 32 H86" />
+        <circle className="way-hub" cx="60" cy="32" r="9" />
+        <path d="M86 18 H106 L112 24 V46 H86 Z" />
+      </>
+    )}
+  </svg>
+);
+WayArt.propTypes = { id: PropTypes.string.isRequired };
+
+const Ways = () => {
+  const scope = useRef(null);
+  useReveal(scope);
+  return (
+    <section className="ways" ref={scope} aria-labelledby="ways-title">
+      <div className="g-head" data-reveal>
+        <h2 id="ways-title">{t("Start with the outcome. Choose how it gets done.")}</h2>
+        <p>{t("Not every job needs the same kind of teammate. Bring in human judgment, bounded automation, or a team that combines both.")}</p>
+      </div>
+      <div className="ways-grid">
+        {WAYS.map((w) => (
+          <article key={w.id} className="way" data-reveal>
+            <WayArt id={w.id} />
+            <h3>{t(w.title)}</h3>
+            <p>{t(w.text)}</p>
+            <p className="way-links">
+              {w.links.map(([label, to]) => (
+                <Link key={to} to={to}>{t(label)} <FiArrowUpRight aria-hidden="true" /></Link>
+              ))}
+            </p>
+          </article>
+        ))}
       </div>
     </section>
   );
 };
 
+/** Remote and local. The drawing is a sketch of reach, not a coverage map, and says so. */
+const Global = () => {
+  const scope = useRef(null);
+  useReveal(scope);
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_OK, () => {
+        gsap.from(".gl-arc", {
+          strokeDashoffset: 1, duration: 1.6, ease: "power2.inOut", stagger: 0.2,
+          scrollTrigger: { trigger: scope.current, start: "top 70%", once: true },
+        });
+        gsap.to(".gl-spin", { rotate: 360, svgOrigin: "160 160", duration: 120, ease: "none", repeat: -1 });
+      });
+      return () => mm.revert();
+    },
+    { scope }
+  );
+  return (
+    <section className="gl" id="global" ref={scope} aria-labelledby="gl-title">
+      <div className="gl-copy">
+        <h2 id="gl-title" data-reveal>{t("Remote work has no border. Local work needs a neighbour.")}</h2>
+        <p data-reveal>{t("Remote specialists and agents can work with you from anywhere. Services at your door, like repairs or photography, are offered country by country, starting with Algeria.")}</p>
+        <dl className="gl-facts" data-reveal>
+          <div><dt>{t("Remote work")}</dt><dd>{t("Open to clients and professionals anywhere")}</dd></div>
+          <div><dt>{t("Local services and payments")}</dt><dd>{t("Algeria, in Algerian dinars")}</dd></div>
+          <div><dt>{t("Languages")}</dt><dd>{t("English, French and Arabic")}</dd></div>
+        </dl>
+      </div>
+      <figure className="gl-art">
+        <svg viewBox="0 0 320 320" aria-hidden="true">
+          <g className="gl-spin">
+            <circle cx="160" cy="160" r="118" />
+            <ellipse cx="160" cy="160" rx="54" ry="118" />
+            <ellipse cx="160" cy="160" rx="98" ry="118" />
+            <path d="M42 160 H278 M58 100 H262 M58 220 H262" />
+          </g>
+          <path className="gl-arc" pathLength="1" d="M92 120 Q160 40 236 112" />
+          <path className="gl-arc" pathLength="1" d="M236 112 Q262 190 196 236" />
+          <path className="gl-arc" pathLength="1" d="M196 236 Q120 260 92 120" />
+          <circle className="gl-node is-human" cx="92" cy="120" r="9" />
+          <rect className="gl-node is-agent" x="227" y="103" width="18" height="18" />
+          <circle className="gl-node is-human" cx="196" cy="236" r="9" />
+        </svg>
+        <figcaption>{t("A sketch, not a coverage map.")}</figcaption>
+      </figure>
+    </section>
+  );
+};
+
+const PROMISES = [
+  [N_("You approve the plan before anyone starts."), N_("Suggested teams are suggestions. Hiring is always your click.")],
+  [N_("Your payment waits for your approval."), N_("Money for a milestone is held and released when you accept the work.")],
+  [N_("Agents can't hire, pay or publish for you."), N_("They read only what you allow, for the task you approved, within a spending cap.")],
+  [N_("Agent work is always labelled."), N_("You can tell what a person made and what an agent made, and review both.")],
+];
+
+const Trust = () => {
+  const scope = useRef(null);
+  useReveal(scope);
+  return (
+    <section className="trust" id="trust" ref={scope} aria-labelledby="trust-title">
+      <h2 id="trust-title" data-reveal>{t("You stay in charge.")}</h2>
+      <ol className="trust-list">
+        {PROMISES.map(([h, p]) => (
+          <li key={h} data-reveal>
+            <h3>{t(h)}</h3>
+            <p>{t(p)}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+};
+
 const Home = () => (
-  <div className="market-home">
-    <Banner />
-    <Categories />
-    <PopularServices />
-    <HowItWorks />
-    <Services />
-    <LatestProducts />
-    <Closing />
+  <div className="gx">
+    <Hero />
+    <div id="studio" className="gx-studio">
+      <ProjectStudio />
+    </div>
+    <Ways />
+    <Constellation />
+    <WorkspaceDemo />
+    <Global />
+    <Trust />
   </div>
 );
 

@@ -20,7 +20,7 @@ import { toast } from "react-toastify";
 import PropTypes from "prop-types";
 import Navigation, { getNavigation } from "./Navigation.jsx";
 import useStickyMenu from "./useStickyMenu.js";
-import LanguageSwitcher from "../LanguageSwitcher.jsx";
+import PreferencesMenu, { PreferenceFields } from "../Preferences.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useSocket } from "../../context/SocketContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
@@ -215,7 +215,7 @@ function NavbarF() {
             </div>
           </div>
           <div className="flex items-center">
-            <LanguageSwitcher className="me-3" />
+            <PreferencesMenu className="me-2" />
             <form role="search"
               onSubmit={submitSearch}
               className="hidden 2xl:flex items-center border border-gray-300 rounded-3xl me-4 bg-white"
@@ -242,14 +242,11 @@ function NavbarF() {
             {rightIcons}
             {!currentUser && (
               <>
-                <Link className="mx-[12px] text-[#222] font-medium" to="/login">
+                <Link className="hd-signin" to="/login">
                   {tr("Sign in")}
                 </Link>
-                <Link
-                  className="text-[15px] py-[6px] px-[25px] rounded font-medium bg-fs-brand border-2 border-fs-brand text-white hover:bg-fs-ink hover:border-fs-ink"
-                  to="/signup"
-                >
-                  {tr("Join FreelySlah")}
+                <Link className="btn-ink hd-cta" to="/createproject">
+                  {tr("Start a project")}
                 </Link>
               </>
             )}
@@ -351,7 +348,7 @@ function NavbarF() {
               </button>
             </div>
             <div className="px-4 pt-3">
-              <LanguageSwitcher className="w-full" />
+              <PreferenceFields compact />
             </div>
             <form onSubmit={(e) => { submitSearch(e); setMobileOpen(false); }} className="p-4 grid gap-2">
               <select aria-label={tr("Search in")} className="form-input" value={searchTarget} onChange={e => setSearchTarget(e.target.value)}>

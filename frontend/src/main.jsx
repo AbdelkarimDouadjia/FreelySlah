@@ -12,6 +12,7 @@ import App from "./App.jsx";
 import "./index.css";
 import "./market.css";
 import "./studio.css";
+import "./global.css";
 import { AuthContextProvider } from "./context/AuthContext.jsx";
 import { SocketProvider } from "./context/SocketContext.jsx";
 import { CartProvider } from "./context/CartContext.jsx";

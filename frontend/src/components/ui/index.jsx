@@ -5,14 +5,16 @@ import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
 import { ORDER_STATUS } from "../../utils/format";
 import { t as tr } from "../../i18n";
 
-// The original FreelySlah logo: "freely" set in Playfair Display italic, "Slah" in
-// Dancing Script on a lime block. Keep it as is; only its colors may follow the theme.
-export const Wordmark = ({ inverse = false, className = "" }) => (
-  <span dir="ltr" translate="no" className={`wordmark${inverse ? " wordmark--inverse" : ""} ${className}`}>
-    <span className="wordmark-freely">{tr("freely")}</span> <span className="wordmark-slah">{tr("Slah")}</span>
+// The original FreelySlah logo, exactly as first designed: "freely" in Playfair Display
+// italic 600 and "Slah" in Dancing Script 700, both #022C22, "Slah" on a #BEF264 block.
+// Never restyle or recolour it; place it on a light surface instead.
+// The words are a brand name, never translated: kept as string expressions, not JSX text.
+export const Wordmark = ({ className = "" }) => (
+  <span dir="ltr" translate="no" className={`wordmark ${className}`}>
+    <span className="wordmark-freely">{"freely"}</span> <span className="wordmark-slah">{"Slah"}</span>
   </span>
 );
-Wordmark.propTypes = { inverse: PropTypes.bool, className: PropTypes.string };
+Wordmark.propTypes = { className: PropTypes.string };
 
 export const Container = ({ children, className = "" }) => (
   <div
@@ -183,7 +185,7 @@ Modal.propTypes = {
 
 export const BackLink = ({ to, children }) => (
   <Link to={to} className="text-sm text-gray-500 hover:text-fs-brand inline-block mb-4">
-    ← {children}
+    <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {children}
   </Link>
 );
 BackLink.propTypes = { to: PropTypes.string, children: PropTypes.node };

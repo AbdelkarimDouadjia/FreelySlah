@@ -15,6 +15,9 @@ const HomeFreelancer = lazy(() => import("../pages/HomeFreelancer/HomeFreelancer
 const FindService = lazy(() => import("../pages/FindService/FindService.jsx"));
 const FindJob = lazy(() => import("../pages/FindJob/FindJob.jsx"));
 const FindTalent = lazy(() => import("../pages/FindTalent/FindTalent.jsx"));
+const Agents = lazy(() => import("../pages/Agents/Agents.jsx"));
+const AgentDetail = lazy(() => import("../pages/Agents/AgentDetail.jsx"));
+const AgentRun = lazy(() => import("../pages/Agents/AgentRun.jsx"));
 const FindProduct = lazy(() => import("../pages/FindProduct/FindProduct.jsx"));
 const Service = lazy(() => import("../pages/Service/Service.jsx"));
 const Project = lazy(() => import("../pages/Project/Project.jsx"));
@@ -74,6 +77,8 @@ const router = createBrowserRouter([
       { path: "/findservice", element: <FindService /> },
       { path: "/findjob", element: <FindJob /> },
       { path: "/findtalent", element: <FindTalent /> },
+      { path: "/agents", element: <Agents /> },
+      { path: "/agents/:code", element: <AgentDetail /> },
       { path: "/supervisors", element: <FindSupervisor /> },
       { path: "/supervisors/:id", element: <SupervisorPage /> },
       { path: "/findproduct", element: <FindProduct /> },
@@ -92,6 +97,7 @@ const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: "/homeclient", element: <HomeClient /> },
+          { path: "/agents/runs/:id", element: <AgentRun /> },
           { path: "/homefreelancer", element: <HomeFreelancer /> },
           { path: "/createproject", element: <ProjectForm /> },
           { path: "/updateproject/:id", element: <ProjectForm /> },

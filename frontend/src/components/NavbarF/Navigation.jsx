@@ -8,20 +8,20 @@ import { t } from "../../i18n";
 export const getNavigation = (user) => {
   if (!user) {
     return [
+      { id: 1, name: t("Find talent"), path: "/findtalent" },
+      { id: 2, name: t("AI agents"), path: "/agents" },
+      { id: 3, name: t("How it works"), path: "/#how" },
       {
-        id: 1,
+        id: 4,
         name: t("Explore"),
         children: [
           { name: t("Find services"), path: "/findservice" },
-          { name: t("Find talent"), path: "/findtalent" },
+          { name: t("Services near you"), path: "/findservice?mode=onsite" },
           { name: t("Find a supervisor"), path: "/supervisors" },
           { name: t("Find projects"), path: "/findjob" },
           { name: t("Shop products"), path: "/findproduct" },
         ],
       },
-      { id: 2, name: t("Find talent"), path: "/findtalent" },
-      { id: 3, name: t("Find projects"), path: "/findjob" },
-      { id: 4, name: t("Shop"), path: "/findproduct" },
     ];
   }
   const admin = user.role === "admin" ? [{ id: 9, name: t("Admin"), path: "/admin" }] : [];
@@ -61,6 +61,7 @@ export const getNavigation = (user) => {
         { name: t("Post a project"), path: "/createproject" },
         { name: t("My projects"), path: "/manageprojects" },
         { name: t("Find talent"), path: "/findtalent" },
+        { name: t("Explore AI agents"), path: "/agents" },
         { name: t("Find a supervisor"), path: "/supervisors" },
         { name: t("Find services"), path: "/findservice" },
       ],

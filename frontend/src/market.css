@@ -1,15 +1,15 @@
 /* Shared interface tokens. Breakpoints follow Tailwind's existing sm/md/lg scale. */
 :root {
-  /* FreelySlah palette, taken from the logo: pine ink #00251E and the lime highlighter #BEF264 behind "Slah".
+  /* FreelySlah palette, taken from the logo: its ink #022C22 and the lime #BEF264 behind "Slah", on warm paper.
      Lime never carries text on a light ground (1.3:1); it is always paired with pine, as in the logo. */
-  --ink:#00251E; --ink-rgb:0 37 30;
+  --ink:#022C22; --ink-rgb:2 44 34;
   --brand:#0E6B4C; --brand-rgb:14 107 76;
   --brand-deep:#00412F; --brand-deep-rgb:0 65 47;
-  --muted:#4D605A; --muted-rgb:77 96 90;
-  --line:#D8E2DB; --line-rgb:216 226 219;
-  --line-strong:#7A8D86; --line-strong-rgb:122 141 134;
-  --wash:#EEF6E2; --wash-rgb:238 246 226;
-  --paper:#F6F9F1; --paper-rgb:246 249 241;
+  --muted:#55645D; --muted-rgb:85 100 93;
+  --line:#DCD9CE; --line-rgb:220 217 206;
+  --line-strong:#8A8F86; --line-strong-rgb:138 143 134;
+  --wash:#ECEFE0; --wash-rgb:236 239 224;
+  --paper:#F4F2EC; --paper-rgb:244 242 236;
   --lime:#BEF264; --lime-rgb:190 242 100;
   --amber:#F2B13C; --amber-rgb:242 177 60;
   --amber-ink:#8A5A00; --amber-ink-rgb:138 90 0;
@@ -17,10 +17,11 @@
   --amber-line:#F3D9A6; --amber-line-rgb:243 217 166;
   --late:#B8341F; --late-rgb:184 52 31;
   --late-deep:#8A2414; --late-deep-rgb:138 36 20;
+  --forest:#0F2D24; --forest-rgb:15 45 36; --night:#08201A;
   --deep:var(--brand-deep); --mint:var(--wash); --saffron:var(--amber); --pomegranate:var(--late);
   --success:var(--brand); --warning:var(--amber-ink); --error:var(--late);
   --step:.5rem; --radius:.75rem; --panel:1.25rem;
-  --lift:0 18px 40px -18px rgb(0 37 30 / .28); --focus:3px solid var(--brand); --speed:180ms; --ease:cubic-bezier(.22,1,.36,1);
+  --lift:0 18px 40px -18px rgb(2 44 34 / .28); --focus:3px solid var(--brand); --speed:180ms; --ease:cubic-bezier(.22,1,.36,1);
   --display:"Playfair Display",Georgia,serif; --latin:"Instrument Sans",system-ui,sans-serif;
   --arabic:"IBM Plex Sans Arabic",Tahoma,sans-serif; --display-ar:"Amiri","IBM Plex Sans Arabic",serif; --kufi:var(--display-ar);
   --content:84rem; --gutter:clamp(1rem,4vw,4rem);

@@ -6,7 +6,7 @@ import { Container, EmptyState, ErrorState, Spinner, StatusBadge } from "../../c
 import OrderRow from "../../components/OrderRow.jsx";
 import TalentCard from "../../components/cards/TalentCard.jsx";
 import TabSection from "../../components/section/TabSection";
-import { PopularServices } from "../Home/Home.jsx";
+import { PopularServices } from "../Home/Shelves.jsx";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { AuthContext } from "../../context/AuthContext";

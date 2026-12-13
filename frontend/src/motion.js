@@ -6,9 +6,10 @@
 import { useLayoutEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Flip } from "gsap/Flip";
 import { useGSAP } from "@gsap/react";
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+gsap.registerPlugin(ScrollTrigger, Flip, useGSAP);
 
 export const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 export const isRtl = () => document.documentElement.dir === "rtl";
@@ -46,4 +47,4 @@ export function usePageEnter(ref, key) {
   }, [ref, key]);
 }
 
-export { gsap, ScrollTrigger, useGSAP };
+export { gsap, ScrollTrigger, Flip, useGSAP };
