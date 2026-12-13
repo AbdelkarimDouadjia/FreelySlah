@@ -10,6 +10,7 @@
 //   retry    (failed, at most MAX_ATTEMPTS in all) -> queued
 import AgentRun, { ACTIVE_STATES } from "../../models/agentRun.model.js";
 import Project from "../../models/project.model.js";
+import env from "../../config/env.js";
 import createError from "../../utils/createError.js";
 import { getAgent } from "./registry.js";
 
@@ -106,6 +107,7 @@ export const createRun = async ({ userId, code, input = {}, projectId = null, id
 
 /** Executes a queued run. Safe to call twice: only one call can move it to running. */
 export const execute = async (runId) => {
+  if (!env.AGENTS_ENABLED) return null;
   const run = await AgentRun.findOneAndUpdate(
     { _id: runId, status: "queued" },
     { $set: { status: "running", startedAt: new Date(), error: null }, $inc: { attempts: 1 }, ...event("started") },
@@ -113,20 +115,26 @@ export const execute = async (runId) => {
   );
   if (!run) return null;
   const agent = getAgent(run.agent);
+  // A second worker may have recovered and retried this run while the old worker was still alive.
+  const activeAttempt = { _id: run._id, status: "running", attempts: run.attempts };
   try {
     if (!agent || agent.version !== run.version) throw Object.assign(new Error("This agent version is no longer available."), { code: "unavailable" });
+    const costDZD = agent.cost.amountDZD;
+    if (!Number.isSafeInteger(costDZD) || costDZD < 0 || costDZD > run.maxSpendDZD) {
+      throw Object.assign(new Error("The current price is invalid or exceeds your spending cap."), { code: "unavailable" });
+    }
     // the agent gets a copy of the validated input, nothing else
     const result = await withTimeout(agent.run(structuredClone(run.input)), agent.timeoutMs);
     const done = await AgentRun.findOneAndUpdate(
-      { _id: run._id, status: "running" },
-      { $set: { status: "awaiting_review", output: result.output, engine: result.engine, costDZD: agent.cost.amountDZD, finishedAt: new Date() }, ...event("output_ready", result.engine) },
+      activeAttempt,
+      { $set: { status: "awaiting_review", output: result.output, engine: result.engine, costDZD, finishedAt: new Date() }, ...event("output_ready", result.engine) },
       { returnDocument: "after" }
     );
     return done; // null when the run was cancelled meanwhile: the late result is dropped
   } catch (err) {
     const message = err?.code === "timeout" || err?.code === "unavailable" ? err.message : "The agent could not finish this run.";
     return AgentRun.findOneAndUpdate(
-      { _id: run._id, status: "running" },
+      activeAttempt,
       { $set: { status: "failed", error: message, finishedAt: new Date() }, ...event("failed", err?.code || "error") },
       { returnDocument: "after" }
     );
@@ -188,7 +196,7 @@ export const reviewRun = async (id, userId, { decision, note = "" }) => {
 export const retryRun = async (id, userId) => {
   const run = await AgentRun.findOneAndUpdate(
     { _id: id, owner: userId, status: "failed", attempts: { $lt: MAX_ATTEMPTS } },
-    { $set: { status: "queued" }, ...event("retried") },
+    { $set: { status: "queued", error: null }, $unset: { startedAt: 1, finishedAt: 1 }, ...event("retried") },
     { returnDocument: "after" }
   );
   if (!run) {
@@ -210,6 +218,7 @@ export const deleteRun = async (id, userId) => {
 
 /** After a restart: queued runs start again; a run cut off mid-way is marked failed and can be retried. */
 export const recoverRuns = async () => {
+  if (!env.AGENTS_ENABLED) return 0;
   await AgentRun.updateMany(
     { status: "running" },
     { $set: { status: "failed", error: "The run was interrupted by a server restart.", finishedAt: new Date() }, $push: { events: { at: new Date(), type: "interrupted" } } }

@@ -11,7 +11,7 @@ import AgentRun from "../models/agentRun.model.js";
 import Order from "../models/order.model.js";
 import Proposal from "../models/proposal.model.js";
 import { getAgent } from "../services/agents/registry.js";
-import { drain, recoverRuns, _setRunForTests, MAX_ATTEMPTS } from "../services/agents/runner.js";
+import { drain, execute, recoverRuns, _setRunForTests, MAX_ATTEMPTS } from "../services/agents/runner.js";
 
 before(async () => {
   await setupDb();
@@ -210,6 +210,75 @@ test("spending cap: a run that costs more than the cap is refused", async () => 
   }
 });
 
+test("a price increase beyond the cap blocks execution even after preparation", async () => {
+  const client = await newUser();
+  const { body } = await prepare(client);
+  const agent = getAgent(body.agent);
+  const original = agent.cost.amountDZD;
+  let called = false;
+  const restore = _setRunForTests(body.agent, async () => {
+    called = true;
+    return { engine: "rules", output: {} };
+  });
+  try {
+    agent.cost.amountDZD = body.maxSpendDZD + 1;
+    await client.agent.post(`/api/agents/runs/${body._id}/approve`);
+    await drain();
+    const { body: run } = await get(client, body._id);
+    assert.equal(called, false);
+    assert.equal(run.status, "failed");
+    assert.match(run.error, /spending cap/);
+    assert.equal(run.costDZD, 0);
+    assert.equal(run.output, null);
+  } finally {
+    agent.cost.amountDZD = original;
+    restore();
+  }
+});
+
+test("a recovered attempt cannot overwrite an active retry with a late result or error", async () => {
+  const client = await newUser();
+  for (const fail of [false, true]) {
+    const { body } = await prepare(client);
+    const first = Promise.withResolvers();
+    const second = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const restarted = Promise.withResolvers();
+    let calls = 0;
+    const restore = _setRunForTests(body.agent, () => {
+      if (++calls === 1) {
+        started.resolve();
+        return first.promise;
+      }
+      restarted.resolve();
+      return second.promise;
+    });
+    try {
+      await AgentRun.updateOne({ _id: body._id }, { status: "queued", approvedAt: new Date() });
+      const old = execute(body._id);
+      await started.promise;
+      await recoverRuns();
+      const retry = await client.agent.post(`/api/agents/runs/${body._id}/retry`);
+      assert.equal(retry.status, 200);
+      await restarted.promise;
+      if (fail) first.reject(new Error("late failure"));
+      else first.resolve({ engine: "rules", output: { old: true } });
+      assert.equal(await old, null);
+      assert.equal(retry.body.error, null);
+      assert.equal(retry.body.finishedAt, undefined);
+      second.resolve({ engine: "rules", output: { current: true } });
+      await drain();
+      const { body: run } = await get(client, body._id);
+      assert.deepEqual(run.output, { current: true });
+      assert.equal(run.status, "awaiting_review");
+    } finally {
+      first.resolve();
+      second.resolve();
+      restore();
+    }
+  }
+});
+
 test("retention: the owner can erase a finished run, not a running one", async () => {
   const client = await newUser();
   const r = await prepare(client);
@@ -236,10 +305,15 @@ test("after a restart, queued runs run and interrupted ones become retryable", a
 
 test("AGENTS_ENABLED=false turns the whole area off", async () => {
   const client = await newUser();
+  const { body } = await prepare(client);
+  await AgentRun.updateOne({ _id: body._id }, { status: "queued", approvedAt: new Date() });
   env.AGENTS_ENABLED = false;
   try {
     assert.equal((await client.agent.get("/api/agents")).status, 404);
     assert.equal((await prepare(client)).status, 404);
+    assert.equal(await recoverRuns(), 0);
+    assert.equal(await execute(body._id), null);
+    assert.equal((await AgentRun.findById(body._id)).status, "queued");
   } finally {
     env.AGENTS_ENABLED = true;
   }
