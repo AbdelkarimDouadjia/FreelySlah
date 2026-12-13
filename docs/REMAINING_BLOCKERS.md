@@ -103,6 +103,6 @@ See [RELEASE_READINESS.md](RELEASE_READINESS.md) for the current gaps, and the b
 [audit/CURRENT_STATE.md](audit/CURRENT_STATE.md#remediation-backlog-prioritised). Open items
 include:
 - matching latency above about 50,000 sellers ([AI_EVALUATION.md](AI_EVALUATION.md#still-to-do));
-- translated emails;
+- human review and SMTP delivery checks for localized account emails, including fallback language;
 - confirming, with the relevant bodies, the list of trades that carry a credential warning;
 - road distances: geo search uses straight-line distances between wilaya capitals.

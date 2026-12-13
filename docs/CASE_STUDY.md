@@ -1,5 +1,7 @@
 # FreelySlah: a technical case study
 
+The [Phase 4 measurements](PHASE4.md) reproduce lexical retrieval on Windows and compare the interface across two scripts. Removing categories reduced test hybrid nDCG@10 from 0.961 to 0.887. The small synthetic language slices motivate the [independent review protocol](PHASE4_REVIEW.md). The machine available for the test could not establish Blackwell inference performance. Production ranking is unchanged.
+
 FreelySlah is a marketplace for Algerian freelancers, local professionals and sellers. This case
 study covers the four engineering problems in it that go beyond a standard web application:
 

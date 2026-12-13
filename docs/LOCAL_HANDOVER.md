@@ -104,6 +104,22 @@ The full suite takes about 9 minutes on this CPU (much longer than on CI).
 | Backend tests, clean environment, with the test fix | **249/249** (same as CI) |
 | Browser suites, financial reconciliation, local site on :8080 | Not run: they need Docker (or a native API and web setup), which isn't installed |
 
+## Native demo without Docker (Phase 4)
+
+While Docker is not installed, the demo runs natively. Nothing about it is in the repository,
+because the launcher holds generated local secrets.
+
+- Data: `%LOCALAPPDATA%\FreelyPhase4\db`, MongoDB 7 replica set `rs4` on `127.0.0.1:27019`,
+  database `phase4_demo`. **Keep this folder: it is the demo data.**
+- MongoDB binary: `%LOCALAPPDATA%\FreelyPhase4\mongodb-7.0.14\bin\mongod.exe`.
+- Launcher: `%LOCALAPPDATA%\FreelyPhase4\resume.cjs`, run from the repository root. It starts
+  the API on `127.0.0.1:8800` with demo mode, mock payments and blank legacy variables (it never
+  reads `api/.env`). Vite serves the web on `8080` and proxies `/api` to 8800.
+- Run Vite from the physical `F:\…` path, not through the `C:\Users\…\Desktop` junction:
+  through the junction, Vite served raw JSX and the page stayed blank.
+- Browser suites and destructive tests use other databases (`phase4_<tag>`) on the same server,
+  never `phase4_demo`.
+
 ## Next steps
 
 1. Owner: decide whether to install Docker Desktop, retire `api/.env`, and remove the token from

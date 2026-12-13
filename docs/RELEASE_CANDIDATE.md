@@ -1,5 +1,7 @@
 # Functional release candidate (Phase 3C)
 
+For the separate design branch, see [Phase 4 evidence and beta gates](PHASE4.md). The following is the historical functional baseline.
+
 **Status:** functional release candidate on `develop`. It is not merged to `main` and not
 deployed publicly. Payments run in test mode only.
 
