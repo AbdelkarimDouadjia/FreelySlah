@@ -71,6 +71,72 @@ const LifecyclePanel = ({ lifecycle, canDecide }) => {
 };
 LifecyclePanel.propTypes = { lifecycle: PropTypes.object, canDecide: PropTypes.bool };
 
+/**
+ * The single most useful thing for this person to do now, from the workspace data and their
+ * permissions, highest priority first. Counts only (never task titles), with a link to the right view.
+ */
+const nextSteps = (ws, me) => {
+  const has = (p) => ws.permissions.includes(p);
+  const live = ws.tasks.filter((t) => t.status !== "cancelled");
+  const open = (t) => !["done", "cancelled"].includes(t.status);
+  const late = (t) => t.dueDate && Date.parse(t.dueDate) < Date.now() && open(t);
+  const lookup = new Map(ws.tasks.map((t) => [t._id, t]));
+  const ready = (t) => t.dependsOn.every((id) => !lookup.get(id) || ["done", "cancelled"].includes(lookup.get(id).status));
+  const steps = [];
+  if (has("accept") && ws.lifecycle?.canAccept) steps.push({ tone: "go", text: tr("Everything is delivered. Check the work, then accept the project with the button at the top.") });
+  const toReview = live.filter((t) => t.status === "review" && t.submissions?.at(-1)?.by !== me);
+  if (has("task.review") && toReview.length) steps.push({ text: tr("{{count}} task waits for your review", { count: toReview.length }), to: { tab: "board", filter: "review" }, action: tr("Open the tasks to review") });
+  const proposed = ws.scopeChanges.filter((c) => c.status === "proposed");
+  if (has("scope.decide") && proposed.length) steps.push({ text: tr("{{count}} change to the scope waits for your decision", { count: proposed.length }), to: { tab: "scope" }, action: tr("Decide now") });
+  const unread = (ws.reports || []).filter((r) => !r.acknowledgedAt);
+  if (has("report.ack") && unread.length) steps.push({ text: tr("{{count}} supervisor report to read", { count: unread.length }), to: { tab: "reports" }, action: tr("Read the reports") });
+  const mine = live.filter((t) => t.assigneeId === me && open(t));
+  const mineLate = mine.filter(late);
+  if (mineLate.length) steps.push({ tone: "late", text: tr("{{count}} of your tasks is overdue", { count: mineLate.length }), to: { tab: "board", owner: me, filter: "overdue" }, action: tr("See my late tasks") });
+  const mineReady = mine.filter((t) => ["todo", "in_progress"].includes(t.status) && ready(t));
+  if (mineReady.length) steps.push({ text: tr("{{count}} task is yours to work on", { count: mineReady.length }), to: { tab: "board", owner: me }, action: tr("See my tasks") });
+  const risks = ws.risks.filter((r) => r.status === "open");
+  if (has("risk.manage") && risks.length) steps.push({ text: tr("{{count}} open risk has no mitigation yet", { count: risks.length }), to: { tab: "risks" }, action: tr("Look at the risks") });
+  if (has("report.write") && live.length) {
+    const last = Math.max(0, ...(ws.reports || []).map((r) => Date.parse(r.createdAt) || 0));
+    if (Date.now() - last > 7 * 86400000) steps.push({ text: tr("No status report this week"), to: { tab: "reports" }, action: tr("Write one") });
+  }
+  return steps;
+};
+
+const NextStep = ({ ws, me, onGo }) => {
+  if (ws.role === "admin") return null;
+  const [first, ...rest] = nextSteps(ws, me);
+  return (
+    <section className={"work-next" + (first?.tone ? " is-" + first.tone : "")} aria-label={tr("What to do next")} data-testid="next-step">
+      <p className="work-next-label">{tr("What to do next")}</p>
+      {first ? (
+        <>
+          <div className="work-next-main">
+            <p>{first.text}</p>
+            {first.to && <button type="button" onClick={() => onGo(first.to)}>{first.action}</button>}
+          </div>
+          {rest.length > 0 && (
+            <ul>
+              {rest.map((x) => (
+                <li key={x.text}>
+                  <span>{x.text}</span>
+                  {x.to && <button type="button" onClick={() => onGo(x.to)}>{x.action}</button>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <div className="work-next-main"><p>{tr("Nothing is waiting for you right now.")}</p></div>
+      )}
+    </section>
+  );
+};
+NextStep.propTypes = { ws: PropTypes.object.isRequired, me: PropTypes.string, onGo: PropTypes.func.isRequired };
+
+const ROLE_LABEL = { client: N_("client"), supervisor: N_("supervisor"), member: N_("freelancer"), admin: N_("administrator") };
+
 const COLUMNS = [
   ["todo", "To do"],
   ["in_progress", "In progress"],
@@ -119,6 +185,49 @@ const useAct = (refresh) => {
 };
 
 // ---------- tasks ----------
+
+/** Each task drawn from when it was created to its due date (or to when it was done). */
+const TaskTimeline = ({ tasks, member, onOpen }) => {
+  const dated = tasks.filter((t) => t.dueDate || t.completedAt);
+  const undated = tasks.filter((t) => !dated.includes(t));
+  const now = Date.now();
+  const startOf = (t) => Date.parse(t.createdAt) || now;
+  const endOf = (t) => Date.parse(t.status === "done" && t.completedAt ? t.completedAt : t.dueDate) || now;
+  const from = Math.min(now, ...dated.map(startOf));
+  const to = Math.max(now, ...dated.map(endOf));
+  const span = Math.max(1, to - from);
+  const at = (v) => `${((v - from) / span) * 100}%`;
+  const rows = [...dated].sort((a, b) => endOf(a) - endOf(b));
+  return (
+    <div className="work-timeline">
+      <p className="work-timeline-scale"><span>{formatDate(from)}</span><span>{formatDate(to)}</span></p>
+      {rows.length > 0 && (
+        <ol style={{ "--today": at(now) }}>
+          {rows.map((t) => {
+            const late = t.dueDate && Date.parse(t.dueDate) < now && t.status !== "done";
+            const a = member(t.assigneeId);
+            return (
+              <li key={t._id}>
+                <button type="button" onClick={() => onOpen(t._id)}>
+                  <span className="work-timeline-name">
+                    <bdi>{t.title}</bdi>
+                    <small>{a ? userName(a) : tr("unassigned")} · {t.status === "done" && t.completedAt ? tr("done {{date}}", { date: formatDate(t.completedAt) }) : t.dueDate ? tr("due {{date}}", { date: formatDate(t.dueDate) }) : ""}</small>
+                  </span>
+                  <span className="work-timeline-track" aria-hidden="true">
+                    <i className={`is-${t.status}${late ? " is-late" : ""}`} style={{ insetInlineStart: at(startOf(t)), inlineSize: `max(.5rem, ${((Math.max(endOf(t), startOf(t)) - startOf(t)) / span) * 100}%)` }} />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <p className="work-timeline-key">{tr("Bars run from when a task was created to its due date, or to when it was done. The line marks today.")}</p>
+      {undated.length > 0 && <p className="work-timeline-key">{tr("No due date:")} <bdi>{undated.map((t) => t.title).join(" · ")}</bdi></p>}
+    </div>
+  );
+};
+TaskTimeline.propTypes = { tasks: PropTypes.array.isRequired, member: PropTypes.func.isRequired, onOpen: PropTypes.func.isRequired };
 
 const TaskForm = ({ ws, task, onDone }) => {
   const { currentUser } = useContext(AuthContext);
@@ -381,9 +490,15 @@ const Board = ({ ws, refresh }) => {
   const [editing, setEditing] = useState(null); // task, or "new"
   const open = ws.tasks.find((t) => t._id === openId);
   const member = (id) => ws.members.find((m) => m._id === id);
-  const [agenda, setAgenda] = useState(false);
-  const [owner, setOwner] = useState("");
-  const [filter, setFilter] = useState("");
+  // View, status filter and owner live in the URL, so "what to do next" can link straight to them
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view") || "board";
+  const owner = params.get("owner") || "";
+  const filter = params.get("filter") || "";
+  const setParam = (key, value) => setParams((prev) => { const next = new URLSearchParams(prev); value ? next.set(key, value) : next.delete(key); return next; }, { replace: true });
+  const setOwner = (v) => setParam("owner", v);
+  const setFilter = (v) => setParam("filter", v);
+  const agenda = view === "dates";
   const lookup = new Map(ws.tasks.map(task => [task._id, task]));
   const dependencies = task => task.dependsOn.map(id => lookup.get(id)).filter(dep => dep && !["done", "cancelled"].includes(dep.status));
   const overdue = task => task.dueDate && Date.parse(task.dueDate) < Date.now() && task.status !== "done";
@@ -415,8 +530,9 @@ const Board = ({ ws, refresh }) => {
       {ws.progress.total > 0 && (
         <div className="work-tools">
           <div role="group" aria-label={tr("Task view")}>
-            <button type="button" aria-pressed={!agenda} onClick={() => setAgenda(false)}>{tr("Board")}</button>
-            <button type="button" aria-pressed={agenda} onClick={() => setAgenda(true)}>{tr("Due dates")}</button>
+            <button type="button" aria-pressed={view === "board"} onClick={() => setParam("view", "")}>{tr("Board")}</button>
+            <button type="button" aria-pressed={agenda} onClick={() => setParam("view", "dates")}>{tr("Due dates")}</button>
+            <button type="button" aria-pressed={view === "timeline"} onClick={() => setParam("view", "timeline")}>{tr("Timeline")}</button>
           </div>
           <select aria-label={tr("Filter by status")} className="input" value={filter} onChange={event => setFilter(event.target.value)}>
             <option value="">{tr("Show all tasks")}</option>
@@ -433,7 +549,9 @@ const Board = ({ ws, refresh }) => {
       {!ws.progress.total ? (
         <EmptyState title={tr("No tasks yet")} text={tr("Break the project into tasks, assign them and link them to milestones.")} />
       ) : !tasks.length ? (
-        <EmptyState title={tr("No matching tasks")} action={<button className="btn-outline" onClick={() => {setOwner(""); setFilter("");}}>{tr("Clear filters")}</button>} />
+        <EmptyState title={tr("No matching tasks")} action={<button className="btn-outline" onClick={() => setParams((prev) => { const next = new URLSearchParams(prev); next.delete("owner"); next.delete("filter"); return next; }, { replace: true })}>{tr("Clear filters")}</button>} />
+      ) : view === "timeline" ? (
+        <TaskTimeline tasks={tasks} member={member} onOpen={setOpenId} />
       ) : agenda ? (
         <ol className="work-agenda">
           {sorted.map(task => (
@@ -971,6 +1089,7 @@ ActivityLog.propTypes = { ws: PropTypes.object.isRequired };
 
 const Workspace = () => {
   const { id } = useParams();
+  const { currentUser } = useContext(AuthContext);
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") || "board";
   const qc = useQueryClient();
@@ -1001,7 +1120,7 @@ const Workspace = () => {
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold">{ws.project.title}</h1>
           <p className="text-gray-500 mt-1">
-            {tr("Workspace · you are the")} {tr(ws.role === "member" ? "freelancer" : ws.role)}
+            {tr("Workspace · you are the")} {tr(ROLE_LABEL[ws.role] || ws.role)}
             {ws.role === "admin" && tr(" (read-only)")}
           </p>
           <div className="flex -space-x-2 rtl:space-x-reverse mt-3">
@@ -1031,6 +1150,7 @@ const Workspace = () => {
           </p>
         </Card>
       )}
+      <NextStep ws={ws} me={currentUser?._id} onGo={(to) => setParams(to)} />
       <LifecyclePanel lifecycle={ws.lifecycle} canDecide={ws.permissions.includes("accept")} />
       <dl className="work-summary" aria-label={tr("Team progress")}>
         {[[tr("Tasks completed"), p.done + " / " + p.total], [tr("In progress"), p.inProgress], [tr("Needs review"), p.review], [tr("Blocked"), p.blocked], [tr("overdue"), p.overdue]].map(([label, count]) => (
@@ -1042,6 +1162,7 @@ const Workspace = () => {
         <div className="bg-purple-400" style={{ width: `${p.total ? (p.review / p.total) * 100 : 0}%` }} />
         <div className="bg-blue-400" style={{ width: `${p.total ? (p.inProgress / p.total) * 100 : 0}%` }} />
       </div>
+      <div className="work-layout">
       <Tabs
         value={tab}
         onChange={(t) => setParams({ tab: t }, { replace: true })}
@@ -1056,12 +1177,13 @@ const Workspace = () => {
           { value: "activity", label: tr("Activity") },
         ]}
       />
-      {tab === "board" && <Board ws={ws} refresh={refresh} />}
-      {tab === "documents" && <Documents ws={ws} refresh={refresh} />}
-      {tab === "scope" && <Scope ws={ws} refresh={refresh} />}
-      {tab === "risks" && <Risks ws={ws} refresh={refresh} />}
-      {tab === "reports" && <Reports ws={ws} refresh={refresh} />}
-      {tab === "activity" && <ActivityLog ws={ws} />}
+      {tab === "board" && <div className="work-pane"><Board ws={ws} refresh={refresh} /></div>}
+      {tab === "documents" && <div className="work-pane"><Documents ws={ws} refresh={refresh} /></div>}
+      {tab === "scope" && <div className="work-pane"><Scope ws={ws} refresh={refresh} /></div>}
+      {tab === "risks" && <div className="work-pane"><Risks ws={ws} refresh={refresh} /></div>}
+      {tab === "reports" && <div className="work-pane"><Reports ws={ws} refresh={refresh} /></div>}
+      {tab === "activity" && <div className="work-pane"><ActivityLog ws={ws} /></div>}
+      </div>
     </Container>
   );
 };

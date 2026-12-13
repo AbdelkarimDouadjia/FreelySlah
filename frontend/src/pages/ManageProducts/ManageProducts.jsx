@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../context/AuthContext";
 import ManageTable from "../../components/ManageTable.jsx";
-import { DeskHeader, DeskStats } from "../HomeClient/Desk";
+import { DeskHeader, DeskQueue, DeskStats } from "../HomeClient/Desk";
 import { Container, EmptyState, Pagination } from "../../components/ui";
 import useList from "../../hooks/useList";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
@@ -28,6 +28,7 @@ const ManageProducts = () => {
   const inTransit = orders.items.filter(o => ["shipped", "in_transit", "out_for_delivery"].includes(o.shipment?.status)).length;
   const returns = orders.items.filter(o => ["requested", "approved", "shipped_back"].includes(o.returnRequest?.status)).length;
   const activeOrders = "/orders?role=seller&type=product&status=active";
+  const soldOut = list.items.filter(p => p.isActive && (p.stock === 0 || p.variants?.some(v => v.stock === 0))).length;
   const refresh = () => qc.invalidateQueries({ queryKey: ["products"] });
 
   const update = async (p, patch, msg) => {
@@ -58,6 +59,14 @@ const ManageProducts = () => {
         <Link to="/createproduct" className="btn-primary">{t("+ Add a product")}</Link>
       </DeskHeader>
       {orders.total > orders.items.length && <p className="mb-3">{t("Showing the most recent {{limit}} orders in progress.", { limit: orders.items.length })}</p>}
+      <DeskQueue
+        loading={orders.isLoading || list.isLoading}
+        items={[
+          toShip > 0 && { tone: "urgent", text: t("{{count}} order to ship", { count: toShip }), to: activeOrders, action: t("Prepare the shipments") },
+          returns > 0 && { tone: "urgent", text: t("{{count}} return to handle", { count: returns }), to: "/orders?role=seller&type=product&status=delivered", action: t("Handle returns") },
+          soldOut > 0 && { text: t("{{count}} published product is out of stock", { count: soldOut }), to: "/manageproducts", action: t("Restock") },
+        ]}
+      />
       <DeskStats query={orders} items={[
         { label: t("Orders in progress"), value: orders.items.length, to: "/orders?role=seller&type=product&status=active,delivered" },
         { label: t("To ship"), value: toShip, to: activeOrders, priority: toShip > 0 },

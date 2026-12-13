@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { FiArrowUpRight } from "react-icons/fi";
 import { ErrorState, Spinner } from "../../components/ui";
+import { t } from "../../i18n";
 import "./desk.css";
 
 export const DeskHeader = ({ label, title, children }) => (
@@ -41,3 +42,27 @@ export const DeskSection = ({ title, to, action, children }) => (
   </section>
 );
 DeskSection.propTypes = { title: PropTypes.string, to: PropTypes.string, action: PropTypes.string, children: PropTypes.node };
+
+/** What waits on this person, most urgent first; every count comes from data already on the page. */
+export const DeskQueue = ({ items, loading }) => {
+  if (loading) return null;
+  const list = items.filter(Boolean);
+  return (
+    <section className="desk-queue" aria-labelledby="desk-queue-title">
+      <h2 id="desk-queue-title">{t("Waiting on you")}</h2>
+      {list.length ? (
+        <ul>
+          {list.map((x) => (
+            <li key={x.text} className={x.tone ? "is-" + x.tone : undefined}>
+              <span>{x.text}</span>
+              <Link to={x.to}>{x.action}<FiArrowUpRight aria-hidden="true" /></Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>{t("Nothing waits on you right now.")}</p>
+      )}
+    </section>
+  );
+};
+DeskQueue.propTypes = { items: PropTypes.array.isRequired, loading: PropTypes.bool };

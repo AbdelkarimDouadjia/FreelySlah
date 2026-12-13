@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { DeskHeader, DeskSection, DeskStats } from "./Desk";
+import { DeskHeader, DeskQueue, DeskSection, DeskStats } from "./Desk";
 import { Container, EmptyState, ErrorState, Spinner, StatusBadge } from "../../components/ui";
 import OrderRow from "../../components/OrderRow.jsx";
 import TalentCard from "../../components/cards/TalentCard.jsx";
@@ -28,6 +28,8 @@ const HomeClient = () => {
   const projects = useList("my-projects", "/projects", { userId: currentUser._id, limit: 5 });
   const talent = useList("talent", "/users", { sort: "rating", limit: 4 });
   const b = stats.data?.buyer || {};
+  const withProposals = projects.items.filter((p) => p.status === "open" && p.proposalsCount > 0);
+  const proposalCount = withProposals.reduce((n, p) => n + p.proposalsCount, 0);
 
   return (
     <>
@@ -49,16 +51,14 @@ const HomeClient = () => {
           <Link to="/appointments">{t("Appointments")}</Link>
           <Link to="/findproduct">{t("Shop products")}</Link>
         </nav>
-        {b.delivered?.count > 0 && (
-          <div className="desk-call">
-            <span>
-              {t("Needs review")} · <b>{b.delivered.count}</b>
-            </span>
-            <Link to="/orders?role=buyer&status=delivered" className="font-medium underline">
-              {t("Review deliveries")}
-            </Link>
-          </div>
-        )}
+        <DeskQueue
+          loading={stats.isLoading || projects.isLoading}
+          items={[
+            b.disputed?.count > 0 && { tone: "urgent", text: t("{{count}} order in dispute", { count: b.disputed.count }), to: "/orders?role=buyer&status=disputed", action: t("Open the disputes") },
+            b.delivered?.count > 0 && { tone: "urgent", text: t("{{count}} delivery waits for your review", { count: b.delivered.count }), to: "/orders?role=buyer&status=delivered", action: t("Review deliveries") },
+            proposalCount > 0 && { text: t("{{count}} proposal to compare on your open projects", { count: proposalCount }), to: "/manageprojects", action: t("Compare proposals") },
+          ]}
+        />
 
         <div className="desk-columns">
           <DeskSection title={t("My projects")} to="/manageprojects" action={t("Manage projects")}>

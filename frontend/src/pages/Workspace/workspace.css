@@ -74,3 +74,50 @@
 @media (prefers-reduced-motion: reduce) {
   .work-board button {transition: none}
 }
+
+/* ---------- project shell: what to do next, side navigation, timeline ---------- */
+.work-next {display: grid; gap: .6rem; margin-block-end: 1.25rem; padding: 1.1rem 1.25rem; border-radius: .9rem; background: var(--work-ink); color: #f8f8f2}
+.work-next.is-late {background: #5c2412}
+.work-next.is-go {background: #0d4d3d}
+.work-next-label {font-size: .75rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--lime, #bef264)}
+:lang(ar) .work-next-label {letter-spacing: normal; text-transform: none; font-size: .85rem}
+.work-next-main {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem}
+.work-next-main p {font-size: clamp(1.1rem, 2vw, 1.4rem); font-weight: 600; line-height: 1.35; letter-spacing: -.01em; max-inline-size: 46ch}
+.work-next button {min-block-size: 2.75rem; padding-inline: 1.15rem; border-radius: 99px; font-weight: 650; font-size: .9rem; background: var(--lime, #bef264); color: var(--work-ink); white-space: nowrap}
+.work-next button:hover {background: #fff}
+.work-next ul {display: grid; gap: .1rem; border-block-start: 1px solid #ffffff2e; padding-block-start: .5rem}
+.work-next li {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1rem; font-size: .88rem; color: #dfe7e1}
+.work-next li button {background: transparent; color: #f8f8f2; border: 1px solid #ffffff55; min-block-size: 2.4rem; font-size: .82rem}
+.work-next li button:hover {background: #ffffff1f}
+.work-layout {display: grid; grid-template-columns: minmax(0, 12.5rem) minmax(0, 1fr); gap: 1.75rem; align-items: start; margin-block-start: 1.5rem}
+.work-layout > .section-tabs {position: sticky; top: 5.5rem; flex-direction: column; border: 0; padding: 0; margin: 0; gap: .15rem; overflow: visible}
+.work-layout > .section-tabs button {display: flex; justify-content: space-between; align-items: center; border: 0; margin: 0; border-radius: .5rem; text-align: start; white-space: normal; color: #42534d; padding: .65rem .85rem}
+.work-layout > .section-tabs button:hover {background: var(--work-surface); color: var(--work-ink)}
+.work-layout > .section-tabs button[aria-pressed=true] {background: var(--work-ink); color: #fff}
+.work-layout > .section-tabs button[aria-pressed=true] span {color: var(--lime, #bef264)}
+.work-pane {min-width: 0}
+.work-timeline {border: 1px solid var(--work-line); border-radius: .8rem; background: #fff; padding: 1rem}
+.work-timeline-scale {display: flex; justify-content: space-between; font-size: .78rem; color: #50635f; margin-inline-start: 38%; padding-block-end: .4rem; border-block-end: 1px solid var(--work-line)}
+.work-timeline-track::after {content: ""; position: absolute; inset-block: -.35rem; inset-inline-start: var(--today); border-inline-start: 2px solid var(--work-alert)}
+.work-timeline li + li {border-block-start: 1px solid #edf1ed}
+.work-timeline button {display: grid; grid-template-columns: 38% 1fr; align-items: center; width: 100%; text-align: start; padding-block: .55rem; gap: 1rem; border-radius: .4rem}
+.work-timeline button:hover {background: var(--work-surface)}
+.work-timeline-name {display: grid; min-width: 0; font-size: .88rem; font-weight: 600}
+.work-timeline-name small {font-weight: 400; color: #50635f; font-size: .76rem}
+.work-timeline-track {position: relative; display: block; block-size: .8rem; background: repeating-linear-gradient(to right, #eef2ee 0 calc(10% - 1px), #fff calc(10% - 1px) 10%); margin-inline-end: 1rem}
+.work-timeline-track i {position: absolute; inset-block: 0; border-radius: .4rem; background: #87958f}
+.work-timeline-track i.is-in_progress {background: #6678a5}
+.work-timeline-track i.is-review {background: #957037}
+.work-timeline-track i.is-done {background: var(--work-active)}
+.work-timeline-track i.is-late, .work-timeline-track i.is-blocked {background: var(--work-alert)}
+.work-timeline-key {font-size: .78rem; color: #50635f; margin-block-start: .75rem}
+@media (max-width: 900px) {
+  .work-layout {grid-template-columns: minmax(0, 1fr); gap: .5rem}
+  .work-layout > .section-tabs {position: static; flex-direction: row; overflow-x: auto; padding-block-end: .4rem}
+  .work-layout > .section-tabs button {white-space: nowrap; gap: .3rem}
+  .work-timeline button {grid-template-columns: 1fr; gap: .35rem}
+  .work-timeline-scale {margin-inline-start: 0}
+}
+.work-layout > .section-tabs button span {white-space: nowrap}
+.work-timeline-scale {margin-inline: calc(38% + 1rem) 1rem}
+@media (max-width: 900px) {.work-timeline-scale {margin-inline: 0}}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { DeskHeader, DeskSection, DeskStats } from "../HomeClient/Desk";
+import { DeskHeader, DeskQueue, DeskSection, DeskStats } from "../HomeClient/Desk";
 import { Card, Container, EmptyState, ErrorState, Modal, Pagination, Spinner, StatusBadge } from "../../components/ui";
 import useQueryParams from "../../hooks/useQueryParams";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
@@ -77,6 +77,13 @@ const Overview = () => {
   const max = Math.max(1, ...history.map(d => d.count));
   return (
     <div className="space-y-8">
+      <DeskQueue
+        items={[
+          o.disputed?.count > 0 && { tone: "urgent", text: t("{{count}} order in dispute", { count: o.disputed.count }), to: "/admin?tab=orders&status=disputed", action: t("Open the disputes") },
+          data.pendingWithdrawals.count > 0 && { tone: "urgent", text: t("{{count}} withdrawal to pay ({{amount}})", { count: data.pendingWithdrawals.count, amount: formatDZD(data.pendingWithdrawals.amount) }), to: "/admin?tab=withdrawals", action: t("Pay withdrawals") },
+          data.newContacts > 0 && { text: t("{{count}} new contact message", { count: data.newContacts }), to: "/admin?tab=contacts", action: t("Read the messages") },
+        ]}
+      />
       <DeskSection title={t("Awaiting action")} to="/admin?tab=reconciliation" action={t("Reconciliation")}>
         <DeskStats query={stats} items={[
           { label: t("Disputes"), value: o.disputed?.count ?? 0, to: "/admin?tab=orders&status=disputed" },

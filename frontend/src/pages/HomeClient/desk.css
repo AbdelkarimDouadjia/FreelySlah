@@ -136,3 +136,14 @@
   .desk-inventory td:first-child a {min-width:0}
   .desk-inventory td:first-child img {flex:none}
 }
+.desk-queue {margin-block: 1.5rem 2rem; border-radius: .9rem; background: var(--desk-ink); color: #f4f3ea; padding: clamp(1rem, 2vw, 1.4rem) clamp(1rem, 2.4vw, 1.6rem)}
+.desk-queue h2 {font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--lime, #bef264); margin-block-end: .4rem}
+:lang(ar) .desk-queue h2 {text-transform: none; letter-spacing: normal; font-size: .9rem}
+.desk-queue > p {font-size: 1.05rem; font-weight: 600}
+.desk-queue li {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding-block: .6rem}
+.desk-queue li + li {border-block-start: 1px solid #ffffff26}
+.desk-queue li > span {font-size: clamp(1rem, 1.6vw, 1.2rem); font-weight: 600}
+.desk-queue li.is-urgent > span::before {content: ""; display: inline-block; inline-size: .55rem; block-size: .55rem; border-radius: 50%; background: #ff8a5c; margin-inline-end: .55rem; vertical-align: middle}
+.desk-queue a {display: inline-flex; align-items: center; gap: .35rem; min-block-size: 2.6rem; padding-inline: 1rem; border-radius: 99px; background: var(--lime, #bef264); color: var(--desk-ink); font-weight: 650; font-size: .88rem}
+.desk-queue a:hover {background: #fff}
+[dir=rtl] .desk-queue a svg {transform: scaleX(-1)}

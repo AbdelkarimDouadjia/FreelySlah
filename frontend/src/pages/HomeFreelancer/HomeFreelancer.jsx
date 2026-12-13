@@ -3,7 +3,7 @@ import { useContext } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AuthContext } from "../../context/AuthContext";
-import { DeskHeader, DeskSection, DeskStats } from "../HomeClient/Desk";
+import { DeskHeader, DeskQueue, DeskSection, DeskStats } from "../HomeClient/Desk";
 import { Container, EmptyState, ErrorState, Spinner } from "../../components/ui";
 import ProjectCard from "../../components/cards/ProjectCard.jsx";
 import OrderRow from "../../components/OrderRow.jsx";
@@ -20,6 +20,8 @@ const Supervision = ({ order }) => {
   });
   const tasks = workspace.data?.tasks.filter(task => task.status !== "cancelled") || [];
   const done = tasks.filter(task => task.status === "done").length;
+  const overdue = tasks.filter(task => task.dueDate && Date.parse(task.dueDate) < Date.now() && task.status !== "done").length;
+  const lastReport = Math.max(0, ...(workspace.data?.reports || []).map(r => Date.parse(r.createdAt) || 0));
   return (
     <article>
       <Link className="font-semibold hover:underline" to={`/project/${projectId}/workspace`}><bdi>{workspace.data?.project.title || order.title}</bdi></Link>
@@ -29,6 +31,9 @@ const Supervision = ({ order }) => {
             <span>{t("Done")} · {done} / {tasks.length}</span>
             <span>{t("Blocked")} · {tasks.filter(task => task.status === "blocked").length}</span>
             <span>{t("Risks")} · {workspace.data.risks.filter(risk => risk.status !== "closed").length}</span>
+            <span>{t("In review")} · {tasks.filter(task => task.status === "review").length}</span>
+            {overdue > 0 && <span className="desk-warning">{t("overdue")} · {overdue}</span>}
+            <span className={Date.now() - lastReport > 7 * 86400000 ? "desk-warning" : ""}>{lastReport ? t("Last report {{date}}", { date: formatDate(lastReport) }) : t("No report yet")}</span>
           </div>
           {tasks.length > 0 && <progress aria-label={t("Done")} value={done} max={tasks.length} />}
         </>
@@ -48,6 +53,9 @@ const HomeFreelancer = () => {
   const supervised = byDue.filter(order => order.seat?.kind === "supervisor" && order.projectId);
   const s = stats.data?.seller || {};
   const wallet = stats.data?.wallet || {};
+  const now = Date.now();
+  const late = byDue.filter((o) => Date.parse(o.dueDate) < now);
+  const soon = byDue.filter((o) => Date.parse(o.dueDate) >= now && Date.parse(o.dueDate) - now < 3 * 86400000);
 
   return (
     <Container className="role-desk">
@@ -61,6 +69,14 @@ const HomeFreelancer = () => {
         { label: t("Active orders"), value: (s.active?.count || 0) + (s.delivered?.count || 0), to: "/orders?role=seller&status=active,delivered" },
         { label: t("Completed orders"), value: s.completed?.count || 0, to: "/orders?role=seller&status=completed" },
       ]} />
+      <DeskQueue
+        loading={stats.isLoading || commitments.isLoading}
+        items={[
+          late.length > 0 && { tone: "urgent", text: t("{{count}} commitment is past its deadline", { count: late.length }), to: "/orders?role=seller&status=active", action: t("Deliver or talk to the client") },
+          soon.length > 0 && { text: t("{{count}} commitment is due within 3 days", { count: soon.length }), to: "/orders?role=seller&status=active", action: t("See the deadlines") },
+          wallet.balance > 0 && { text: t("{{amount}} is available to withdraw", { amount: formatDZD(wallet.balance) }), to: "/wallet", action: t("Withdraw") },
+        ]}
+      />
       <nav className="desk-nav" aria-label={t("Shortcuts")}>
         <Link to="/proposals">{t("My proposals")}</Link>
         <Link to="/appointments">{t("Appointments")}</Link>
