@@ -33,7 +33,7 @@ const BecomeSeller = () => {
 
   return (
     <>
-      <section className="my-11 py-20 bg-[#1F4B3F] bg-[url('/static/images/background/cta-service-v1-bg.jpg')] bg-blend-multiply bg-no-repeat bg-cover bg-center relative">
+      <section className="my-11 py-20 bg-[#0d1640] bg-[url('/static/images/background/cta-service-v1-bg.jpg')] bg-blend-multiply bg-no-repeat bg-cover bg-center relative">
         <div className="w-full px-3 mx-auto min-[576px]:max-w-[540px] min-[768px]:max-w-[720px] min-[992px]:max-w-[960px] min-[1200px]:max-w-[1140px] min-[1400px]:max-w-[1320px] !py-18">
           <div className="row">
             <div className="col-lg-12">
@@ -46,7 +46,7 @@ const BecomeSeller = () => {
                 </p>
               </div>
               <a
-                className="ud-btn btn-thm bg-[#5bbb7b] border-2 border-[#5bbb7b] text-white cursor-pointer font-medium flex justify-center items-center text-lg w-fit"
+                className="ud-btn btn-thm bg-[#1f3fd1] border-2 border-[#1f3fd1] text-white cursor-pointer font-medium flex justify-center items-center text-lg w-fit"
                 onClick={start}
               >
                 {t("Become Seller")}
@@ -74,7 +74,7 @@ const BecomeSeller = () => {
           <div className="row">
             <div className="col-lg-4">
               <div className="feature-box flex items-start">
-                {/* <FaGlobe className="text-2xl text-[#5bbb7b] me-3" /> */}
+                {/* <FaGlobe className="text-2xl text-[#1f3fd1] me-3" /> */}
                 <div>
                   <h3 className="text-lg font-semibold text-gray-800 mb-2">
                     {t("Global Reach")}
@@ -87,7 +87,7 @@ const BecomeSeller = () => {
             </div>
             <div className="col-lg-4">
               <div className="feature-box flex items-start">
-                {/* <FaClock className="text-2xl text-[#5bbb7b] me-3" /> */}
+                {/* <FaClock className="text-2xl text-[#1f3fd1] me-3" /> */}
                 <div>
                   <h3 className="text-lg font-semibold text-gray-800 mb-2">
                     {t("Flexibility")}
@@ -100,7 +100,7 @@ const BecomeSeller = () => {
             </div>
             <div className="col-lg-4">
               <div className="feature-box flex items-start">
-                {/* <FaLock className="text-2xl text-[#5bbb7b] me-3" /> */}
+                {/* <FaLock className="text-2xl text-[#1f3fd1] me-3" /> */}
                 <div>
                   <h3 className="text-lg font-semibold text-gray-800 mb-2">
                     {t("Secure Payments")}
@@ -167,11 +167,11 @@ const BecomeSeller = () => {
       <AboutArea />
       <Modal open={choosing} onClose={() => setChoosing(false)} title={t("What will you sell?")}>
         <div className="grid gap-3">
-          <button className="text-start border rounded-xl p-4 hover:border-[#5BBB7B]" onClick={() => become("service")}>
+          <button className="text-start border rounded-xl p-4 hover:border-[#1f3fd1]" onClick={() => become("service")}>
             <p className="font-semibold">{t("Services")}</p>
             <p className="text-sm text-gray-500">{t("Design, development, writing, tutoring… get hired for your skills.")}</p>
           </button>
-          <button className="text-start border rounded-xl p-4 hover:border-[#5BBB7B]" onClick={() => become("product")}>
+          <button className="text-start border rounded-xl p-4 hover:border-[#1f3fd1]" onClick={() => become("product")}>
             <p className="font-semibold">{t("Products")}</p>
             <p className="text-sm text-gray-500">{t("Open a store and sell handmade, new or used products.")}</p>
           </button>

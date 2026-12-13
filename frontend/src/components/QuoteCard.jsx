@@ -119,7 +119,7 @@ export default function QuoteCard({ quote: q, booking, onChange }) {
         </div>
       )}
       {q.status === "paid" && q.orderId && (
-        <Link to={`/orders/${q.orderId}`} className="text-sm text-[#5BBB7B] mt-2 inline-block">
+        <Link to={`/orders/${q.orderId}`} className="text-sm text-[#1f3fd1] mt-2 inline-block">
           {t("Open the order")}
         </Link>
       )}

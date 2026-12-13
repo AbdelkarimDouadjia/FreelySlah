@@ -75,10 +75,10 @@ export default function BookingPanel({ gig }) {
       )}
       <p className="text-xs text-gray-500 mt-1">{t("Times are in Algerian time.")}</p>
       <div className="flex items-center justify-between mt-3 text-sm">
-        <button className="text-[#5BBB7B] disabled:text-gray-300" disabled={week === 0} onClick={() => { setChosen(null); setWeek(week - 1); }}>
+        <button className="text-[#1f3fd1] disabled:text-gray-300" disabled={week === 0} onClick={() => { setChosen(null); setWeek(week - 1); }}>
           {t("← Earlier")}
         </button>
-        <button className="text-[#5BBB7B] disabled:text-gray-300" disabled={week >= 12} onClick={() => { setChosen(null); setWeek(week + 1); }}>
+        <button className="text-[#1f3fd1] disabled:text-gray-300" disabled={week >= 12} onClick={() => { setChosen(null); setWeek(week + 1); }}>
           {t("Later →")}
         </button>
       </div>
@@ -100,7 +100,7 @@ export default function BookingPanel({ gig }) {
                     data-testid="slot" aria-pressed={chosen === s.start}
                     onClick={() => setChosen(s.start)}
                     className={`text-sm min-h-[44px] px-3 py-2 rounded-lg border ${
-                      chosen === s.start ? "bg-[#222] text-white border-[#222]" : "border-[#E9E9E9] hover:border-[#5BBB7B]"
+                      chosen === s.start ? "bg-[#222] text-white border-[#222]" : "border-[#E9E9E9] hover:border-[#1f3fd1]"
                     }`}
                   >
                     {timeLabel(s.start)}

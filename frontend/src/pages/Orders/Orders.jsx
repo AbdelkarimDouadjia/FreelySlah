@@ -59,7 +59,7 @@ const Orders = () => {
             key={v}
             onClick={() => setQ({ type: v })}
             className={`text-xs px-3 py-1.5 rounded-full border ${
-              (q.type || "") === v ? "bg-[#5BBB7B] text-white border-[#5BBB7B]" : "bg-white"
+              (q.type || "") === v ? "bg-[#1f3fd1] text-white border-[#1f3fd1]" : "bg-white"
             }`}
           >
             {l}

@@ -25,7 +25,7 @@ const CoversFilter = ({ value, onChange }) => {
         ))}
       </select>
       {mine && value !== mine && (
-        <button type="button" className="text-sm underline text-[#1F4B3F]" onClick={() => onChange(mine)}>
+        <button type="button" className="text-sm underline text-[#0d1640]" onClick={() => onChange(mine)}>
           {t("Use my wilaya ({{wilaya}})", { wilaya: t(mine) })}
         </button>
       )}

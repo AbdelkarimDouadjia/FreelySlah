@@ -37,7 +37,7 @@ const FileList = ({ files }) =>
     <ul className="mt-2 space-y-1">
       {files.map((f) => (
         <li key={f.url}>
-          <a href={f.url} target="_blank" rel="noreferrer" className="text-sm text-[#0E9F6E] underline break-all">
+          <a href={f.url} target="_blank" rel="noreferrer" className="text-sm text-[#1f3fd1] underline break-all">
             📎 {f.fileName || f.url.split("/").pop()}
           </a>
         </li>
@@ -141,17 +141,17 @@ const OrderDetails = () => {
         <div className="flex items-center mb-8">
           {STEPS.map((s, i) => (
             <div key={s} className="flex-1 flex items-center">
-              <div className={`flex items-center gap-2 ${i <= step ? "text-[#0E9F6E]" : "text-gray-400"}`}>
+              <div className={`flex items-center gap-2 ${i <= step ? "text-[#1f3fd1]" : "text-gray-400"}`}>
                 <span
                   className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                    i <= step ? "bg-[#0E9F6E] text-white" : "bg-gray-200"
+                    i <= step ? "bg-[#1f3fd1] text-white" : "bg-gray-200"
                   }`}
                 >
                   {i + 1}
                 </span>
                 <span className="text-sm hidden sm:inline">{t(s)}</span>
               </div>
-              {i < STEPS.length - 1 && <div className={`flex-1 h-0.5 mx-2 ${i < step ? "bg-[#0E9F6E]" : "bg-gray-200"}`} />}
+              {i < STEPS.length - 1 && <div className={`flex-1 h-0.5 mx-2 ${i < step ? "bg-[#1f3fd1]" : "bg-gray-200"}`} />}
             </div>
           ))}
         </div>
@@ -194,7 +194,7 @@ const OrderDetails = () => {
                 <span className="text-sm text-gray-500">{progress ?? order.progress}%</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-3">
-                <div className="bg-[#0E9F6E] h-3 rounded-full transition-all" style={{ width: `${progress ?? order.progress}%` }} />
+                <div className="bg-[#1f3fd1] h-3 rounded-full transition-all" style={{ width: `${progress ?? order.progress}%` }} />
               </div>
               {order.progressNote && <p className="text-sm text-gray-600 mt-3">{order.progressNote}</p>}
               {role === "seller" && order.status === "active" && (
@@ -206,7 +206,7 @@ const OrderDetails = () => {
                     step="5"
                     value={progress ?? order.progress}
                     onChange={(e) => setProgress(Number(e.target.value))}
-                    className="flex-1 accent-[#0E9F6E]"
+                    className="flex-1 accent-[#1f3fd1]"
                   />
                   <button className="btn-outline !py-1.5" disabled={busy || progress === null} onClick={saveProgress}>
                     {t("Save")}
@@ -232,7 +232,7 @@ const OrderDetails = () => {
             {order.type === "project" && (
               <p className="text-sm">
                 {order.contractId ? t("One milestone of a contract. ") : t("Contract for project ")}
-                <Link className="text-[#0E9F6E] underline" to={order.contractId ? `/project/${order.projectId}#contracts` : `/project/${order.projectId}`}>
+                <Link className="text-[#1f3fd1] underline" to={order.contractId ? `/project/${order.projectId}#contracts` : `/project/${order.projectId}`}>
                   {order.contractId ? t("See all milestones") : t("view project")}
                 </Link>
               </p>
@@ -243,7 +243,7 @@ const OrderDetails = () => {
                   {order.items.map((it) => (
                     <li key={`${it.productId}:${it.variantId || ""}`} className="flex items-center gap-3 py-3">
                       <img src={it.image || "/static/images/shop/1.png"} alt="" className="w-12 h-12 rounded object-cover" />
-                      <Link to={`/product/${it.productId}`} className="flex-1 text-sm hover:text-[#0E9F6E]">
+                      <Link to={`/product/${it.productId}`} className="flex-1 text-sm hover:text-[#1f3fd1]">
                         {it.title}
                         {it.variantLabel && <span className="block text-xs text-gray-500">{it.variantLabel}</span>}
                       </Link>
@@ -288,7 +288,7 @@ const OrderDetails = () => {
             ) : order.deliveries?.length ? (
               <ol className="space-y-4">
                 {order.deliveries.map((d, i) => (
-                  <li key={i} className="border-s-2 border-[#0E9F6E] ps-4">
+                  <li key={i} className="border-s-2 border-[#1f3fd1] ps-4">
                     <p className="text-xs text-gray-500">{formatDateTime(d.createdAt)}</p>
                     <p className="text-sm whitespace-pre-line mt-1">{d.message}</p>
                     <FileList files={d.files} />
@@ -388,7 +388,7 @@ const OrderDetails = () => {
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-gray-500">{t("Seller earning")}</dt>
-                    <dd className="font-semibold text-[#0E9F6E]">{formatDZD(order.sellerEarning)}</dd>
+                    <dd className="font-semibold text-[#1f3fd1]">{formatDZD(order.sellerEarning)}</dd>
                   </div>
                 </>
               )}
@@ -402,7 +402,7 @@ const OrderDetails = () => {
               </div>
             </dl>
             {order.status !== "pending_payment" && (
-              <Link to={`/invoice/${order._id}`} target="_blank" className="text-sm text-[#0E9F6E] underline mt-4 inline-block">
+              <Link to={`/invoice/${order._id}`} target="_blank" className="text-sm text-[#1f3fd1] underline mt-4 inline-block">
                 {t("View invoice")}
               </Link>
             )}

@@ -364,13 +364,13 @@ const FormFive5 = () => {
     option: (provided, state) => ({
       ...provided,
       backgroundColor: state.isSelected
-        ? "#0E9F6E"
+        ? "#1f3fd1"
         : state.isFocused
-        ? "#0E9F6E"
+        ? "#1f3fd1"
         : null,
       color: state.isSelected || state.isFocused ? "#ffffff" : provided.color,
       "&:hover": {
-        backgroundColor: state.isSelected ? "#0E9F6E" : "#0e9f6f8d",
+        backgroundColor: state.isSelected ? "#1f3fd1" : "#0e9f6f8d",
         color: "#ffffff",
       },
     }),
@@ -411,7 +411,7 @@ const FormFive5 = () => {
                 </h2>
                 <button
                   onClick={() => setShowAddLanguageModal(true)}
-                  className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                  className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                 >
                   <PiPlusBold />
                 </button>
@@ -435,13 +435,13 @@ const FormFive5 = () => {
                         <div className="flex items-center">
                           <button
                             onClick={() => openEditLanguageModal(index)}
-                            className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white me-2"
+                            className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white me-2"
                           >
                             <MdOutlineEdit />
                           </button>
                           <button
                             onClick={() => handleDeleteLanguage(index)}
-                            className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                            className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                           >
                             <GoTrash />
                           </button>
@@ -463,7 +463,7 @@ const FormFive5 = () => {
                 </h2>
                 <button
                   onClick={() => setShowAddSkillModal(true)}
-                  className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                  className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                 >
                   <PiPlusBold />
                 </button>
@@ -473,7 +473,7 @@ const FormFive5 = () => {
                   <div>
                     {updateContext.userSkills.map((skill, index) => (
                       <div key={index} className="inline-block me-1 mb-3">
-                        <span className="bg-[#0E9F6E] text-white px-3 py-1 rounded-2xl ">
+                        <span className="bg-[#1f3fd1] text-white px-3 py-1 rounded-2xl ">
                           {skill}
                           <button
                             onClick={() => handleDeleteSkill(index)}
@@ -501,7 +501,7 @@ const FormFive5 = () => {
                 </h2>
                 <button
                   onClick={() => setShowAddEducationModal(true)}
-                  className="text-[#0E9F6E] flex items-center justify-center border rounded-full border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                  className="text-[#1f3fd1] flex items-center justify-center border rounded-full border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                 >
                   <PiPlusBold />
                 </button>
@@ -517,14 +517,14 @@ const FormFive5 = () => {
                         {/* Education List */}
                         <div className="relative w-full">
                           <div className="ps-[50px] relative">
-                            <div className="bg-[#f1fcfa] rounded-full text-[11px] font-bold h-[30px] leading-[30px] start-0 absolute text-center w-[30px] text-[#5bbb7b] before:absolute before:content-[''] before:border-s before:border-dashed before:border-[#5bbb7b] before:bottom-0 before:h-[140px] before:start-[15px] before:top-[40px] before:w-[1px]">
+                            <div className="bg-[#e4e9f8] rounded-full text-[11px] font-bold h-[30px] leading-[30px] start-0 absolute text-center w-[30px] text-[#1f3fd1] before:absolute before:content-[''] before:border-s before:border-dashed before:border-[#1f3fd1] before:bottom-0 before:h-[140px] before:start-[15px] before:top-[40px] before:w-[1px]">
                               M
                             </div>
                             <div className="relative mb-[40px]">
                               <div className="xl-b:absolute xl-b:end-0 mb-[15px] relative">
                                 <div className="flex flex-wrap">
                                   <button
-                                    className="bg-[#ffede8] rounded-[4px] text-[#1f4b3f] h-[40px] leading-[45px] text-center w-[40px] me-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
+                                    className="bg-[#ffede8] rounded-[4px] text-[#0d1640] h-[40px] leading-[45px] text-center w-[40px] me-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
                                     id="edit"
                                     onClick={() =>
                                       openEditEducationModal(index)
@@ -539,7 +539,7 @@ const FormFive5 = () => {
                                     <MdOutlineEdit className="text-xl" />
                                   </button>
                                   <button
-                                    className="bg-[#ffede8] rounded-[4px] text-[#1f4b3f] h-[40px] leading-[45px] text-center w-[40px] cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
+                                    className="bg-[#ffede8] rounded-[4px] text-[#0d1640] h-[40px] leading-[45px] text-center w-[40px] cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
                                     id="delete"
                                     onClick={() => handleDeleteEducation(index)}
                                   >
@@ -559,7 +559,7 @@ const FormFive5 = () => {
                               <h5 className="mt-4 text-[17px] font-medium text-[#222] leading-[1.3125] mb-2">
                                 {edu.degree}
                               </h5>
-                              <h6 className="text-thm text-[#5bbb7b] text-[15px] font-medium leading-[1.3125] mt-0 mb-2">
+                              <h6 className="text-thm text-[#1f3fd1] text-[15px] font-medium leading-[1.3125] mt-0 mb-2">
                                 {edu.school}
                               </h6>
                               <p className="my-0 me-[15px] text-[#6b7177] leading-[1.85] font-normal">
@@ -585,7 +585,7 @@ const FormFive5 = () => {
                 </h2>
                 <button
                   onClick={() => setShowAddWorkModal(true)}
-                  className="text-[#0E9F6E] flex items-center justify-center border rounded-full border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                  className="text-[#1f3fd1] flex items-center justify-center border rounded-full border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                 >
                   <PiPlusBold />
                 </button>
@@ -601,14 +601,14 @@ const FormFive5 = () => {
                         {/* Work List */}
                         <div className="relative w-full">
                           <div className="ps-14 relative">
-                            <div className="bg-[#f1fcfa] rounded-full text-[11px] font-bold h-8 leading-8 start-0 absolute text-center w-8 text-[#5bbb7b] before:absolute before:content-[''] before:border-s before:border-dashed before:border-[#5bbb7b] before:bottom-0 before:h-36 before:start-4 before:top-10 before:w-px">
+                            <div className="bg-[#e4e9f8] rounded-full text-[11px] font-bold h-8 leading-8 start-0 absolute text-center w-8 text-[#1f3fd1] before:absolute before:content-[''] before:border-s before:border-dashed before:border-[#1f3fd1] before:bottom-0 before:h-36 before:start-4 before:top-10 before:w-px">
                               M
                             </div>
                             <div className="relative mb-10">
                               <div className="xl-b:absolute xl-b:end-0 mb-4">
                                 <div className="flex flex-wrap">
                                   <button
-                                    className="bg-[#ffede8] rounded-[4px] text-[#1f4b3f] h-10 w-10 me-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
+                                    className="bg-[#ffede8] rounded-[4px] text-[#0d1640] h-10 w-10 me-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
                                     id="edit"
                                     onClick={() => openEditWorkModal(index)}
                                   >
@@ -621,7 +621,7 @@ const FormFive5 = () => {
                                     <MdOutlineEdit className="text-xl" />
                                   </button>
                                   <button
-                                    className="bg-[#ffede8] rounded-[4px] text-[#1f4b3f] h-10 w-10 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
+                                    className="bg-[#ffede8] rounded-[4px] text-[#0d1640] h-10 w-10 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
                                     id="delete"
                                     onClick={() => handleDeleteWork(index)}
                                   >
@@ -641,7 +641,7 @@ const FormFive5 = () => {
                               <h5 className="mt-4 text-[17px] font-medium text-[#222] leading-[1.3125] mb-2">
                                 {wrk.jobRole}
                               </h5>
-                              <h6 className="text-thm text-[#5bbb7b] text-[15px] font-medium leading-[1.3125] mt-0 mb-2">
+                              <h6 className="text-thm text-[#1f3fd1] text-[15px] font-medium leading-[1.3125] mt-0 mb-2">
                                 {wrk.companyName}
                               </h6>
                               <p className="my-0 text-[#6b7177] leading-[1.85] font-normal">
@@ -662,7 +662,7 @@ const FormFive5 = () => {
 
           <div className="w-full flex flex-wrap justify-between">
             <button
-              className="border mt-3 w-fit font-semibold px-5 py-[5px] text-lg border-[#1DBF73] !bg-white ud-btn btn-thm btn-white hover:!bg-[#046c4e] text-[#1DBF73] hover:text-white rounded-md"
+              className="border mt-3 w-fit font-semibold px-5 py-[5px] text-lg border-[#1f3fd1] !bg-white ud-btn btn-thm btn-white hover:!bg-[#14268f] text-[#1f3fd1] hover:text-white rounded-md"
               type="button"
               onClick={() =>
                 updateContext.setStep(updateContext.currentPage - 1)
@@ -671,7 +671,7 @@ const FormFive5 = () => {
               {t("Previous")}
             </button>
             <button
-              className="border ud-btn btn-thm btn-white mt-3 w-fit font-semibold px-5 py-[5px] text-lg border-[#1DBF73] !bg-[#0E9F6E] hover:!bg-[#046c4e] text-white rounded-md"
+              className="border ud-btn btn-thm btn-white mt-3 w-fit font-semibold px-5 py-[5px] text-lg border-[#1f3fd1] !bg-[#1f3fd1] hover:!bg-[#14268f] text-white rounded-md"
               type="button"
               onClick={next}
             >
@@ -715,13 +715,13 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowAddLanguageModal(false)}
-                  className="px-4 py-2  me-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#1f3fd1] "
                 >
                   {t("Cancel")}
                 </button>
                 <button
                   onClick={handleAddLanguage}
-                  className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                  className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
                 >
                   {t("Save")}
                 </button>
@@ -757,13 +757,13 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowEditLanguageModal(false)}
-                  className="px-4 py-2  me-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#1f3fd1] "
                 >
                   {t("Cancel")}
                 </button>
                 <button
                   onClick={handleEditLanguage}
-                  className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                  className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
                 >
                   {t("Save")}
                 </button>
@@ -800,13 +800,13 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowAddSkillModal(false)}
-                  className="px-4 py-2  me-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#1f3fd1] "
                 >
                   {t("Cancel")}
                 </button>
                 <button
                   onClick={handleAddSkill}
-                  className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                  className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
                 >
                   {t("Save")}
                 </button>
@@ -966,13 +966,13 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowAddEducationModal(false)}
-                  className="px-4 py-2  me-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#1f3fd1] "
                 >
                   {t("Cancel")}
                 </button>
                 <button
                   onClick={handleAddEducation}
-                  className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                  className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
                 >
                   {t("Save")}
                 </button>
@@ -1093,13 +1093,13 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowEditEducationModal(false)}
-                  className="px-4 py-2  me-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#1f3fd1] "
                 >
                   {t("Cancel")}
                 </button>
                 <button
                   onClick={handleEditEducation}
-                  className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                  className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
                 >
                   {t("Save")}
                 </button>
@@ -1205,13 +1205,13 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowAddWorkModal(false)}
-                  className="px-4 py-2  me-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#1f3fd1] "
                 >
                   {t("Cancel")}
                 </button>
                 <button
                   onClick={handleAddWork}
-                  className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                  className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
                 >
                   {t("Save")}
                 </button>
@@ -1318,13 +1318,13 @@ const FormFive5 = () => {
               <div className="flex justify-end mt-4">
                 <button
                   onClick={() => setShowEditWorkModal(false)}
-                  className="px-4 py-2  me-2 text-[#0E9F6E] "
+                  className="px-4 py-2  me-2 text-[#1f3fd1] "
                 >
                   {t("Cancel")}
                 </button>
                 <button
                   onClick={handleEditWork}
-                  className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                  className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
                 >
                   {t("Save")}
                 </button>

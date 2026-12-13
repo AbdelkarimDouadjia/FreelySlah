@@ -77,7 +77,7 @@ const ShipmentPanel = ({ order, role, onChange }) => {
           {events.map((ev, i) => (
             <li
               key={i}
-              className={`border-s-2 ps-4 ${["delivery_failed", "returned_to_sender"].includes(ev.status) ? "border-red-400" : "border-[#0E9F6E]"}`}
+              className={`border-s-2 ps-4 ${["delivery_failed", "returned_to_sender"].includes(ev.status) ? "border-red-400" : "border-[#1f3fd1]"}`}
             >
               <p className="text-sm font-medium">{t(SHIPMENT_LABEL[ev.status] || ev.status)}</p>
               <p className="text-xs text-gray-500">{formatDateTime(ev.at)}</p>
@@ -89,7 +89,7 @@ const ShipmentPanel = ({ order, role, onChange }) => {
         // orders shipped before parcel tracking existed
         <ol className="space-y-3">
           {order.deliveries.map((d, i) => (
-            <li key={i} className="border-s-2 border-[#0E9F6E] ps-4">
+            <li key={i} className="border-s-2 border-[#1f3fd1] ps-4">
               <p className="text-xs text-gray-500">{formatDateTime(d.createdAt)}</p>
               <p className="text-sm whitespace-pre-line mt-1">{d.message}</p>
             </li>

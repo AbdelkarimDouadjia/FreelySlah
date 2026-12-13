@@ -74,7 +74,7 @@ const Proposals = () => {
             <Card key={p._id} className="!p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <Link to={`/project/${p.projectId}`} className="font-medium hover:text-[#5BBB7B]">
+                  <Link to={`/project/${p.projectId}`} className="font-medium hover:text-[#1f3fd1]">
                     {p.project?.title || t("Project")}
                   </Link>
                   <p className="text-xs text-gray-500 mt-1">
@@ -93,12 +93,12 @@ const Proposals = () => {
               <p className="text-sm text-[#444] mt-3 line-clamp-2">{p.coverLetter}</p>
               {p.status === "pending" && (
                 <div className="flex gap-3 mt-3 text-sm">
-                  <button className="text-[#0E9F6E] hover:underline" onClick={() => setEditing({ ...p })}>{t("Edit")}</button>
+                  <button className="text-[#1f3fd1] hover:underline" onClick={() => setEditing({ ...p })}>{t("Edit")}</button>
                   <button className="text-red-600 hover:underline" onClick={() => withdraw(p)}>{t("Withdraw")}</button>
                 </div>
               )}
               {p.status === "accepted" && (
-                <Link to="/orders?role=seller&type=project" className="text-sm text-[#0E9F6E] underline mt-3 inline-block">
+                <Link to="/orders?role=seller&type=project" className="text-sm text-[#1f3fd1] underline mt-3 inline-block">
                   {t("Go to the contract")}
                 </Link>
               )}

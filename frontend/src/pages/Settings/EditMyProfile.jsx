@@ -237,13 +237,13 @@ const EditMyProfile = () => {
     option: (provided, state) => ({
       ...provided,
       backgroundColor: state.isSelected
-        ? "#0E9F6E"
+        ? "#1f3fd1"
         : state.isFocused
-        ? "#0E9F6E"
+        ? "#1f3fd1"
         : null,
       color: state.isSelected || state.isFocused ? "#ffffff" : provided.color,
       "&:hover": {
-        backgroundColor: state.isSelected ? "#0E9F6E" : "#0e9f6f8d",
+        backgroundColor: state.isSelected ? "#1f3fd1" : "#0e9f6f8d",
         color: "#ffffff",
       },
     }),
@@ -1015,7 +1015,7 @@ const EditMyProfile = () => {
                     onClick={() => {
                       setShowEditOccupationTitleModal(true);
                     }}
-                    className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
+                    className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
                   >
                     <MdOutlineEdit />
                   </button>
@@ -1026,11 +1026,11 @@ const EditMyProfile = () => {
                   </span>
                   <button
                     onClick={openEditBudgetModal}
-                    className="mx-2 text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
+                    className="mx-2 text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
                   >
                     <MdOutlineEdit />
                   </button>
-                  <button className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2">
+                  <button className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2">
                     <IoLink />
                   </button>
                 </div>
@@ -1041,7 +1041,7 @@ const EditMyProfile = () => {
                   onClick={() => {
                     setShowEditProfileDescriptionModal(true);
                   }}
-                  className="mx-2 text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
+                  className="mx-2 text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
                 >
                   <MdOutlineEdit />
                 </button>
@@ -1096,19 +1096,19 @@ const EditMyProfile = () => {
                     <div className="absolute top-0 end-0 w-full h-full space-x-4 rtl:space-x-reverse group-hover:bg-[#17171795] px-2 py-2 items-center justify-center hidden group-hover:flex cursor-pointer z-10 rounded-2xl shadow-xl">
                       <button
                         onClick={() => openEditProjectModal(i)}
-                        className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-xl p-[6px] hover:bg-[#0E9F6E] hover:text-white bg-white"
+                        className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-xl p-[6px] hover:bg-[#1f3fd1] hover:text-white bg-white"
                       >
                         <MdOutlineEdit />
                       </button>
                       <button
                         onClick={() => handleDeleteProject(i)}
-                        className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] text-xl p-[6px] hover:bg-[#0E9F6E] hover:text-white bg-white"
+                        className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#1f3fd1] text-xl p-[6px] hover:bg-[#1f3fd1] hover:text-white bg-white"
                       >
                         <GoTrash />
                       </button>
                     </div>
                   </div>
-                  <h4 className="text-sm font-semibold mt-2 text-[#0E9F6E] overflow-hidden overflow-ellipsis whitespace-nowrap">
+                  <h4 className="text-sm font-semibold mt-2 text-[#1f3fd1] overflow-hidden overflow-ellipsis whitespace-nowrap">
                     {item.title}
                   </h4>
                 </div>
@@ -1121,7 +1121,7 @@ const EditMyProfile = () => {
                   <MdOutlineAddCircleOutline size={38} className="mb-2" />
                   <span>
                     {t("Add a new portfolio project")}{" "}
-                    <span className="text-[#0E9F6E] cursor-pointer font-medium">
+                    <span className="text-[#1f3fd1] cursor-pointer font-medium">
                       {t("here")}
                     </span>
                   </span>
@@ -1139,10 +1139,10 @@ const EditMyProfile = () => {
                 <div key={i} className="relative group">
                   <PopularServiceCard data={item} className="rounded-4xl" />
                   <div className="absolute top-0 end-0 w-full h-[41%] space-x-4 rtl:space-x-reverse bg-[#17171795] px-2 py-2 items-center justify-center hidden group-hover:flex cursor-pointer z-10 shadow-sm">
-                    <button className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-xl p-[6px] hover:bg-[#0E9F6E] hover:text-white  bg-white">
+                    <button className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-xl p-[6px] hover:bg-[#1f3fd1] hover:text-white  bg-white">
                       <MdOutlineEdit />
                     </button>
-                    <button className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] text-xl p-[6px] hover:bg-[#0E9F6E] hover:text-white bg-white">
+                    <button className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#1f3fd1] text-xl p-[6px] hover:bg-[#1f3fd1] hover:text-white bg-white">
                       <GoTrash />
                     </button>
                   </div>
@@ -1156,7 +1156,7 @@ const EditMyProfile = () => {
                   <MdOutlineAddCircleOutline size={38} className="mb-2" />
                   <span>
                     {t("Add a new service")}{" "}
-                    <span className="text-[#0E9F6E] cursor-pointer font-medium">
+                    <span className="text-[#1f3fd1] cursor-pointer font-medium">
                       {t("here")}
                     </span>
                   </span>
@@ -1176,7 +1176,7 @@ const EditMyProfile = () => {
                 </h2>
                 <button
                   onClick={() => setShowAddEducationModal(true)}
-                  className="text-[#0E9F6E] flex items-center justify-center border rounded-full border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                  className="text-[#1f3fd1] flex items-center justify-center border rounded-full border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                 >
                   <PiPlusBold />
                 </button>
@@ -1191,7 +1191,7 @@ const EditMyProfile = () => {
                       >
                         <div className="relative w-full">
                           <div className="ps-[50px] relative">
-                            <div className="bg-[#f1fcfa] rounded-full text-[11px] font-bold h-[30px] leading-[30px] start-0 absolute text-center w-[30px] text-[#5bbb7b] before:absolute before:content-[''] before:border-s before:border-dashed before:border-[#5bbb7b] before:bottom-0 before:h-[140px] before:start-[15px] before:top-[40px] before:w-[1px]">
+                            <div className="bg-[#e4e9f8] rounded-full text-[11px] font-bold h-[30px] leading-[30px] start-0 absolute text-center w-[30px] text-[#1f3fd1] before:absolute before:content-[''] before:border-s before:border-dashed before:border-[#1f3fd1] before:bottom-0 before:h-[140px] before:start-[15px] before:top-[40px] before:w-[1px]">
                               {/* Cool animation here */}
                               <div className="animation-circle"></div>
                             </div>
@@ -1199,7 +1199,7 @@ const EditMyProfile = () => {
                               <div className="xl-b:absolute xl-b:end-0 mb-[15px] relative">
                                 <div className="flex flex-wrap">
                                   <button
-                                    className="bg-[#e0f4f1] rounded-[4px] text-[#0E9F6E] h-[40px] leading-[45px] text-center w-[40px] me-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
+                                    className="bg-[#e4e9f8] rounded-[4px] text-[#1f3fd1] h-[40px] leading-[45px] text-center w-[40px] me-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
                                     id="edit"
                                     onClick={() =>
                                       openEditEducationModal(index)
@@ -1214,7 +1214,7 @@ const EditMyProfile = () => {
                                     <MdOutlineEdit className="text-xl" />
                                   </button>
                                   <button
-                                    className="bg-[#e0f4f1] rounded-[4px] text-[#0E9F6E] h-[40px] leading-[45px] text-center w-[40px] cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
+                                    className="bg-[#e4e9f8] rounded-[4px] text-[#1f3fd1] h-[40px] leading-[45px] text-center w-[40px] cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
                                     id="delete"
                                     onClick={() => handleDeleteEducation(index)}
                                   >
@@ -1228,13 +1228,13 @@ const EditMyProfile = () => {
                                   </button>
                                 </div>
                               </div>
-                              <span className="bg-[#e0f4f1] rounded-full inline-block text-[13px] py-[5px] px-[20px] text-[#222] font-medium leading-[28px]">
+                              <span className="bg-[#e4e9f8] rounded-full inline-block text-[13px] py-[5px] px-[20px] text-[#222] font-medium leading-[28px]">
                                 {edu.startYear} - {edu.endYear}
                               </span>
                               <h5 className="mt-4 text-[17px] font-medium text-[#222] leading-[1.3125] mb-2">
                                 {edu.degree}
                               </h5>
-                              <h6 className="text-thm text-[#5bbb7b] text-[15px] font-medium leading-[1.3125] mt-0 mb-2">
+                              <h6 className="text-thm text-[#1f3fd1] text-[15px] font-medium leading-[1.3125] mt-0 mb-2">
                                 {edu.school}
                               </h6>
                               <p className="my-0 me-[15px] text-[#6b7177] leading-[1.85] font-normal">
@@ -1260,7 +1260,7 @@ const EditMyProfile = () => {
                 </h2>
                 <button
                   onClick={() => setShowAddWorkModal(true)}
-                  className="text-[#0E9F6E] flex items-center justify-center border rounded-full border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                  className="text-[#1f3fd1] flex items-center justify-center border rounded-full border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                 >
                   <PiPlusBold />
                 </button>
@@ -1275,7 +1275,7 @@ const EditMyProfile = () => {
                       >
                         <div className="relative w-full">
                           <div className="ps-[50px] relative">
-                            <div className="bg-[#0E9F6E] rounded-full text-[11px] font-bold h-[30px] leading-[30px] start-0 absolute text-center w-[30px] text-[#5bbb7b] before:absolute before:content-[''] before:border-s before:border-dashed before:border-[#5bbb7b] before:bottom-0 before:h-[140px] before:start-[15px] before:top-[40px] before:w-[1px]">
+                            <div className="bg-[#1f3fd1] rounded-full text-[11px] font-bold h-[30px] leading-[30px] start-0 absolute text-center w-[30px] text-[#1f3fd1] before:absolute before:content-[''] before:border-s before:border-dashed before:border-[#1f3fd1] before:bottom-0 before:h-[140px] before:start-[15px] before:top-[40px] before:w-[1px]">
                               {/* Cool animation here */}
                               <div className="animation-circle2"></div>
                             </div>
@@ -1283,7 +1283,7 @@ const EditMyProfile = () => {
                               <div className="xl-b:absolute xl-b:end-0 mb-[15px] relative">
                                 <div className="flex flex-wrap">
                                   <button
-                                    className="bg-[#e0f4f1] rounded-[4px] text-[#0E9F6E] h-[40px] leading-[45px] text-center w-[40px] me-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
+                                    className="bg-[#e4e9f8] rounded-[4px] text-[#1f3fd1] h-[40px] leading-[45px] text-center w-[40px] me-2 cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
                                     id={`edit-${index}`}
                                     onClick={() => openEditWorkModal(index)}
                                   >
@@ -1296,7 +1296,7 @@ const EditMyProfile = () => {
                                     <MdOutlineEdit className="text-xl" />
                                   </button>
                                   <button
-                                    className="bg-[#e0f4f1] rounded-[4px] text-[#0E9F6E] h-[40px] leading-[45px] text-center w-[40px] cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
+                                    className="bg-[#e4e9f8] rounded-[4px] text-[#1f3fd1] h-[40px] leading-[45px] text-center w-[40px] cursor-pointer transition-all duration-300 ease-linear flex justify-center items-center"
                                     id={`delete-${index}`}
                                     onClick={() => handleDeleteWork(index)}
                                   >
@@ -1310,13 +1310,13 @@ const EditMyProfile = () => {
                                   </button>
                                 </div>
                               </div>
-                              <span className="bg-[#e0f4f1] rounded-full inline-block text-[13px] py-[5px] px-[20px] text-[#222] font-medium leading-[28px]">
+                              <span className="bg-[#e4e9f8] rounded-full inline-block text-[13px] py-[5px] px-[20px] text-[#222] font-medium leading-[28px]">
                                 {wrk.startYear} - {wrk.endYear}
                               </span>
                               <h5 className="mt-4 text-[17px] font-medium text-[#222] leading-[1.3125] mb-2">
                                 {wrk.title}
                               </h5>
-                              <h6 className="text-thm text-[#5bbb7b] text-[15px] font-medium leading-[1.3125] mt-0 mb-2">
+                              <h6 className="text-thm text-[#1f3fd1] text-[15px] font-medium leading-[1.3125] mt-0 mb-2">
                                 {wrk.company}
                               </h6>
                               <p className="my-0 me-[15px] text-[#6b7177] leading-[1.85] font-normal">
@@ -1358,7 +1358,7 @@ const EditMyProfile = () => {
                   }`}
                 ></span>
                 <button
-                  className="absolute bottom-0 end-0 text-[#0E9F6E] flex items-center justify-center border rounded-full border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
+                  className="absolute bottom-0 end-0 text-[#1f3fd1] flex items-center justify-center border rounded-full border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
                   onClick={() => setShowEditProfileModal(true)}
                 >
                   <MdOutlineEdit />
@@ -1377,12 +1377,12 @@ const EditMyProfile = () => {
               </div>
             </div>
             <div className="flex items-center">
-              <button className="text-[#0E9F6E] border border-[#0E9F6E] rounded-full py-2 px-4 me-2">
+              <button className="text-[#1f3fd1] border border-[#1f3fd1] rounded-full py-2 px-4 me-2">
                 {t("See public view")}
               </button>
               <a
                 href="/settings/profile-settings"
-                className="bg-[#0E9F6E] text-white rounded-full py-2 px-4"
+                className="bg-[#1f3fd1] text-white rounded-full py-2 px-4"
               >
                 {t("Profile settings")}
               </a>
@@ -1398,13 +1398,13 @@ const EditMyProfile = () => {
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-medium">{t("View profile")}</h3>
                     <a
-                      className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
+                      className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2"
                       href="/settings/profile-settings"
                     >
                       <MdOutlineEdit />
                     </a>
                   </div>
-                  <div className="bg-[#0E9F6E] text-white font-medium flex justify-between items-center text-start py-2 rounded-lg px-4">
+                  <div className="bg-[#1f3fd1] text-white font-medium flex justify-between items-center text-start py-2 rounded-lg px-4">
                     <h4>{t("All work")}</h4>
                     <MdKeyboardArrowRight />
                   </div>
@@ -1419,7 +1419,7 @@ const EditMyProfile = () => {
                         setTempAvailability(availability);
                         setShowEditAvailabilityModal(true);
                       }}
-                      className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] "
+                      className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] "
                     >
                       <MdOutlineEdit />
                     </button>
@@ -1435,7 +1435,7 @@ const EditMyProfile = () => {
                     <h3 className="text-lg font-medium ">{t("Languages")}</h3>
                     <button
                       onClick={() => setShowAddLanguageModal(true)}
-                      className="text-[#0E9F6E] flex items-center justify-center border rounded-full border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                      className="text-[#1f3fd1] flex items-center justify-center border rounded-full border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                     >
                       <AiOutlinePlus />
                     </button>
@@ -1459,13 +1459,13 @@ const EditMyProfile = () => {
                             <div className="flex items-center">
                               <button
                                 onClick={() => openEditLanguageModal(index)}
-                                className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white me-2"
+                                className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white me-2"
                               >
                                 <MdOutlineEdit />
                               </button>
                               <button
                                 onClick={() => handleDeleteLanguage(index)}
-                                className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                                className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                               >
                                 <GoTrash />
                               </button>
@@ -1485,7 +1485,7 @@ const EditMyProfile = () => {
                     <h3 className="text-lg font-medium ">{t("Education")}</h3>
                     <button
                       onClick={() => setShowAddEducationModal(true)}
-                      className="text-[#0E9F6E] flex items-center justify-center border rounded-full border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                      className="text-[#1f3fd1] flex items-center justify-center border rounded-full border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                     >
                       <PiPlusBold />
                     </button>
@@ -1516,13 +1516,13 @@ const EditMyProfile = () => {
                                     onClick={() =>
                                       openEditEducationModal(index)
                                     }
-                                    className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white me-2"
+                                    className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white me-2"
                                   >
                                     <MdOutlineEdit />
                                   </button>
                                   <button
                                     onClick={() => handleDeleteEducation(index)}
-                                    className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#0E9F6E] p-1 hover:bg-[#0E9F6E] hover:text-white"
+                                    className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#1f3fd1] p-1 hover:bg-[#1f3fd1] hover:text-white"
                                   >
                                     <GoTrash />
                                   </button>
@@ -1539,7 +1539,7 @@ const EditMyProfile = () => {
 
                   {/* <div className="flex items-center mb-2">
                     <span>Codecademy: Front-End Engineer 2022-2023</span>
-                    <button className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2">
+                    <button className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2">
                       <MdOutlineEdit />
                     </button>
                   </div>
@@ -1548,7 +1548,7 @@ const EditMyProfile = () => {
                       University of Djillali Bounaama: Bachelor of Computer
                       Applications 2020-2024
                     </span>
-                    <button className="text-[#0E9F6E] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2">
+                    <button className="text-[#1f3fd1] flex items-center justify-center border rounded-[50%] border-[#E6E6E6] text-lg p-[5px] hover:bg-[#F9F9F9] me-2">
                       <MdOutlineEdit />
                     </button>
                   </div> */}
@@ -1562,7 +1562,7 @@ const EditMyProfile = () => {
                   <button
                     className={`px-4 py-2 ${
                       activeSection === "Overview"
-                        ? "text-[#0E9F6E] border-b border-[#0E9F6E] font-medium z-10"
+                        ? "text-[#1f3fd1] border-b border-[#1f3fd1] font-medium z-10"
                         : "text-gray-[#D9D9D9]"
                     }`}
                     onClick={() => setActiveSection("Overview")}
@@ -1572,7 +1572,7 @@ const EditMyProfile = () => {
                   <button
                     className={`px-4 py-2 ${
                       activeSection === "Portfolio"
-                        ? "text-[#0E9F6E] border-b border-[#0E9F6E] font-medium z-10"
+                        ? "text-[#1f3fd1] border-b border-[#1f3fd1] font-medium z-10"
                         : "text-gray-[#D9D9D9]"
                     }`}
                     onClick={() => setActiveSection("Portfolio")}
@@ -1582,7 +1582,7 @@ const EditMyProfile = () => {
                   <button
                     className={`px-4 py-2 ${
                       activeSection === "Services"
-                        ? "text-[#0E9F6E] border-b border-[#0E9F6E] font-medium z-10"
+                        ? "text-[#1f3fd1] border-b border-[#1f3fd1] font-medium z-10"
                         : "text-gray-[#D9D9D9]"
                     }`}
                     onClick={() => setActiveSection("Services")}
@@ -1592,7 +1592,7 @@ const EditMyProfile = () => {
                   <button
                     className={`px-4 py-2 ${
                       activeSection === "Resume"
-                        ? "text-[#0E9F6E] border-b border-[#0E9F6E] font-medium z-10"
+                        ? "text-[#1f3fd1] border-b border-[#1f3fd1] font-medium z-10"
                         : "text-gray-[#D9D9D9]"
                     }`}
                     onClick={() => setActiveSection("Resume")}
@@ -1650,13 +1650,13 @@ const EditMyProfile = () => {
                   setSelectedProficiency(null);
                   setShowAddLanguageModal(false);
                 }}
-                className="px-4 py-2  me-2 text-[#0E9F6E] "
+                className="px-4 py-2  me-2 text-[#1f3fd1] "
               >
                 {t("Cancel")}
               </button>
               <button
                 onClick={handleAddLanguage}
-                className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
               >
                 {t("Save")}
               </button>
@@ -1700,13 +1700,13 @@ const EditMyProfile = () => {
                   setSelectedProficiency(null);
                   setShowEditLanguageModal(false);
                 }}
-                className="px-4 py-2  me-2 text-[#0E9F6E] "
+                className="px-4 py-2  me-2 text-[#1f3fd1] "
               >
                 {t("Cancel")}
               </button>
               <button
                 onClick={handleEditLanguage}
-                className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
               >
                 {t("Save")}
               </button>
@@ -1832,13 +1832,13 @@ const EditMyProfile = () => {
                   setDescription("");
                   setShowAddEducationModal(false);
                 }}
-                className="px-4 py-2 me-2 text-[#0E9F6E]"
+                className="px-4 py-2 me-2 text-[#1f3fd1]"
               >
                 {t("Cancel")}
               </button>
               <button
                 onClick={handleAddEducation}
-                className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
               >
                 {t("Save")}
               </button>
@@ -1965,13 +1965,13 @@ const EditMyProfile = () => {
                   setDescription("");
                   setShowEditEducationModal(false);
                 }}
-                className="px-4 py-2  me-2 text-[#0E9F6E] "
+                className="px-4 py-2  me-2 text-[#1f3fd1] "
               >
                 {t("Cancel")}
               </button>
               <button
                 onClick={handleEditEducation}
-                className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
               >
                 {t("Save")}
               </button>
@@ -2019,13 +2019,13 @@ const EditMyProfile = () => {
                   setNewSkill("");
                   setShowEditSkillsModal(false);
                 }}
-                className="px-4 py-2  me-2 text-[#0E9F6E] "
+                className="px-4 py-2  me-2 text-[#1f3fd1] "
               >
                 {t("Cancel")}
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 !bg-[#0E9F6E] !text-white rounded-3xl hover:!bg-[#046c4e]"
+                className="px-5 py-2 !bg-[#1f3fd1] !text-white rounded-3xl hover:!bg-[#14268f]"
               >
                 {t("Add")}
               </button>
@@ -2133,13 +2133,13 @@ const EditMyProfile = () => {
                   setDescWork("");
                   setShowAddWorkModal(false);
                 }}
-                className="px-4 py-2 me-2 text-[#0E9F6E]"
+                className="px-4 py-2 me-2 text-[#1f3fd1]"
               >
                 {t("Cancel")}
               </button>
               <button
                 onClick={handleAddWork}
-                className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
               >
                 {t("Add")}
               </button>
@@ -2247,13 +2247,13 @@ const EditMyProfile = () => {
                   setDescWork("");
                   setShowEditWorkModal(false);
                 }}
-                className="px-4 py-2 me-2 text-[#0E9F6E]"
+                className="px-4 py-2 me-2 text-[#1f3fd1]"
               >
                 {t("Cancel")}
               </button>
               <button
                 onClick={handleEditWork}
-                className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
               >
                 {t("Save")}
               </button>
@@ -2320,7 +2320,7 @@ const EditMyProfile = () => {
                   <CiImageOn size={38} className="mb-2" />
                   <span>
                     {t("Drag image here or")}{" "}
-                    <span className="text-[#0E9F6E] cursor-pointer font-medium">
+                    <span className="text-[#1f3fd1] cursor-pointer font-medium">
                       {t("browse")}
                     </span>
                   </span>
@@ -2381,13 +2381,13 @@ const EditMyProfile = () => {
                   setUploading(false);
                   setShowAddProjectModal(false);
                 }}
-                className="px-4 py-2 me-2 text-[#0E9F6E]"
+                className="px-4 py-2 me-2 text-[#1f3fd1]"
               >
                 {t("Cancel")}
               </button>
               <button
                 onClick={handleAddProject}
-                className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
                 disabled={uploading}
               >
                 {uploading ? t("Uploading...") : t("Save")}
@@ -2456,7 +2456,7 @@ const EditMyProfile = () => {
                   <CiImageOn size={38} className="mb-2" />
                   <span>
                     {t("Drag image here or")}{" "}
-                    <span className="text-[#0E9F6E] cursor-pointer font-medium">
+                    <span className="text-[#1f3fd1] cursor-pointer font-medium">
                       {t("browse")}
                     </span>
                   </span>
@@ -2517,13 +2517,13 @@ const EditMyProfile = () => {
                   setUploading(false);
                   setShowEditProjectModal(false);
                 }}
-                className="px-4 py-2 me-2 text-[#0E9F6E]"
+                className="px-4 py-2 me-2 text-[#1f3fd1]"
               >
                 {t("Cancel")}
               </button>
               <button
                 onClick={handleEditProject}
-                className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
                 disabled={uploading}
               >
                 {uploading ? t("Uploading...") : t("Save")}
@@ -2567,13 +2567,13 @@ const EditMyProfile = () => {
             <div className="flex justify-end mt-4">
               <button
                 onClick={() => setShowEditOccupationTitleModal(false)}
-                className="px-4 py-2 me-2 text-[#0E9F6E]"
+                className="px-4 py-2 me-2 text-[#1f3fd1]"
               >
                 {t("Cancel")}
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 !bg-[#0E9F6E] !text-white rounded-3xl hover:!bg-[#046c4e]"
+                className="px-5 py-2 !bg-[#1f3fd1] !text-white rounded-3xl hover:!bg-[#14268f]"
               >
                 {t("Save")}
               </button>
@@ -2629,13 +2629,13 @@ const EditMyProfile = () => {
             <div className="flex justify-end mt-4">
               <button
                 onClick={() => setShowEditBudgetModal(false)}
-                className="px-4 py-2 me-2 text-[#0E9F6E]"
+                className="px-4 py-2 me-2 text-[#1f3fd1]"
               >
                 {t("Cancel")}
               </button>
               <button
                 onClick={handleSaveBudget}
-                className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
               >
                 {t("Save")}
               </button>
@@ -2676,13 +2676,13 @@ const EditMyProfile = () => {
             <div className="flex justify-end mt-4">
               <button
                 onClick={() => setShowEditProfileDescriptionModal(false)}
-                className="px-4 py-2 me-2 text-[#0E9F6E]"
+                className="px-4 py-2 me-2 text-[#1f3fd1]"
               >
                 {t("Cancel")}
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 !bg-[#0E9F6E] !text-white rounded-3xl hover:!bg-[#046c4e]"
+                className="px-5 py-2 !bg-[#1f3fd1] !text-white rounded-3xl hover:!bg-[#14268f]"
               >
                 {t("Save")}
               </button>
@@ -2768,13 +2768,13 @@ const EditMyProfile = () => {
             <div className="flex justify-end mt-4">
               <button
                 onClick={() => setShowEditAvailabilityModal(false)}
-                className="px-4 py-2 me-2 text-[#0E9F6E]"
+                className="px-4 py-2 me-2 text-[#1f3fd1]"
               >
                 {t("Cancel")}
               </button>
               <button
                 onClick={handleEditAvailability}
-                className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+                className="px-5 py-2 bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
               >
                 {t("Save")}
               </button>
@@ -2845,12 +2845,12 @@ const EditMyProfile = () => {
               <div className="flex justify-end">
                 <button
                   onClick={() => setShowEditProfileModal(false)}
-                  className="px-4 py-2 me-2 text-[#0E9F6E]"
+                  className="px-4 py-2 me-2 text-[#1f3fd1]"
                 >
                   {t("Cancel")}
                 </button>
                 <button
-                  className="px-5 py-2 !bg-[#0E9F6E] !text-white rounded-3xl hover:!bg-[#046c4e]"
+                  className="px-5 py-2 !bg-[#1f3fd1] !text-white rounded-3xl hover:!bg-[#14268f]"
                   type="submit"
                   disabled={uploading}
                 >

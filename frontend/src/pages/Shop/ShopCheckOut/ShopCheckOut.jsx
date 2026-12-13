@@ -58,7 +58,7 @@ const ShopCheckOut = () => {
 
   return (
     <Container className="shop-bag py-10">
-      <PageHeader title={t("Checkout")} subtitle={<Link to="/shopcart" className="hover:text-[#5BBB7B]">{t("← Back to cart")}</Link>} />
+      <PageHeader title={t("Checkout")} subtitle={<Link to="/shopcart" className="hover:text-[#1f3fd1]">{t("← Back to cart")}</Link>} />
       <form onSubmit={submit} className="checkout-flow grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
           <Card>

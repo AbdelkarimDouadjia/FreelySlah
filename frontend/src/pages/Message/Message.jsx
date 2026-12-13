@@ -200,7 +200,7 @@ const Message = () => {
                   <div className="flex justify-between gap-2">
                     <p className="text-sm text-gray-500 truncate">{c.lastMessage || tr("Say hello 👋")}</p>
                     {c.unreadCount > 0 && (
-                      <span className="bg-[#5BBB7B] text-white text-[11px] rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">
+                      <span className="bg-[#1f3fd1] text-white text-[11px] rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">
                         {c.unreadCount}
                       </span>
                     )}
@@ -263,12 +263,12 @@ const Message = () => {
                     <div key={m._id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                       <div
                         className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${
-                          mine ? "bg-[#5BBB7B] text-white rounded-ee-sm" : "bg-white border border-[#E9E9E9] rounded-es-sm"
+                          mine ? "bg-[#1f3fd1] text-white rounded-ee-sm" : "bg-white border border-[#E9E9E9] rounded-es-sm"
                         }`}
                         title={formatDateTime(m.createdAt)}
                       >
                         {conversation.isGroup && !mine && (
-                          <p className="text-xs font-semibold text-[#1F4B3F] mb-0.5">{userName(membersById.get(String(m.userId)))}</p>
+                          <p className="text-xs font-semibold text-[#0d1640] mb-0.5">{userName(membersById.get(String(m.userId)))}</p>
                         )}
                         {m.desc && <p className="whitespace-pre-line break-words">{m.desc}</p>}
                         {m.attachments?.map((a) =>
@@ -304,7 +304,7 @@ const Message = () => {
                 </div>
               )}
               <div className="flex items-end gap-2">
-                <label className="p-2 text-2xl text-gray-500 cursor-pointer hover:text-[#5BBB7B]" title={tr("Attach files")}>
+                <label className="p-2 text-2xl text-gray-500 cursor-pointer hover:text-[#1f3fd1]" title={tr("Attach files")}>
                   <IoAttach />
                   <input type="file" multiple hidden onChange={(e) => setFiles(Array.from(e.target.files))} />
                 </label>

@@ -77,7 +77,7 @@ const ManageProjects = () => {
             key: "title",
             label: t("Project"),
             render: (p) => (
-              <Link to={`/manageprojects/${p._id}`} className="font-medium hover:text-[#5BBB7B] block min-w-[220px]">
+              <Link to={`/manageprojects/${p._id}`} className="font-medium hover:text-[#1f3fd1] block min-w-[220px]">
                 <bdi>{p.title}</bdi>
                 <span className="block text-xs text-gray-500 font-normal">{t(p.category)}</span>
               </Link>
@@ -88,7 +88,7 @@ const ManageProjects = () => {
             key: "proposals",
             label: t("Proposals"),
             render: (p) => (
-              <Link to={`/manageprojects/${p._id}`} className="text-[#0E9F6E] underline"><span className="sr-only">{t("Proposals")} · </span>
+              <Link to={`/manageprojects/${p._id}`} className="text-[#1f3fd1] underline"><span className="sr-only">{t("Proposals")} · </span>
                 {p.proposalsCount || 0}
               </Link>
             ),
@@ -101,7 +101,7 @@ const ManageProjects = () => {
             className: "text-end whitespace-nowrap",
             render: (p) => (
               <span className="flex gap-3 justify-end">
-                {p.status === "open" && <Link to={`/updateproject/${p._id}`} className="text-[#0E9F6E] hover:underline">{t("Edit")}</Link>}
+                {p.status === "open" && <Link to={`/updateproject/${p._id}`} className="text-[#1f3fd1] hover:underline">{t("Edit")}</Link>}
                 {p.status === "open" && <button onClick={() => setStatus(p, "closed")} className="hover:underline">{t("Close")}</button>}
                 {p.status === "closed" && <button onClick={() => setStatus(p, "open")} className="hover:underline">{t("Reopen")}</button>}
                 {["open", "closed"].includes(p.status) && (

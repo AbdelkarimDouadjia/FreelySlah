@@ -33,9 +33,9 @@ const BudgetBar = ({ summary }) => {
         </span>
       </div>
       <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden flex">
-        <div className="bg-[#1F4B3F]" style={{ width: pct(summary.committed) }} />
+        <div className="bg-[#0d1640]" style={{ width: pct(summary.committed) }} />
         <div className="bg-yellow-400" style={{ width: pct(summary.pending || 0) }} />
-        <div className="bg-[#5BBB7B]/50" style={{ width: pct(summary.reserved) }} />
+        <div className="bg-[#1f3fd1]/50" style={{ width: pct(summary.reserved) }} />
       </div>
       <p className="text-xs text-gray-500 mt-2">{tr("You can never hire beyond your budget or a role's budget. An unpaid hire holds its amount for up to an hour. Raise budgets from “Edit” if you need to.")}</p>
     </Card>
@@ -67,7 +67,7 @@ const Matches = ({ project }) => {
             <button
               key={r._id}
               onClick={() => setRoleId(r._id)}
-              className={`px-3 py-1.5 rounded-full border text-sm ${roleId === r._id ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
+              className={`px-3 py-1.5 rounded-full border text-sm ${roleId === r._id ? "border-[#1f3fd1] bg-green-50 text-[#0d1640]" : ""}`}
             >
               {r.title}
               {r.freelancerId ? " ✓" : ""}
@@ -259,7 +259,7 @@ const ProjectProposals = () => {
               key={s.key}
               aria-pressed={seat === s.key}
               onClick={() => setSeat(s.key)}
-              className={`px-3 py-1.5 rounded-full border text-sm ${seat === s.key ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
+              className={`px-3 py-1.5 rounded-full border text-sm ${seat === s.key ? "border-[#1f3fd1] bg-green-50 text-[#0d1640]" : ""}`}
             >
               {s.label}
               {s.filled ? " ✓" : ""}
@@ -305,7 +305,7 @@ const ProjectProposals = () => {
       ) : (
         <div className="space-y-4">
           {list.map((x) => (
-            <Card key={x._id} className={x.recommendation?.by ? "!border-[#5BBB7B]" : ""}>
+            <Card key={x._id} className={x.recommendation?.by ? "!border-[#1f3fd1]" : ""}>
               {x.recommendation?.by && (
                 <div className="text-sm text-green-800 bg-green-50 rounded-lg px-3 py-2 mb-4">
                   {x.recommendation.note ? tr("★ Recommended by the supervisor: “{{note}}”", { note: x.recommendation.note }) : tr("★ Recommended by the supervisor")}
@@ -352,7 +352,7 @@ const ProjectProposals = () => {
               {x.attachments?.length > 0 && (
                 <div className="flex flex-wrap gap-3 mt-3">
                   {x.attachments.map((a) => (
-                    <a key={a.url} href={a.url} target="_blank" rel="noreferrer" className="text-sm text-[#0E9F6E] underline">
+                    <a key={a.url} href={a.url} target="_blank" rel="noreferrer" className="text-sm text-[#1f3fd1] underline">
                       📎 {a.fileName}
                     </a>
                   ))}
@@ -394,7 +394,7 @@ const ProjectProposals = () => {
                 key={t}
                 type="button"
                 onClick={() => setSplit(v)}
-                className={`text-start border rounded-xl p-3 ${split === v ? "border-[#5BBB7B] bg-green-50" : ""}`}
+                className={`text-start border rounded-xl p-3 ${split === v ? "border-[#1f3fd1] bg-green-50" : ""}`}
                 data-testid={v ? "hire-milestones" : "hire-full"}
               >
                 <span className="block font-medium text-sm">{tr(t)}</span>

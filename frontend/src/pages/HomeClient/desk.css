@@ -1,10 +1,10 @@
 .role-desk {
-  --desk-ink: #172c28;
-  --desk-jade: #006851;
-  --desk-orange: #ad3b1b;
-  --desk-rule: #d7dcd5;
-  --desk-subtle: #52635c;
-  --desk-cream: #fcfaf4;
+  --desk-ink: #0d1640;
+  --desk-jade: #1f3fd1;
+  --desk-orange: #c62f2f;
+  --desk-rule: #d3d9e8;
+  --desk-subtle: #4a5578;
+  --desk-cream: #f3f5f9;
   color: var(--desk-ink);
   padding-block: clamp(1.75rem,4vw,3.8rem) 4rem;
   font-variant-numeric: tabular-nums;
@@ -20,8 +20,7 @@
 .desk-head {margin-block-end:1.75rem;align-items:end;gap:1.5rem}
 .desk-head > div {max-inline-size:100%}
 .desk-head h1 {font-size:clamp(1.9rem,3.25vw,3.35rem);line-height:1.18;font-weight:600;letter-spacing:-.027em}
-.desk-label {display:flex;align-items:center;gap:.65rem;color:var(--desk-jade);font-size:.875rem;font-weight:600;margin-block-end:.65rem}
-.desk-label::before {content:"";inline-size:1.25rem;block-size:.7rem;transform:skew(-20deg);background:repeating-linear-gradient(90deg,var(--desk-orange) 0 4px,transparent 4px 7px)}
+.desk-label {display:flex;align-items:center;gap:.65rem;color:var(--slate);font-size:.875rem;font-weight:600;margin-block-end:.65rem}
 .desk-actions {justify-content:start;gap:.5rem}
 .desk-ledger {
   display:grid;
@@ -34,11 +33,11 @@
 }
 .desk-ledger > div {position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(.85rem,2vw,1.6rem);background:white;transition:background .16s ease}
 .desk-ledger > div:first-child {background:var(--desk-ink);color:var(--desk-cream)}
-.desk-ledger > .desk-priority {background:#fff0e6;color:#973517}
+.desk-ledger > .desk-priority {background:#fdf3de;color:#8f1f1f}
 .desk-ledger dt a,.desk-section-head > a {display:flex;align-items:center;justify-content:space-between;gap:.45rem;font-weight:500;font-size:.9rem}
 .desk-ledger dt a::after {content:"";position:absolute;inset:0}
 .desk-ledger dt a svg,.desk-section-head svg {flex:none;inline-size:1.05rem;block-size:1.05rem}
-.desk-ledger > div:focus-within {box-shadow:inset 0 0 0 4px #347bdd}
+.desk-ledger > div:focus-within {box-shadow:inset 0 0 0 4px #1f3fd1}
 .desk-ledger > div:hover dt {text-decoration:underline;text-underline-offset:.25rem}
 .desk-ledger dd {font-size:clamp(1.35rem,2.1vw,2.25rem);font-weight:600;line-height:1.2;letter-spacing:-.015em;margin-block-start:1.25rem}
 .desk-nav {display:flex;flex-wrap:wrap;gap:.25rem 1.6rem;padding-block:.6rem;border-block-end:1px solid var(--desk-rule);margin-block-end:2.25rem}
@@ -48,7 +47,7 @@
 .desk-section-head h2,.role-desk .desk-title {font-size:clamp(1.25rem,1.8vw,1.6rem);font-weight:600;letter-spacing:-.025em}
 .desk-section,.desk-columns > * {min-width:0}
 .desk-columns {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(1.25rem,3vw,3rem)}
-.desk-call {margin-block-end:1.5rem;background:#fff0e6;padding:.5rem 1rem;border-inline-start:3px solid var(--desk-orange);border-radius:.25rem}
+.desk-call {margin-block-end:1.5rem;background:#fdf3de;padding:.5rem 1rem;border-inline-start:3px solid var(--desk-orange);border-radius:.25rem}
 .desk-sheet {border:1px solid var(--desk-rule);border-radius:.75rem;background:white}
 .desk-sheet > :is(a,div,article) {border:0;border-radius:0;padding:1.1rem;box-shadow:none;background:transparent}
 .desk-sheet > :first-child {border-start-start-radius:.75rem;border-start-end-radius:.75rem}
@@ -64,12 +63,12 @@
 .desk-meta a {color:var(--desk-jade);font-weight:600;display:inline-flex;align-items:center;min-height:32px}
 .desk-meta .desk-warning {color:var(--desk-orange);font-weight:600}
 .desk-sheet progress {width:100%;height:.5rem;accent-color:var(--desk-jade);margin-block-start:.5rem}
-.role-desk .desk-empty {background:#e2eee7;border-color:var(--desk-jade);padding:1rem 1.2rem}
+.role-desk .desk-empty {background:#e4e9f8;border-color:var(--desk-jade);padding:1rem 1.2rem}
 .role-desk :is(th,td) {text-align:start}
 .desk-inventory td:last-child > span {align-items:center}
 .desk-inventory td:last-child a {display:inline-flex;align-items:center}
 .desk-filter input::placeholder {color:var(--desk-subtle)}
-.desk-inventory td .text-red-600 {color:#b62520}
+.desk-inventory td .text-red-600 {color:#c62f2f}
 .role-desk :is(th,td) :is(button,a) {min-height:36px}
 .role-desk :is(th,td) > a {display:inline-flex;align-items:center}
 .role-desk th {background:var(--desk-cream);color:var(--desk-subtle)}
@@ -79,7 +78,7 @@
 .desk-rail > div {min-width:0}
 .desk-rail > nav {display:flex;flex-direction:column;gap:.15rem}
 .desk-rail > nav a {display:flex;align-items:center;min-height:42px;padding:.5rem .85rem;font-size:.9rem;font-weight:500;border-radius:.45rem}
-.desk-rail > nav a:hover {background:#e8eee8}
+.desk-rail > nav a:hover {background:#e4e9f8}
 .desk-rail > nav [aria-current=page],.desk-rail > nav [aria-current=page]:hover {color:white;background:var(--desk-ink)}
 .desk-rail > nav a:nth-child(3),.desk-rail > nav a:nth-child(10) {margin-block-start:.65rem}
 .desk-rail input,.desk-rail textarea,.desk-rail select {max-width:100%}
@@ -136,14 +135,3 @@
   .desk-inventory td:first-child a {min-width:0}
   .desk-inventory td:first-child img {flex:none}
 }
-.desk-queue {margin-block: 1.5rem 2rem; border-radius: .9rem; background: var(--desk-ink); color: #f4f3ea; padding: clamp(1rem, 2vw, 1.4rem) clamp(1rem, 2.4vw, 1.6rem)}
-.desk-queue h2 {font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--lime, #bef264); margin-block-end: .4rem}
-:lang(ar) .desk-queue h2 {text-transform: none; letter-spacing: normal; font-size: .9rem}
-.desk-queue > p {font-size: 1.05rem; font-weight: 600}
-.desk-queue li {display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding-block: .6rem}
-.desk-queue li + li {border-block-start: 1px solid #ffffff26}
-.desk-queue li > span {font-size: clamp(1rem, 1.6vw, 1.2rem); font-weight: 600}
-.desk-queue li.is-urgent > span::before {content: ""; display: inline-block; inline-size: .55rem; block-size: .55rem; border-radius: 50%; background: #ff8a5c; margin-inline-end: .55rem; vertical-align: middle}
-.desk-queue a {display: inline-flex; align-items: center; gap: .35rem; min-block-size: 2.6rem; padding-inline: 1rem; border-radius: 99px; background: var(--lime, #bef264); color: var(--desk-ink); font-weight: 650; font-size: .88rem}
-.desk-queue a:hover {background: #fff}
-[dir=rtl] .desk-queue a svg {transform: scaleX(-1)}

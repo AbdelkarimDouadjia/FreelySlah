@@ -105,7 +105,7 @@ const ManageProducts = () => {
             render: (p) => (
               <Link to={`/product/${p._id}`} className="flex items-center gap-3 min-w-[220px]">
                 <img src={p.images?.[0] || "/static/images/shop/1.png"} alt="" className="w-12 h-12 rounded object-cover" />
-                <span className="font-medium hover:text-[#5BBB7B] line-clamp-2">{p.title}</span>
+                <span className="font-medium hover:text-[#1f3fd1] line-clamp-2">{p.title}</span>
               </Link>
             ),
           },
@@ -162,7 +162,7 @@ const ManageProducts = () => {
             className: "text-end whitespace-nowrap",
             render: (p) => (
               <span className="flex gap-3 justify-end">
-                <Link to={`/updateproduct/${p._id}`} className="text-[#0E9F6E] hover:underline">{t("Edit")}</Link>
+                <Link to={`/updateproduct/${p._id}`} className="text-[#1f3fd1] hover:underline">{t("Edit")}</Link>
                 <button onClick={() => update(p, { isActive: !p.isActive }, p.isActive ? N_("Product hidden") : N_("Product is live"))} className="hover:underline">
                   {p.isActive ? t("Hide") : t("Publish")}
                 </button>

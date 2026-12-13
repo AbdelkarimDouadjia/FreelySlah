@@ -47,7 +47,7 @@ const GetPaid = () => {
           <span className="text-xl font-bold text-green-600">{formatDZD(data?.balance)}</span>
         </div>
         <p className="text-gray-500 text-sm mt-1">{formatDZD(data?.inEscrow)} {t("in escrow on active orders")}</p>
-        <Link to="/wallet" className="inline-block mt-5 bg-[#0E9F6E] text-white font-semibold py-[10px] px-6 rounded-2xl hover:bg-[#046c4e]">
+        <Link to="/wallet" className="inline-block mt-5 bg-[#1f3fd1] text-white font-semibold py-[10px] px-6 rounded-2xl hover:bg-[#14268f]">
           {t("Withdraw earnings")}
         </Link>
       </div>
@@ -55,8 +55,8 @@ const GetPaid = () => {
         <h3 className="text-2xl font-medium tracking-tighter mb-4">{t("Payout method")}</h3>
         <div className="grid sm:grid-cols-3 gap-3 mb-5">
           {Object.entries(PAYOUT_LABELS).map(([k, label]) => (
-            <label key={k} className={`border rounded-xl p-3 cursor-pointer text-sm ${form.method === k ? "border-[#5BBB7B] bg-green-50" : ""}`}>
-              <input type="radio" className="me-2 accent-[#5BBB7B]" checked={form.method === k} onChange={() => setForm({ ...form, method: k })} />
+            <label key={k} className={`border rounded-xl p-3 cursor-pointer text-sm ${form.method === k ? "border-[#1f3fd1] bg-green-50" : ""}`}>
+              <input type="radio" className="me-2 accent-[#1f3fd1]" checked={form.method === k} onChange={() => setForm({ ...form, method: k })} />
               {label}
             </label>
           ))}

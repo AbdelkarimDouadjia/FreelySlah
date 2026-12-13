@@ -48,8 +48,8 @@ const Product = () => {
   return (
     <Container className="shop-detail py-8">
       <nav className="text-sm text-gray-500 mb-4">
-        <Link to="/findproduct" className="hover:text-[#5BBB7B]">{t("Shop")}</Link> /{" "}
-        <Link to={`/findproduct?category=${encodeURIComponent(p.category)}`} className="hover:text-[#5BBB7B]">{t(p.category)}</Link>
+        <Link to="/findproduct" className="hover:text-[#1f3fd1]">{t("Shop")}</Link> /{" "}
+        <Link to={`/findproduct?category=${encodeURIComponent(p.category)}`} className="hover:text-[#1f3fd1]">{t(p.category)}</Link>
       </nav>
       <div className="detail-layout">
         <div className="detail-lead">
@@ -125,7 +125,7 @@ const Product = () => {
             )}
           </Card>
           <SellerCard seller={seller} />
-          <Link to={`/store/${p.userId}`} className="block text-center text-sm text-[#0E9F6E] underline">
+          <Link to={`/store/${p.userId}`} className="block text-center text-sm text-[#1f3fd1] underline">
             {t("Visit the store")}
           </Link>
         </aside>

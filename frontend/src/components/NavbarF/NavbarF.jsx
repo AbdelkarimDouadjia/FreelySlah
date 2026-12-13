@@ -130,7 +130,7 @@ function NavbarF() {
     : [];
 
   const iconBtn =
-    "relative mx-[8px] text-[#6B7177] hover:text-[#1DBF73] py-[12px] dropdown flex items-center";
+    "relative mx-[8px] text-[#6B7177] hover:text-[#1f3fd1] py-[12px] dropdown flex items-center";
   const badge =
     "absolute top-0 -end-2 min-w-[18px] h-[18px] px-1 bg-[#ac2632] text-white rounded-full text-center text-[11px] leading-[18px]";
 
@@ -153,7 +153,7 @@ function NavbarF() {
               <h3 className="text-lg font-semibold">{tr("Notifications")}</h3>
               <div className="flex gap-3 text-sm">
                 {unread > 0 && (
-                  <button onClick={markAllRead} className="text-[#1DBF73] hover:text-[#159e63]">
+                  <button onClick={markAllRead} className="text-[#1f3fd1] hover:text-[#159e63]">
                     {tr("Mark all read")}
                   </button>
                 )}
@@ -182,7 +182,7 @@ function NavbarF() {
             <Link
               to="/notifications"
               onClick={() => setOpenDropdown(null)}
-              className="block text-center text-sm py-2 text-[#1DBF73] hover:bg-gray-50"
+              className="block text-center text-sm py-2 text-[#1f3fd1] hover:bg-gray-50"
             >
               {tr("See all notifications")}
             </Link>
@@ -246,7 +246,7 @@ function NavbarF() {
                   {tr("Sign in")}
                 </Link>
                 <Link
-                  className="text-[15px] py-[6px] px-[25px] rounded font-medium bg-[#5BBB7B] border-2 border-[#5BBB7B] text-white hover:bg-[#1F4B3F] hover:border-[#1F4B3F]"
+                  className="text-[15px] py-[6px] px-[25px] rounded font-medium bg-[#1f3fd1] border-2 border-[#1f3fd1] text-white hover:bg-[#0d1640] hover:border-[#0d1640]"
                   to="/signup"
                 >
                   {tr("Join FreelySlah")}
@@ -271,7 +271,7 @@ function NavbarF() {
                       <div className="flex flex-col overflow-hidden">
                         <p className="font-medium text-gray-800 truncate text-lg">{userName(currentUser)}</p>
                         <p className="text-sm text-gray-500 truncate">{currentUser.email}</p>
-                        <p className="text-xs text-[#1DBF73]">{currentUser.isSeller ? tr("Selling mode") : tr("Buying mode")}</p>
+                        <p className="text-xs text-[#1f3fd1]">{currentUser.isSeller ? tr("Selling mode") : tr("Buying mode")}</p>
                       </div>
                     </div>
                     <div className="py-2">
@@ -405,7 +405,7 @@ function NavbarF() {
                 ) : (
                   <>
                     <Link to="/login" className="block px-3 py-2 text-[#222]">{tr("Sign in")}</Link>
-                    <Link to="/signup" className="block px-3 py-2 text-[#1DBF73] font-medium">{tr("Join FreelySlah")}</Link>
+                    <Link to="/signup" className="block px-3 py-2 text-[#1f3fd1] font-medium">{tr("Join FreelySlah")}</Link>
                   </>
                 )}
               </div>

@@ -48,8 +48,10 @@ export const DeskQueue = ({ items, loading }) => {
   if (loading) return null;
   const list = items.filter(Boolean);
   return (
-    <section className="desk-queue" aria-labelledby="desk-queue-title">
-      <h2 id="desk-queue-title">{t("Waiting on you")}</h2>
+    <section className={"ticket desk-queue" + (list.some((x) => x.tone === "urgent") ? " is-wait" : "")} aria-labelledby="desk-queue-title">
+      <span className="ticket-stub" aria-hidden="true"><i /></span>
+      <div className="ticket-body">
+      <h2 id="desk-queue-title" className="ticket-label">{t("Waiting on you")}</h2>
       {list.length ? (
         <ul>
           {list.map((x) => (
@@ -62,6 +64,7 @@ export const DeskQueue = ({ items, loading }) => {
       ) : (
         <p>{t("Nothing waits on you right now.")}</p>
       )}
+      </div>
     </section>
   );
 };

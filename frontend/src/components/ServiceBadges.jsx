@@ -9,7 +9,7 @@ export const ModeBadge = ({ gig }) => {
   const r = gig.serviceRadiusKm ?? 50;
   const reach = r === 0 ? t("in {{wilaya}}", { wilaya: t(gig.location || "") }) : t("up to {{km}} km", { km: r });
   return (
-    <span className="text-xs text-[#1F4B3F] bg-green-50 rounded-full px-2 py-0.5" data-testid="mode-badge">
+    <span className="text-xs text-[#0d1640] bg-green-50 rounded-full px-2 py-0.5" data-testid="mode-badge">
       {mode === "onsite" ? t("🏠 Comes to you") : t("🏠 Workshop or at your place")} · {reach}
     </span>
   );

@@ -42,7 +42,7 @@ const FormThree3 = () => {
                   {t("ID Type")}
                 </label>
                 <select
-                  className="block w-full input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="block w-full input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
                   name="idType"
                   id="idType"
                   onChange={(e) => updateContext.setIdType(e.target.value)}
@@ -62,7 +62,7 @@ const FormThree3 = () => {
                   {t("ID Number")}
                 </label>
                 <input
-                  className="block p-4 w-full input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="block p-4 w-full input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
                   type="text"
                   name="idNumber"
                   id="idNumber"
@@ -82,7 +82,7 @@ const FormThree3 = () => {
                   {t("Issued Date")}
                 </label>
                 <input
-                  className="block p-4 w-full input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="block p-4 w-full input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
                   type="date"
                   name="issuedDate"
                   id="issuedDate"
@@ -98,7 +98,7 @@ const FormThree3 = () => {
                   {t("Expired Date")}
                 </label>
                 <input
-                  className="block p-4 w-full input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="block p-4 w-full input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
                   type="date"
                   name="expiredDate"
                   id="expiredDate"
@@ -112,7 +112,7 @@ const FormThree3 = () => {
 
             <div className="w-full flex flex-wrap justify-between">
               <button
-                className="border mt-3 w-fit font-semibold px-5 py-[5px] text-lg  border-[#1DBF73] !bg-white ud-btn btn-thm btn-white  hover:!bg-[#046c4e] text-[#1DBF73] hover:text-white rounded-md"
+                className="border mt-3 w-fit font-semibold px-5 py-[5px] text-lg  border-[#1f3fd1] !bg-white ud-btn btn-thm btn-white  hover:!bg-[#14268f] text-[#1f3fd1] hover:text-white rounded-md"
                 type="button"
                 onClick={() =>
                   updateContext.setStep(updateContext.currentPage - 1)
@@ -121,7 +121,7 @@ const FormThree3 = () => {
                 {t("Previous")}
               </button>
               <button
-                className="border ud-btn btn-thm btn-white mt-3 w-fit font-semibold px-5 py-[5px] text-lg  border-[#1DBF73] !bg-[#0E9F6E]  hover:!bg-[#046c4e] text-white rounded-md"
+                className="border ud-btn btn-thm btn-white mt-3 w-fit font-semibold px-5 py-[5px] text-lg  border-[#1f3fd1] !bg-[#1f3fd1]  hover:!bg-[#14268f] text-white rounded-md"
                 type="button"
                 onClick={next}
               >

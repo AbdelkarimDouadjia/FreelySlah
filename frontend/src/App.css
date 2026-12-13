@@ -12,7 +12,7 @@
 
 /*.card {
   margin: 20px;
-  border: 2px solid #047857;
+  border: 2px solid #1f3fd1;
   padding: 20px;
   cursor: pointer;
 }
@@ -28,7 +28,7 @@
 }
 
 .rating-star {
-  color: #d5ab55;
+  color: #f0b23e;
 }
 
 .total-reviews {
@@ -88,11 +88,11 @@
 }
 
 .sidebar-label-container input:checked~.checkmark {
-  background-color: #0E9F6E;
+  background-color: #1f3fd1;
 }
 
 .button-hover:hover {
-  background-color: #0E9F6E;
+  background-color: #1f3fd1;
   color: white;
 }
 
@@ -147,7 +147,7 @@
   left: 0;
   width: 0%;
   height: 100%;
-  background-color: #0e9f6e;
+  background-color: #1f3fd1;
   border-radius: 5px;
   transition: width 0.5s linear;
   /* Use ease-in-out for smoother animation */
@@ -197,7 +197,7 @@
 .btn-transparent:before,
 .btn-white:before,
 .ud-btn:before {
-  background-color: #5bbb7b;
+  background-color: #1f3fd1;
   content: "";
   height: 100%;
   left: -100%;
@@ -212,7 +212,7 @@
 }
 
 .btn-thm:hover:before {
-  background-color: #1f4b3f;
+  background-color: #0d1640;
 }
 
 .btn-thm:hover:before,
@@ -275,7 +275,7 @@
 .animation-circle {
   width: 30px;
   height: 30px;
-  border: 5px solid #0E9F6E;
+  border: 5px solid #1f3fd1;
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -283,7 +283,7 @@
 .animation-circle2 {
   width: 30px;
   height: 30px;
-  border: 5px solid #f1fcfa;
+  border: 5px solid #e4e9f8;
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -349,7 +349,7 @@
 }
 
 input:checked+.slider {
-  background-color: #0E9F6E;
+  background-color: #1f3fd1;
 }
 
 input:checked+.slider:before {
@@ -366,7 +366,7 @@ input:checked+.slider:before {
 }
 
 .iconbox-style1 .icon:before {
-  background-color: #fbf7ed;
+  background-color: #f3f5f9;
   border-radius: 50%;
   bottom: -10px;
   content: "";
@@ -401,7 +401,7 @@ input:checked+.slider:before {
 }
 
 .range-slider__track--filled {
-  background: #5bbb7b !important;
+  background: #1f3fd1 !important;
 }
 
 .range-slider .range-slider__thumb {
@@ -413,7 +413,7 @@ input:checked+.slider:before {
 }
 
 .range-slider .range-slider__range {
-  background: #5bbb7b !important;
+  background: #1f3fd1 !important;
   height: 4px !important;
 }
 

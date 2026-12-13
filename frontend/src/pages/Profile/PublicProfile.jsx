@@ -94,7 +94,7 @@ const PublicProfile = () => {
               </Link>
             )}
             {u.userStore?.storeName && (
-              <Link to={`/store/${u._id}`} className="block text-sm text-[#0E9F6E] underline mt-3">
+              <Link to={`/store/${u._id}`} className="block text-sm text-[#1f3fd1] underline mt-3">
                 {t("Visit")} {u.userStore.storeName}
               </Link>
             )}

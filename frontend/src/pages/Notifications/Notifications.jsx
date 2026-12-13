@@ -42,7 +42,7 @@ const Notifications = () => {
                   {n.message && <span className="block text-sm text-gray-600">{n.message}</span>}
                   <span className="block text-xs text-gray-400 mt-1">{timeAgo(n.createdAt)}</span>
                 </span>
-                {!n.read && <span className="w-2.5 h-2.5 rounded-full bg-[#5BBB7B] mt-2" />}
+                {!n.read && <span className="w-2.5 h-2.5 rounded-full bg-[#1f3fd1] mt-2" />}
               </button>
             </li>
           ))}

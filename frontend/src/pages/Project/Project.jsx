@@ -208,7 +208,7 @@ const Project = () => {
 <ReportButton targetType="project" targetId={id} ownerId={String(project.userId)} />
               </div>
               {saved.enabled && !isOwner && (
-                <button className="text-2xl text-[#5BBB7B]" onClick={() => saved.toggle(project._id)} title={t("Save")}>
+                <button className="text-2xl text-[#1f3fd1]" onClick={() => saved.toggle(project._id)} title={t("Save")}>
                   {saved.isSaved(project._id) ? <BsBookmarkFill /> : <BsBookmark />}
                 </button>
               )}
@@ -244,7 +244,7 @@ const Project = () => {
                 <ul className="space-y-1">
                   {project.attachments.map((a) => (
                     <li key={a.url || a.fileName}>
-                      <a href={a.url} target="_blank" rel="noreferrer" className="text-sm text-[#0E9F6E] underline">
+                      <a href={a.url} target="_blank" rel="noreferrer" className="text-sm text-[#1f3fd1] underline">
                         📎 {a.fileName}
                       </a>
                     </li>
@@ -364,7 +364,7 @@ const Project = () => {
                   {p.recommendation?.by && <p className="text-sm text-green-700 mt-2">{t("★ Recommended by the project supervisor")}</p>}
                   <ScheduleAgreement proposal={p} canAnswer onAnswered={() => mine.refetch()} />
                   <p className="text-sm whitespace-pre-line mt-3">{p.coverLetter}</p>
-                  <Link to="/proposals" className="text-sm text-[#0E9F6E] underline mt-3 inline-block">
+                  <Link to="/proposals" className="text-sm text-[#1f3fd1] underline mt-3 inline-block">
                     {t("Manage my proposals")}
                   </Link>
                 </Card>
@@ -381,7 +381,7 @@ const Project = () => {
                       key={s.key}
                       type="button"
                       onClick={() => setSeatKey(s.key)}
-                      className={`px-3 py-1.5 rounded-full border text-sm ${s.key === seat.key ? "border-[#5BBB7B] bg-green-50 text-[#1F4B3F]" : ""}`}
+                      className={`px-3 py-1.5 rounded-full border text-sm ${s.key === seat.key ? "border-[#1f3fd1] bg-green-50 text-[#0d1640]" : ""}`}
                     >
                       {t("Apply as {{seat}}", { seat: s.label })}
                     </button>
@@ -393,7 +393,7 @@ const Project = () => {
               ) : !currentUser.isSeller ? (
                 <p className="text-sm">
                   {t("Switch to selling mode to apply.")}{" "}
-                  <Link to="/become-seller" className="text-[#0E9F6E] underline">{t("Become a seller")}</Link>
+                  <Link to="/become-seller" className="text-[#1f3fd1] underline">{t("Become a seller")}</Link>
                 </p>
               ) : (
                 <ProposalForm

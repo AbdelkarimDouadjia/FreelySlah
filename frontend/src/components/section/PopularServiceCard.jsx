@@ -27,7 +27,7 @@ function PopularServiceCard(props) {
           <a
             onClick={() => setFavActive(!isFavActive)}
             className={`listing-fav fz12 bg-white text-[#222] rounded-[50%] h-[36px] leading-[36px] absolute end-[20px] top-[20px] text-center w-[36px] transition-all duration-300 ease-linear text-xs cursor-pointer outline-none shadow-sdp   ${
-              isFavActive ? "ui-fav-active !bg-[#5bbb7b] text-white" : ""
+              isFavActive ? "ui-fav-active !bg-[#1f3fd1] text-white" : ""
             }`}
           >
             <span className="far fa-heart font-normal" />
@@ -70,7 +70,7 @@ function PopularServiceCard(props) {
                   src={data.author.img}
                   alt={t("Freelancer Photo")}
                 />
-                <span className="online-badges top-0 end-[3px] h-[9px] w-[9px] bg-[#5bbb7b] border-2 border-white rounded-[50%] absolute max-[575px]:end-0 " />
+                <span className="online-badges top-0 end-[3px] h-[9px] w-[9px] bg-[#1f3fd1] border-2 border-white rounded-[50%] absolute max-[575px]:end-0 " />
               </span>
               <span className="text-sm cursor-pointer align-middle pt-1">
                 {data.author.name}

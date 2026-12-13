@@ -75,7 +75,7 @@ export default function QuoteForm({ booking, revising = null, offerTo = null, on
         </div>
       ))}
       {items.length < 30 && (
-        <button type="button" className="text-[#5BBB7B]" onClick={() => setItems([...items, { label: "", amount: "" }])}>
+        <button type="button" className="text-[#1f3fd1]" onClick={() => setItems([...items, { label: "", amount: "" }])}>
           {t("+ Add a line")}
         </button>
       )}

@@ -152,7 +152,7 @@ const Requirements = () => {
               onClick={() =>
                 setShowOptions(showOptions === index ? null : index)
               }
-              className="text-[#0E9F6E] border bg-white rounded-[50%] flex items-center justify-center font-bold text-2xl w-8  h-8 pb-2  border-gray-300 hover:bg-gray-100"
+              className="text-[#1f3fd1] border bg-white rounded-[50%] flex items-center justify-center font-bold text-2xl w-8  h-8 pb-2  border-gray-300 hover:bg-gray-100"
             >
               ...
             </button>
@@ -193,7 +193,7 @@ const Requirements = () => {
           </div>
           {currentRequirement.typeR === "Multiple Choice" && (
             <div className="mb-2">
-              <button className="text-[#0E9F6E] mb-2" onClick={handleAddChoice}>
+              <button className="text-[#1f3fd1] mb-2" onClick={handleAddChoice}>
                 {t("+ Add choice")}
               </button>
               <div className="flex items-center mb-2">
@@ -205,7 +205,7 @@ const Requirements = () => {
                   onChange={(e) => setNewChoice(e.target.value)}
                 />
                 <button
-                  className="bg-[#0E9F6E] text-white px-4 py-2 rounded"
+                  className="bg-[#1f3fd1] text-white px-4 py-2 rounded"
                   onClick={handleAddChoice}
                 >
                   {t("Add")}
@@ -253,7 +253,7 @@ const Requirements = () => {
               {t("Cancel")}
             </button>
             <button
-              className="bg-[#0E9F6E] text-white px-4 py-2 rounded"
+              className="bg-[#1f3fd1] text-white px-4 py-2 rounded"
               onClick={handleSaveRequirement}
             >
               {editIndex !== null ? t("Save") : t("Add")}
@@ -262,7 +262,7 @@ const Requirements = () => {
         </div>
       ) : (
         <button
-          className="flex items-center text-[#0E9F6E] font-medium text-lg"
+          className="flex items-center text-[#1f3fd1] font-medium text-lg"
           onClick={handleAddRequirement}
         >
           <span className="me-2 text-3xl font-light">+</span> {t("Add a requirement")}
@@ -271,14 +271,14 @@ const Requirements = () => {
 
       <div className="w-full flex flex-wrap justify-between mt-11">
         <button
-          className="px-4 py-2 me-2 text-[#0E9F6E] border border-[#0E9F6E] rounded-3xl"
+          className="px-4 py-2 me-2 text-[#1f3fd1] border border-[#1f3fd1] rounded-3xl"
           type="button"
           onClick={() => updateContext.setStep(updateContext.currentPage - 1)}
         >
           {t("Previous")}
         </button>
         <button
-          className="px-5 py-2 !bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+          className="px-5 py-2 !bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
           type="button"
           onClick={next}
         >

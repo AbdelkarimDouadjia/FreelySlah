@@ -1,0 +1,7 @@
+bricolage-latin*.woff2 — Bricolage Grotesque (variable: opsz 12–96, wdth 75–100, wght 200–800), latin and latin-ext subsets.
+Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+
+kufi-arabic.woff2 — Noto Kufi Arabic (variable weight), arabic subset.
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+
+Both are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org

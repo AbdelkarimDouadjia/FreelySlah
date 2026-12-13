@@ -2,7 +2,9 @@
 // finish date, how it differs from the best team, who does what in which order, and where the
 // money goes. All figures come from GET /projects/:id/team-options; nothing here is estimated.
 import PropTypes from "prop-types";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Trans } from "react-i18next";
@@ -158,8 +160,30 @@ const PlanDetail = ({ option, project, roles, cand, budget, range, isOwner, busy
   const waitsFor = (roleId) =>
     (roles.find((r) => r.id === roleId)?.dependsOn || []).map((d) => roleTitle(String(d))).filter(Boolean);
   const steps = workSteps(option.picks, roles);
+  const scope = useRef(null);
+  const shownTotal = useRef(option.total);
+  // Switching plans answers the click: the total counts to the new figure, the money bar is re-laid,
+  // seats settle in step order and the schedule bars grow from their start dates.
+  useGSAP(
+    () => {
+      const total = scope.current.querySelector(".plan-total bdi")?.firstChild;
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const rtl = document.documentElement.dir === "rtl";
+        const from = rtl ? "100% 50%" : "0% 50%";
+        const n = { v: shownTotal.current };
+        gsap.to(n, { v: option.total, duration: 0.7, ease: "power2.out", onUpdate: () => { if (total) total.nodeValue = formatDZD(Math.round(n.v)); } });
+        gsap.fromTo(".plan-money-bar i", { scaleX: 0, transformOrigin: from }, { scaleX: 1, duration: 0.55, ease: "power3.out", stagger: 0.06 });
+        gsap.fromTo(".plan-seat", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out", stagger: 0.07, delay: 0.1 });
+        gsap.fromTo(".time-track > div", { scaleX: 0, transformOrigin: from }, { scaleX: 1, duration: 0.7, ease: "expo.out", stagger: 0.08, delay: 0.2 });
+      });
+      shownTotal.current = option.total;
+      return () => { mm.revert(); if (total) total.nodeValue = formatDZD(option.total); };
+    },
+    { scope, dependencies: [option.kind, option.total] }
+  );
   return (
-    <section id={"plan-" + option.kind} tabIndex={-1} className="plan-detail" data-testid={`team-option-${option.kind}`} aria-labelledby={`plan-title-${option.kind}`}>
+    <section ref={scope} id={"plan-" + option.kind} tabIndex={-1} className="plan-detail" data-testid={`team-option-${option.kind}`} aria-labelledby={`plan-title-${option.kind}`}>
       <header className="plan-heading">
         <div>
           <h3 id={`plan-title-${option.kind}`}>{label(option.kind)}</h3>

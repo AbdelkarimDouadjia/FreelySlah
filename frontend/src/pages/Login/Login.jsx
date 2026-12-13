@@ -1,3 +1,4 @@
+import Mosaic from "../../components/Mosaic";
 import { useState, useContext } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -105,7 +106,7 @@ export const Login = () => {
               <button
                 type="submit"
                 disabled={loading || code.trim().length < 6}
-                className="flex-1 text-white !bg-[#0E9F6E] rounded-md py-2 text-sm font-semibold disabled:opacity-60"
+                className="flex-1 text-white !bg-[#1f3fd1] rounded-md py-2 text-sm font-semibold disabled:opacity-60"
               >
                 {t("Verify")}
               </button>
@@ -153,7 +154,7 @@ export const Login = () => {
                   type="text"
                   id="email"
                   name="email"
-                  className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]"
+                  className="input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3]"
                   placeholder={t("your@email.com")}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -171,7 +172,7 @@ export const Login = () => {
                     type={show ? "password" : "text"}
                     id="password"
                     name="password"
-                    className="input focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3] "
+                    className="input focus:outline-none focus:border-[#1f3fd1] focus-within:outline-none focus-within:border-[#1f3fd1] placeholder:text-sm placeholder:text-[#BEB5C3] "
                     placeholder={t("Password")}
                     onChange={(e) => setPassword(e.target.value)}
                   />
@@ -246,7 +247,7 @@ export const Login = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="text-white !bg-[#0E9F6E]  hover:!bg-[#046c4e] font-semibold rounded-md py-2 px-4 w-full tracking-[0.05em] disabled:opacity-60"
+                  className="text-white !bg-[#1f3fd1]  hover:!bg-[#14268f] font-semibold rounded-md py-2 px-4 w-full tracking-[0.05em] disabled:opacity-60"
                 >
                   {loading ? t("Logging in…") : t("Login")}
                 </button>
@@ -294,7 +295,7 @@ export const Login = () => {
         </div>
       </div>
 
-      <aside className="studio-poster" aria-hidden="true"><p>{t("Big ideas.")}<br/><em>{t("Right people.")}</em></p><img src="/studio/atelier.webp" alt="" width="920" height="1150"/></aside>
+      <aside className="studio-poster" aria-hidden="true"><p>{t("Big ideas.")}<br/>{t("Right people.")}</p><Mosaic lit={[5, 30, 35]}/></aside>
     </main>
   );
 };

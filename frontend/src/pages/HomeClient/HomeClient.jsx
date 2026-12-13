@@ -115,7 +115,7 @@ const HomeClient = () => {
         <Container className="py-12">
           <div className="flex items-end justify-between mb-6">
             <h2 className="text-3xl font-bold">{t("Top rated freelancers")}</h2>
-            <Link to="/findtalent?sort=rating" className="text-[#0E9F6E] font-medium">
+            <Link to="/findtalent?sort=rating" className="text-[#1f3fd1] font-medium">
               {t("See all →")}
             </Link>
           </div>

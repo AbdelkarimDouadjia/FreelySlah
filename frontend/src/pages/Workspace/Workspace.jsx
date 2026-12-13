@@ -1,7 +1,9 @@
 // Shared project workspace: board of tasks with dependencies and reviews, documents,
 // scope changes, risks and the activity log.
 import "./workspace.css";
-import { useContext, useState } from "react";
+import { useContext, useRef, useState } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import PropTypes from "prop-types";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -105,11 +107,27 @@ const nextSteps = (ws, me) => {
 };
 
 const NextStep = ({ ws, me, onGo }) => {
+  const scope = useRef(null);
+  const steps = ws.role === "admin" ? [] : nextSteps(ws, me);
+  const [first, ...rest] = steps;
+  // Replays when the top step changes, so finishing one task visibly hands over to the next.
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(".ticket-stub i", { rotation: -135, scale: 0.4 }, { rotation: 45, scale: 1, duration: 0.9, ease: "back.out(1.8)" });
+        gsap.fromTo(".work-next-main", { x: -14, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "power3.out", delay: 0.15 });
+      });
+      return () => mm.revert();
+    },
+    { scope, dependencies: [first?.text] }
+  );
   if (ws.role === "admin") return null;
-  const [first, ...rest] = nextSteps(ws, me);
   return (
-    <section className={"work-next" + (first?.tone ? " is-" + first.tone : "")} aria-label={tr("What to do next")} data-testid="next-step">
-      <p className="work-next-label">{tr("What to do next")}</p>
+    <section ref={scope} className={"ticket work-next" + (first?.tone ? " is-" + first.tone : "")} aria-label={tr("What to do next")} data-testid="next-step">
+      <span className="ticket-stub" aria-hidden="true"><i /></span>
+      <div className="ticket-body">
+      <p className="ticket-label">{tr("What to do next")}</p>
       {first ? (
         <>
           <div className="work-next-main">
@@ -130,6 +148,7 @@ const NextStep = ({ ws, me, onGo }) => {
       ) : (
         <div className="work-next-main"><p>{tr("Nothing is waiting for you right now.")}</p></div>
       )}
+      </div>
     </section>
   );
 };
@@ -198,8 +217,21 @@ const TaskTimeline = ({ tasks, member, onOpen }) => {
   const span = Math.max(1, to - from);
   const at = (v) => `${((v - from) / span) * 100}%`;
   const rows = [...dated].sort((a, b) => endOf(a) - endOf(b));
+  const scope = useRef(null);
+  // Opening the timeline draws each bar from its start date, so the eye reads the schedule left to right.
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const origin = document.documentElement.dir === "rtl" ? "100% 50%" : "0% 50%";
+        gsap.fromTo(".work-timeline-track > i", { scaleX: 0, transformOrigin: origin }, { scaleX: 1, duration: 0.8, ease: "expo.out", stagger: 0.06 });
+      });
+      return () => mm.revert();
+    },
+    { scope }
+  );
   return (
-    <div className="work-timeline">
+    <div className="work-timeline" ref={scope}>
       <p className="work-timeline-scale"><span>{formatDate(from)}</span><span>{formatDate(to)}</span></p>
       {rows.length > 0 && (
         <ol style={{ "--today": at(now) }}>
@@ -401,7 +433,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
                 </p>
                 {s.note && <p className="whitespace-pre-line">{s.note}</p>}
                 {[...s.files.map((f) => [f.url, `📎 ${f.fileName}`]), ...s.links.map((l) => [l, `🔗 ${l}`])].map(([url, label]) => (
-                  <a key={url} href={url} target="_blank" rel="noreferrer" className="block text-[#0E9F6E] underline truncate">
+                  <a key={url} href={url} target="_blank" rel="noreferrer" className="block text-[#1f3fd1] underline truncate">
                     {label}
                   </a>
                 ))}
@@ -582,7 +614,7 @@ const Board = ({ ws, refresh }) => {
                 {cards(status).map((t) => {
                   const a = member(t.assigneeId);
                   return (
-                    <button key={t._id} onClick={() => setOpenId(t._id)} className="w-full text-start bg-white border rounded-lg p-3 hover:border-[#5BBB7B]">
+                    <button key={t._id} onClick={() => setOpenId(t._id)} className="w-full text-start bg-white border rounded-lg p-3 hover:border-[#1f3fd1]">
                       <p className="text-sm font-medium" dir="auto">{t.title}</p>
                       {dependencies(t).length > 0 && <p className="work-waits" title={dependencies(t).map(d => d.title).join(" · ")}>{tr("Has dependencies")} · {dependencies(t).length}</p>}
                       {t.status === "blocked" && t.blockedReason && <p className="work-waits">{t.blockedReason}</p>}
@@ -666,7 +698,7 @@ const Documents = ({ ws, refresh }) => {
                   <p className="font-medium">
                     {d.title} <span className="text-xs text-gray-500">· {d.kind} · v{d.versions.length}</span>
                   </p>
-                  <a href={latest.file.url} target="_blank" rel="noreferrer" className="text-sm text-[#0E9F6E] underline">
+                  <a href={latest.file.url} target="_blank" rel="noreferrer" className="text-sm text-[#1f3fd1] underline">
                     📎 {latest.file.fileName}
                   </a>
                 </div>
@@ -1158,7 +1190,7 @@ const Workspace = () => {
         ))}
       </dl>
       <div aria-hidden="true" className="work-track h-2 rounded-full bg-gray-100 overflow-hidden flex mb-6">
-        <div className="bg-[#1F4B3F]" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
+        <div className="bg-[#0d1640]" style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
         <div className="bg-purple-400" style={{ width: `${p.total ? (p.review / p.total) * 100 : 0}%` }} />
         <div className="bg-blue-400" style={{ width: `${p.total ? (p.inProgress / p.total) * 100 : 0}%` }} />
       </div>

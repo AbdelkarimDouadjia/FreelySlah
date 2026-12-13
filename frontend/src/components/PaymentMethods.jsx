@@ -33,10 +33,10 @@ const PaymentMethods = ({ kind = "services", value, onChange }) => {
         <label
           key={p}
           className={`flex items-start gap-3 border rounded-xl p-4 cursor-pointer ${
-            value === p ? "border-[#5BBB7B] bg-green-50" : "border-[#E9E9E9] bg-white"
+            value === p ? "border-[#1f3fd1] bg-green-50" : "border-[#E9E9E9] bg-white"
           }`}
         >
-          <input type="radio" name="provider" className="mt-1 accent-[#5BBB7B]" checked={value === p} onChange={() => onChange(p)} />
+          <input type="radio" name="provider" className="mt-1 accent-[#1f3fd1]" checked={value === p} onChange={() => onChange(p)} />
           <span className="text-2xl leading-none">{INFO[p]?.icon}</span>
           <span>
             <span className="block font-medium text-[#222]">{INFO[p] ? t(INFO[p].title) : p}</span>

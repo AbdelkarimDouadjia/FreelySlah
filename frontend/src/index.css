@@ -7,7 +7,7 @@
 .btn-transparent:before,
 .btn-white:before,
 .ud-btn:before {
-	background-color: #5bbb7b;
+	background-color: #1f3fd1;
 	content: "";
 	height: 100%;
 	left: -100%;
@@ -22,7 +22,7 @@
 }
 
 .btn-thm:hover:before {
-	background-color: #1f4b3f;
+	background-color: #0d1640;
 }
 
 .btn-thm:hover:before,
@@ -45,12 +45,12 @@
 }
 
 body {
-	font-family: "DM Sans", sans-serif;
+	font-family: var(--latin);
 }
 
-/* Arabic interface: an Arabic typeface first, Latin text (names, numbers) falls back to DM Sans */
+/* Arabic interface: an Arabic typeface first, Latin text (names, numbers) falls back to the Latin face */
 html[lang="ar"] body {
-	font-family: "Noto Sans Arabic", "DM Sans", sans-serif;
+	font-family: var(--arabic);
 	line-height: 1.7;
 }
 /* Arrows and chevrons point the other way in right-to-left */
@@ -74,7 +74,7 @@ html[lang="ar"] body {
 	}
 
 	.btn-primary {
-		@apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#5BBB7B] text-white font-medium hover:bg-[#1F4B3F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed
+		@apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f3fd1] text-white font-medium hover:bg-[#0d1640] transition-colors disabled:opacity-50 disabled:cursor-not-allowed
 	}
 
 	.btn-outline {
@@ -86,7 +86,7 @@ html[lang="ar"] body {
 	}
 
 	.form-input {
-		@apply w-full px-3 py-2.5 border border-[#E9E9E9] rounded-lg bg-white text-[#222] text-sm outline-none focus:border-[#5BBB7B] focus:ring-1 focus:ring-[#5BBB7B]
+		@apply w-full px-3 py-2.5 border border-[#E9E9E9] rounded-lg bg-white text-[#222] text-sm outline-none focus:border-[#1f3fd1] focus:ring-1 focus:ring-[#1f3fd1]
 	}
 
 

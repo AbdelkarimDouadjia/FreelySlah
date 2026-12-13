@@ -35,7 +35,7 @@ const ShopCart = () => {
               <div key={i.key} className="cart-line flex items-center gap-4 bg-white border border-[#E9E9E9] rounded-xl p-4">
                 <img src={i.image || "/static/images/shop/1.png"} alt="" className="w-20 h-20 rounded-lg object-cover" />
                 <div className="flex-1 min-w-0">
-                  <Link to={`/product/${i.productId}`} className="font-medium hover:text-[#5BBB7B] line-clamp-2">
+                  <Link to={`/product/${i.productId}`} className="font-medium hover:text-[#1f3fd1] line-clamp-2">
                     {i.title}
                   </Link>
                   {i.variantLabel && <p className="text-sm text-gray-600">{i.variantLabel}</p>}
@@ -71,7 +71,7 @@ const ShopCart = () => {
               <button className="btn-primary w-full mt-5" onClick={checkout}>
                 {t("Proceed to checkout")}
               </button>
-              <Link to="/findproduct" className="block text-center text-sm text-gray-500 mt-3 hover:text-[#5BBB7B]">
+              <Link to="/findproduct" className="block text-center text-sm text-gray-500 mt-3 hover:text-[#1f3fd1]">
                 {t("Continue shopping")}
               </Link>
             </Card>

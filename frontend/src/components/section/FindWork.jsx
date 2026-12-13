@@ -12,7 +12,7 @@ export default function FindWork() {
           data-wow-delay="00ms"
         >
           <div className="col-md-6 flex-shrink-0  w-full max-w-full px-3 mt-0 md-b:flex-initial md-b:flex-shrink-0 md-b:w-1/2">
-            <div className="find-work px-[20px] mb-[30px] pb-[50px] pt-[60px] rounded-[24px] bg-[#fbf7ed] text-center">
+            <div className="find-work px-[20px] mb-[30px] pb-[50px] pt-[60px] rounded-[24px] bg-[#f3f5f9] text-center">
               <img
                 width={270}
                 height={176}

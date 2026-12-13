@@ -103,7 +103,7 @@ const Publish = () => {
               href="/legal"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#0E9F6E] underline"
+              className="text-[#1f3fd1] underline"
             >
               {t("FreelySlah Terms of Service")}
             </a>
@@ -112,7 +112,7 @@ const Publish = () => {
               href="/legal#user-agreement"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#0E9F6E] underline"
+              className="text-[#1f3fd1] underline"
             >
               {t("User Agreement")}
             </a>{" "}
@@ -121,7 +121,7 @@ const Publish = () => {
               href="/legal#privacy"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#0E9F6E] underline"
+              className="text-[#1f3fd1] underline"
             >
               {t("Privacy Policy")}
             </a>
@@ -148,14 +148,14 @@ const Publish = () => {
 
       <div className="w-full flex flex-wrap justify-between mt-11">
         <button
-          className="px-4 py-2 me-2 text-[#0E9F6E] border border-[#0E9F6E] rounded-3xl"
+          className="px-4 py-2 me-2 text-[#1f3fd1] border border-[#1f3fd1] rounded-3xl"
           type="button"
           onClick={() => updateContext.setStep(updateContext.currentPage - 1)}
         >
           {t("Previous")}
         </button>
         <button
-          className="px-5 py-2 !bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+          className="px-5 py-2 !bg-[#1f3fd1] text-white rounded-3xl hover:bg-[#14268f]"
           type="button"
           onClick={finish}
         >

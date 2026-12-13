@@ -58,9 +58,9 @@ export default function AboutArea() {
                       <p className="text mb-[40px] text-[#222] font-normal mt-0 mx-0 leading-[1.85]">
                         {t("Whether it's software, graphics, music, or other digital goods, our platform provides the tools you need to succeed. Join a community of creators and start selling today.")}
                       </p>
-                      <a className="ud-btn btn-thm-border mb-[25px] bg-white border-2 border-[#5bbb7b] text-[#5bbb7b] me-6 hover:text-white cursor-pointer flex justify-center items-center w-fit">
+                      <a className="ud-btn btn-thm-border mb-[25px] bg-white border-2 border-[#1f3fd1] text-[#1f3fd1] me-6 hover:text-white cursor-pointer flex justify-center items-center w-fit">
                         {t("Get Started")}
-                        <FaArrowRightLong className="ms-[10px] -rotate-45 text-[#5bbb7b] hover:text-white" />
+                        <FaArrowRightLong className="ms-[10px] -rotate-45 text-[#1f3fd1] hover:text-white" />
                       </a>
                     </div>
                   </div>
@@ -81,9 +81,9 @@ export default function AboutArea() {
                       <p className="text mb-[40px] text-[#222] font-normal mt-0 mx-0 leading-[1.85]">
                         {t("From consulting and programming to design and writing, our marketplace supports a wide range of freelance services. Build your portfolio, attract clients, and grow your freelance business.")}
                       </p>
-                      <a className="ud-btn btn-thm-border mb-[25px] bg-white border-2 border-[#5bbb7b] text-[#5bbb7b] me-6 hover:text-white cursor-pointer flex justify-center items-center w-fit">
+                      <a className="ud-btn btn-thm-border mb-[25px] bg-white border-2 border-[#1f3fd1] text-[#1f3fd1] me-6 hover:text-white cursor-pointer flex justify-center items-center w-fit">
                         {t("Get Started")}
-                        <FaArrowRightLong className="ms-[10px] -rotate-45 text-[#5bbb7b] hover:text-white" />
+                        <FaArrowRightLong className="ms-[10px] -rotate-45 text-[#1f3fd1] hover:text-white" />
                       </a>
                     </div>
                   </div>
