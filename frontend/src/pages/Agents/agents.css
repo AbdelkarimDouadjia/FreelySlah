@@ -147,3 +147,15 @@
  .ag-detail-head,.ag-run-head{flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){.ag-mark.is-working{animation:none}}
+
+.ag-mark.ag-task { display: inline-grid; place-items: center; color: var(--ink); }
+.ag-task svg { inline-size: 52%; block-size: 52%; stroke-width: 1.8; }
+.ag-preview span { flex-shrink: 0; }
+.ag:lang(ar) :is(h1,h2) { line-height: 1.35; }
+@media (prefers-reduced-motion:no-preference) {
+  .ag-row:is(:hover,:focus-within) .ag-task svg { animation: ag-stamp .48s var(--ease); }
+  @keyframes ag-stamp {
+    38% { transform: translateY(-3px) rotate(8deg); }
+    72% { transform: translateY(1px) scale(.93); }
+  }
+}

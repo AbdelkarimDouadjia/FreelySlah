@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useState } from "react";
-import { IoIosArrowDown } from "react-icons/io";
+import { FiChevronDown } from "react-icons/fi";
 import PropTypes from "prop-types";
 import { t } from "../../i18n";
 
@@ -97,7 +97,7 @@ const Navigation = ({ user }) => {
             <>
               <button type="button" aria-expanded={open === item.id}
                 onClick={() => setOpen(open === item.id ? null : item.id)}>
-                {item.name} <IoIosArrowDown aria-hidden="true" />
+                {item.name} <FiChevronDown aria-hidden="true" />
               </button>
               {open === item.id && (
                 <ul>

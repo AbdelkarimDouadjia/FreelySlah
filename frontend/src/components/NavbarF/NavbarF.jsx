@@ -1,21 +1,10 @@
 import { useRef, useContext, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { GoSearch, GoPeople } from "react-icons/go";
-import { RiNotification3Line } from "react-icons/ri";
-import { IoIosArrowDown } from "react-icons/io";
-import { BsBoxSeam, BsCart3 } from "react-icons/bs";
-import { BiUser, BiMenu, BiX } from "react-icons/bi";
 import {
-  IoBriefcaseOutline,
-  IoBagCheckOutline,
-  IoCalendarOutline,
-  IoChatbubbleOutline,
-  IoSettingsOutline,
-  IoLogOutOutline,
-  IoWalletOutline,
-  IoSwapHorizontalOutline,
-  IoShieldCheckmarkOutline,
-} from "react-icons/io5";
+  FiSearch, FiBell, FiChevronDown, FiShoppingCart, FiUser, FiMenu, FiX, FiBriefcase,
+  FiShoppingBag, FiCalendar, FiMessageCircle, FiSettings, FiLogOut, FiCreditCard, FiRepeat, FiShield,
+} from "react-icons/fi";
+import "./header.css";
 import { toast } from "react-toastify";
 import PropTypes from "prop-types";
 import Navigation, { getNavigation } from "./Navigation.jsx";
@@ -30,14 +19,14 @@ import { t as tr } from "../../i18n";
 import { Wordmark } from "../ui";
 
 const SEARCH_TARGETS = {
-  Services: { path: "/findservice", icon: <IoBriefcaseOutline className="me-2" /> },
-  Talent: { path: "/findtalent", icon: <GoPeople className="me-2" /> },
-  Projects: { path: "/findjob", icon: <IoBriefcaseOutline className="me-2" /> },
-  Products: { path: "/findproduct", icon: <BsBoxSeam className="me-2" /> },
+  Services: "/findservice",
+  Talent: "/findtalent",
+  Projects: "/findjob",
+  Products: "/findproduct",
 };
 
 const Logo = ({ to }) => (
-  <Link className="studio-brand" aria-label={tr("FreelySlah")} to={to}><Wordmark /></Link>
+  <Link className="studio-brand" to={to}><Wordmark /></Link>
 );
 Logo.propTypes = { to: PropTypes.string };
 
@@ -62,14 +51,16 @@ function NavbarF() {
     };
     const escape = e => {
       if (e.key === "Escape" && openDropdown) {
-        document.querySelector(".dropdown button[aria-expanded=true]")?.focus();
+        document.querySelector(".market-header .dropdown button[aria-expanded=true]")?.focus();
         setOpenDropdown(null);
       }
     };
     document.addEventListener("keydown", escape);
     document.addEventListener("mousedown", close);
+    document.addEventListener("focusin", close);
     return () => {
       document.removeEventListener("mousedown", close);
+      document.removeEventListener("focusin", close);
       document.removeEventListener("keydown", escape);
     };
   }, [openDropdown]);
@@ -79,7 +70,7 @@ function NavbarF() {
   const submitSearch = (e) => {
     e.preventDefault();
     const q = search.trim();
-    navigate(`${SEARCH_TARGETS[searchTarget].path}${q ? `?search=${encodeURIComponent(q)}` : ""}`);
+    navigate(`${SEARCH_TARGETS[searchTarget]}${q ? `?search=${encodeURIComponent(q)}` : ""}`);
   };
 
   const handleLogout = async () => {
@@ -112,39 +103,39 @@ function NavbarF() {
 
   const userMenu = currentUser
     ? [
-        { to: `/profile/${currentUser._id}`, icon: <BiUser className="me-4 text-xl" />, label: tr("My profile") },
+        { to: `/profile/${currentUser._id}`, icon: <FiUser className="me-4 text-xl" />, label: tr("My profile") },
         currentUser.isSeller
-          ? { to: "/manageservices", icon: <IoBriefcaseOutline className="me-4 text-lg" />, label: tr("Manage services") }
-          : { to: "/manageprojects", icon: <IoBriefcaseOutline className="me-4 text-lg" />, label: tr("Manage projects") },
-        { to: "/orders", icon: <IoBagCheckOutline className="me-4 text-lg" />, label: tr("Orders") },
-        { to: "/appointments", icon: <IoCalendarOutline className="me-4 text-lg" />, label: tr("Appointments") },
-        { to: "/message", icon: <IoChatbubbleOutline className="me-4 text-lg" />, label: tr("Messages") },
-        currentUser.isSeller && { to: "/wallet", icon: <IoWalletOutline className="me-4 text-lg" />, label: tr("Earnings") },
+          ? { to: "/manageservices", icon: <FiBriefcase className="me-4 text-lg" />, label: tr("Manage services") }
+          : { to: "/manageprojects", icon: <FiBriefcase className="me-4 text-lg" />, label: tr("Manage projects") },
+        { to: "/orders", icon: <FiShoppingBag className="me-4 text-lg" />, label: tr("Orders") },
+        { to: "/appointments", icon: <FiCalendar className="me-4 text-lg" />, label: tr("Appointments") },
+        { to: "/message", icon: <FiMessageCircle className="me-4 text-lg" />, label: tr("Messages") },
+        currentUser.isSeller && { to: "/wallet", icon: <FiCreditCard className="me-4 text-lg" />, label: tr("Earnings") },
         currentUser.role === "admin" && {
           to: "/admin",
-          icon: <IoShieldCheckmarkOutline className="me-4 text-lg" />,
+          icon: <FiShield className="me-4 text-lg" />,
           label: tr("Admin panel"),
         },
-        { to: "/settings", icon: <IoSettingsOutline className="me-4 text-lg" />, label: tr("Settings") },
+        { to: "/settings", icon: <FiSettings className="me-4 text-lg" />, label: tr("Settings") },
       ].filter(Boolean)
     : [];
 
   const iconBtn =
-    "relative mx-[8px] text-[#6B7177] hover:text-fs-brand py-[12px] dropdown flex items-center";
+    "site-action relative inline-flex items-center justify-center";
   const badge =
-    "absolute top-0 -end-2 min-w-[18px] h-[18px] px-1 bg-[#ac2632] text-white rounded-full text-center text-[11px] leading-[18px]";
+    "absolute top-0 end-0 min-w-[18px] h-[18px] px-1 bg-[#ac2632] text-white rounded-full text-center text-[11px] leading-[18px]";
 
   const rightIcons = currentUser && (
     <>
       <Link to="/message" className={iconBtn} title={tr("Messages")}>
         <span className="sr-only">{tr("Messages")}</span>
-        <IoChatbubbleOutline className="text-xl" />
+        <FiMessageCircle className="text-xl" />
         {unreadMessages > 0 && <span className={badge}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
       </Link>
       <div className="relative dropdown">
         <button aria-expanded={openDropdown === "notifications"} onClick={() => toggle("notifications")} className={iconBtn} title={tr("Notifications")}>
           <span className="sr-only">{tr("Notifications")}</span>
-          <RiNotification3Line className="text-xl" />
+          <FiBell className="text-xl" />
           {unread > 0 && <span className={badge}>{unread > 99 ? "99+" : unread}</span>}
         </button>
         {openDropdown === "notifications" && (
@@ -174,7 +165,7 @@ function NavbarF() {
                 >
                   <p className="font-semibold text-sm">{n.title}</p>
                   {n.message && <p className="text-sm text-gray-600 line-clamp-2">{n.message}</p>}
-                  <p className="text-xs text-gray-400 mt-1">{timeAgo(n.createdAt)}</p>
+                  <p className="text-xs text-gray-600 mt-1">{timeAgo(n.createdAt)}</p>
                 </button>
                 </li>
               ))}
@@ -194,7 +185,8 @@ function NavbarF() {
 
   const cartIcon = (!currentUser || !currentUser.isSeller) && (
     <Link to="/shopcart" className={iconBtn} title={tr("Cart")}>
-      <BsCart3 className="text-xl" />
+      <span className="sr-only">{tr("Cart")}</span>
+      <FiShoppingCart className="text-xl" />
       {cart.count > 0 && <span className={badge}>{cart.count}</span>}
     </Link>
   );
@@ -220,7 +212,7 @@ function NavbarF() {
               onSubmit={submitSearch}
               className="hidden 2xl:flex items-center border border-gray-300 rounded-3xl me-4 bg-white"
             >
-              <GoSearch className="text-[#222] text-[18px] mx-3" />
+              <FiSearch className="text-[#222] text-[18px] mx-3" />
               <input
                 type="search" aria-label={tr("Search")}
                 value={search}
@@ -259,7 +251,7 @@ function NavbarF() {
                 >
                   <img className="w-8 h-8 rounded-full object-cover" src={avatar(currentUser)} alt="" />
                   <span className="max-w-[140px] truncate">{userName(currentUser)}</span>
-                  <IoIosArrowDown className={`${openDropdown === "user" ? "rotate-180" : ""} transition-all`} />
+                  <FiChevronDown className={`${openDropdown === "user" ? "rotate-180" : ""} transition-all`} />
                 </button>
                 {openDropdown === "user" && (
                   <div className="absolute top-[50px] end-0 bg-white rounded-lg border border-gray-300 flex flex-col w-[260px] z-50 shadow-md">
@@ -288,7 +280,7 @@ function NavbarF() {
                           className="px-4 py-2.5 hover:bg-gray-100 flex items-center text-black text-base w-full text-start border-t border-gray-200"
                           onClick={switchMode}
                         >
-                          <IoSwapHorizontalOutline className="me-4 text-lg" />
+                          <FiRepeat className="me-4 text-lg" />
                           <span>{currentUser.isSeller ? tr("Switch to buying") : tr("Switch to selling")}</span>
                         </button>
                       )}
@@ -296,7 +288,7 @@ function NavbarF() {
                         className="px-4 py-2.5 hover:bg-gray-100 flex items-center text-black text-base w-full text-start"
                         onClick={handleLogout}
                       >
-                        <IoLogOutOutline className="me-4 text-lg" />
+                        <FiLogOut className="me-4 text-lg" />
                         <span>{tr("Log out")}</span>
                       </button>
                     </div>
@@ -309,30 +301,30 @@ function NavbarF() {
       </header>
 
       {/* Mobile */}
-      <header className="min-[1130px]:hidden sticky top-0 z-[99] bg-white border-b border-[#E9E9E9] px-4 py-2 flex items-center justify-between">
+      <header className="site-mobile min-[1130px]:hidden sticky top-0 z-[99] bg-white border-b border-[#E9E9E9] px-4 py-2 flex items-center justify-between">
         <Logo to={homePath(currentUser)} />
         <div className="flex items-center">
           {cartIcon}
           {currentUser && (
             <>
               <Link to="/message" aria-label={[tr("Messages"), unreadMessages || ""].join(" ").trim()} className={iconBtn}>
-                <IoChatbubbleOutline className="text-xl" />
+                <FiMessageCircle className="text-xl" />
                 {unreadMessages > 0 && <span className={badge}>{unreadMessages}</span>}
               </Link>
               <Link to="/notifications" aria-label={[tr("Notifications"), unread || ""].join(" ").trim()} className={iconBtn}>
-                <RiNotification3Line className="text-xl" />
+                <FiBell className="text-xl" />
                 {unread > 0 && <span className={badge}>{unread}</span>}
               </Link>
             </>
           )}
-          <button aria-expanded={mobileOpen} className="ms-3 text-2xl text-[#222]" onClick={() => setMobileOpen(true)} aria-label={tr("Open menu")}>
-            <BiMenu />
+          <button aria-expanded={mobileOpen} className="site-action inline-flex items-center justify-center text-2xl" onClick={() => setMobileOpen(true)} aria-label={tr("Open menu")}>
+            <FiMenu />
           </button>
         </div>
       </header>
       {mobileOpen && (
         <dialog ref={drawer} aria-label={tr("Menu")} onClose={() => setMobileOpen(false)} className="mobile-drawer">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
+          <div className="absolute inset-0 bg-black/40" onClick={() => drawer.current?.close()} />
           <aside className="absolute end-0 top-0 h-full w-[300px] max-w-[85vw] bg-white shadow-xl overflow-y-auto">
             <div className="flex items-center justify-between p-4 border-b">
               {currentUser ? (
@@ -343,14 +335,15 @@ function NavbarF() {
               ) : (
                 <span className="font-semibold">{tr("Menu")}</span>
               )}
-              <button onClick={() => setMobileOpen(false)} className="text-2xl" aria-label={tr("Close menu")}>
-                <BiX />
+              <button onClick={() => drawer.current?.close()} className="site-action inline-flex items-center justify-center text-2xl" aria-label={tr("Close menu")}>
+                <FiX />
               </button>
             </div>
-            <div className="px-4 pt-3">
+            <details className="px-4 border-b">
+              <summary>{tr("Region and language")}</summary>
               <PreferenceFields compact />
-            </div>
-            <form onSubmit={(e) => { submitSearch(e); setMobileOpen(false); }} className="p-4 grid gap-2">
+            </details>
+            <form onSubmit={(e) => { submitSearch(e); drawer.current?.close(); }} className="p-4 grid gap-2" role="search">
               <select aria-label={tr("Search in")} className="form-input" value={searchTarget} onChange={e => setSearchTarget(e.target.value)}>
                 {Object.keys(SEARCH_TARGETS).map(name => <option key={name} value={name}>{tr(name)}</option>)}
               </select>
@@ -360,13 +353,13 @@ function NavbarF() {
                 type="search" aria-label={tr("Search")} placeholder={tr("Search")}
                 className="border rounded px-3 py-2 w-full"
               />
-              <button className="btn-primary">{tr("Search")}</button>
+              <button className="btn-primary" aria-label={tr("Search")}><FiSearch aria-hidden="true" /></button>
             </form>
-            <nav className="px-2 pb-6" onClick={(e) => e.target.closest("a") && setMobileOpen(false)}>
+            <nav className="px-2 pb-6" onClick={(e) => e.target.closest("a") && drawer.current?.close()}>
               {getNavigation(currentUser).map((item) =>
                 item.children ? (
                   <div key={item.id} className="py-2">
-                    <p className="px-3 text-xs uppercase tracking-wide text-gray-400">{item.name}</p>
+                    <p className="px-3 text-xs uppercase tracking-wide text-gray-600">{item.name}</p>
                     {item.children.map((c) => (
                       <Link key={c.path} to={c.path} className="block px-3 py-2 rounded hover:bg-gray-100 text-[#222]">
                         {c.name}
@@ -389,13 +382,13 @@ function NavbarF() {
                       </Link>
                     ))}
                     {currentUser.role !== "admin" && (
-                      <button onClick={() => { switchMode(); setMobileOpen(false); }} className="flex items-center px-3 py-2 w-full text-start">
-                        <IoSwapHorizontalOutline className="me-4 text-lg" />
+                      <button onClick={() => { switchMode(); drawer.current?.close(); }} className="flex items-center px-3 py-2 w-full text-start">
+                        <FiRepeat className="me-4 text-lg" />
                         {currentUser.isSeller ? tr("Switch to buying") : tr("Switch to selling")}
                       </button>
                     )}
-                    <button onClick={() => { handleLogout(); setMobileOpen(false); }} className="flex items-center px-3 py-2 w-full text-start">
-                      <IoLogOutOutline className="me-4 text-lg" />
+                    <button onClick={() => { handleLogout(); drawer.current?.close(); }} className="flex items-center px-3 py-2 w-full text-start">
+                      <FiLogOut className="me-4 text-lg" />
                       {tr("Log out")}
                     </button>
                   </>

@@ -16,21 +16,23 @@ const KEY = "prefs";
 const DEFAULTS = { country: "DZ", currency: "DZD" };
 const listeners = new Set();
 
+const normalize = ({ country, currency } = {}) => {
+  const market = MARKETS.find((m) => m.code === country) || MARKETS.find((m) => m.code === DEFAULTS.country);
+  return { country: market.code, currency: market.currencies.includes(currency) ? currency : market.currencies[0] };
+};
+
 const read = () => {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
-    const country = MARKETS.some((m) => m.code === saved.country) ? saved.country : DEFAULTS.country;
-    const currency = CURRENCIES.some((c) => c.code === saved.currency) ? saved.currency : DEFAULTS.currency;
-    return { country, currency };
+    return normalize(JSON.parse(localStorage.getItem(KEY) || "{}"));
   } catch {
     return DEFAULTS;
   }
 };
 
-let current = typeof localStorage === "undefined" ? DEFAULTS : read();
+let current = read();
 
 export const setPrefs = (patch) => {
-  current = { ...current, ...patch };
+  current = normalize({ ...current, ...patch });
   try {
     localStorage.setItem(KEY, JSON.stringify(current));
   } catch {

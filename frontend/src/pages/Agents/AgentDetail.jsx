@@ -1,6 +1,7 @@
 // One agent's spec sheet, and the form that prepares a run. Preparing a run executes nothing: the
 // next screen shows exactly what the agent will read and asks for approval.
 import "./agents.css";
+import AgentMark from "./AgentMark";
 import PropTypes from "prop-types";
 import { useContext, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -80,7 +81,7 @@ export default function AgentDetail() {
     <div className="ag ag-detail">
       <BackLink to="/agents">{t("All agents")}</BackLink>
       <header className="ag-detail-head">
-        <span className="ag-mark is-xl" aria-hidden="true" />
+        <AgentMark code={a.code} large />
         <div>
           <p className="ag-cat">{t(a.category)} · {t("by {{owner}}", { owner: a.owner })} · {t("version {{v}}", { v: a.version })}</p>
           <h1>{t(a.name)}</h1>

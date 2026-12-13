@@ -26,12 +26,12 @@ export function PreferenceFields({ compact = false }) {
       <label htmlFor={`${id}-currency`}>
         <span>{t("Display currency")}</span>
         <select id={`${id}-currency`} value={prefs.currency} onChange={(e) => setPrefs({ currency: e.target.value })}>
-          {CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.code} · {t(c.name)}</option>)}
+          {CURRENCIES.filter((c) => market.currencies.includes(c.code)).map((c) => <option key={c.code} value={c.code}>{c.code} · {t(c.name)}</option>)}
         </select>
       </label>
       <p className="prefs-note">
         {market.local
-          ? t("Local services and payments are available in Algeria, in Algerian dinars.")
+          ? t("Local services are available in Algeria. Payments are in demo mode only (DZD).")
           : t("Outside Algeria you can browse and work remotely. Local services and payments are not available in your country yet.")}
       </p>
     </div>
@@ -57,9 +57,11 @@ export default function PreferencesMenu({ className = "" }) {
       button.current?.focus();
     };
     document.addEventListener("mousedown", outside);
+    document.addEventListener("focusin", outside);
     document.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("mousedown", outside);
+      document.removeEventListener("focusin", outside);
       document.removeEventListener("keydown", escape);
     };
   }, [open]);

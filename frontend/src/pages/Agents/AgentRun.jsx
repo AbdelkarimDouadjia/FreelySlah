@@ -2,8 +2,10 @@
 // the state rail when the state changes, and shows the output marked as an agent's work. Accepting
 // or rejecting it is the user's decision; nothing is applied anywhere else.
 import "./agents.css";
+import AgentMark from "./AgentMark";
+import { AuthContext } from "../../context/AuthContext";
 import PropTypes from "prop-types";
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -105,13 +107,14 @@ CheckOutput.propTypes = { o: PropTypes.object.isRequired };
 
 export default function AgentRun() {
   const { id } = useParams();
+  const { currentUser } = useContext(AuthContext);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const outRef = useRef(null);
   const q = useQuery({
-    queryKey: ["agent-run", id],
+    queryKey: ["agent-run", id, currentUser?._id],
     queryFn: () => newRequest.get(`/agents/runs/${id}`).then((r) => r.data),
     refetchInterval: (query) => (LIVE.includes(query.state.data?.status) ? 1000 : false),
   });
@@ -131,7 +134,7 @@ export default function AgentRun() {
     setBusy(true);
     try {
       const r = await newRequest.post(`/agents/runs/${id}/${path}`, body);
-      qc.setQueryData(["agent-run", id], r.data);
+      qc.setQueryData(["agent-run", id, currentUser?._id], r.data);
       qc.invalidateQueries({ queryKey: ["agent-runs"] });
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -157,7 +160,7 @@ export default function AgentRun() {
     <div className="ag ag-run">
       <BackLink to="/agents">{t("AI agents")}</BackLink>
       <header className="ag-run-head">
-        <span className="ag-mark is-large" aria-hidden="true" />
+        <AgentMark code={run.agent} />
         <div>
           <h1>{t(run.agentName)}</h1>
           <p className="ag-cat">{t("Run prepared {{when}}", { when: formatDateTime(run.createdAt) })}</p>

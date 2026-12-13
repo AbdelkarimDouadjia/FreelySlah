@@ -2,6 +2,7 @@
 // one reads as a spec line (what it takes, what it gives back, what runs it, what it costs, who
 // checks it), because you should know what an agent does before you use it.
 import "./agents.css";
+import AgentMark from "./AgentMark";
 import PropTypes from "prop-types";
 import { useContext, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -21,7 +22,8 @@ export const RunState = ({ status }) => <span className={`ag-state is-${status}`
 RunState.propTypes = { status: PropTypes.string.isRequired };
 
 const MyRuns = () => {
-  const runs = useQuery({ queryKey: ["agent-runs"], queryFn: () => newRequest.get("/agents/runs").then((r) => r.data) });
+  const { currentUser } = useContext(AuthContext);
+  const runs = useQuery({ queryKey: ["agent-runs", currentUser._id], queryFn: () => newRequest.get("/agents/runs").then((r) => r.data) });
   if (!runs.data?.length) return null;
   return (
     <section className="ag-runs" aria-labelledby="ag-runs-title">
@@ -53,7 +55,7 @@ export default function Agents() {
       <header className="ag-hero">
         <h1>{t("AI agents")}</h1>
         <p>{t("Digital teammates for bounded tasks. Each agent is built and checked by FreelySlah, reads only what you give it, starts only when you approve, and hands its work back for your review.")}</p>
-        <p className="ag-preview"><span aria-hidden="true" />{t("Preview: two agents today, more as each one is proven.")}</p>
+        {agents.data?.length === 2 && <p className="ag-preview"><span aria-hidden="true" />{t("Preview: two agents today, more as each one is proven.")}</p>}
       </header>
 
       {agents.isLoading && <Spinner />}
@@ -63,7 +65,7 @@ export default function Agents() {
         {(agents.data || []).map((a) => (
           <li key={a.code} className="ag-row" data-reveal>
             <div className="ag-who">
-              <span className="ag-mark is-large" aria-hidden="true" />
+              <AgentMark code={a.code} />
               <div>
                 <h2><Link to={`/agents/${a.code}`}>{t(a.name)}</Link></h2>
                 <p className="ag-cat">{t(a.category)} · {t("by {{owner}}", { owner: a.owner })}</p>
