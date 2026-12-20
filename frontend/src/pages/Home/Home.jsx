@@ -3,14 +3,15 @@
 //   a team, a schedule and deliveries -> the shared workspace -> remote and local -> who stays in charge.
 // The closing statement and the footer are the site footer's (components/section/Footer.jsx).
 import PropTypes from "prop-types";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { FiArrowUpRight, FiArrowDown, FiUsers, FiCpu, FiLayers } from "react-icons/fi";
+import { FiArrowUpRight, FiPlus, FiArrowDown, FiUsers, FiCpu, FiLayers } from "react-icons/fi";
 
+import Story from "./Story";
 import ProjectStudio from "./ProjectStudio";
 import Constellation from "./Constellation";
 import WorkspaceDemo from "./WorkspaceDemo";
-import { gsap, useGSAP, useReveal, MOTION_OK } from "../../motion";
+import { gsap, useGSAP, useReveal, ScrollTrigger, MOTION_OK } from "../../motion";
 import { t, N_ } from "../../i18n";
 
 /* Two strands of work join the project studio. Each SVG keeps its own coordinate system. */
@@ -72,6 +73,8 @@ const Hero = () => {
         gsap.to(stamps, {y:-14, rotation:10, transformOrigin:"center", duration:.74, stagger:.12, yoyo:true, repeat:3, ease:"sine.inOut", delay:1.38});
         const float = stamps.map(el => gsap.quickTo(el, "x", {duration:.6, ease:"power3.out"}));
         const hero = scope.current;
+        gsap.to(q(".strands svg"), {yPercent:-24, rotation:i=>i ? 12 : -12, ease:"none",
+          scrollTrigger:{trigger:hero,start:"top top",end:"bottom top",scrub:.55}});
         const drift = e => {
           if (e.pointerType === "touch") return;
           const offset = e.type === "pointerleave" ? 0 : (e.clientX / window.innerWidth - .5) * 36;
@@ -98,7 +101,7 @@ const Hero = () => {
         <span className="gx-line"><span>{t("Good work comes")}</span></span>
         <span className="gx-line"><span className="gx-together">{t("together.")}</span></span>
       </h1>
-      <p className="gx-sub">{t("Find the right people, put AI agents to work, and bring them together around one project, from the first idea to the final delivery.")}</p>
+      <p className="gx-sub">{t("Find specialists, put AI agents to work and build a team around your idea.")}</p>
       <div className="gx-actions">
         <a className="btn-ink" href="#studio">{t("Start with an idea")} <FiArrowDown aria-hidden="true" /></a>
         <a className="btn-ghost" href="#how">{t("See how it works")}</a>
@@ -139,28 +142,47 @@ const WayArt = ({ id }) => {
 };
 WayArt.propTypes = { id: PropTypes.string.isRequired };
 
+function refreshLayout(event) {
+  if (event.propertyName === "grid-template-rows") ScrollTrigger.refresh();
+}
+
 const Ways = () => {
+  const [selected, setSelected] = useState("people");
   const scope = useRef(null);
-  useReveal(scope);
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add(MOTION_OK, () => {
+      gsap.from(".way", {rotateX:-32, transformOrigin:"center bottom", y:36, duration:.75, stagger:.1, ease:"power3.out",
+        scrollTrigger:{trigger:scope.current,start:"top 75%",once:true}});
+    });
+    return () => mm.revert();
+  }, {scope});
   return (
     <section className="ways" ref={scope} aria-labelledby="ways-title">
-      <div className="g-head" data-reveal>
+      <div className="g-head">
         <h2 id="ways-title">{t("Start with the outcome. Choose how it gets done.")}</h2>
-        <p>{t("Not every job needs the same kind of teammate. Bring in human judgment, bounded automation, or a team that combines both.")}</p>
+        <p>{t("Choose a specialist for hands-on work, an agent for a defined task, or a team for a larger project.")}</p>
       </div>
-      <div className="ways-grid">
-        {WAYS.map((w) => (
-          <article key={w.id} className="way" data-reveal>
-            <WayArt id={w.id} />
-            <h3>{t(w.title)}</h3>
-            <p>{t(w.text)}</p>
-            <p className="way-links">
-              {w.links.map(([label, to]) => (
-                <Link key={to} to={to}>{t(label)} <FiArrowUpRight aria-hidden="true" /></Link>
-              ))}
-            </p>
-          </article>
-        ))}
+      <div className="folds" onTransitionEnd={refreshLayout}>
+        {WAYS.map(w => {
+          const active = selected === w.id;
+          return <article key={w.id} className={"way fold-"+w.id} data-open={active}>
+            <h3><button type="button" aria-expanded={active} aria-controls={"way-"+w.id}
+              onClick={()=>setSelected(active ? "" : w.id)}>
+              <WayArt id={w.id}/><span>{t(w.title)}</span><FiPlus aria-hidden="true"/>
+            </button></h3>
+            <div className="fold-body" id={"way-"+w.id} inert={active ? undefined : ""} aria-hidden={!active}>
+              <div>
+                <p>{t(w.text)}</p>
+                <div className="way-links">
+                  {w.links.map(([label, to]) => (
+                    <Link key={to} to={to} tabIndex={active ? 0 : -1}>{t(label)} <FiArrowUpRight aria-hidden="true" /></Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </article>;
+        })}
       </div>
     </section>
   );
@@ -225,15 +247,17 @@ const PROMISES = [
 
 const Trust = () => {
   const scope = useRef(null);
-  useReveal(scope);
+  const [opened, setOpened] = useState(0);
   return (
     <section className="trust" id="trust" ref={scope} aria-labelledby="trust-title">
       <h2 id="trust-title" data-reveal>{t("You stay in charge.")}</h2>
-      <ol className="trust-list">
-        {PROMISES.map(([h, p]) => (
-          <li key={h} data-reveal>
-            <h3>{t(h)}</h3>
-            <p>{t(p)}</p>
+      <ol className="trust-list" onTransitionEnd={refreshLayout}>
+        {PROMISES.map(([h,p],i) => (
+          <li key={h}>
+            <h3><button type="button" aria-expanded={opened===i} aria-controls={"promise-"+i} onClick={()=>setOpened(opened===i ? -1 : i)}>
+              {t(h)} <FiPlus aria-hidden="true"/>
+            </button></h3>
+            <div id={"promise-"+i} className="fold-body" aria-hidden={opened!==i}><div><p>{t(p)}</p></div></div>
           </li>
         ))}
       </ol>
@@ -241,9 +265,31 @@ const Trust = () => {
   );
 };
 
-const Home = () => (
-  <div className="gx">
+const Home = () => {
+  const page = useRef(null);
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add(MOTION_OK, () => {
+      const q = gsap.utils.selector(page);
+      gsap.from(q(".ps"), {
+        transformPerspective:1300, rotationX:10, scale:.92, transformOrigin:"center top",
+        ease:"none", scrollTrigger:{trigger:q(".gx-studio")[0], start:"top bottom", end:"top 47%", scrub:.4}
+      });
+      gsap.from(q(".wd-board"), {
+        rotation:4, y:48, ease:"none",
+        scrollTrigger:{trigger:q(".wd-board")[0], start:"top bottom", end:"center 55%", scrub:.4}
+      });
+      gsap.from(q(".gl-facts div"), {
+        clipPath:"inset(0 0 100% 0)", stagger:.15, duration:.7, ease:"power2.out",
+        scrollTrigger:{trigger:q(".gl-facts")[0], start:"top 88%", once:true}
+      });
+    });
+    return () => mm.revert();
+  }, {scope:page});
+  return (
+  <div className="gx" ref={page}>
     <Hero />
+    <Story />
     <div id="studio" className="gx-studio">
       <ProjectStudio />
     </div>
@@ -253,6 +299,7 @@ const Home = () => (
     <Global />
     <Trust />
   </div>
-);
+  );
+};
 
 export default Home;

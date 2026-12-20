@@ -17,6 +17,22 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.lang.split("-")[0]), locale);
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).direction), locale === "ar" ? "rtl" : "ltr");
 
+    const opener = page.locator(".story-ticket");
+    await opener.click();
+    const dialog = page.locator(".story dialog");
+    await dialog.waitFor();
+    const chapters = dialog.locator(".cut-controls button");
+    await chapters.nth(2).press("Enter");
+    assert.equal(await chapters.nth(2).getAttribute("aria-current"), "step");
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({state:"hidden"});
+    assert.ok(await opener.evaluate(el => el === document.activeElement));
+    await page.locator(".fold-agents button").click();
+    assert.equal(await page.locator(".fold-agents button").getAttribute("aria-expanded"), "true");
+    assert.equal(await page.locator(".fold-people button").getAttribute("aria-expanded"), "false");
+    await page.locator(".trust-list button").last().click();
+    assert.equal(await page.locator(".trust-list button").last().getAttribute("aria-expanded"), "true");
+
     const toggle = page.locator(".wd-toggle");
     await toggle.scrollIntoViewIfNeeded();
     const progress = page.locator(".wd-progress i");

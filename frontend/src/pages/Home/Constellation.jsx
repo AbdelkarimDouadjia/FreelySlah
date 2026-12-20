@@ -39,6 +39,7 @@ export default function Constellation() {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         const q = gsap.utils.selector(scope);
+        const stage = q(".cx-stage")[0];
         const members = q(".cx-member");
         const steps = q(".cx-step");
         // rewind to the idea alone
@@ -60,6 +61,7 @@ export default function Constellation() {
             end: "bottom 70%",
             scrub: 0.6,
             onUpdate: (self) => {
+              stage.style.setProperty("--story-progress", self.progress);
               const active = Math.min(steps.length - 1, Math.floor(self.progress * steps.length + 0.15));
               steps.forEach((s, i) => s.classList.toggle("is-active", i === active));
             },

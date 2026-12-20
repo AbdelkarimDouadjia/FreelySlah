@@ -1,0 +1,123 @@
+.gx .story{padding-inline:max(1rem,calc((100% - 88rem)/2));margin-top:clamp(1.1rem,3vw,3rem)}
+.story-window{position:relative;overflow:hidden;height:clamp(22rem,49vw,44rem);clip-path:inset(0 0 0 0 round 26px);background:#305746;isolation:isolate}
+.story-photo{width:100%;height:100%;object-fit:cover;object-position:50% 46%}
+.story-flourish{position:absolute;width:34%;bottom:2%;left:-2%;stroke:var(--lime);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.story-ticket,.film-head,.cut-controls,.story-link{display:flex;align-items:center}
+.story-ticket{position:absolute;inset-inline-end:7%;bottom:10%;color:var(--ink);background:var(--lime);padding:.68rem 1.6rem .68rem .68rem;padding-inline:.68rem 1.6rem;gap:.9rem;box-shadow:0 6px 24px #022c2233;border-radius:4rem;font-size:clamp(.97rem,1.45vw,1.3rem);font-weight:650;transition:background .3s}
+.story-ticket span,.film-head button,.cut-controls button:first-child{display:grid;place-items:center;inline-size:3rem;block-size:3rem;border-radius:50%;background:var(--ink);color:var(--lime)}
+.story-ticket span svg{fill:currentColor}
+.story-ticket:hover{background:white}
+.story-ticket:focus-visible{outline:4px solid white;outline-offset:4px}
+body:has(.story dialog[open]){overflow:hidden}
+.story dialog{margin:auto;inline-size:min(92vw,64rem);max-block-size:94dvh;padding:0;border:none;border-radius:20px;background:var(--forest);color:white;overscroll-behavior:contain}
+.story dialog::backdrop{background:#031d19db}
+.film-head,.story-link{padding:.75rem 1.4rem;justify-content:space-between;font-weight:600}
+.film-head button,.cut-controls button:first-child{background:var(--lime);color:var(--ink);font-size:1.35rem}
+.story-link{justify-content:center;gap:.6rem;padding:1rem;background:var(--lime);color:var(--ink)}
+.story-cut{display:grid;align-items:center;grid-template-columns:1.1fr 1fr;padding:5%;gap:3%;height:clamp(21rem,36vw,30rem);overflow:hidden;background:var(--lime);color:var(--ink)}
+.story-cut.cut-1{background:#ffd082}
+.story-cut.cut-2{background:#c2dfd7}
+.story-cut.cut-3{background:var(--paper)}
+.cut-mask{overflow:hidden;padding:.5rem 0}
+.story-film .cut-title{font-size:clamp(1.75rem,4vw,3.55rem);text-wrap:balance}
+.cut-stack{display:grid;place-items:center}
+.cut-sheet{grid-area:1/1;display:grid;align-content:space-between;background:#fff;color:var(--ink);width:70%;aspect-ratio:1.25;padding:7%;border-radius:8%;font-size:clamp(1rem,1.6vw,1.5rem);font-weight:650;box-shadow:0 14px 28px #022c2229;rotate:-13deg}
+.cut-sheet svg{font-size:2em}
+.cut-sheet:nth-child(2){background:var(--ink);color:var(--lime);rotate:10deg}
+.cut-sheet:last-child{background:#ffa87d;rotate:4deg}
+.cut-0 .cut-sheet{visibility:hidden}
+.cut-0 .cut-stack{background:url(/studio-print.webp) center/cover;aspect-ratio:1.12;rotate:6deg;border:8px solid white}
+.cut-1 .cut-sheet:first-child,.cut-2 .cut-sheet:nth-child(2){z-index:1}
+.cut-controls{gap:.65rem;padding:1rem 4%;font-size:.875rem}
+.cut-controls button:not(:first-child){flex:1;padding-block:20px}
+.cut-controls span{height:4px;display:block;background:#ffffff61;border-radius:2px}
+.cut-controls [aria-current] span{background:var(--lime)}
+.cut-controls b{white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+ .story dialog[open]{animation:unfold .52s cubic-bezier(.15,.8,.2,1)}
+ @keyframes unfold{from{opacity:0;transform:translateY(4vh) scale(.9);clip-path:inset(44% 15% round 36px)}to{opacity:1;transform:none;clip-path:inset(0 round 20px)}}
+ .story-ticket span{transition:transform .45s var(--ease)}
+ .story-ticket:hover span{transform:rotate(120deg)}
+}
+@media(max-width:680px){
+ .story-window{height:clamp(21rem,94vw,29rem)}
+ .story-ticket{bottom:10%;inset-inline-end:9%;max-width:82%;padding-block:.4rem;padding-inline:.4rem 1rem}
+ .story-flourish{bottom:19%}
+ .story-ticket span{flex-shrink:0}
+ .story-cut{grid-template-columns:1fr;height:clamp(22rem,57dvh,29rem);grid-template-rows:auto 1fr}
+ .cut-stack{width:min(65%,13rem);justify-self:center}
+ .story-film .cut-title{font-size:1.6rem}
+ .cut-sheet{width:90%;font-size:1rem}
+ .film-head{padding:.5rem 1rem}
+}
+
+.gx .gx-hero{padding-block-start:clamp(3.2rem,5.2vw,5.8rem)}
+.gx .gx-sub{max-width:min(33rem,67vw);margin-top:1.35rem;text-wrap:balance;color:#39594e}
+.gx .gx-actions{margin-top:1.55rem}
+.gx .gx-actions>a,.flight .btn-lime{border-radius:48px;padding-inline:1.55rem;min-height:52px}
+.gx .gx-actions a:first-child{box-shadow:inset 0 0 0 0 var(--lime);transition:box-shadow .45s var(--ease),color .35s}
+.gx .gx-actions a:first-child:hover{box-shadow:inset 0 -66px 0 var(--lime);color:var(--ink)}
+.gx .gx-ways{margin-top:.65rem}
+.gx .gx-ways a svg,.gx .gx-actions svg{transition:transform .35s var(--ease)}
+.gx .gx-ways a:hover svg{transform:rotate(-15deg) scale(1.25)}
+.gx .gx-actions a:hover svg{transform:translateY(4px)}
+.gx .gx-studio{padding-bottom:clamp(1rem,3vw,3rem)}
+.gx .ways{padding-top:clamp(3rem,6vw,6rem)}
+.folds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;align-items:start;perspective:1200px}
+.gx .folds .way{padding:0 1.65rem;background:var(--tone);border:0;border-radius:20px;transition:box-shadow .3s}
+.fold-people{--tone:#ffc099}
+.fold-agents{--tone:var(--lime)}
+.fold-hybrid{--tone:#ffdb7b}
+.gx .way h3,.gx .trust-list h3{margin:0}
+.folds h3 button,.trust-list button{display:flex;width:100%;text-align:start;font-weight:600;align-items:center;gap:1rem;line-height:1.18}
+.folds h3 button{display:grid;grid-template-columns:1fr auto;align-content:space-between;padding-block:1.7rem 2rem;font-size:clamp(1.45rem,2.1vw,2rem);min-height:13rem;letter-spacing:inherit}
+.folds .way-art{margin:0;background:var(--paper);box-shadow:none;border:0}
+.folds button>svg,.trust-list button>svg{margin-inline-start:auto;flex:none;transition:transform .45s var(--ease)}
+.folds button>svg{grid-column:2;grid-row:1}
+.folds h3 button>span:nth-child(2){grid-column:1/-1}
+.folds .way-art{order:-2}
+.folds button[aria-expanded=true]>svg,.trust-list button[aria-expanded=true]>svg{transform:rotate(135deg)}
+.fold-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows .58s cubic-bezier(.22,.72,.24,1),opacity .4s}
+.fold-body[aria-hidden=true]{grid-template-rows:0fr;opacity:0}
+.fold-body>div{overflow:hidden;min-height:0}
+.gx .folds .way p{color:var(--ink);font-size:1.04rem}
+.gx .folds .way-links{padding:0 .2rem 1.7rem}
+.gx .folds .way-links a{background:none;border-bottom:1px solid;min-height:36px}
+.gx .trust-list{display:block}
+.gx .trust-list li{padding:0}
+.gx .trust-list button{padding-block:1.45rem}
+.trust-list .fold-body p{padding-bottom:1.6rem;max-width:34rem}
+.gx .cx-stage{background-color:#f8f8ed;background-image:radial-gradient(#10372d24 .8px,transparent 1px);background-size:16px 16px}
+.gx .cx-step{opacity:1}
+.gx .cx-step p{color:#40584f}
+.gx .cx-step h3{color:#465d53;transition:color .35s}
+.gx .cx-step.is-active h3{color:var(--ink)}
+.gx .cx-step.is-active{opacity:1}
+.gx .cx-n{transition:transform .5s var(--ease),background .4s}
+.gx .cx-step.is-active .cx-n{transform:scale(1.24);background:var(--lime);color:var(--ink)}
+.gx .cx-stage::after{content:"";display:block;height:5px;border-radius:8px;background:var(--ink);transform:scaleX(var(--story-progress,1));transform-origin:left}
+[dir=rtl] .gx .cx-stage::after{transform-origin:right}
+.gx .gl-art svg{margin:auto}
+@media(max-width:900px){
+ .folds{grid-template-columns:1fr}
+ .folds h3 button{display:flex;min-height:0;flex-wrap:nowrap;padding-block:1.2rem;font-size:1.35rem}
+  .folds h3 button>svg{order:1}
+ .folds .way-art{width:44px;height:44px;flex-shrink:0;font-size:22px}
+ .gx .folds .way{padding-inline:1.2rem}
+ .gx .gx-sub{max-width:33rem}
+ .gx .gx-hero{padding-top:5rem}
+}
+@media(max-width:480px){
+ .gx .gx-hero{padding-top:4.7rem}
+ .gx .gx-actions a{min-height:48px}
+ .gx .gx-line:first-child{font-size:9.9vw}
+ .gx .gx-together{font-size:13vw}
+ .gx .gx-ways{gap:.65rem}
+ .gx .gx-ways a{font-size:.79rem}
+ .gx .folds .way{padding-inline:1rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .gx .cx-step{opacity:1}
+ .gx .cx-stage::after{display:none}
+ .gx *, .gx *::before,.gx *::after{transition:none!important;animation:none!important}
+}

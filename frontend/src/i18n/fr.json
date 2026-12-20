@@ -2820,5 +2820,13 @@
  "Local services and test payments": "Services locaux et paiements simulés",
  "Review each milestone before release.": "Vérifiez chaque étape avant le paiement.",
  "In this demo, accepting a milestone releases its simulated payment.": "Dans cette démo, valider une étape déclenche le paiement simulé correspondant.",
- "Compare the proposed teams and choose whom to hire.": "Comparez les équipes proposées et choisissez qui engager."
+ "Compare the proposed teams and choose whom to hire.": "Comparez les équipes proposées et choisissez qui engager.",
+ "The brief": "La demande",
+ "The team": "L’équipe",
+ "The handoff": "Le relais",
+ "Your decision": "Votre décision",
+ "Replay": "Revoir",
+ "Watch the story": "Voir le projet en action",
+ "Choose a specialist for hands-on work, an agent for a defined task, or a team for a larger project.": "Choisissez un spécialiste pour une intervention, un agent pour une tâche précise ou une équipe pour un projet plus vaste.",
+ "Find specialists, put AI agents to work and build a team around your idea.": "Trouvez des spécialistes, confiez des tâches à des agents IA et formez une équipe autour de votre idée."
 }

@@ -2952,5 +2952,13 @@
  "Local services and test payments": "الخدمات المحلية والمدفوعات التجريبية",
  "Review each milestone before release.": "راجع كل مرحلة قبل صرف مستحقاتها.",
  "In this demo, accepting a milestone releases its simulated payment.": "في هذا العرض التجريبي، تؤدي الموافقة على المرحلة إلى صرف دفعتها التجريبية.",
- "Compare the proposed teams and choose whom to hire.": "قارن بين الفرق المقترحة واختر من تريد توظيفه."
+ "Compare the proposed teams and choose whom to hire.": "قارن بين الفرق المقترحة واختر من تريد توظيفه.",
+ "The brief": "وصف المشروع",
+ "The team": "الفريق",
+ "The handoff": "تسليم العمل",
+ "Your decision": "قرارك",
+ "Replay": "إعادة العرض",
+ "Watch the story": "شاهد قصة المشروع",
+ "Choose a specialist for hands-on work, an agent for a defined task, or a team for a larger project.": "اختر مهنيًا للعمل الميداني، أو وكيلًا لمهمة محددة، أو فريقًا لمشروع أكبر.",
+ "Find specialists, put AI agents to work and build a team around your idea.": "اعثر على متخصصين، وأسند مهام لوكلاء الذكاء الاصطناعي، وشكّل فريقًا يحقق فكرتك."
 }
