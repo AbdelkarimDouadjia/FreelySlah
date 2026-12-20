@@ -1,3 +1,5 @@
+import PropTypes from "prop-types";
+import "./closing.css";
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { FiArrowUpRight, FiArrowUp, FiGlobe } from "react-icons/fi";
@@ -46,67 +48,85 @@ const GROUPS = [
   },
 ];
 
-export default function Footer() {
+const PREVIEW_LINKS = [
+  [N_("Brand film"), "#film"], [N_("People and agents"), "#ways"], [N_("Project studio"), "#studio"],
+  [N_("How it works"), "#how"], [N_("Collaborative workspace"), "#workspace"],
+  [N_("Availability by country"), "#global"], [N_("Trust and control"), "#trust"],
+];
+
+function toTop() {
+  const logo = Array.from(document.querySelectorAll(".studio-brand")).find(link => link.getClientRects().length);
+  logo?.focus({preventScroll:true});
+  window.scrollTo({top:0, behavior:window.matchMedia(MOTION_OK).matches ? "smooth" : "instant"});
+}
+
+export default function Footer({ showcase = false }) {
   const scope = useRef(null);
   useGSAP(() => {
     const mm = gsap.matchMedia();
     mm.add(MOTION_OK, () => {
       const q = gsap.utils.selector(scope);
       const tl = gsap.timeline({
-        scrollTrigger: { trigger: scope.current, start: "top 94%", toggleActions: "restart none none reverse" },
+        scrollTrigger:{trigger:q(".closing-call")[0], start:"top 99%",end:"center 55%",scrub:.38},
       });
-      tl.from(q(".flight-lines path"), {strokeDashoffset: 1, stagger: .045, ease:"power2.inOut", duration:1.55})
-        .from(q(".paper-plane"), {x:-176, y:96, rotation:26, opacity:0, duration:1.35, svgOrigin:"402 92", ease:"power3.out"}, .6);
+      tl.from(q(".closing-print"), {
+        yPercent:75, rotation:index => (2-index)*9, xPercent:index => (2-index)*49,
+        scale:.78, stagger:.06, duration:.8, ease:"power2.out",
+      }).from(q(".closing-type"), { yPercent:14, duration:.7, ease:"power1.out" },0);
     });
     return () => mm.revert();
   }, {scope});
 
   return (
     <footer className="closing" ref={scope}>
-      <div className="flight">
-        <div>
-          <h2>{t("What's your next move?")}</h2>
-          <div className="flight-actions">
-            <Link className="btn-lime" to="/createproject">{t("Start with an idea")} <FiArrowUpRight aria-hidden="true" /></Link>
-            <Link to="/become-seller">{t("Or offer your skills")}</Link>
+      <div className="closing-call">
+        <div className="closing-type">
+          <h2>{t("What’s your next idea?")}</h2>
+          <div className="closing-actions">
+            {showcase ? <a href="#studio">{t("Try the studio")} <FiArrowUpRight aria-hidden="true" /></a> : <>
+              <Link to="/createproject">{t("Start a project")} <FiArrowUpRight aria-hidden="true" /></Link>
+              <Link to="/become-seller">{t("Or offer your skills")}</Link>
+            </>}
           </div>
         </div>
-        <svg className="flight-art" viewBox="0 0 540 260" aria-hidden="true">
-          <g className="flight-lines" fill="none" stroke="currentColor">
-            {Array.from({ length: 14 }, (_, i) =>
-              <path key={i} pathLength="1" strokeDasharray="1" d={`M-12 ${259 + i * 6} C100 ${40+i*10} 280 ${274+i*3} 257 ${131+i*3} C235 ${10+i*4} ${40+i*7} ${194-i*5} 222 ${187-i*3} Q319 ${184-i*2} 390 99`}/>
-            )}
-          </g>
-          <g className="paper-plane" fill="var(--lime)" stroke="var(--forest)" strokeLinejoin="round" strokeWidth="3">
-            <path d="M325 54 512 15 426 161 391 96Z"/>
-            <path d="m391 96-3 44 31-20 93-105Z" fill="#86bf45"/>
-            <path d="M512 15 391 96l-3 44 30-45Z" fill="#f3ffd9"/>
-          </g>
-        </svg>
-      </div>
-      <div className="closing-index">
-        <div className="closing-sign">
-          <Link to="/"><Wordmark /></Link>
-          <button type="button" onClick={()=>{
-            Array.from(document.querySelectorAll(".studio-brand")).find(link => link.getClientRects().length)?.focus({preventScroll:true});
-            window.scrollTo({top:0,behavior:window.matchMedia(MOTION_OK).matches?"smooth":"instant"});
-          }}><FiArrowUp aria-hidden="true"/>{t("Back to top")}</button>
+        <div className="closing-art" aria-hidden="true">
+          {["hand","aperture","look","photographer","red"].map((item,i) => (
+            <div className="closing-print" key={item} style={{ "--place": i-2 }}>
+              <img src={`/film/${item}.webp`} width="1280" height="720" loading="lazy" alt="" />
+            </div>
+          ))}
         </div>
-        <nav aria-label={t("Site map")}>
-          {GROUPS.map(g => <div key={g.title}>
-            <h3>{t(g.title)}</h3>
-            <ul>{g.links.map(([label, to]) => <li key={label}><Link to={to}>{t(label)}</Link></li>)}</ul>
-          </div>)}
-        </nav>
       </div>
-      <section className="closing-region" aria-labelledby="region-title">
-        <h3 id="region-title"><FiGlobe aria-hidden="true"/>{t("Region and language")}</h3>
-        <PreferenceFields />
-      </section>
-      <div className="closing-legal">
-        <span dir="ltr">© {new Date().getFullYear()} {t("FreelySlah")}</span>
-        <span>{t("Payments run in test mode in this version.")}</span>
+      <div className="closing-base">
+        <div className="closing-index">
+          <div className="closing-sign">
+            {showcase ? <a href="#content"><Wordmark /></a> : <Link to="/"><Wordmark /></Link>}
+            <button type="button" onClick={toTop}><FiArrowUp aria-hidden="true" />{t("Back to top")}</button>
+          </div>
+          {showcase ? (
+            <nav aria-label={t("Site map")} className="closing-tour">
+              {PREVIEW_LINKS.map(([label,anchor]) => <a key={anchor} href={anchor}>{t(label)}</a>)}
+            </nav>
+          ) : (
+            <nav aria-label={t("Site map")}>
+              {GROUPS.map(g => <div key={g.title}>
+                <h3>{t(g.title)}</h3>
+                <ul>{g.links.map(([label,to]) => <li key={label}><Link to={to}>{t(label)}</Link></li>)}</ul>
+              </div>)}
+            </nav>
+          )}
+        </div>
+        {!showcase && <section className="closing-region" aria-labelledby="region-title">
+          <h3 id="region-title"><FiGlobe aria-hidden="true" />{t("Region and language")}</h3>
+          <PreferenceFields />
+        </section>}
+        <div className="closing-legal">
+          <span dir="ltr">© {new Date().getFullYear()} {t("FreelySlah")}</span>
+          <span>{showcase ? t("Interactive preview. No accounts or payments.") : t("Payments run in test mode in this version.")}</span>
+        </div>
       </div>
     </footer>
   );
 }
+
+Footer.propTypes = { showcase: PropTypes.bool };

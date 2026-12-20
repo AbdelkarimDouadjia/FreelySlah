@@ -29,6 +29,7 @@ export default function WorkspaceDemo() {
   }
   function finish() {
     playback.current?.progress(1);
+    requestAnimationFrame(() => response.current?.focus({preventScroll:true}));
     setReady(true);
   }
   function decide(value) {
@@ -48,6 +49,7 @@ export default function WorkspaceDemo() {
     const mm = gsap.matchMedia();
     mm.add(MOTION_OK, () => {
       const q = gsap.utils.selector(scope);
+      if (scope.current.querySelector(".wd-result form, .wd-result [role=status]")) return;
       setReady(false);
       const tl = gsap.timeline({
         paused: true,
@@ -91,7 +93,7 @@ export default function WorkspaceDemo() {
             <img src="/film/fitting.webp" loading="lazy" alt={t("A stylist adjusts the jacket before the shoot.")} width="1280" height="720" />
             <img src="/film/red.webp" loading="lazy" alt={t("The finished red suit in the studio.")} width="1280" height="720" />
             <img src="/film/set.webp" loading="lazy" alt={t("A full-length view of the set.")} width="1280" height="720" />
-            {!ready && <span className="wd-scan" aria-hidden="true" />}
+            <span className="wd-scan" aria-hidden="true" hidden={ready} />
           </div>
         </div>
         <div className="wd-sheet">

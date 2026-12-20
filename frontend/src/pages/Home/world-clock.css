@@ -21,7 +21,7 @@
 .gl-art { position: relative; margin: 0; }
 .time-art { display: block; width: 100%; aspect-ratio: 1; }
 .gl-art figcaption {
-  position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+  position: absolute; top: 72%; left: 42%; translate: -50% -50%;
   color: var(--ink); background: var(--paper); border-radius: .75rem; min-width: 34%; text-align: center;
   box-shadow: 0 22px 50px #06120d66; padding: 1.1rem 1.55rem 1rem; rotate: -5deg;
 }

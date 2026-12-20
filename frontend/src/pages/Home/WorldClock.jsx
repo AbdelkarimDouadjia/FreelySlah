@@ -96,6 +96,7 @@ export default function WorldClock() {
   const scope = useRef(null);
   const globe = useRef(null);
   const view = useRef({yaw:-32,pitch:14,selected:0,paths:[]});
+  const previous = useRef(null);
 
   useEffect(() => {
     let timer;
@@ -111,7 +112,11 @@ export default function WorldClock() {
   useGSAP(() => {
     const mm = gsap.matchMedia();
     const planet = view.current;
-    const draw = () => drawGlobe(globe.current,planet);
+    const draw = () => {
+      if (globe.current) drawGlobe(globe.current,planet);
+      previous.current = { yaw:planet.yaw, pitch:planet.pitch };
+    };
+    if (previous.current) Object.assign(planet, previous.current);
     const [, , pitch, longitude] = cities[selected];
     planet.selected = selected;
     planet.paths = points.filter((_,i) => i !== selected).map(v => arc(points[selected],v));
