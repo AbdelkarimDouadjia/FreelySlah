@@ -56,26 +56,6 @@ body:has(.gx) .market-header form[role=search]{display:none}
 .g-head{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:2rem 4rem;align-items:end;margin-block-end:clamp(2.5rem,5vw,4rem)}
 .g-head p{color:var(--muted);font-size:1.06rem;line-height:1.6;max-inline-size:30rem}
 
-/* hero */
-.gx-hero{text-align:center;padding-block:clamp(3.5rem,8vw,6.5rem) 0}
-.gx-hero h1{font-size:clamp(3.1rem,8.6vw,7.7rem);line-height:.9;letter-spacing:-.055em;font-stretch:88%;margin:0}
-.gx-line{display:block;overflow:hidden;padding-block:.09em .17em;margin-block:-.09em -.17em}
-.gx-line>span{display:inline-block}
-.gx-together{font:italic 500 1.08em/1 var(--display);letter-spacing:-.025em;padding-inline:.04em}
-:lang(ar) .gx-hero h1{font-size:clamp(2.6rem,7vw,6rem);line-height:1.15}
-:lang(ar) .gx-together{font:700 1em/1.25 "Amiri",var(--display);letter-spacing:0}
-.gx-sub{max-inline-size:39rem;margin:1.6rem auto 0;font-size:clamp(1.02rem,1.4vw,1.2rem);line-height:1.6;color:var(--muted)}
-.gx-actions{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:center;margin-block-start:2rem}
-.gx-hero{position:relative}
-.strands{position:absolute;inset:18% 0 0;pointer-events:none;display:flex;justify-content:space-between;direction:ltr}
-.strands svg{width:min(23vw,370px);height:100%;stroke:currentColor;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;overflow:visible}
-.strands .thread{stroke-width:1.6}
-.gx-ways{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 1.25rem;margin-top:.85rem}
-.gx-ways a{display:flex;align-items:center;gap:.45rem;color:var(--ink);min-height:44px;font-size:.925rem;font-weight:600}
-.gx-ways a:hover{text-decoration:underline;text-underline-offset:5px}
-.gx-ways svg{font-size:1.2em}
-@media(max-width:1150px){.strands svg{width:18vw}.gx-sub{max-width:min(39rem,65vw)}}
-@media(max-width:820px){.strands{display:none}.gx-sub{max-width:39rem}.gx-ways{gap:0 .9rem}.gx-ways a{font-size:.84rem}}
 .gx-studio{padding-block:clamp(2.5rem,5vw,3.75rem) clamp(4rem,8vw,6rem);scroll-margin-block-start:80px}
 
 /* ---------- project studio ---------- */
@@ -277,7 +257,6 @@ body:has(.gx) .market-header form[role=search]{display:none}
 }
 @media (max-width:480px){
  .ps-modes button{font-size:12px;padding:.65rem .5rem}
- .gx-actions>*{flex:1 1 100%}
 }
 @media (prefers-reduced-motion:reduce){
  .cx-step{opacity:1;min-block-size:0;padding-block-end:2rem}
@@ -335,11 +314,3 @@ body:has(.gx) .market-header form[role=search]{display:none}
 
 .wd-toggle{display:inline-flex;align-items:center;gap:.55rem;border-bottom:1px solid currentColor;font-size:.92rem;font-weight:600;min-height:44px;margin-top:1.2rem}
 @media(prefers-reduced-motion:reduce){.wd-toggle{display:none}}
-@media(max-width:820px){
- .gx-hero{padding-block-start:5rem}
- .strands{display:flex;top:0;height:4.7rem;overflow:hidden;mask-image:linear-gradient(black 68%,transparent)}
- .strands svg{width:7.8rem;height:11.44rem;flex:none;transform:translateY(-.1rem)}
- .strands .stamp{transform-box:fill-box}
- .strands svg:first-child{margin-left:-.6rem}
- .strands svg:last-child{margin-right:-.6rem}
-}

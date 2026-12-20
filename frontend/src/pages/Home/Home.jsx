@@ -5,115 +5,15 @@
 import PropTypes from "prop-types";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { FiArrowUpRight, FiPlus, FiArrowDown, FiUsers, FiCpu, FiLayers } from "react-icons/fi";
+import { FiArrowUpRight, FiPlus, FiUsers, FiCpu, FiLayers } from "react-icons/fi";
 
+import Hero from "./Hero";
 import Story from "./Story";
 import ProjectStudio from "./ProjectStudio";
 import Constellation from "./Constellation";
 import WorkspaceDemo from "./WorkspaceDemo";
 import { gsap, useGSAP, useReveal, ScrollTrigger, MOTION_OK } from "../../motion";
 import { t, N_ } from "../../i18n";
-
-/* Two strands of work join the project studio. Each SVG keeps its own coordinate system. */
-function Strands() {
-  return (
-    <div className="strands" aria-hidden="true">
-      <svg viewBox="0 0 300 440" fill="none">
-        <path className="thread" pathLength="1" strokeDasharray="1" d="M-5 40C202 52 208 253 106 229S125 63 187 220S90 357 25 452"/>
-        <g transform="translate(109 87) rotate(-17)">
-          <g className="stamp">
-            <rect x="-43" y="-38" width="86" height="86" rx="18" fill="currentColor"/>
-            <rect x="-43" y="-43" width="86" height="86" rx="18" fill="var(--lime)"/>
-            <path d="M-25 23 -15 -10 7 -20 21 -6 11 16Z" fill="#ffffec"/>
-            <path d="m-25 23 19-19m8-24 8-8L28-10l-8 8" />
-            <circle r="6" cx="-2" cy="0" fill="var(--lime)"/>
-          </g>
-        </g>
-        <g transform="translate(168 324) rotate(12)">
-          <g className="stamp">
-            <circle r="34" cy="4" fill="currentColor"/>
-            <circle r="34" fill="#ffb489"/>
-            <path d="M-20 1Q-4-1 0-23Q2-3 20 1Q2 4 0 22Q-3 4-20 1" fill="currentColor"/>
-          </g>
-        </g>
-      </svg>
-      <svg viewBox="0 0 300 440" fill="none">
-        <path className="thread" pathLength="1" strokeDasharray="1" d="M306 8C230 86 119 23 108 171S278 367 235 239S-26 330 158 455"/>
-        <g transform="translate(130 100) rotate(14)">
-          <g className="stamp">
-            <circle r="38" cy="4" fill="currentColor"/>
-            <circle r="38" fill="#ffda75"/>
-            <path d="M-24 10 0-2 24 10 0 23Z" fill="currentColor"/>
-            <path d="M-24 0 0-12 24 0 0 13Z" fill="#fffdf3"/>
-            <path d="M-24-10 0-22 24-10 0 3Z" fill="#fffdf3"/>
-          </g>
-        </g>
-        <g transform="translate(169 279) rotate(-12)">
-          <g className="stamp">
-            <path d="m-28-39 76 41-34 7 19 29-19 10-17-31-25 23Z" fill="currentColor"/>
-            <path d="m-31-44 76 41-34 7 19 29-19 10-17-31-25 23Z" fill="var(--lime)"/>
-          </g>
-        </g>
-      </svg>
-    </div>
-  );
-}
-
-/** Headline lines rise out of their own line box, then the rest settles in. */
-const Hero = () => {
-  const scope = useRef(null);
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        const q = gsap.utils.selector(scope);
-        const stamps = q(".stamp");
-        gsap.from(q(".thread"), {strokeDashoffset:1, duration:2.2, ease:"power2.inOut"});
-        gsap.from(stamps, {scale:0, rotation:-50, transformOrigin:"center", ease:"back.out(1.8)", duration:.85, stagger:.18, delay:.32});
-        gsap.to(stamps, {y:-14, rotation:10, transformOrigin:"center", duration:.74, stagger:.12, yoyo:true, repeat:3, ease:"sine.inOut", delay:1.38});
-        const float = stamps.map(el => gsap.quickTo(el, "x", {duration:.6, ease:"power3.out"}));
-        const hero = scope.current;
-        gsap.to(q(".strands svg"), {yPercent:-24, rotation:i=>i ? 12 : -12, ease:"none",
-          scrollTrigger:{trigger:hero,start:"top top",end:"bottom top",scrub:.55}});
-        const drift = e => {
-          if (e.pointerType === "touch") return;
-          const offset = e.type === "pointerleave" ? 0 : (e.clientX / window.innerWidth - .5) * 36;
-          float.forEach((move,i) => move(i % 2 ? offset : -offset));
-        };
-        hero.addEventListener("pointermove", drift);
-        hero.addEventListener("pointerleave", drift);
-        gsap.timeline({ defaults: { ease: "expo.out" } })
-          .from(".gx-line > span", { yPercent: 110, duration: 1.1, stagger: 0.12 })
-          .from(".gx-sub, .gx-actions, .gx-ways", { opacity: 0, y: 16, duration: 0.8, stagger: 0.08 }, "-=0.7");
-        return () => {
-          hero.removeEventListener("pointermove", drift);
-          hero.removeEventListener("pointerleave", drift);
-        };
-      });
-      return () => mm.revert();
-    },
-    { scope }
-  );
-  return (
-    <header className="gx-hero" ref={scope}>
-      <Strands />
-      <h1>
-        <span className="gx-line"><span>{t("Good work comes")}</span></span>
-        <span className="gx-line"><span className="gx-together">{t("together.")}</span></span>
-      </h1>
-      <p className="gx-sub">{t("Find specialists, put AI agents to work and build a team around your idea.")}</p>
-      <div className="gx-actions">
-        <a className="btn-ink" href="#studio">{t("Start with an idea")} <FiArrowDown aria-hidden="true" /></a>
-        <a className="btn-ghost" href="#how">{t("See how it works")}</a>
-      </div>
-      <div className="gx-ways">
-        <Link to="/findtalent"><FiUsers aria-hidden="true"/>{t("People")}</Link>
-        <Link to="/agents"><FiCpu aria-hidden="true"/>{t("AI agents")}</Link>
-        <a href="#studio"><FiLayers aria-hidden="true"/>{t("Hybrid team")}</a>
-      </div>
-    </header>
-  );
-};
 
 const WAYS = [
   {

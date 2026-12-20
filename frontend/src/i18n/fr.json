@@ -2709,7 +2709,7 @@
  "Skills it needs": "Compétences requises",
  "Plan approved by you": "Plan approuvé par vous",
  "Good work comes": "Le bon travail",
- "together.": "se fait ensemble.",
+ "together.": "ensemble.",
  "Find the right people, put AI agents to work, and bring them together around one project, from the first idea to the final delivery.": "Trouvez les bonnes personnes, mettez des agents IA au travail et réunissez-les autour d'un seul projet, de la première idée à la livraison finale.",
  "See how it works": "Voir comment ça marche",
  "One expert, a digital teammate, or a whole team. You decide.": "Un expert, un coéquipier numérique ou toute une équipe. C'est vous qui décidez.",
@@ -2828,5 +2828,18 @@
  "Replay": "Revoir",
  "Watch the story": "Voir le projet en action",
  "Choose a specialist for hands-on work, an agent for a defined task, or a team for a larger project.": "Choisissez un spécialiste pour une intervention, un agent pour une tâche précise ou une équipe pour un projet plus vaste.",
- "Find specialists, put AI agents to work and build a team around your idea.": "Trouvez des spécialistes, confiez des tâches à des agents IA et formez une équipe autour de votre idée."
+ "Find specialists, put AI agents to work and build a team around your idea.": "Trouvez des spécialistes, confiez des tâches à des agents IA et formez une équipe autour de votre idée.",
+ "Good work": "Le beau travail",
+ "comes": "se fait",
+ "Find specialists and AI agents. Bring them together on one project, from brief to delivery.": "Réunissez des spécialistes et des agents IA autour de votre projet, du brief à la livraison.",
+ "In the right hands": "Entre de bonnes mains",
+ "Brand film": "Le film",
+ "Resume preview": "Relancer l’aperçu",
+ "Pause preview": "Suspendre l’aperçu",
+ "Play the film with sound": "Voir le film avec le son",
+ "A fashion shoot, from first sketch to final frame.": "Une séance photo de mode, du premier croquis au dernier cliché.",
+ "The film could not play.": "Lecture du film impossible.",
+ "Download the film": "Télécharger le film",
+ "Captions": "Sous-titres",
+ "Off": "Désactivés"
 }

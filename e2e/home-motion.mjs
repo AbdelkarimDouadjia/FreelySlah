@@ -18,15 +18,53 @@ try {
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).direction), locale === "ar" ? "rtl" : "ltr");
 
     const opener = page.locator(".story-ticket");
+    const preview = page.locator(".reel-center");
+    await page.waitForFunction(() => document.querySelector(".reel-center").currentTime > 0);
+    const reelToggle = page.locator(".reel-toggle");
+    await reelToggle.press("Enter");
+    await page.waitForFunction(() => document.querySelector(".reel-center").paused);
+    await reelToggle.press("Enter");
+    await page.waitForFunction(() => !document.querySelector(".reel-center").paused);
+    assert.ok(!await page.locator(".film-content video").getAttribute("src"), "full film waits for a request");
     await opener.click();
     const dialog = page.locator(".story dialog");
     await dialog.waitFor();
-    const chapters = dialog.locator(".cut-controls button");
-    await chapters.nth(2).press("Enter");
-    assert.equal(await chapters.nth(2).getAttribute("aria-current"), "step");
+    const film = dialog.locator("video");
+    await page.waitForFunction(() => {
+      const v = document.querySelector(".film-content video");
+      return !v.paused && v.currentTime > .1 && v.videoWidth > 0 && v.duration > 27;
+    });
+    assert.ok(await preview.evaluate(v => v.paused));
+    assert.ok(await film.evaluate(v => !v.muted && v.volume > 0));
+    const captions = dialog.locator("select");
+    assert.equal(await captions.inputValue(), locale);
+    // Check every track and inspect the active cue at the planning scene.
+    for (const language of [locale, "ar", "fr", "en"]) {
+      await captions.selectOption(language);
+      await page.waitForFunction(code => {
+        const tracks = [...document.querySelector(".film-content video").textTracks];
+        return tracks.filter(t => t.mode === "showing").length === 1 &&
+          tracks.find(t => t.language === code && t.mode === "showing")?.cues?.length === 9;
+      }, language);
+    }
+    await film.evaluate(v => { v.pause(); v.currentTime = 11.6; });
+    await page.waitForFunction(() => {
+      const v = document.querySelector(".film-content video");
+      return !v.seeking && v.paused && v.textTracks[0].activeCues[0]?.text.includes("planning agent");
+    });
+    await film.evaluate(v => v.play());
+    await page.waitForFunction(() => document.querySelector(".film-content video").currentTime > 12);
     await page.keyboard.press("Escape");
     await dialog.waitFor({state:"hidden"});
     assert.ok(await opener.evaluate(el => el === document.activeElement));
+    await page.waitForFunction(() => document.querySelector(".film-content video").paused);
+    await opener.press("Enter");
+    await page.waitForFunction(() => {
+      const v = document.querySelector(".film-content video");
+      return v.currentTime > 0 && v.currentTime < 5 && !v.paused;
+    });
+    await dialog.locator(".film-head button").click();
+    await dialog.waitFor({state:"hidden"});
     await page.locator(".fold-agents button").click();
     assert.equal(await page.locator(".fold-agents button").getAttribute("aria-expanded"), "true");
     assert.equal(await page.locator(".fold-people button").getAttribute("aria-expanded"), "false");

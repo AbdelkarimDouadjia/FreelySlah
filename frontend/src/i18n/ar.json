@@ -2833,7 +2833,7 @@
  "Skills it needs": "المهارات المطلوبة",
  "Plan approved by you": "خطة وافقت عليها",
  "Good work comes": "العمل الجيد",
- "together.": "يُنجَز معًا.",
+ "together.": "معًا.",
  "Find the right people, put AI agents to work, and bring them together around one project, from the first idea to the final delivery.": "اعثر على الأشخاص المناسبين، وشغّل وكلاء الذكاء الاصطناعي، واجمعهم حول مشروع واحد، من الفكرة الأولى حتى التسليم النهائي.",
  "See how it works": "شاهد كيف يعمل",
  "One expert, a digital teammate, or a whole team. You decide.": "خبير واحد، أو زميل رقمي، أو فريق كامل. القرار لك.",
@@ -2960,5 +2960,18 @@
  "Replay": "إعادة العرض",
  "Watch the story": "شاهد قصة المشروع",
  "Choose a specialist for hands-on work, an agent for a defined task, or a team for a larger project.": "اختر مهنيًا للعمل الميداني، أو وكيلًا لمهمة محددة، أو فريقًا لمشروع أكبر.",
- "Find specialists, put AI agents to work and build a team around your idea.": "اعثر على متخصصين، وأسند مهام لوكلاء الذكاء الاصطناعي، وشكّل فريقًا يحقق فكرتك."
+ "Find specialists, put AI agents to work and build a team around your idea.": "اعثر على متخصصين، وأسند مهام لوكلاء الذكاء الاصطناعي، وشكّل فريقًا يحقق فكرتك.",
+ "Good work": "العمل المتقن",
+ "comes": "ننجزه",
+ "Find specialists and AI agents. Bring them together on one project, from brief to delivery.": "اجمع المختصين ووكلاء الذكاء الاصطناعي في مشروع واحد، من الفكرة إلى التسليم.",
+ "In the right hands": "في أيدٍ أمينة",
+ "Brand film": "فيلم المنصة",
+ "Resume preview": "استئناف المعاينة",
+ "Pause preview": "إيقاف المعاينة مؤقتًا",
+ "Play the film with sound": "شاهد الفيلم بالصوت",
+ "A fashion shoot, from first sketch to final frame.": "جلسة تصوير أزياء، من الرسم الأول إلى اللقطة الأخيرة.",
+ "The film could not play.": "تعذّر تشغيل الفيلم.",
+ "Download the film": "تنزيل الفيلم",
+ "Captions": "الترجمة",
+ "Off": "إيقاف"
 }
