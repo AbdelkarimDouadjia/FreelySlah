@@ -10,7 +10,7 @@
 //
 // D defaults to eval/independent/data. See docs/INDEPENDENT_EVALUATION.md for the format and the
 // labelling guide. Nothing here calls a network service; contributed text never leaves the machine.
-import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, realpathSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONCEPTS, findConcepts, findWilaya } from "../../services/ai/lexicon.js";
@@ -576,4 +576,6 @@ const main = () => {
   } else fail("commands: validate | concepts | sheets --annotator A [--lang en|fr|ar] [--exhaustive N] | import --annotator A | agreement | run [--out file]");
 };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+// Node resolves the module URL through junctions and symlinks, while argv retains the launch path.
+const entry = process.argv[1];
+if (entry && existsSync(entry) && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))) main();

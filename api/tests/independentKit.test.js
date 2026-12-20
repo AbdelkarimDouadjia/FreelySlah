@@ -2,8 +2,9 @@
 // spreadsheet round trip. Fixtures are made up here; they are not labels and not results.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, symlinkSync, unlinkSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { adjudicate, evaluate, exhaustiveBriefs, importSheets, kappa, parseCsv, pool, sheets, systems, toCsv, validate, POOL_DEPTH, POOL_RANDOM } from "../eval/independent/kit.js";
@@ -231,4 +232,23 @@ test("command line: sheets with a guide in the annotator's language and exhausti
   assert.match(readFileSync(join(dir, "sheets", "guide-ar.md"), "utf8"), /دليل التصنيف/);
   assert.match(readFileSync(join(dir, "sheets", "ann1-needs.csv"), "utf8"), /wilaya.*on_site.*budget_dzd.*deadline/);
   assert.throws(() => kit("sheets", "--annotator", "ann1", "--lang", "de"), /--lang/);
+});
+
+test("command line runs through a workspace junction or symlink", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "kit-link-"));
+  const link = join(dir, "linked-kit");
+  const kitDir = fileURLToPath(new URL("../eval/independent/", import.meta.url));
+  symlinkSync(kitDir, link, process.platform === "win32" ? "junction" : "dir");
+  t.after(() => {
+    unlinkSync(link);
+    unlinkSync(join(dir, "briefs.jsonl"));
+    unlinkSync(join(dir, "profiles.jsonl"));
+    rmdirSync(dir);
+  });
+  const fixtures = data();
+  for (const key of ["briefs", "profiles"]) {
+    writeFileSync(join(dir, key + ".jsonl"), fixtures[key].map(item => JSON.stringify(item)).join("\n"));
+  }
+  const output = execFileSync(process.execPath, [join(link, "kit.js"), "validate", "--dir", dir], { encoding: "utf8" });
+  assert.match(output, /3 briefs, 25 profiles, 0 annotators/);
 });
