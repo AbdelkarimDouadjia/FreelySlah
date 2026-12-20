@@ -2908,5 +2908,11 @@
  "What’s your next idea?": "Quelle est votre prochaine idée ?",
  "People and agents": "Talents et agents",
  "Try the studio": "Essayer le studio",
- "Interactive preview. No accounts or payments.": "Aperçu interactif sans comptes ni paiements."
+ "Interactive preview. No accounts or payments.": "Aperçu interactif sans comptes ni paiements.",
+ "Next photo": "Photo suivante",
+ "Previous photo": "Photo précédente",
+ "Inspect photo {{number}}": "Examiner la photo {{number}}",
+ "Compare times": "Comparer les heures",
+ "Reset to now": "Revenir à l’heure actuelle",
+ "Now": "Maintenant"
 }

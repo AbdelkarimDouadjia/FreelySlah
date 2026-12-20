@@ -3040,5 +3040,11 @@
  "What’s your next idea?": "ما فكرتك القادمة؟",
  "People and agents": "المختصون والوكلاء",
  "Try the studio": "جرّب الاستوديو",
- "Interactive preview. No accounts or payments.": "معاينة تفاعلية دون حسابات أو مدفوعات."
+ "Interactive preview. No accounts or payments.": "معاينة تفاعلية دون حسابات أو مدفوعات.",
+ "Next photo": "الصورة التالية",
+ "Previous photo": "الصورة السابقة",
+ "Inspect photo {{number}}": "معاينة الصورة {{number}}",
+ "Compare times": "مقارنة التوقيت",
+ "Reset to now": "العودة إلى الآن",
+ "Now": "الآن"
 }

@@ -1,5 +1,6 @@
 // Read-only checks. Run with BASE_URL pointing at a local FreelySlah build.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const base = process.env.BASE_URL || "http://127.0.0.1:8080";
@@ -84,11 +85,74 @@ try {
     const paused = await scale();
     await page.waitForTimeout(300);
     assert.equal(await scale(), paused);
+    // Manual pause survives a full scroll out and back in.
+    await page.locator(".gl").evaluate(el => el.scrollIntoView({behavior:"instant"}));
+    await page.waitForTimeout(170);
+    await toggle.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(170);
+    assert.equal(await scale(), paused);
     await toggle.press("Enter");
     await page.waitForFunction(value => getComputedStyle(document.querySelector(".wd-progress i")).transform !== value, paused);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await toggle.waitFor({ state: "hidden" });
+    const firstPhoto = page.locator(".wd-strip button").first();
+    await firstPhoto.press("Enter");
+    const gallery = page.locator(".wd-proof");
+    await gallery.waitFor();
+    assert.match(await gallery.locator("img").getAttribute("src"), /fitting\.webp/);
+    await page.keyboard.press(locale === "ar" ? "ArrowLeft" : "ArrowRight");
+    assert.match(await gallery.locator("img").getAttribute("src"), /red\.webp/);
+    await gallery.locator(".proof-rail button").last().click();
+    assert.match(await gallery.locator("img").getAttribute("src"), /set\.webp/);
+    await page.keyboard.press("Escape");
+    await gallery.waitFor({ state:"hidden" });
+    assert.ok(await firstPhoto.evaluate(el => el === document.activeElement));
+    await page.locator(".wd-actions button").last().click();
+    const note = page.locator("#wd-note");
+    assert.ok(await page.locator(".wd-confirm").isDisabled());
+    await note.fill("Revise frame 2");
+    await page.locator(".wd-confirm").click();
+    assert.equal(await page.locator(".wd-result blockquote").textContent(),"Revise frame 2");
+    await page.locator(".wd-confirm").click();
+    await page.locator(".wd-actions button").first().click();
+    assert.ok(await page.locator(".wd-result [role=status]").isVisible());
+    assert.equal(await page.locator(".wd-result blockquote").count(),0);
+
+    const modes = page.locator(".ps-modes [role=radio]");
+    await page.locator("#studio-idea").fill("???");
+    assert.equal(await page.locator(".ps-save").count(),0);
+    await page.locator(".ps-examples button").last().click();
+    await modes.first().click();
+    await modes.first().press(locale === "ar" ? "ArrowLeft" : "ArrowRight");
+    assert.equal(await modes.nth(1).getAttribute("aria-checked"),"true");
+    assert.equal(await page.locator(".ps-card.is-human").count(),3);
+    assert.equal(await page.locator(".ps-card.is-agent").count(),1);
+    const [download] = await Promise.all([page.waitForEvent("download"),page.locator(".ps-save").click()]);
+    assert.equal(download.suggestedFilename(), "FreelySlah-home.txt");
+    const outline = await readFile(await download.path(), "utf8");
+    assert.ok(outline.includes(await page.locator("#studio-idea").inputValue()));
+    for (const role of await page.locator(".ps-name").allTextContents()) assert.ok(outline.includes(role));
+    await download.delete();
+
+    const index = page.locator(".book-index button");
+    await index.nth(2).press("Enter");
+    assert.equal(await index.nth(2).getAttribute("aria-current"), "step");
+    await page.locator(".book-actions button").last().press("Enter");
+    assert.equal(await index.last().getAttribute("aria-current"), "step");
+    assert.ok(await page.locator(".book-actions button").last().isDisabled());
+
+    const slider = page.locator("#meeting-offset");
+    const time = page.locator(".gl-art time");
+    await page.locator(".gl-facts button").last().click();
+    assert.equal(await page.locator(".gl-facts button").last().getAttribute("aria-pressed"), "true");
+    const before = Date.parse(await time.getAttribute("datetime"));
+    await slider.press("End");
+    const after = Date.parse(await time.getAttribute("datetime"));
+    assert.ok(Math.abs((after - before) - 86400000) <= 60000);
+    await page.locator(".gl-time-header button").click();
+    assert.equal(await slider.inputValue(),"0");
+    assert.ok(await page.locator(".gl-time-header button").isDisabled());
     await page.locator(".closing-sign button").click();
     await page.waitForFunction(() => scrollY === 0 && document.activeElement.matches(".studio-brand"));
     assert.deepEqual(errors, []);

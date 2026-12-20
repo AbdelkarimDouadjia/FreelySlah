@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { FiArrowUpRight, FiCheck, FiPause, FiPlay, FiRotateCcw } from "react-icons/fi";
 import { gsap, useGSAP, MOTION_OK } from "../../motion";
 import { t, N_ } from "../../i18n";
+import Proofs from "./Proofs";
 import "./workspace-demo.css";
 
 const decisions = {
@@ -56,6 +57,7 @@ export default function WorkspaceDemo() {
         onComplete: () => { setReady(true); },
         scrollTrigger: {
           trigger: scope.current, start: "top 75%", end: "bottom top",
+          toggleActions: "none none none none",
           onToggle: self => {
             const player = playback.current;
             if (self.isActive && !manuallyPaused.current && player?.progress() < 1) player.play();
@@ -89,12 +91,7 @@ export default function WorkspaceDemo() {
       <div className="wd-board">
         <div className="wd-preview" tabIndex={-1}>
           <div className="wd-bar"><b>{t("Lookbook")}</b><span>{t("Example project")}</span></div>
-          <div className="wd-strip" aria-label={t("Photos to review")} role="group">
-            <img src="/film/fitting.webp" loading="lazy" alt={t("A stylist adjusts the jacket before the shoot.")} width="1280" height="720" />
-            <img src="/film/red.webp" loading="lazy" alt={t("The finished red suit in the studio.")} width="1280" height="720" />
-            <img src="/film/set.webp" loading="lazy" alt={t("A full-length view of the set.")} width="1280" height="720" />
-            <span className="wd-scan" aria-hidden="true" hidden={ready} />
-          </div>
+          <Proofs ready={ready} />
         </div>
         <div className="wd-sheet">
           <div className="wd-status">
