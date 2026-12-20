@@ -78,7 +78,9 @@ const start = async () => {
   const server = http.createServer(app);
   initSocket(server);
 
-  server.listen(env.PORT, () => {
+  // The native review runs on a separate loopback address. Container bindings are unchanged.
+  const listen = process.env.FREELY_REVIEW_LOOPBACK === "1" ? { port: env.PORT, host: "127.0.0.2" } : env.PORT;
+  server.listen(listen, () => {
     console.log(`FreelySlah API listening on :${env.PORT} (${env.NODE_ENV})`);
   });
 

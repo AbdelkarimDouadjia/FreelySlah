@@ -4,8 +4,9 @@ import react from "@vitejs/plugin-react";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "");
-  const target = env.VITE_DEV_API_TARGET || "http://localhost:8800";
+  const target = process.env.VITE_DEV_API_TARGET
+    || loadEnv(mode, process.cwd(), "VITE_DEV_API_TARGET").VITE_DEV_API_TARGET
+    || "http://localhost:8800";
   return {
     plugins: [react(), cityNames()],
     server: {
