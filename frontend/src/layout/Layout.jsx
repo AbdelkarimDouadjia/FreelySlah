@@ -81,7 +81,10 @@ export function RequireAuth({ role, seller }) {
   const location = useLocation();
   if (checking) return <Spinner full />;
   if (!currentUser) {
-    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+    // Carry a studio draft through sign-in without putting client text in URLs or access logs.
+    const state = location.pathname === "/createproject" && typeof location.state?.studioIdea === "string"
+      ? { studioIdea: location.state.studioIdea.slice(0, 300) } : undefined;
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} state={state} replace />;
   }
   if (role && currentUser.role !== role) return <Navigate to="/" replace />;
   if (seller && !currentUser.isSeller) return <Navigate to="/become-seller" replace />;

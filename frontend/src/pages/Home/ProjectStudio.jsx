@@ -7,12 +7,23 @@
 import { useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
-import { FiArrowUpRight, FiCheckCircle, FiClipboard, FiCpu, FiGitMerge, FiLayers, FiShield, FiUser, FiUsers } from "react-icons/fi";
-import { gsap, Flip, useGSAP, MOTION_OK } from "../../motion";
+import { FiArrowUpRight, FiDownload, FiCheckCircle, FiClipboard, FiCpu, FiGitMerge, FiLayers, FiShield, FiUser, FiUsers } from "react-icons/fi";
+import { gsap, Flip, ScrollTrigger, useGSAP, MOTION_OK } from "../../motion";
 import { t, N_ } from "../../i18n";
 import "./project-studio.css";
 
 const PRESETS = {
+  shoot: {
+    idea: N_("Create a launch lookbook for my fashion label"),
+    title: N_("Shoot a lookbook"),
+    words: ["photo", "lookbook", "fashion", "shoot", "de mode", "catalogue", "تصوير", "أزياء", "كتالوج"],
+    packages: [
+      { phase: 0, human: N_("Producer"), agent: N_("Brief analyst"), task: N_("Check the brief for missing details") },
+      { phase: 1, human: N_("Brand designer"), why: N_("Brand choices need human judgment"), task: N_("Choose a visual direction") },
+      { phase: 1, human: N_("Photographer"), why: N_("On-site work is done by people"), task: N_("Photograph the collection") },
+      { phase: 2, human: N_("Editor"), agent: N_("Delivery checker"), task: N_("Compare the handoff note with the brief") },
+    ],
+  },
   store: {
     idea: N_("Launch an online store for my clothing brand"),
     title: N_("Launch your online store"),
@@ -77,7 +88,10 @@ const resolve = (p, mode) => {
 };
 
 const matchPreset = (text) => {
-  const s = text.toLowerCase();
+  const s = text.toLowerCase().normalize("NFC");
+  for (const [key, p] of Object.entries(PRESETS)) {
+    if (s.trim() === t(p.idea).toLowerCase()) return key;
+  }
   let best = null;
   let score = 0;
   for (const [key, p] of Object.entries(PRESETS)) {
@@ -111,13 +125,38 @@ const Card = ({ p, mode }) => {
 };
 Card.propTypes = { p: PropTypes.object.isRequired, mode: PropTypes.string.isRequired };
 
-export default function ProjectStudio() {
+export default function ProjectStudio({ mode, setMode, showcase = false }) {
   const scope = useRef(null);
   const flipState = useRef(null);
-  const [text, setText] = useState(t(PRESETS.store.idea));
-  const [preset, setPreset] = useState("store");
-  const [mode, setMode] = useState("hybrid");
+  const [text, setText] = useState(t(PRESETS.shoot.idea));
+  const [preset, setPreset] = useState("shoot");
   const plan = PRESETS[preset];
+  const unmatched = !text.trim() || !matchPreset(text);
+
+  // The download is a browser-local outline, not an order or an agent request.
+  function saveOutline() {
+    const lines = [
+      t("Example plan"), "", text.trim(), "", t("Who does the work?"),
+      t(MODES.find(m => m.id === mode).label), "",
+    ];
+    PHASES.forEach((phase, i) => {
+      lines.push(t(phase));
+      for (const p of plan.packages.filter(item => item.phase === i)) {
+        const assignment = resolve(p, mode);
+        lines.push(`• ${t(assignment.name)} — ${t(p.task)}`);
+        if (assignment.reviewer) lines.push(t("Checked by: {{role}}", {role:t(assignment.reviewer)}));
+        else if (assignment.kind === "agent") lines.push(t("You review the output"));
+      }
+      lines.push("");
+    });
+    lines.push(t("Example plans. Nothing is hired or run here."));
+    const href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = href;
+    anchor.download = "FreelySlah-" + preset + ".txt";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
 
   const motionOk = () => typeof window !== "undefined" && window.matchMedia(MOTION_OK).matches;
   // record where every card is, then change: the layout effect below animates from there
@@ -136,6 +175,8 @@ export default function ProjectStudio() {
     () => {
       const state = flipState.current;
       flipState.current = null;
+      const refresh = requestAnimationFrame(() => ScrollTrigger.refresh());
+      if (unmatched) return () => cancelAnimationFrame(refresh);
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         const select = gsap.utils.selector(scope);
@@ -157,9 +198,9 @@ export default function ProjectStudio() {
         });
         sequence.from(select(".ps-approve svg"), { scale: 0.6, y: -6, ease: "back.out(2)", duration: 0.45 }, 0.78);
       });
-      return () => mm.revert();
+      return () => { cancelAnimationFrame(refresh); mm.revert(); };
     },
-    { scope, dependencies: [preset, mode], revertOnUpdate: true }
+    { scope, dependencies: [preset, mode, unmatched], revertOnUpdate: true }
   );
 
   const resolved = plan.packages.map((p) => resolve(p, mode));
@@ -179,7 +220,7 @@ export default function ProjectStudio() {
           <textarea id={inputId} dir="auto" rows={3} maxLength={300} value={text} onChange={(e) => updateIdea(e.target.value)} />
           <div className="ps-examples" role="group" aria-label={t("Examples")}>
             {Object.entries(PRESETS).map(([k, p]) => (
-              <button key={k} type="button" aria-pressed={preset === k} onClick={() => updateIdea(t(p.idea), k)}>
+              <button key={k} type="button" aria-pressed={!unmatched && preset === k} onClick={() => updateIdea(t(p.idea), k)}>
                 {t(p.title)}
               </button>
             ))}
@@ -195,13 +236,23 @@ export default function ProjectStudio() {
               </button>
             ))}
           </div>
-          <Link className="ps-go" to={`/createproject?${new URLSearchParams({ idea: text.slice(0, 300) })}`}>
-            {t("Turn this into a real plan")} <FiArrowUpRight aria-hidden="true" />
-          </Link>
-          <p className="ps-fine">{t("The real planner reads your words when you post the project, and you approve every hire.")}</p>
+          {showcase ? <p className="ps-fine">{t("This preview stays in your browser. Download your example plan below.")}</p> :
+            <>
+              <Link className="ps-go" to="/createproject" state={{ studioIdea: text.slice(0, 300) }}>
+                {t("Turn this into a real plan")} <FiArrowUpRight aria-hidden="true" />
+              </Link>
+              <p className="ps-fine">{t("The real planner reads your words when you post the project, and you approve every hire.")}</p>
+            </>
+          }
         </div>
 
-        <div className="ps-plan">
+        {unmatched ? (
+          <div className="ps-unmatched" role="status">
+            <FiClipboard aria-hidden="true" />
+            <h3>{t("Try one of the examples")}</h3>
+            <p>{t("This preview matches a few project types. Pick an example to explore its team and schedule.")}</p>
+          </div>
+        ) : <div className="ps-plan">
           <div className="ps-plan-head" aria-live="polite" aria-atomic="true">
             <h3>{t(plan.title)}</h3>
             <p className="ps-count">
@@ -223,9 +274,14 @@ export default function ProjectStudio() {
               );
             })}
           </div>
-          <p className="ps-approve"><FiShield aria-hidden="true" /> {t("You approve the plan before any work begins.")}</p>
-        </div>
+          <div className="ps-end">
+            <p className="ps-approve"><FiShield aria-hidden="true" /> {t("You approve the plan before any work begins.")}</p>
+            <button type="button" className="ps-save" onClick={saveOutline}><FiDownload aria-hidden="true" /> {t("Save example plan")}</button>
+          </div>
+        </div>}
       </div>
     </section>
   );
 }
+
+ProjectStudio.propTypes = { mode: PropTypes.string.isRequired, setMode: PropTypes.func.isRequired, showcase: PropTypes.bool };

@@ -1,6 +1,6 @@
 import "./project-studio.css";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
@@ -212,6 +212,8 @@ const ProjectForm = () => {
   const { id } = useParams();
   // "Start with an idea" on the home page hands the visitor's words over as the first draft
   const [params] = useSearchParams();
+  const { state } = useLocation();
+  const draft = typeof state?.studioIdea === "string" ? state.studioIdea : params.get("idea");
   const editing = Boolean(id);
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -224,7 +226,7 @@ const ProjectForm = () => {
 
   const [f, setF] = useState({
     title: "",
-    description: id ? "" : (params.get("idea") || "").slice(0, 2000),
+    description: id ? "" : (draft || "").slice(0, 2000),
     category: "Programming & Tech",
     subCategory: CATEGORIES["Programming & Tech"][0],
     skills: [],

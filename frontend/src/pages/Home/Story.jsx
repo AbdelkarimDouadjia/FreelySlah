@@ -34,7 +34,7 @@ function useReel(ref, blocked) {
       visible = entry.isIntersecting;
       sync();
     });
-    observer.observe(video);
+    observer.observe(video.parentElement);
     motion.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {

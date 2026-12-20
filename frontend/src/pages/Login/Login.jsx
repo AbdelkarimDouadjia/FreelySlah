@@ -1,6 +1,6 @@
 import TeamStage from "../../components/TeamStage";
 import { useState, useContext } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../../utils/newRequest.js";
 import { signInWithGoogle } from "../../utils/googleAuth.js";
@@ -16,6 +16,7 @@ export const Login = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const { state } = useLocation();
 
   // Set when the account has two-factor authentication: the password step passed
   const [mfa, setMfa] = useState(null);
@@ -29,7 +30,7 @@ export const Login = () => {
     updateUser(user);
     toast.success(user.fname ? t("Welcome back, {{name}}!", { name: user.fname }) : t("Welcome back!"));
     const next = safeNextPath(params.get("next"));
-    if (next) navigate(next, { replace: true });
+    if (next) navigate(next, { replace: true, state: next === "/createproject" ? state : undefined });
     else if (!user.profileCompleted && user.role !== "admin") navigate("/welcome", { replace: true });
     else navigate(homePath(user), { replace: true });
   };

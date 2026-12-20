@@ -1,0 +1,41 @@
+.gx .gl {
+  background: #10251e; color: var(--paper); display: grid;
+  padding: clamp(4rem,7.5vw,7.8rem) var(--film-gutter);
+  grid-template-columns: minmax(0,1.02fr) minmax(0,.98fr);
+  gap: clamp(2rem,7vw,10rem); align-items: center;
+}
+.gx .gl h2 { font-size: clamp(3rem,5.5vw,6.1rem); line-height: .98; letter-spacing: -.05em; }
+.gl-copy > p {
+  color: #c1d3cb; font-size: clamp(1.02rem,1.3vw,1.3rem);
+  margin-block: 1.4rem 2rem; max-width: 29em; line-height: 1.52;
+}
+.gl .clock {
+  width: 100%; display: flex; align-items: center; gap: .9rem; min-height: 58px;
+  padding: .8rem 0; border-top: 1px solid #e8eee139; color: white; font-weight: 550; text-align: start;
+}
+.gl .clock svg { opacity: .46; flex: none; font-size: 1.2em; transition: transform .44s var(--ease); }
+.gl .clock[aria-pressed=true] { color: var(--lime); }
+.gl .clock[aria-pressed=true] svg { opacity: 1; transform: rotate(45deg); }
+.gl .clock:hover span { text-decoration: underline; text-underline-offset: .26em; }
+.gl .clock time { margin-inline-start: auto; font-size: .95em; color: inherit; }
+.gl-art { position: relative; margin: 0; }
+.time-art { display: block; width: 100%; aspect-ratio: 1; }
+.gl-art figcaption {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+  color: var(--ink); background: var(--paper); border-radius: .75rem; min-width: 34%; text-align: center;
+  box-shadow: 0 22px 50px #06120d66; padding: 1.1rem 1.55rem 1rem; rotate: -5deg;
+}
+.gl-art figcaption span { display: flex; align-items: center; justify-content: center; white-space: nowrap; gap: .5em; font-weight: 600; }
+.gl-art figcaption time { font-size: clamp(2.4rem,4vw,4.6rem); font-weight: 580; letter-spacing: -.045em; line-height: 1.12; white-space: nowrap; }
+:lang(ar) .gl-art time { letter-spacing: 0; }
+@media(max-width:850px) {
+  .gx .gl { grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
+  .gl-art { width: min(100%,26rem); justify-self: center; }
+  .gx .gl h2 { font-size: clamp(2.55rem,8vw,4.8rem); }
+  .gl .clock { min-height: 52px; }
+  .gl-art figcaption { padding: .65rem 1rem; font-size: .9rem; }
+}
+.gx .trust { padding-inline: var(--film-gutter); gap: clamp(2rem,7vw,10rem); }
+.gx .trust h2 { letter-spacing: -.045em; }
+.gx .trust-list h3 { font-size: clamp(1.2rem,1.65vw,1.75rem); }
+.gx .trust-list p { font-size: clamp(1rem,1.18vw,1.25rem); }
