@@ -1,0 +1,16 @@
+# Context of Dockerfile.render (repository root). The compose builds use ./api and ./frontend.
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+.git
+frontend/dist
+api/uploads
+api/private_uploads
+api/coverage
+e2e
+docs
+deploy
+api/tests
+**/*.log
+.playwright-mcp

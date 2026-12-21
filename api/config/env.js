@@ -73,6 +73,8 @@ const env = {
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "",
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || "",
   UPLOAD_DIR: process.env.UPLOAD_DIR || "uploads",
+  // One-service hosting: the API also serves the built web app from this folder (empty = API only)
+  WEB_DIR: process.env.WEB_DIR || "",
   // Private files (deliverables, messages, credentials…) live outside the public folder and
   // are only served through /api/files/:id after an access check.
   PRIVATE_UPLOAD_DIR: process.env.PRIVATE_UPLOAD_DIR || "private_uploads",

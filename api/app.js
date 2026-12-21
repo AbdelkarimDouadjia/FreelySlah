@@ -1,3 +1,4 @@
+import path from "node:path";
 import express from "express";
 import { accessLog, requestId } from "./services/log.js";
 import cookieParser from "cookie-parser";
@@ -182,6 +183,17 @@ export const createApp = () => {
     });
   }
   app.use("/api", notFound);
+  // One-service hosting (Render and the like): serve the built web app next to the API, so pages,
+  // API, uploads and websockets share one origin and the session cookie stays first-party.
+  if (env.WEB_DIR) {
+    const web = path.resolve(env.WEB_DIR);
+    app.use("/assets", express.static(path.join(web, "assets"), { immutable: true, maxAge: "1y", fallthrough: false }));
+    app.use(express.static(web, { index: false, maxAge: "1h" }));
+    app.get(/^\/(?!api\/|uploads\/|socket\.io\/).*/, (req, res) => {
+      res.set({ "Cache-Control": "no-cache", "Referrer-Policy": "strict-origin-when-cross-origin" });
+      res.sendFile(path.join(web, "index.html"));
+    });
+  }
   app.use(errorHandler);
   return app;
 };
