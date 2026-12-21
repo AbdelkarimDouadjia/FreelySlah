@@ -271,8 +271,9 @@ export const acceptReschedule = act(
     b.start = slot.start;
     b.end = slot.end;
     b.pendingChange = null;
-    // The seller proposing or accepting a time is a confirmation
-    if (b.status === "requested") {
+    // The seller proposing or accepting a time is a confirmation, except for a visit still waiting
+    // for its fee: like confirmBooking, it stays requested (with its expiry) until the client pays.
+    if (b.status === "requested" && b.payment !== "pending") {
       b.status = "confirmed";
       b.expiresAt = null;
     }

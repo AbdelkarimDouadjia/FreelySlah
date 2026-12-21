@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
+import { useQueryClient } from "@tanstack/react-query";
 import newRequest from "../utils/newRequest";
 
 export const AuthContext = createContext();
@@ -69,6 +70,19 @@ export const AuthContextProvider = ({ children }) => {
     window.addEventListener("auth:expired", onExpired);
     return () => window.removeEventListener("auth:expired", onExpired);
   }, []);
+
+  // Cached queries belong to whoever was signed in (wallet, conversations, payout details…).
+  // When the identity changes (log out, log in as someone else, session expired) none of it may
+  // be shown to the next person, so the whole cache goes; public data simply refetches.
+  const queryClient = useQueryClient();
+  const identity = useRef(currentUser?._id || null);
+  useEffect(() => {
+    const id = currentUser?._id || null;
+    if (id === identity.current) return;
+    identity.current = id;
+    queryClient.cancelQueries();
+    queryClient.clear();
+  }, [currentUser, queryClient]);
 
   useEffect(() => {
     localStorage.setItem("currentUser", JSON.stringify(currentUser));

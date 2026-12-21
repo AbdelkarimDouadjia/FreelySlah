@@ -816,7 +816,7 @@ export const executeRefund = async (order) => {
       const payment = await Payment.findById(order.paymentId);
       const amount = order.refund?.amount ?? order.price;
       const whole = payment && payment.orderIds.length === 1 && amount === payment.amount;
-      const r = await stripe.refund(payment?.providerPaymentId, whole ? undefined : amount, `refund-${order._id}`);
+      const r = await stripe.refund(payment, whole ? undefined : amount, `refund-${order._id}`);
       if (r.status === "succeeded") {
         if (whole) await Payment.updateOne({ _id: payment._id }, { status: "refunded" });
         return finishRefund(order._id, { succeeded: true, fields: { status: "succeeded", providerRefundId: r.id, completedBy: "stripe" } });

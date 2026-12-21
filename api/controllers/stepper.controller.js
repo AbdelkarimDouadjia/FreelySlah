@@ -1,11 +1,12 @@
 import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler } from "../utils/helpers.js";
-import { normaliseUserInput } from "./user.controller.js";
+import { assertIdentityUnchanged, normaliseUserInput } from "./user.controller.js";
 
 // Multi-step onboarding: completes the profile (display name, personal details, freelancer type…)
 export const welcome = asyncHandler(async (req, res) => {
   const data = normaliseUserInput(req.body);
+  await assertIdentityUnchanged(req.userId, data, req.isAdmin);
   if (data.username) {
     const taken = await User.exists({ username: data.username, _id: { $ne: req.userId } });
     if (taken) throw createError(409, "This username is already taken. Please choose another one.");

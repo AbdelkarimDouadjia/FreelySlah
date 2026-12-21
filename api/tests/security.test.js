@@ -5,6 +5,9 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { app, setupDb, teardownDb, newUser, lastMailToken, PASSWORD, gigPayload } from "./helpers.js";
 import User from "../models/user.model.js";
+import Project from "../models/project.model.js";
+import Conversation from "../models/conversation.model.js";
+import { syncTeamChat, teamChatId } from "../services/teamChat.js";
 import env from "../config/env.js";
 import * as totp from "../services/totp.js";
 import { capturedMail } from "../services/mailer.js";
@@ -311,4 +314,27 @@ test("profile settings: experience level and linked accounts are checked, a veri
   assert.equal(locked.status, 409);
   assert.equal((await User.findById(user._id)).userIdNumber, "A123");
   assert.equal((await put({ userIdNumber: "A123", experienceLevel: "entry" })).status, 200, "sending the same identity again is fine");
+  // onboarding is the other door to the same fields
+  const viaOnboarding = await agent.post("/api/stepper/welcome").send({ userIdNumber: "C777" });
+  assert.equal(viaOnboarding.status, 409);
+  assert.equal((await User.findById(user._id)).userIdNumber, "A123");
+});
+
+test("a project chat follows its members: a supervisor who leaves loses the chat", async () => {
+  const client = await newUser();
+  const supervisor = await newUser({ seller: true });
+  const project = await Project.create({
+    userId: client.user._id, title: "Shop redesign", description: "A new shop front", category: "Programming & Tech",
+    budgetType: "fixed", fixedPrice: 10000, supervisor: { enabled: true, userId: String(supervisor.user._id) },
+  });
+  await syncTeamChat(project);
+  const id = teamChatId(project._id);
+  assert.equal((await supervisor.agent.get(`/api/messages/${id}`)).status, 200);
+
+  project.supervisor.userId = null;
+  await project.save();
+  await syncTeamChat(project); // what refunds and ended contracts call after releasing the seat
+  assert.deepEqual((await Conversation.findOne({ id })).participants, [String(client.user._id)]);
+  assert.equal((await supervisor.agent.get(`/api/messages/${id}`)).status, 404);
+  assert.equal((await supervisor.agent.post("/api/messages").send({ conversationId: id, desc: "still here?" })).status, 404);
 });

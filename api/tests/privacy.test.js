@@ -63,6 +63,12 @@ test("account deletion is refused while money or orders are open", async () => {
   const r = await seller.agent.delete("/api/users/me").send({ password: PASSWORD });
   assert.equal(r.status, 409);
   assert.match(r.body.message, /wallet/);
+  // cash-on-delivery fees still owed (a negative balance) block it too
+  await User.updateOne({ _id: seller.user._id }, { balance: -450 });
+  const owes = await seller.agent.delete("/api/users/me").send({ password: PASSWORD });
+  assert.equal(owes.status, 409);
+  assert.match(owes.body.message, /owes platform fees/);
+  assert.equal((await User.findById(seller.user._id)).deletedAt ?? null, null);
 });
 
 test("deleting an account anonymises it, ends sessions and keeps the order history", async () => {

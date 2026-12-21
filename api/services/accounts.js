@@ -42,6 +42,11 @@ export const deletionBlockers = async (userId) => {
   if ((user.balance || 0) > 0 || (user.pendingBalance || 0) > 0) {
     blockers.push("Your wallet still holds money. Withdraw it (or wait for pending earnings) first.");
   }
+  // A negative balance is the platform fee of cash-on-delivery orders, repaid from later earnings:
+  // deleting the account would wipe out that debt along with the means to recover it.
+  if ((user.balance || 0) < 0) {
+    blockers.push("Your wallet owes platform fees from cash-on-delivery orders. Settle them before deleting the account.");
+  }
   return blockers;
 };
 

@@ -9,6 +9,10 @@ const stripe = () => {
 };
 
 export const enabled = () => !!env.STRIPE_SECRET_KEY;
+/** Tests replace the Stripe client with a stand-in. */
+export const useClient = (c) => {
+  client = c;
+};
 
 const ZERO_DECIMAL = new Set(["jpy", "krw", "vnd", "clp", "xof", "xaf"]);
 export const convert = (dzd) => {
@@ -65,11 +69,37 @@ export const constructEvent = (rawBody, signature) =>
 
 export const expireCheckout = async (sessionId) => stripe().checkout.sessions.expire(sessionId);
 
-/** Refund (part of) a payment. The idempotency key makes a retried refund safe. */
-export const refund = async (paymentIntentId, amountDzd, idempotencyKey) => {
-  if (!paymentIntentId) throw new Error("No Stripe payment intent recorded for this payment.");
+/**
+ * DZD to the provider's minor units for a refund, at the rate the payment was really charged at.
+ * Not convert(): the 0.50 checkout minimum must not inflate a small refund.
+ */
+export const refundAmount = (payment, amountDzd) => {
+  const charged = Number(payment?.chargedAmount);
+  const total = Number(payment?.amount);
+  if (charged > 0 && total > 0) return Math.max(1, Math.round((Number(amountDzd) * charged) / total));
+  const factor = ZERO_DECIMAL.has(env.STRIPE_CURRENCY) ? 1 : 100;
+  return Math.max(1, Math.round((Number(amountDzd) / env.STRIPE_DZD_RATE) * factor));
+};
+
+/**
+ * Refund (part of) a payment. A partial refund never asks for more than is left on the charge,
+ * so rounding over several partial refunds can't make the last one fail.
+ * The idempotency key makes a retried refund safe.
+ */
+export const refund = async (payment, amountDzd, idempotencyKey) => {
+  const intentId = payment?.providerPaymentId;
+  if (!intentId) throw new Error("No Stripe payment intent recorded for this payment.");
+  let amount;
+  if (amountDzd) {
+    const intent = await stripe().paymentIntents.retrieve(intentId, { expand: ["latest_charge"] });
+    const charge = intent.latest_charge && typeof intent.latest_charge === "object" ? intent.latest_charge : null;
+    const received = charge?.amount_captured ?? intent.amount_received ?? intent.amount;
+    const left = received - (charge?.amount_refunded ?? 0);
+    amount = Math.min(refundAmount(payment, amountDzd), left);
+    if (!(amount > 0)) throw new Error("Nothing is left to refund on this Stripe payment.");
+  }
   return stripe().refunds.create(
-    { payment_intent: paymentIntentId, ...(amountDzd ? { amount: convert(amountDzd) } : {}) },
+    { payment_intent: intentId, ...(amount ? { amount } : {}) },
     idempotencyKey ? { idempotencyKey } : undefined
   );
 };

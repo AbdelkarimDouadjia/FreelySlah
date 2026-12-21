@@ -164,7 +164,7 @@ export const executePartialRefund = async (order, refundId) => {
   if (part.provider === "stripe") {
     try {
       const payment = await Payment.findById(order.paymentId);
-      const r = await stripe.refund(payment?.providerPaymentId, part.amount, part.key);
+      const r = await stripe.refund(payment, part.amount, part.key);
       if (r.status === "succeeded") return done({ providerRefundId: r.id, completedBy: "stripe" });
       if (["pending", "requires_action"].includes(r.status)) return setPart(order._id, refundId, { status: "pending", providerRefundId: r.id });
       throw new Error(`Stripe refund ${r.status}`);

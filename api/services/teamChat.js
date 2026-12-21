@@ -12,12 +12,17 @@ export const teamMembers = (project) =>
     ...(project.roles || []).map((r) => r.freelancerId),
   ].filter(Boolean);
 
-/** Creates or refreshes the team chat. Only for team projects or projects with a supervisor. */
+/** Creates or refreshes the team chat. Only team projects or projects with a supervisor get a new
+ *  one, but an existing chat always follows the current members: whoever left loses access to it
+ *  (messages and files are authorised against the conversation's participants). */
 export const syncTeamChat = async (projectOrId) => {
   const project = typeof projectOrId === "object" ? projectOrId : await Project.findById(projectOrId);
-  if (!project || (!project.isTeam && !project.supervisor?.userId)) return null;
+  if (!project) return null;
   const participants = [...new Set(teamMembers(project))];
-  if (participants.length < 2) return null;
+  if ((!project.isTeam && !project.supervisor?.userId) || participants.length < 2) {
+    await Conversation.updateOne({ id: teamChatId(project._id) }, { $set: { participants } });
+    return null;
+  }
   return Conversation.findOneAndUpdate(
     { id: teamChatId(project._id) },
     {

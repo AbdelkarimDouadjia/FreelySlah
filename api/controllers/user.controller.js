@@ -111,6 +111,16 @@ export const normaliseUserInput = (input) => {
 const LINKED_ACCOUNTS = ["github", "stackoverflow", "dribbble", "twitter", "linkedin"];
 const IDENTITY_FIELDS = ["userIdType", "userIdNumber", "userIssuedD", "userExpiredD"];
 
+/** A verified identity stays as the admin checked it: only an admin can change it afterwards.
+ *  Every endpoint that writes profile fields calls this (PUT /users/:id, POST /stepper/welcome). */
+export async function assertIdentityUnchanged(userId, data, isAdmin) {
+  if (isAdmin || !IDENTITY_FIELDS.some((k) => k in data)) return;
+  const before = await User.findById(userId).select(IDENTITY_FIELDS.join(" ") + " isIdVerified").lean();
+  if (before?.isIdVerified && IDENTITY_FIELDS.some((k) => k in data && String(data[k] ?? "") !== String(before[k] ?? ""))) {
+    throw createError(409, "Your identity is verified. Contact support to change these details.");
+  }
+}
+
 const isSelfOrAdmin = (req, id) => req.userId === String(id) || req.isAdmin;
 
 // GET /users  – public talent directory
@@ -186,13 +196,7 @@ export const updateUser = asyncHandler(async (req, res) => {
   if (!isSelfOrAdmin(req, id)) throw createError(403, "Not Authorized!");
 
   const data = normaliseUserInput(req.body);
-  // A verified identity stays as the admin checked it: only an admin can change it afterwards
-  if (!req.isAdmin && IDENTITY_FIELDS.some((k) => k in data)) {
-    const before = await User.findById(id).select(IDENTITY_FIELDS.join(" ") + " isIdVerified").lean();
-    if (before?.isIdVerified && IDENTITY_FIELDS.some((k) => k in data && String(data[k] ?? "") !== String(before[k] ?? ""))) {
-      throw createError(409, "Your identity is verified. Contact support to change these details.");
-    }
-  }
+  await assertIdentityUnchanged(id, data, req.isAdmin);
   if (data.username) {
     const taken = await User.exists({ username: data.username, _id: { $ne: id } });
     if (taken) throw createError(409, "This username is already taken.");

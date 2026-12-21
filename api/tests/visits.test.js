@@ -267,3 +267,27 @@ test("quotes: concurrent sends give one open quote; accept and revise at once, e
   assert.equal(await Quote.countDocuments({ thread: q._id, status: { $in: ["sent", "accepted"] } }), 1);
   assert.equal(await Order.countDocuments({ quoteId: { $in: (await Quote.find({ thread: q._id })).map((x) => String(x._id)) } }), a.status === 201 ? 1 : 0);
 });
+
+test("agreeing a new time does not confirm a visit that is not paid yet; paying still activates it", async () => {
+  const s = await tradesman();
+  const buyer = await newUser();
+  const [slot, , later] = await freeTimes(s.gig._id);
+  const r = await buyer.agent.post("/api/bookings").send({ gigId: s.gig._id, start: slot.start, provider: "mock" });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const id = r.body._id;
+
+  const proposed = await buyer.agent.post(`/api/bookings/${id}/reschedule`).send({ start: later.start });
+  assert.equal(proposed.status, 200, JSON.stringify(proposed.body));
+  const accepted = await s.agent.post(`/api/bookings/${id}/reschedule/accept`);
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
+  let { b } = await state(id);
+  assert.equal(+b.start, +new Date(later.start), "the new time is kept");
+  assert.deepEqual([b.status, b.payment], ["requested", "pending"], "but an unpaid visit is not confirmed");
+  assert.ok(b.expiresAt, "and it still expires if the client never pays");
+
+  assert.equal((await pay(buyer.agent, r.body.paymentId)).status, 200);
+  let o;
+  ({ b, o } = await state(id));
+  assert.deepEqual([b.payment, o.status], ["paid", "active"], "the payment activates the visit, no refund is queued");
+  assert.equal((await s.agent.post(`/api/bookings/${id}/confirm`)).status, 200);
+});
