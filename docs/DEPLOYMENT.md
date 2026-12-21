@@ -74,7 +74,7 @@ Set `MONGO=mongodb+srv://…` in `.env`. Atlas clusters are replica sets, so tra
 
 ## Public demo: one service on Render
 
-The public demo runs at https://freelyslah.onrender.com as a single Render web service (free plan, Frankfurt), built from `Dockerfile.render` on the `product/global-human-agent-platform` branch. That image builds the web app and serves it from the API (`WEB_DIR=/app/web`), so pages, `/api`, `/uploads` and `/socket.io` share one origin. This matters because `onrender.com` is a public suffix: two Render services count as different sites, and browsers that block third-party cookies (Brave, Safari) would drop the session cookie.
+The public demo runs at https://freelyslah.onrender.com as a single Render web service (free plan, Frankfurt), built from `Dockerfile.render` on the `main` branch. That image builds the web app and serves it from the API (`WEB_DIR=/app/web`), so pages, `/api`, `/uploads` and `/socket.io` share one origin. This matters because `onrender.com` is a public suffix: two Render services count as different sites, and browsers that block third-party cookies (Brave, Safari) would drop the session cookie.
 
 - Database: a free MongoDB Atlas M0 cluster in Paris, seeded with `node scripts/seed.js --reset`.
 - Settings live in the Render dashboard: `NODE_ENV=production`, `DEMO_MODE=true`, `ENABLE_MOCK_PAYMENTS=true`, `EMAIL_VERIFICATION_REQUIRED=false`, `MALWARE_SCAN=off`, `AI_PROVIDER=rules`, `ASSISTANT_PROVIDERS=rules`, `FRONTEND_URL`, `API_PUBLIC_URL` and `CORS_ORIGINS` set to the site address, plus `MONGO`, `JWT_KEY`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The secret values are kept outside the repository.
