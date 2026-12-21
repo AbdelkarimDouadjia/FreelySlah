@@ -98,11 +98,14 @@
 .ab-step h3{font-size:1.35rem;margin-block:.3rem .4rem}
 .ab-step p{color:var(--muted);line-height:1.6;max-inline-size:38rem}
 
-.co-cta{position:relative;margin:clamp(2rem,6vw,5rem) clamp(.5rem,2vw,1.5rem) 0;border-radius:clamp(20px,3vw,36px);background:var(--lime);padding:clamp(3rem,7vw,6rem) clamp(1.5rem,6vw,6rem);overflow:hidden;display:grid;grid-template-columns:minmax(0,1.3fr) auto;gap:2rem;align-items:end}
+/* dark, because the footer right below opens with its own lime band */
+.co-cta{position:relative;margin:clamp(2rem,6vw,5rem) clamp(.5rem,2vw,1.5rem) clamp(2rem,5vw,4rem);border-radius:clamp(20px,3vw,36px);background:var(--ink);color:#fff;padding:clamp(3rem,7vw,6rem) clamp(1.5rem,6vw,6rem);overflow:hidden;display:grid;grid-template-columns:minmax(0,1.3fr) auto;gap:2rem;align-items:end}
 @media (max-width:760px){.co-cta{grid-template-columns:1fr}}
-.co-cta h2{font-size:clamp(2.2rem,5vw,4.4rem);line-height:1}
-.co-cta p{color:rgb(var(--ink-rgb) / .75);margin-block-start:1rem;font-size:1.08rem;max-inline-size:34rem;line-height:1.6}
-.co-cta::after{content:"";position:absolute;inset-block-start:-30%;inset-inline-end:-10%;inline-size:28rem;block-size:28rem;border-radius:50%;border:2px solid rgb(var(--ink-rgb) / .12);pointer-events:none}
+.co-cta h2{font-size:clamp(2.2rem,5vw,4.4rem);line-height:1;color:#fff}
+.co-cta .co-btn{background:var(--lime);color:var(--ink)}
+.co-cta .co-btn:hover{background:#fff;color:var(--ink)}
+.co-cta p{color:rgb(255 255 255 / .75);margin-block-start:1rem;font-size:1.08rem;max-inline-size:34rem;line-height:1.6}
+.co-cta::after{content:"";position:absolute;inset-block-start:-30%;inset-inline-end:-10%;inline-size:28rem;block-size:28rem;border-radius:50%;border:2px solid rgb(190 242 100 / .25);pointer-events:none}
 
 /* ---------- Help ---------- */
 .hp-hero{text-align:center;display:grid;justify-items:center;padding-block-end:clamp(2.5rem,5vw,4rem)}

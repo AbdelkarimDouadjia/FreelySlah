@@ -3,6 +3,7 @@ import Product from "../models/product.model.js";
 import Project from "../models/project.model.js";
 import User from "../models/user.model.js";
 import { asyncHandler } from "../utils/helpers.js";
+import env from "../config/env.js";
 import { CATEGORIES, PRODUCT_CATEGORIES, WILAYAS } from "../config/catalog.js";
 
 export const getCatalog = (req, res) =>
@@ -16,7 +17,8 @@ export const getPublicStats = asyncHandler(async (req, res) => {
     Product.countDocuments({ isActive: true }),
     Project.countDocuments({ status: "open" }),
   ]);
-  res.json({ freelancers, gigs, products, projects });
+  // The fee and the minimum withdrawal are business settings; pages show them instead of a hard-coded number.
+  res.json({ freelancers, gigs, products, projects, feePercent: env.PLATFORM_FEE_PERCENT, minWithdrawal: env.MIN_WITHDRAWAL });
 });
 
 // Category counters for the home page "popular categories"

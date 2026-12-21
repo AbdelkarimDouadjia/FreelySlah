@@ -38,3 +38,11 @@ test("WEB_DIR serves the web app for page paths, assets as files, and leaves the
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("public stats tell pages the platform fee and the minimum withdrawal", async () => {
+  const res = await request(createApp()).get("/api/meta/stats");
+  assert.equal(res.status, 200);
+  assert.equal(res.body.feePercent, env.PLATFORM_FEE_PERCENT);
+  assert.equal(res.body.minWithdrawal, env.MIN_WITHDRAWAL);
+  for (const k of ["freelancers", "gigs", "products", "projects"]) assert.equal(typeof res.body[k], "number");
+});

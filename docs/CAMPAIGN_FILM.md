@@ -70,3 +70,16 @@ The four on-site trades in the demo data (`api/scripts/seed.js`) use their own c
 - `electrical.webp`: [close up of a light bulb being switched on 47241](https://mixkit.co/free-stock-video/close-up-of-a-light-bulb-being-switched-on-47241/)
 - `tailoring.webp`: [hands of a man sewing on a machine 35882](https://mixkit.co/free-stock-video/hands-of-a-man-sewing-on-a-machine-35882/)
 - `moving.webp`: [moving into a new house 15182](https://mixkit.co/free-stock-video/moving-into-a-new-house-15182/)
+
+### Become-a-seller page
+
+`/become-seller` uses its own stills in `/scenes/` (prefix `seller-`), so none of them repeat the footer, the home page or the news page. Poster frames of Mixkit clips under the same licence:
+
+- `seller-cleaning.webp`: [cleaning dirty furniture with a steam vacuum cleaner 45041](https://mixkit.co/free-stock-video/cleaning-dirty-furniture-with-a-steam-vacuum-cleaner-45041/)
+- `seller-clothes.webp`: [hand selecting through clothes 23327](https://mixkit.co/free-stock-video/hand-selecting-through-clothes-23327/)
+- `seller-doorstep.webp`: [delivering a package to the door of a house 31155](https://mixkit.co/free-stock-video/delivering-a-package-to-the-door-of-a-house-31155/)
+- `seller-editor.webp`: [close shot of a guy editing a video on a computer 44074](https://mixkit.co/free-stock-video/close-shot-of-a-guy-editing-a-video-on-a-44074/)
+- `seller-gardener.webp`: [gardener taking care of a plant in a pot 43702](https://mixkit.co/free-stock-video/gardener-taking-care-of-a-plant-in-a-pot-43702/)
+- `seller-laptop.webp`: [entrepreneur woman typing on her laptop 42652](https://mixkit.co/free-stock-video/entrepreneur-woman-typing-on-her-laptop-42652/)
+- `seller-payment.webp`: [close up of a woman making an online payment 47412](https://mixkit.co/free-stock-video/close-up-of-a-woman-making-an-online-payment-on-47412/)
+- `seller-potter.webp`: [pottery master examining a clay pot 13250](https://mixkit.co/free-stock-video/pottery-master-examining-a-clay-pot-13250/)
