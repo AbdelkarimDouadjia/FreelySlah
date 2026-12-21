@@ -14,7 +14,8 @@ const schema = z.object({
     .max(16)
     .refine((list) => list.at(-1)?.role === "user","The last message must be the visitor's"),
   lang: z.enum(["en", "fr", "ar"]).optional().default("en"),
-  page: z.string().max(200).optional().default("/"),
+  // only a plain site path reaches the prompt; anything else is replaced by "/"
+  page: z.string().max(200).optional().default("/").transform((p) => (/^\/[\w\-/.?=&%]*$/.test(p) ? p : "/")),
 });
 
 router.get("/status", (req, res) => res.json(assistantStatus()));

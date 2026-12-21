@@ -8,6 +8,13 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import i18n, { t } from "../../i18n";
 import "./assistant.css";
 
+// The only paths a link in an answer may open: the same list the server keeps in
+// api/services/assistant.js (SITE_PAGES). The server filters the final message, but streamed
+// text is shown before that, so links are checked here too; anything else stays plain text.
+const SITE_PAGES = new Set([
+  "/createproject", "/findtalent", "/findservice", "/findservice?mode=onsite", "/agents", "/supervisors", "/findjob", "/findproduct", "/become-seller", "/createservice", "/manageprojects", "/manageservices", "/orders", "/appointments", "/message", "/notifications", "/wallet", "/settings", "/settings/password-security", "/settings/billing-payments", "/shopcart", "/signup", "/login", "/forgot-password", "/help", "/contactus", "/aboutus", "/terms", "/privacy",
+]);
+
 const STORE = "fs-assistant";
 const MAX_TURNS = 12;
 
@@ -28,7 +35,7 @@ const inline = (text, key) => {
   while ((m = rx.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     if (m[1]) out.push(<strong key={`${key}-b${i}`}>{inline(m[1], `${key}-b${i++}`)}</strong>);
-    else if (/^\/(?!\/)/.test(m[3])) out.push(<Link key={`${key}-l${i++}`} to={m[3]} data-assistant-link>{m[2]}</Link>);
+    else if (SITE_PAGES.has(m[3])) out.push(<Link key={`${key}-l${i++}`} to={m[3]} data-assistant-link>{m[2]}</Link>);
     else out.push(m[2]);
     last = rx.lastIndex;
   }
