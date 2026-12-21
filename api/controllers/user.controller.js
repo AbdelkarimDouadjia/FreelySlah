@@ -92,9 +92,24 @@ export const normaliseUserInput = (input) => {
     for (const k of ["weeklyHours", "earliestStart", "maxConcurrentJobs"]) if (raw[k] === "") raw[k] = null;
     data.workPlan = { weeklyHours: null, earliestStart: null, maxConcurrentJobs: null, absences: [], ...validate(workPlanSchema, raw), updatedAt: new Date() };
   }
-  // Identity number is only editable while not verified by an admin
+  if ("experienceLevel" in data && !["", "entry", "intermediate", "expert"].includes(data.experienceLevel)) {
+    throw createError(400, "Choose an experience level from the list.");
+  }
+  if ("linkedAccounts" in data) {
+    const raw = data.linkedAccounts && typeof data.linkedAccounts === "object" ? data.linkedAccounts : {};
+    const links = {};
+    for (const k of LINKED_ACCOUNTS) {
+      const v = typeof raw[k] === "string" ? raw[k].trim() : "";
+      if (v && (v.length > 200 || !/^https:\/\/[^\s<>"']+$/i.test(v))) throw createError(400, "Each linked account must be a full https:// address.");
+      links[k] = v;
+    }
+    data.linkedAccounts = links;
+  }
   return data;
 };
+
+const LINKED_ACCOUNTS = ["github", "stackoverflow", "dribbble", "twitter", "linkedin"];
+const IDENTITY_FIELDS = ["userIdType", "userIdNumber", "userIssuedD", "userExpiredD"];
 
 const isSelfOrAdmin = (req, id) => req.userId === String(id) || req.isAdmin;
 
@@ -171,6 +186,13 @@ export const updateUser = asyncHandler(async (req, res) => {
   if (!isSelfOrAdmin(req, id)) throw createError(403, "Not Authorized!");
 
   const data = normaliseUserInput(req.body);
+  // A verified identity stays as the admin checked it: only an admin can change it afterwards
+  if (!req.isAdmin && IDENTITY_FIELDS.some((k) => k in data)) {
+    const before = await User.findById(id).select(IDENTITY_FIELDS.join(" ") + " isIdVerified").lean();
+    if (before?.isIdVerified && IDENTITY_FIELDS.some((k) => k in data && String(data[k] ?? "") !== String(before[k] ?? ""))) {
+      throw createError(409, "Your identity is verified. Contact support to change these details.");
+    }
+  }
   if (data.username) {
     const taken = await User.exists({ username: data.username, _id: { $ne: id } });
     if (taken) throw createError(409, "This username is already taken.");

@@ -34,7 +34,7 @@ const HomeClient = () => {
   return (
     <>
       <Container className="role-desk">
-        <DeskHeader label={t("Client workspace")} title={<>{t("Hello,")} <bdi>{userName(currentUser)}</bdi></>}>
+        <DeskHeader scene="/scenes/workshop.webp" label={t("Client workspace")} title={<>{t("Hello,")} <bdi>{userName(currentUser)}</bdi></>}>
           <Link to="/createproject" className="btn-primary">{t("+ Post a project")}</Link>
           <Link to="/findservice" className="btn-outline">{t("Browse services")}</Link>
         </DeskHeader>

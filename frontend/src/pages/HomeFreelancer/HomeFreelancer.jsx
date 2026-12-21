@@ -1,6 +1,7 @@
 import PropTypes from "prop-types";
 import { useContext } from "react";
 import { Link } from "react-router-dom";
+import { FiBookmark, FiCalendar, FiDollarSign, FiUser } from "react-icons/fi";
 import { useQuery } from "@tanstack/react-query";
 import { AuthContext } from "../../context/AuthContext";
 import { DeskHeader, DeskQueue, DeskSection, DeskStats } from "../HomeClient/Desk";
@@ -59,13 +60,13 @@ const HomeFreelancer = () => {
 
   return (
     <Container className="role-desk">
-      <DeskHeader label={t("Freelancer workspace")} title={<>{t("Welcome back,")} <bdi>{userName(currentUser)}</bdi></>}>
+      <DeskHeader scene="/scenes/homeoffice.webp" label={t("Freelancer workspace")} title={<>{t("Welcome back,")} <bdi>{userName(currentUser)}</bdi></>}>
         <Link to="/createservice" className="btn-primary">{t("+ New service")}</Link>
         <Link to="/createproduct" className="btn-outline">{t("+ New product")}</Link>
       </DeskHeader>
       <DeskStats query={stats} items={[
-        { label: t("Available balance"), value: wallet.balance == null ? "—" : formatDZD(wallet.balance), to: "/wallet" },
-        { label: t("Total earned"), value: wallet.totalEarned == null ? "—" : formatDZD(wallet.totalEarned), to: "/wallet" },
+        { label: t("Available balance"), value: wallet.balance == null ? "—" : wallet.balance, format: formatDZD, to: "/wallet" },
+        { label: t("Total earned"), value: wallet.totalEarned == null ? "—" : wallet.totalEarned, format: formatDZD, to: "/wallet" },
         { label: t("Active orders"), value: (s.active?.count || 0) + (s.delivered?.count || 0), to: "/orders?role=seller&status=active,delivered" },
         { label: t("Completed orders"), value: s.completed?.count || 0, to: "/orders?role=seller&status=completed" },
       ]} />
@@ -141,10 +142,11 @@ const HomeFreelancer = () => {
               )}
           </DeskSection>
           <DeskSection title={t("Shortcuts")}>
-            <div className="desk-sheet">
-              <Link className="block" to="/savedprojects">{t("Saved projects")}</Link>
-              <Link className="block" to={`/profile/${currentUser._id}`}>{t("View my public profile")}</Link>
-              <Link className="block" to="/settings/get-paid">{t("Payout method")}</Link>
+            <div className="desk-tiles">
+              <Link to="/savedprojects"><FiBookmark aria-hidden="true" /><span>{t("Saved projects")}</span></Link>
+              <Link to={`/profile/${currentUser._id}`}><FiUser aria-hidden="true" /><span>{t("View my public profile")}</span></Link>
+              <Link to="/settings/get-paid"><FiDollarSign aria-hidden="true" /><span>{t("Payout method")}</span></Link>
+              <Link to="/settings/availability"><FiCalendar aria-hidden="true" /><span>{t("Availability")}</span></Link>
             </div>
           </DeskSection>
         </div>

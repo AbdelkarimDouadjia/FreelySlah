@@ -124,7 +124,7 @@ const router = createBrowserRouter([
             path: "/settings",
             element: <Settings />,
             children: [
-              { index: true, element: <ContactInfo /> },
+              { index: true, element: <Navigate to="contact-info" replace /> },
               { path: "contact-info", element: <ContactInfo /> },
               { path: "profile-settings", element: <ProfileSettings /> },
               { path: "billing-payments", element: <BillingPayments /> },

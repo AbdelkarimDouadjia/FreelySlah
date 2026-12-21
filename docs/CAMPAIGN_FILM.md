@@ -31,7 +31,7 @@ The [Awwwards scrolling gallery](https://www.awwwards.com/websites/scrolling/) l
 
 ## Stills outside the film
 
-The film's own frames (`/film/*.webp`) appear only where the page retells that shoot: the film, the lookbook and the proofs. Every other page uses its own pictures from `/scenes/`: the sign-in panel, the sign-up role cards, About, News, the ways-of-working prints and the footer. Each one is the poster frame of a Mixkit clip under the same Stock Video Free License, resized to 1280 × 720 WebP. They show models and actors, and no customer endorsement is implied.
+The film's own frames (`/film/*.webp`) appear only where the page retells that shoot: the film, the lookbook and the proofs. Every other page uses its own pictures from `/scenes/`: the sign-in panel, the sign-up role cards, About, News, the ways-of-working prints, the footer, the two dashboards, the orders list and the settings header. Each one is the poster frame of a Mixkit clip under the same Stock Video Free License, resized to 1280 × 720 WebP. They show models and actors, and no customer endorsement is implied.
 
 - `architect.webp`: [architect working on a model 21226](https://mixkit.co/free-stock-video/architect-working-on-a-model-21226/)
 - `baker.webp`: [a pastry chef slicing a loaf into pieces 43039](https://mixkit.co/free-stock-video/a-pastry-chef-slicing-a-loaf-into-pieces-43039/)
@@ -44,15 +44,29 @@ The film's own frames (`/film/*.webp`) appear only where the page retells that s
 - `crew.webp`: [crew working on a film at warehouse 22994](https://mixkit.co/free-stock-video/crew-working-on-a-film-at-warehouse-22994/)
 - `deal.webp`: [businessman and client handshake over project plan 8909](https://mixkit.co/free-stock-video/businessman-and-client-handshake-over-project-plan-8909/)
 - `handshake.webp`: [close up of a handshake between two colleagues 46755](https://mixkit.co/free-stock-video/close-up-of-a-handshake-between-two-colleagues-46755/)
+- `homeoffice.webp`: [young woman doing home office in her dining room 4951](https://mixkit.co/free-stock-video/young-woman-doing-home-office-in-her-dining-room-4951/)
 - `meeting.webp`: [brainstorming over the meeting table 46680](https://mixkit.co/free-stock-video/brainstorming-over-the-meeting-table-46680/)
+- `packing.webp`: [young man filling a stuffing box for packing 42132](https://mixkit.co/free-stock-video/young-man-filling-a-stuffing-box-for-packing-42132/)
 - `painter.webp`: [artist painting with a brush on a canvas 100454](https://mixkit.co/free-stock-video/artist-painting-with-a-brush-on-a-canvas-100454/)
 - `parcel.webp`: [delivering a package to a woman at home 42130](https://mixkit.co/free-stock-video/delivering-a-package-to-a-woman-at-home-42130/)
 - `plumber.webp`: [plumber doing installations during the construction of a house 49023](https://mixkit.co/free-stock-video/plumber-doing-installations-during-the-construction-of-a-house-49023/)
+- `potter.webp`: [a potter slowly carves a vase of clay 45444](https://mixkit.co/free-stock-video/a-potter-slowly-carves-a-vase-of-clay-45444/)
 - `remote.webp`: [having a video call working from home 10446](https://mixkit.co/free-stock-video/having-a-video-call-working-from-home-10446/)
 - `review.webp`: [discussing the project in front of the computers 23043](https://mixkit.co/free-stock-video/discussing-the-project-in-front-of-the-computers-23043/)
 - `sanding.webp`: [carpenter sanding a piece of lumber 776](https://mixkit.co/free-stock-video/carpenter-sanding-a-piece-of-lumber-776/)
-- `tailor.webp`: [fashion designer cutting a pattern for a dress 48152](https://mixkit.co/free-stock-video/fashion-designer-cutting-a-pattern-for-a-dress-48152/)
 - `tailor-hands.webp`: [tailor making adjustments on a clothing item 48151](https://mixkit.co/free-stock-video/tailor-making-adjustments-on-a-clothing-item-48151/)
+- `tailor.webp`: [fashion designer cutting a pattern for a dress 48152](https://mixkit.co/free-stock-video/fashion-designer-cutting-a-pattern-for-a-dress-48152/)
 - `team.webp`: [coworkers working in a project in a meeting 33407](https://mixkit.co/free-stock-video/coworkers-working-in-a-project-in-a-meeting-33407/)
 - `typing.webp`: [hands of a girl working on a computer 4938](https://mixkit.co/free-stock-video/hands-of-a-girl-working-on-a-computer-4938/)
+- `videocall.webp`: [young female employee having a video call with a client 4844](https://mixkit.co/free-stock-video/young-female-employee-having-a-video-call-with-a-client-4844/)
 - `woodwork.webp`: [carpenter marking a piece of wood 778](https://mixkit.co/free-stock-video/carpenter-marking-a-piece-of-wood-778/)
+- `workshop.webp`: [co-workers sharing ideas during a workshop 48712](https://mixkit.co/free-stock-video/co-workers-sharing-ideas-during-a-workshop-48712/)
+
+### Demo service covers
+
+The four on-site trades in the demo data (`api/scripts/seed.js`) use their own covers in `/images/gigs/`, also poster frames of Mixkit clips under the same licence:
+
+- `plumbing.webp`: [plumber checking installations during the construction of a house 49024](https://mixkit.co/free-stock-video/plumber-checking-installations-during-the-construction-of-a-house-49024/)
+- `electrical.webp`: [close up of a light bulb being switched on 47241](https://mixkit.co/free-stock-video/close-up-of-a-light-bulb-being-switched-on-47241/)
+- `tailoring.webp`: [hands of a man sewing on a machine 35882](https://mixkit.co/free-stock-video/hands-of-a-man-sewing-on-a-machine-35882/)
+- `moving.webp`: [moving into a new house 15182](https://mixkit.co/free-stock-video/moving-into-a-new-house-15182/)

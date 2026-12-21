@@ -294,3 +294,21 @@ test("no response ever carries a password hash, wherever user cards are embedded
   assert.equal(card.password, undefined);
   assert.ok((await User.findById(seller.user._id).select("+password").lean()).password);
 });
+
+test("profile settings: experience level and linked accounts are checked, a verified identity is locked", async () => {
+  const { agent, user } = await newUser();
+  const put = (body) => agent.put(`/api/users/${user._id}`).send(body);
+  assert.equal((await put({ experienceLevel: "guru" })).status, 400);
+  assert.equal((await put({ linkedAccounts: { github: "javascript:alert(1)" } })).status, 400);
+  const ok = await put({ experienceLevel: "expert", linkedAccounts: { github: "https://github.com/yacine", twitter: "" } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.experienceLevel, "expert");
+  assert.equal(ok.body.linkedAccounts.github, "https://github.com/yacine");
+
+  assert.equal((await put({ userIdType: "Passport", userIdNumber: "A123" })).status, 200);
+  await User.updateOne({ _id: user._id }, { isIdVerified: true });
+  const locked = await put({ userIdNumber: "B999" });
+  assert.equal(locked.status, 409);
+  assert.equal((await User.findById(user._id)).userIdNumber, "A123");
+  assert.equal((await put({ userIdNumber: "A123", experienceLevel: "entry" })).status, 200, "sending the same identity again is fine");
+});

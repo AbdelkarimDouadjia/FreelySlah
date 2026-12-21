@@ -12,6 +12,8 @@ import { uploadMany } from "../../utils/upload";
 import { PAYMENT_LABELS, avatar, formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
 import { t, N_ } from "../../i18n";
 import { askConfirm } from "../../components/Dialogs/dialogs";
+import { ORDER_TYPES } from "../../components/OrderRow.jsx";
+import "./orders.css";
 
 const PAYMENT_STATUS = {
   unpaid: N_("Not paid"),
@@ -125,37 +127,35 @@ const OrderDetails = () => {
     order.status === "pending_payment" ||
     (order.status === "active" && (role === "seller" || (role === "buyer" && order.paymentStatus === "cod_pending")));
 
+  const tracked = !["cancelled", "refund_pending", "refunded", "disputed", "pending_payment"].includes(order.status);
   return (
-    <Container className="py-10">
+    <Container className="py-10 odd">
       <BackLink to="/orders">{t("All orders")}</BackLink>
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-        <div>
-          <p className="text-sm text-gray-500">
-            {t("Order #")}{order.invoiceNumber || order._id.slice(-8)} · {formatDate(order.createdAt)}
+      <header className="odd-hero">
+        <img className="odd-img" src={order.img || "/static/images/listings/g-1.jpg"} alt="" />
+        <div className="odd-head">
+          <p className="odd-meta">
+            <span className="or-type">{t(ORDER_TYPES[order.type] || order.type)}</span>
+            <span>{t("Order #")}{order.invoiceNumber || order._id.slice(-8)}</span>
+            <span>{formatDate(order.createdAt)}</span>
           </p>
-          <h1 className="text-2xl md:text-3xl font-semibold text-[#222] mt-1">{order.title}</h1>
+          <h1>{order.title}</h1>
+          <div className="odd-tags">
+            <StatusBadge status={order.status} />
+            <span className="odd-amount">{formatDZD(role === "seller" ? order.sellerEarning : order.price)}</span>
+          </div>
         </div>
-        <StatusBadge status={order.status} />
-      </div>
+      </header>
 
-      {!["cancelled", "refund_pending", "refunded", "disputed", "pending_payment"].includes(order.status) && (
-        <div className="flex items-center mb-8">
+      {tracked && (
+        <ol className="odd-steps" style={{ "--fill": Math.max(step, 0) / (STEPS.length - 1) }}>
           {STEPS.map((s, i) => (
-            <div key={s} className="flex-1 flex items-center">
-              <div className={`flex items-center gap-2 ${i <= step ? "text-fs-brand" : "text-gray-400"}`}>
-                <span
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                    i <= step ? "bg-fs-brand text-white" : "bg-gray-200"
-                  }`}
-                >
-                  {i + 1}
-                </span>
-                <span className="text-sm hidden sm:inline">{t(s)}</span>
-              </div>
-              {i < STEPS.length - 1 && <div className={`flex-1 h-0.5 mx-2 ${i < step ? "bg-fs-brand" : "bg-gray-200"}`} />}
-            </div>
+            <li key={s} className={i < step || step === STEPS.length - 1 ? "done" : i === step ? "now" : ""}>
+              <span className="odd-dot" aria-hidden="true">{i < step || step === STEPS.length - 1 ? "✓" : i + 1}</span>
+              <span className="odd-label">{t(s)}</span>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

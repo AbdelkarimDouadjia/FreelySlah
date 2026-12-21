@@ -30,75 +30,88 @@ if (env.isProd && (!env.DEMO_MODE || env.LIVE_PAYMENTS_APPROVED)) {
 }
 const PASSWORD = bcrypt.hashSync("password123", 10);
 
+const BIOS = {
+  Amina: "I build web shops and business apps with React and Node.js. Eight years of shipping for Algerian SMEs: CIB/EDAHABIA payments, cash on delivery, Arabic and French interfaces.",
+  Samir: "Brand designer from Oran. Logos, packaging and full identities for cafés, bakeries and start-ups, drawn by hand first, then finished in Illustrator and Figma.",
+  Leila: "Trilingual writer and translator (Arabic, French, English). Business plans, websites and SEO articles that read as if they were written in each language.",
+  Omar: "Video editor and motion designer. YouTube channels, product films and explainers, with subtitles in Arabic and French.",
+  Ahmed: "Leather and travel bags, chosen one by one in Aïn Defla and shipped to all 58 wilayas.",
+  Yasmine: "Everyday clothing and accessories, designed in Tizi Ouzou, in small runs.",
+  Karim: "Licensed plumber in Algiers. Leaks, water heaters, bathrooms and kitchens. I come, look, and quote before any work starts.",
+  Nadia: "Building electrician with a CFPA certificate. Safe home wiring, electrical panels and lighting, with a clear quote after the visit.",
+  Fatima: "Seamstress for traditional dress: karakou, caftan, gandoura and alterations, made to your measurements in Aïn Defla.",
+  Rachid: "Mover with a truck and a team of two. Apartments, offices and moves between wilayas, furniture wrapped and protected.",
+};
+
 const people = [
   { fname: "Amina", lname: "Benali", city: "Algiers", img: "/images/service1.png", occupation: "Full-Stack Developer", type: "service", skills: ["React", "Node.js", "MongoDB"] },
   { fname: "Samir", lname: "Haddad", city: "Oran", img: "/images/service3.png", occupation: "Illustrator & Brand Designer", type: "service", skills: ["Illustrator", "Branding", "Figma"] },
   { fname: "Leila", lname: "Mansouri", city: "Blida", img: "/images/service5.png", occupation: "Content Writer (AR/FR/EN)", type: "service", skills: ["Copywriting", "Translation", "SEO"] },
   { fname: "Omar", lname: "Kaci", city: "Constantine", img: "/images/service7.png", occupation: "Video Editor", type: "service", skills: ["Premiere Pro", "After Effects"] },
-  { fname: "Ahmed", lname: "Zerrouki", city: "Aïn Defla", img: "/images/service2.png", occupation: "Bag store owner", type: "product", store: "Ahmed Bags" },
+  { fname: "Ahmed", lname: "Zerrouki", city: "Aïn Defla", img: "/images/service16.png", occupation: "Bag store owner", type: "product", store: "Ahmed Bags" },
   { fname: "Yasmine", lname: "Belkacem", city: "Tizi Ouzou", img: "/images/service4.png", occupation: "Fashion designer", type: "product", store: "Yasmine Wear" },
   // Local professions (on-site work)
-  { fname: "Karim", lname: "Boudiaf", city: "Algiers", img: "/images/service2.png", occupation: "Plumber", type: "service", skills: ["Plumbing", "Water Heaters"], edu: "Vocational training certificate (CFPA)", field: "Plumbing and sanitary installations" },
+  { fname: "Karim", lname: "Boudiaf", city: "Algiers", img: "/images/service9.png", occupation: "Plumber", type: "service", skills: ["Plumbing", "Water Heaters"], edu: "Vocational training certificate (CFPA)", field: "Plumbing and sanitary installations" },
   {
-    fname: "Nadia", lname: "Hamidi", city: "Blida", img: "/images/service5.png", occupation: "Electrician", type: "service", skills: ["Electrical Installation", "Home Wiring"],
+    fname: "Nadia", lname: "Hamidi", city: "Blida", img: "/images/service10.png", occupation: "Electrician", type: "service", skills: ["Electrical Installation", "Home Wiring"],
     edu: "Vocational training certificate (CFPA)", field: "Building electricity",
     credential: { kind: "certificate", title: "Building electrician certificate (demo)", issuer: "Vocational training centre (demo)", year: 2019, trades: ["Electrical"] },
   },
-  { fname: "Fatima", lname: "Saidi", city: "Aïn Defla", img: "/images/service6.png", occupation: "Tailor, traditional dress", type: "service", skills: ["Tailoring", "Sewing"], edu: "Vocational training certificate (CFPA)", field: "Sewing and dressmaking" },
-  { fname: "Rachid", lname: "Mebarki", city: "Médéa", img: "/images/service7.png", occupation: "Mover", type: "service", skills: ["Moving", "Furniture Transport"], edu: "Driving licence C", field: "Heavy goods transport" },
+  { fname: "Fatima", lname: "Saidi", city: "Aïn Defla", img: "/images/service8.png", occupation: "Tailor, traditional dress", type: "service", skills: ["Tailoring", "Sewing"], edu: "Vocational training certificate (CFPA)", field: "Sewing and dressmaking" },
+  { fname: "Rachid", lname: "Mebarki", city: "Médéa", img: "/images/service13.png", occupation: "Mover", type: "service", skills: ["Moving", "Furniture Transport"], edu: "Driving licence C", field: "Heavy goods transport" },
 ];
 
 const gigs = [
-  { who: 0, title: "I will build a modern React & Node.js web application", category: "Programming & Tech", sub: "Web Development", img: "/images/product/1.jpg", prices: [15000, 35000, 70000], tags: ["react", "node", "website"] },
-  { who: 0, title: "I will develop your e-commerce store with online payments", category: "Programming & Tech", sub: "Web Development", img: "/images/product/2.jpg", prices: [25000, 50000, 90000], tags: ["ecommerce", "chargily"] },
-  { who: 1, title: "I will design a unique logo and brand identity", category: "Graphics & Design", sub: "Logo Design", img: "/images/product/3.jpg", prices: [4000, 9000, 18000], tags: ["logo", "branding"] },
-  { who: 1, title: "I will draw custom digital illustrations", category: "Graphics & Design", sub: "Illustration", img: "/images/product/4.jpg", prices: [3000, 7000, 15000], tags: ["illustration", "art"] },
-  { who: 2, title: "I will write SEO blog articles in Arabic, French or English", category: "Writing & Translation", sub: "Content Writing", img: "/images/product/5.jpg", prices: [2000, 5000, 9000], tags: ["seo", "articles"] },
-  { who: 2, title: "I will translate your documents between Arabic, French and English", category: "Writing & Translation", sub: "Translation", img: "/images/product/6.jpg", prices: [1500, 4000, 8000], tags: ["translation"] },
-  { who: 3, title: "I will edit your YouTube videos professionally", category: "Video & Animation", sub: "Video Editing", img: "/images/product/7.jpg", prices: [3500, 8000, 16000], tags: ["youtube", "editing"] },
-  { who: 3, title: "I will create a 2D motion graphics explainer video", category: "Video & Animation", sub: "Motion Graphics", img: "/images/product/8.jpg", prices: [8000, 18000, 35000], tags: ["motion", "explainer"] },
+  { who: 0, title: "I will build a modern React & Node.js web application", desc: "A fast web application with a React front end, a Node.js API and a MongoDB database. You get a working staging link from the first week, then one release a week until launch.", category: "Programming & Tech", sub: "Web Development", img: "/images/product/1.jpg", prices: [15000, 35000, 70000], tags: ["react", "node", "website"] },
+  { who: 0, title: "I will develop your e-commerce store with online payments", desc: "An online shop ready to sell in Algeria: product pages, cart, CIB/EDAHABIA payment through Chargily and cash on delivery, with an order dashboard for you.", category: "Programming & Tech", sub: "Web Development", img: "/images/product/2.jpg", prices: [25000, 50000, 90000], tags: ["ecommerce", "chargily"] },
+  { who: 1, title: "I will design a unique logo and brand identity", desc: "Three logo directions sketched by hand, then the chosen one finished with colours, type and a one-page brand sheet you can give to any printer.", category: "Graphics & Design", sub: "Logo Design", img: "/images/product/3.jpg", prices: [4000, 9000, 18000], tags: ["logo", "branding"] },
+  { who: 1, title: "I will draw custom digital illustrations", desc: "Illustrations for books, packaging, menus or social media, in a style we agree on with a first rough sketch.", category: "Graphics & Design", sub: "Illustration", img: "/images/product/4.jpg", prices: [3000, 7000, 15000], tags: ["illustration", "art"] },
+  { who: 2, title: "I will write SEO blog articles in Arabic, French or English", desc: "Articles researched for your keywords and written natively in Arabic, French or English, with titles, meta descriptions and internal links.", category: "Writing & Translation", sub: "Content Writing", img: "/images/product/5.jpg", prices: [2000, 5000, 9000], tags: ["seo", "articles"] },
+  { who: 2, title: "I will translate your documents between Arabic, French and English", desc: "Business plans, contracts, websites and catalogues translated by a native speaker, with your terms kept consistent from page to page.", category: "Writing & Translation", sub: "Translation", img: "/images/product/6.jpg", prices: [1500, 4000, 8000], tags: ["translation"] },
+  { who: 3, title: "I will edit your YouTube videos professionally", desc: "Cuts, colour, sound clean-up, captions and a thumbnail. Send the raw files; get a video ready to upload.", category: "Video & Animation", sub: "Video Editing", img: "/images/product/7.jpg", prices: [3500, 8000, 16000], tags: ["youtube", "editing"] },
+  { who: 3, title: "I will create a 2D motion graphics explainer video", desc: "A 60 to 90 second explainer: script, voice-over, illustrated scenes and animation, in Arabic, French or English.", category: "Video & Animation", sub: "Motion Graphics", img: "/images/product/8.jpg", prices: [8000, 18000, 35000], tags: ["motion", "explainer"] },
   // Local trades: the first tier is a paid visit and estimate, the work itself is quoted on site
   {
-    who: 6, title: "I will fix leaks and install water heaters at your home", category: "Construction & Crafts", sub: "Plumbing", img: "/images/product/1.jpg",
+    who: 6, title: "I will fix leaks and install water heaters at your home", desc: "I come to your home, find the leak or the fault and give you a written quote before any work. Water heaters, taps, toilets, bathroom and kitchen pipes.", category: "Construction & Crafts", sub: "Plumbing", img: "/images/gigs/plumbing.webp",
     prices: [2000, 6000, 15000], tiers: ["Visit and estimate", "Repair", "Installation"], tags: ["plombier", "fuite", "chauffe-eau", "سباك"],
     mode: "onsite", radius: 60, quote: true,
   },
   {
-    who: 7, title: "I will install or repair the electrical wiring of your home", category: "Construction & Crafts", sub: "Electrical", img: "/images/product/2.jpg",
+    who: 7, title: "I will install or repair the electrical wiring of your home", desc: "Visit and diagnosis, then repair or full installation: sockets, lighting, electrical panel and earthing, to current safety standards.", category: "Construction & Crafts", sub: "Electrical", img: "/images/gigs/electrical.webp",
     prices: [2500, 8000, 30000], tiers: ["Visit and estimate", "Repair", "Full installation"], tags: ["electricien", "tableau electrique", "كهربائي"],
     mode: "onsite", radius: 80, quote: true,
   },
   {
-    who: 8, title: "I will sew a traditional karakou or caftan to your measurements", category: "Construction & Crafts", sub: "Tailoring", img: "/images/product/3.jpg",
+    who: 8, title: "I will sew a traditional karakou or caftan to your measurements", desc: "Measurements taken at the workshop or at your home, fabric chosen together, two fittings, and a karakou, caftan or gandoura sewn and embroidered by hand.", category: "Construction & Crafts", sub: "Tailoring", img: "/images/gigs/tailoring.webp",
     prices: [6000, 15000, 35000], tiers: ["Alterations", "Gandoura", "Karakou or caftan"], tags: ["couture", "karakou", "caftan", "خياطة"],
     mode: "both", radius: 30,
   },
   {
-    who: 9, title: "I will move your furniture within or between wilayas", category: "Home & Local Services", sub: "Moving", img: "/images/product/4.jpg",
+    who: 9, title: "I will move your furniture within or between wilayas", desc: "A truck, two movers, blankets and straps. Furniture wrapped, carried, loaded and set up again in your new home.", category: "Home & Local Services", sub: "Moving", img: "/images/gigs/moving.webp",
     prices: [5000, 12000, 30000], tiers: ["Small move", "Apartment (F3)", "Between wilayas"], tags: ["demenagement", "déménageur", "ترحيل"],
     mode: "onsite", radius: 300, quote: true,
   },
 ];
 
 const products = [
-  { who: 4, title: "Leather travel bag", category: "Bags & Accessories", price: 6500, img: "/images/product/bag1.jpg" },
-  { who: 4, title: "Classic black backpack", category: "Bags & Accessories", price: 4800, img: "/images/product/bag2.jpg" },
-  { who: 4, title: "Green sport duffel bag", category: "Bags & Accessories", price: 3900, img: "/images/product/bag3.jpg" },
-  { who: 4, title: "Burgundy satchel", category: "Bags & Accessories", price: 7200, img: "/images/product/bag4.jpg" },
-  { who: 4, title: "Elegant handbag", category: "Bags & Accessories", price: 5400, img: "/images/product/bag5.jpg" },
-  { who: 5, title: "Cotton t-shirt (white)", category: "Fashion & Clothing", price: 1800, img: "/images/product/tshirt1.jpg" },
-  { who: 5, title: "Printed t-shirt", category: "Fashion & Clothing", price: 2200, img: "/images/product/tshirt2.jpg" },
-  { who: 5, title: "Slim chino pants", category: "Fashion & Clothing", price: 3500, img: "/images/product/pant1.jpg" },
-  { who: 5, title: "Summer hat", category: "Fashion & Clothing", price: 1500, img: "/images/product/hat1.jpg" },
-  { who: 5, title: "Wireless earbuds", category: "Electronics", price: 4500, img: "/images/product/elc1.jpg" },
+  { who: 4, title: "Leather travel bag", desc: "Full-grain leather weekend bag with brass zips and a shoulder strap. 45 × 25 × 28 cm.", category: "Bags & Accessories", price: 6500, img: "/images/product/bag1.jpg" },
+  { who: 4, title: "Classic black backpack", desc: "Water-resistant backpack with a padded 15-inch laptop sleeve and two side pockets.", category: "Bags & Accessories", price: 4800, img: "/images/product/bag2.jpg" },
+  { who: 4, title: "Green sport duffel bag", desc: "Light duffel bag for the gym or a weekend away, with a separate shoe pocket.", category: "Bags & Accessories", price: 3900, img: "/images/product/bag3.jpg" },
+  { who: 4, title: "Burgundy satchel", desc: "Structured satchel in burgundy leather, adjustable strap, fits an A4 folder.", category: "Bags & Accessories", price: 7200, img: "/images/product/bag4.jpg" },
+  { who: 4, title: "Elegant handbag", desc: "Small handbag with a top handle and a removable chain strap, for every day or evenings out.", category: "Bags & Accessories", price: 5400, img: "/images/product/bag5.jpg" },
+  { who: 5, title: "Cotton t-shirt (white)", desc: "Heavy 100 % cotton t-shirt, pre-washed so it keeps its size. Sizes S to XXL.", category: "Fashion & Clothing", price: 1800, img: "/images/product/tshirt1.jpg" },
+  { who: 5, title: "Printed t-shirt", desc: "Cotton t-shirt with a print designed in Tizi Ouzou. Sizes S to XXL.", category: "Fashion & Clothing", price: 2200, img: "/images/product/tshirt2.jpg" },
+  { who: 5, title: "Slim chino pants", desc: "Slim-fit stretch cotton chinos, in beige, navy and olive.", category: "Fashion & Clothing", price: 3500, img: "/images/product/pant1.jpg" },
+  { who: 5, title: "Summer hat", desc: "Woven straw hat with a wide brim and a cotton band.", category: "Fashion & Clothing", price: 1500, img: "/images/product/hat1.jpg" },
+  { who: 5, title: "Wireless earbuds", desc: "Bluetooth 5.3 earbuds with a charging case: 6 hours of music, 24 with the case.", category: "Electronics", price: 4500, img: "/images/product/elc1.jpg" },
 ];
 
 const projects = [
-  { title: "Website for a dental clinic in Algiers", category: "Programming & Tech", sub: "Web Development", skills: ["WordPress", "SEO"], budgetType: "fixed", fixedPrice: 45000, level: "Intermediate", duration: "1 to 3 months" },
-  { title: "Logo for a traditional pastry shop", category: "Graphics & Design", sub: "Logo Design", skills: ["Logo", "Branding"], budgetType: "fixed", fixedPrice: 8000, level: "Entry", duration: "Less than 1 month" },
-  { title: "Translate a 20-page business plan to French", category: "Writing & Translation", sub: "Translation", skills: ["Translation", "French"], budgetType: "fixed", fixedPrice: 12000, level: "Intermediate", duration: "Less than 1 month" },
-  { title: "Mobile app developer for a delivery startup", category: "Programming & Tech", sub: "Mobile Apps", skills: ["Flutter", "Firebase"], budgetType: "hourly", hourlyRateFrom: 1500, hourlyRateTo: 3000, level: "Expert", duration: "3 to 6 months" },
-  { title: "Social media manager for a clothing brand", category: "Digital Marketing", sub: "Social Media Marketing", skills: ["Instagram", "Facebook Ads"], budgetType: "hourly", hourlyRateFrom: 800, hourlyRateTo: 1500, level: "Intermediate", duration: "More than 6 months" },
+  { title: "Website for a dental clinic in Algiers", desc: "A three-page site for our clinic in Hydra: services, team, opening hours and an appointment request form. It must load fast on phones and rank for \"dentiste Hydra\".", age: 2, category: "Programming & Tech", sub: "Web Development", skills: ["WordPress", "SEO"], budgetType: "fixed", fixedPrice: 45000, level: "Intermediate", duration: "1 to 3 months" },
+  { title: "Logo for a traditional pastry shop", desc: "We open a pastry shop for traditional cakes in Khemis Miliana. We want a logo that works on boxes, the shop sign and Instagram, in Arabic and Latin letters.", age: 4, category: "Graphics & Design", sub: "Logo Design", skills: ["Logo", "Branding"], budgetType: "fixed", fixedPrice: 8000, level: "Entry", duration: "Less than 1 month" },
+  { title: "Translate a 20-page business plan to French", desc: "Our business plan is written in Arabic. We need a clean French version for a bank meeting in three weeks. Tables and figures stay as they are.", age: 6, category: "Writing & Translation", sub: "Translation", skills: ["Translation", "French"], budgetType: "fixed", fixedPrice: 12000, level: "Intermediate", duration: "Less than 1 month" },
+  { title: "Mobile app developer for a delivery startup", desc: "We deliver groceries in Aïn Defla. We need an Android and iOS app for customers and a simple one for drivers, with live order tracking.", age: 9, category: "Programming & Tech", sub: "Mobile Apps", skills: ["Flutter", "Firebase"], budgetType: "hourly", hourlyRateFrom: 1500, hourlyRateTo: 3000, level: "Expert", duration: "3 to 6 months" },
+  { title: "Social media manager for a clothing brand", desc: "We sell traditional clothing online. We need someone to plan and post on Instagram and Facebook four times a week and answer messages in Arabic and French.", age: 12, category: "Digital Marketing", sub: "Social Media Marketing", skills: ["Instagram", "Facebook Ads"], budgetType: "hourly", hourlyRateFrom: 800, hourlyRateTo: 1500, level: "Intermediate", duration: "More than 6 months" },
 ];
 
 const tier = (title, price, days, rev) => ({
@@ -140,13 +153,14 @@ const run = async () => {
         city: p.city,
         state: p.city,
         img: p.img,
-        desc: `Hi, I'm ${p.fname}, ${p.occupation.toLowerCase()} based in ${p.city}. I deliver high-quality work on time.`,
+        desc: BIOS[p.fname] || `Hi, I'm ${p.fname}, ${p.occupation.toLowerCase()} based in ${p.city}.`,
         userOccupation: p.occupation,
         profileTitle: p.occupation,
         isSeller: true,
         freelancerType: p.type,
         profileCompleted: true,
         isIdVerified: i % 2 === 0,
+        ...(i % 2 === 0 && { userIdType: "National ID", userIdNumber: `DEMO-${String(1000 + i * 37)}`, userIssuedD: "2021-03-14", userExpiredD: "2031-03-13" }),
         hourlyRateFrom: 1000 + i * 200,
         hourlyRateTo: 2500 + i * 300,
         availability: "More than 30 hrs/week",
@@ -190,7 +204,7 @@ const run = async () => {
     country: "Algeria",
     city: "Khemis Miliana",
     state: "Aïn Defla",
-    img: "/images/service6.png",
+    img: "/images/service12.png",
     profileCompleted: true,
     userOccupation: "Small business owner",
   });
@@ -202,7 +216,7 @@ const run = async () => {
       await Gig.create({
         userId: String(sellers[g.who]._id),
         title: g.title,
-        serviceDescription: `<p>${g.title}. Clear communication, fast delivery and unlimited support until you are 100% satisfied.</p><ul><li>Professional quality</li><li>On-time delivery</li><li>Source files included in Standard and Premium</li></ul>`,
+        serviceDescription: `<p>${g.desc}</p><ul>${(g.tiers || ["Basic", "Standard", "Premium"]).map((x, k) => `<li><strong>${x}</strong>: from ${g.prices[k].toLocaleString("en")} DA</li>`).join("")}</ul>`,
         category: g.category,
         subCategory: g.sub,
         serviceSearchTags: g.tags,
@@ -228,7 +242,7 @@ const run = async () => {
       await Product.create({
         userId: String(seller._id),
         title: p.title,
-        description: `${p.title} — carefully selected, great quality and delivered to your door.`,
+        description: p.desc,
         images: [p.img],
         category: p.category,
         price: p.price,
@@ -240,11 +254,12 @@ const run = async () => {
     );
   }
 
+  const daysAgo = (n) => new Date(Date.now() - n * 86400000);
   for (const p of projects) {
-    await Project.create({
+    const project = await Project.create({
       userId: client._id,
       title: p.title,
-      description: `${p.title}. We are looking for a reliable freelancer with a strong portfolio. Please describe similar work you have done and your availability.`,
+      description: p.desc,
       category: p.category,
       subCategory: p.sub,
       skills: p.skills,
@@ -257,6 +272,8 @@ const run = async () => {
       scopeHiring: "One freelancer",
       location: "Algeria",
     });
+    // createdAt is immutable in Mongoose: date the demo post through the driver
+    await Project.collection.updateOne({ _id: project._id }, { $set: { createdAt: daysAgo(p.age) } });
   }
 
   // A team project (several freelancers under the client's budget) with a supervisor seat
@@ -285,7 +302,16 @@ const run = async () => {
   });
 
   // A couple of completed orders with reviews so ratings are visible
-  const reviewTexts = ["Excellent work, very professional!", "Fast delivery and great communication.", "Exactly what I needed, thank you."];
+  const reviewTexts = [
+    "Amina understood our shop from the first call. The site was online on day four and the payment works with my EDAHABIA card.",
+    "Clear questions before starting, a staging link every few days and a clean handover. I will hire her again.",
+    "Samir sent three real directions, not variations of one. The final logo looks great on our boxes.",
+  ];
+  const deliveryNotes = [
+    "The application is online on the staging link. The source code and a short guide to run it are attached.",
+    "Your shop is ready: payments, cash on delivery and the order dashboard are in place. Admin access is in the guide.",
+    "Here is the final logo in colour, black and white, and the one-page brand sheet.",
+  ];
   for (const [i, gig] of createdGigs.slice(0, 3).entries()) {
     const price = gig.pricingTiers[0].price;
     const order = await Order.create({
@@ -293,7 +319,7 @@ const run = async () => {
       buyerId: String(client._id),
       sellerId: gig.userId,
       gigId: String(gig._id),
-      tier: { title: "Basic", deliveryDays: 3, price },
+      tier: { title: "Basic", deliveryDays: 3, revisions: 1, price },
       title: gig.title,
       img: gig.serviceImages[0],
       price,
@@ -303,15 +329,18 @@ const run = async () => {
       paymentStatus: "released",
       isCompleted: true,
       progress: 100,
-      paidAt: new Date(),
-      completedAt: new Date(),
+      paidAt: daysAgo(30 - i * 6),
+      deliveredAt: daysAgo(26 - i * 6),
+      completedAt: daysAgo(25 - i * 6),
+      deliveries: [{ message: deliveryNotes[i], files: [], createdAt: daysAgo(26 - i * 6) }],
       invoiceNumber: newInvoiceNumber(),
       reviewed: true,
     });
+    await Order.collection.updateOne({ _id: order._id }, { $set: { createdAt: daysAgo(30 - i * 6) } });
     // a matching (test) payment, so demo data reconciles like real data
     const payment = await Payment.create({
       buyerId: String(client._id), orderIds: [String(order._id)], provider: "mock", amount: price,
-      status: "paid", paidAt: new Date(), fulfilledAt: new Date(),
+      status: "paid", paidAt: daysAgo(30 - i * 6), fulfilledAt: daysAgo(30 - i * 6),
     });
     await Order.updateOne({ _id: order._id }, { paymentId: String(payment._id) });
     const star = 5 - (i % 2);

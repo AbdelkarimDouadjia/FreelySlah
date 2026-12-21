@@ -1,0 +1,30 @@
+/* One order in a list: picture, what and who, a four-step track, amount and status. */
+.or-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto 18px;align-items:center;gap:1rem;padding:.85rem 1rem;border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--line);color:var(--ink);transition:box-shadow .25s,transform .3s var(--ease)}
+.or-row:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--line-strong),0 18px 34px -26px rgb(var(--ink-rgb) / .55)}
+.or-row:focus-visible{outline:var(--focus);outline-offset:2px}
+.or-img{inline-size:64px;block-size:64px;border-radius:14px;object-fit:cover;background:var(--wash)}
+.or-main{min-inline-size:0}
+.or-title{margin:0;font-weight:650;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.or-meta{display:flex;flex-wrap:wrap;gap:.2rem .6rem;margin:.25rem 0 0;font-size:12.5px;color:var(--muted)}
+.or-type{font-weight:700;color:var(--brand)}
+.or-who{display:flex;align-items:center;gap:.35rem;margin:.3rem 0 0;font-size:12.5px;color:var(--muted)}
+.or-who img{inline-size:18px;block-size:18px;border-radius:50%;object-fit:cover}
+.or-who b{font-weight:600;color:var(--ink)}
+.or-track{display:flex;align-items:center;gap:4px;margin:0;padding:0;list-style:none}
+.or-track li{inline-size:22px;block-size:6px;border-radius:3px;background:var(--line)}
+.or-track li.done{background:var(--brand)}
+.or-track li.now{background:linear-gradient(90deg,var(--brand) 0 40%,var(--lime) 40%);background-size:200% 100%;animation:or-pulse 1.6s ease-in-out infinite alternate}
+.or-end{display:grid;justify-items:end;gap:.3rem;text-align:end}
+.or-price{margin:0;font-weight:700;font-size:15.5px;white-space:nowrap}
+.or-go{color:var(--muted);transition:transform .3s var(--ease),color .2s}
+.or-row:hover .or-go{color:var(--ink);transform:translateX(3px)}
+[dir=rtl] .or-go{transform:scaleX(-1)}
+[dir=rtl] .or-row:hover .or-go{transform:scaleX(-1) translateX(3px)}
+.or-row.is-disputed{box-shadow:0 0 0 1px rgb(var(--late-rgb) / .35)}
+@keyframes or-pulse{to{background-position:100% 0}}
+@media (max-width:760px){
+  .or-row{grid-template-columns:56px minmax(0,1fr) auto;gap:.75rem}
+  .or-img{inline-size:56px;block-size:56px}
+  .or-track,.or-go{display:none}
+}
+@media (prefers-reduced-motion:reduce){.or-row,.or-go{transition:none}.or-track li.now{animation:none}}

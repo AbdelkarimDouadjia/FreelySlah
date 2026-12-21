@@ -37,11 +37,12 @@ const VerifyBanner = () => {
   const { currentUser } = useContext(AuthContext);
   if (!currentUser || currentUser.emailVerified !== false || currentUser.role === "admin") return null;
   return (
-    <div className="bg-amber-50 border-b border-amber-200 text-amber-900 text-sm px-4 py-2 text-center" role="status">
-      {t("Please verify your email address (")}{currentUser.email}{t(") to order, post projects or send proposals.")}{" "}
-      <Link to="/settings/password-security" className="underline font-medium">
-        {t("Resend the link")}
-      </Link>
+    <div className="verify-strip" role="status">
+      <span className="verify-strip-icon" aria-hidden="true">@</span>
+      <p>
+        {t("Please verify your email address (")}<b>{currentUser.email}</b>{t(") to order, post projects or send proposals.")}
+      </p>
+      <Link to="/settings/password-security">{t("Resend the link")}</Link>
     </div>
   );
 };

@@ -1,8 +1,11 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { FiCreditCard, FiFileText, FiLock, FiTruck } from "react-icons/fi";
 import newRequest from "../../../utils/newRequest";
 import { PAYMENT_LABELS } from "../../../utils/format";
 import { t } from "../../../i18n";
+
+const ICONS = { cod: FiTruck };
 
 /** Cards are never stored by FreelySlah: payments go through Chargily (CIB/EDAHABIA) or Stripe checkout pages. */
 const BillingPayments = () => {
@@ -12,33 +15,47 @@ const BillingPayments = () => {
   });
   const methods = [...new Set([...(data?.services || []), ...(data?.products || [])])];
   return (
-    <div className="p-6">
-      <h2 className="text-3xl tracking-tighter font-medium mb-4">{t("Billing & payments")}</h2>
-      <div className="bg-white shadow-sm border border-[#D9D9D9] rounded-2xl p-7 mb-7">
-        <h3 className="text-2xl font-medium tracking-tighter mb-3">{t("How you pay")}</h3>
-        <p className="text-gray-600 text-sm leading-relaxed">
-          {t("You choose a payment method at checkout and pay on the secure page of the payment provider. FreelySlah never sees or stores your card number. Your money is held in escrow and released to the seller only after you accept the delivery.")}
-        </p>
+    <div>
+      <h2 className="st-title">{t("Billing & payments")}</h2>
+      <p className="st-lead">{t("You choose a payment method at checkout and pay on the secure page of the payment provider. FreelySlah never sees or stores your card number. Your money is held in escrow and released to the seller only after you accept the delivery.")}</p>
+
+      <section className="st-card" aria-labelledby="st-how">
+        <div className="st-card-head">
+          <div>
+            <h3 id="st-how" className="st-card-title">{t("How you pay")}</h3>
+            <p>{t("Methods available at checkout right now")}</p>
+          </div>
+          <span className="st-badge is-ok"><FiLock aria-hidden="true" />{t("Escrow on every order")}</span>
+        </div>
         {methods.length > 0 && (
-          <ul className="mt-5 space-y-2">
-            {methods.map((m) => (
-              <li key={m} className="flex items-center gap-2 text-sm">
-                <span className="w-2 h-2 rounded-full bg-fs-brand" /> {PAYMENT_LABELS[m] || m}
-              </li>
-            ))}
+          <ul className="st-pay" style={{ listStyle: "none", padding: 0 }}>
+            {methods.map((m) => {
+              const Icon = ICONS[m] || FiCreditCard;
+              return <li key={m}><Icon aria-hidden="true" />{PAYMENT_LABELS[m] || m}</li>;
+            })}
           </ul>
         )}
-      </div>
-      <div className="bg-white shadow-sm border border-[#D9D9D9] rounded-2xl p-7">
-        <h3 className="text-2xl font-medium tracking-tighter mb-3">{t("Receipts")}</h3>
-        <p className="text-gray-600 text-sm">
-          {t("Every paid order has a printable invoice. Open an order from")}{" "}
-          <Link to="/orders?role=buyer" className="text-fs-brand underline">
-            {t("your purchases")}
-          </Link>{" "}
-          {t("and click “View invoice”.")}
-        </p>
-      </div>
+        <ol className="st-steps">
+          <li><span><b>{t("You pay")}</b>{t("The amount is held, not sent to the seller.")}</span></li>
+          <li><span><b>{t("The seller delivers")}</b>{t("You review the work or the parcel.")}</span></li>
+          <li><span><b>{t("You accept")}</b>{t("Only then is the money released.")}</span></li>
+        </ol>
+      </section>
+
+      <section className="st-card" aria-labelledby="st-receipts">
+        <div className="st-card-head">
+          <div>
+            <h3 id="st-receipts" className="st-card-title">{t("Receipts")}</h3>
+            <p>
+              {t("Every paid order has a printable invoice. Open an order from")}{" "}
+              <Link to="/orders?role=buyer" className="text-fs-brand underline">{t("your purchases")}</Link>{" "}
+              {t("and click “View invoice”.")}
+            </p>
+          </div>
+          <FiFileText aria-hidden="true" style={{ fontSize: 28, color: "var(--brand)", flex: "none" }} />
+        </div>
+        <Link className="st-btn" to="/orders?role=buyer">{t("Open my purchases")}</Link>
+      </section>
     </div>
   );
 };

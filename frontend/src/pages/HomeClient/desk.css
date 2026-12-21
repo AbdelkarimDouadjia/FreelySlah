@@ -135,3 +135,35 @@
   .desk-inventory td:first-child a {min-width:0}
   .desk-inventory td:first-child img {flex:none}
 }
+
+/* Title band with a still behind the inline-end side */
+.desk-head.has-scene{position:relative;isolation:isolate;padding:clamp(1.2rem,3vw,2.2rem);border-radius:28px;background:var(--ink);color:#fff;overflow:hidden;animation:desk-rise .6s var(--ease) both}
+.desk-head.has-scene::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--scene) center right / cover no-repeat;transform-origin:right center;animation:desk-drift 18s ease-in-out infinite alternate}
+.desk-head.has-scene::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--ink) 30%,rgb(var(--ink-rgb) / .78) 55%,rgb(var(--ink-rgb) / .15))}
+[dir=rtl] .desk-head.has-scene::before{background-position:center left;transform-origin:left center}
+[dir=rtl] .desk-head.has-scene::after{background:linear-gradient(270deg,var(--ink) 30%,rgb(var(--ink-rgb) / .78) 55%,rgb(var(--ink-rgb) / .15))}
+.desk-head.has-scene h1{color:#fff;font-family:var(--display)}
+[dir=rtl] .desk-head.has-scene h1{font-family:var(--display-ar)}
+.desk-head.has-scene .desk-label{color:var(--lime);text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:700}
+.desk-hello{color:rgb(255 255 255 / .75);text-transform:none;letter-spacing:0;font-weight:600;font-size:13px}
+.desk-hello::before{content:"·";margin-inline-end:.65rem;color:var(--lime)}
+.desk-head.has-scene .btn-primary{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.desk-head.has-scene .btn-primary:hover{background:#fff;border-color:#fff}
+.desk-head.has-scene .btn-outline{border-color:rgb(255 255 255 / .55);color:#fff;background:rgb(255 255 255 / .06);backdrop-filter:blur(6px)}
+.desk-head.has-scene .btn-outline:hover{background:#fff;color:var(--ink)}
+.desk-ledger>div{animation:desk-rise .55s calc(var(--i,0) * 70ms + 120ms) var(--ease) both}
+.desk-ledger>div:hover{background:var(--paper)}
+.desk-ledger>div:first-child:hover{background:var(--brand-deep)}
+/* Orders inside a sheet: the sheet draws the frame */
+.desk-sheet .or-row{box-shadow:none;border-radius:0;grid-template-columns:52px minmax(0,1fr) auto}
+.desk-sheet .or-row:hover{transform:none;box-shadow:none}
+.desk-sheet .or-img{inline-size:52px;block-size:52px;border-radius:12px}
+.desk-sheet :is(.or-track,.or-go){display:none}
+.desk-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.desk-tiles a{display:grid;gap:.6rem;padding:1rem;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--line);font-weight:650;font-size:14px;transition:transform .3s var(--ease),box-shadow .25s}
+.desk-tiles a svg{inline-size:34px;block-size:34px;padding:8px;border-radius:11px;background:var(--wash);color:var(--brand);transition:background .25s,color .25s}
+.desk-tiles a:hover{transform:translateY(-3px);box-shadow:0 0 0 1px var(--line-strong),0 16px 28px -22px rgb(var(--ink-rgb) / .6)}
+.desk-tiles a:hover svg{background:var(--ink);color:var(--lime)}
+@keyframes desk-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes desk-drift{from{transform:scale(1.02)}to{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.desk-head.has-scene,.desk-head.has-scene::before,.desk-ledger>div{animation:none}}
