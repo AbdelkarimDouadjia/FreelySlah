@@ -125,7 +125,7 @@ const BecomeSeller = () => {
   const sampleKeep = sample - Math.round((sample * fee) / 100);
 
   const become = async (freelancerType) => {
-    if (!currentUser) return navigate("/signup");
+    if (!currentUser) return navigate("/signup?as=work");
     if (currentUser.isSeller) return navigate("/homefreelancer");
     setBusy(true);
     try {
@@ -141,7 +141,7 @@ const BecomeSeller = () => {
   };
 
   const start = () => {
-    if (!currentUser) return navigate("/signup");
+    if (!currentUser) return navigate("/signup?as=work");
     if (currentUser.isSeller) return navigate("/homefreelancer");
     if (currentUser.freelancerType) return become(currentUser.freelancerType);
     return setChoosing(true);

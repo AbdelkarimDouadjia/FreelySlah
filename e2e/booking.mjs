@@ -7,6 +7,7 @@
 // Needs seeded demo data (on-site trades take paid visits in the seed: they are priced on quote).
 //   BASE_URL=http://localhost:5173 node e2e/booking.mjs
 import { createRequire } from "node:module";
+import { answerDialogs } from "./dialogs.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = (process.env.BASE_URL || "http://localhost:5173").replace(/\/$/, "");
@@ -35,7 +36,7 @@ const as = async (who) => {
   page = await (await browser.newContext({ locale: "en-GB", timezoneId: "America/New_York" })).newPage();
   page.setDefaultTimeout(15000);
   page.on("pageerror", (e) => errors.push(`pageerror ${page.url()}: ${e.message}`));
-  page.on("dialog", (d) => d.accept(""));
+  answerDialogs(page, () => "");
   await page.goto(`${BASE}/login`);
   await page.locator('input[name="email"]').fill(who.email);
   await page.locator('input[name="password"]').fill(who.password);

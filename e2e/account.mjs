@@ -4,6 +4,7 @@
 // Needs the API in development mode (mail capture at /api/dev/mail).
 import { createRequire } from "node:module";
 import { codeAt, currentStep } from "../api/services/totp.js";
+import { answerDialogs } from "./dialogs.mjs";
 
 // TOTP steps are 30 s long. Typing a code just before a step ends lets it go
 // stale on the way to the server, so wait until at least 8 s are left.
@@ -50,10 +51,14 @@ const mailLink = async (subjectRx) => {
 const browser = await chromium.launch();
 const page = await (await browser.newContext()).newPage();
 page.setDefaultTimeout(15000);
+answerDialogs(page);
 let secret;
 
 await step("weak passwords are refused at signup", async () => {
   await page.goto(`${BASE}/signup`);
+  // the sign-up starts by asking what brings you here
+  await page.getByRole("radio", { name: /I want to hire/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.locator("#fname").fill("Lina");
   await page.locator("#lname").fill("Haddad");
   await page.locator("#email").fill(EMAIL);
@@ -98,9 +103,9 @@ await step("log in again with password and authenticator code", async () => {
   await page.locator('input[name="email"]').fill(EMAIL);
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('input[name="password"]').press("Enter");
-  await page.getByText("Two-factor authentication").waitFor();
+  await page.getByText("Two-step verification").waitFor();
   await page.locator("#mfa-code").fill(codeAt(secret, await roomyStep()));
-  await page.getByRole("button", { name: "Verify" }).click();
+  await page.getByRole("button", { name: "Verify and sign in" }).click();
   await page.waitForURL((u) => !/\/login/.test(u.pathname));
 });
 
@@ -124,7 +129,7 @@ if (ADMIN.email && ADMIN.password) {
   await step("an admin hides the reported service; the decision is in the audit log", async () => {
     const admin = await (await browser.newContext()).newPage();
     admin.setDefaultTimeout(15000);
-    admin.on("dialog", (d) => d.accept("E2E moderation: off-platform payment request"));
+    answerDialogs(admin, () => "E2E moderation: off-platform payment request");
     await admin.goto(`${BASE}/login`);
     await admin.locator('input[name="email"]').fill(ADMIN.email);
     await admin.locator('input[name="password"]').fill(ADMIN.password);
@@ -148,7 +153,6 @@ await step("download my data and delete the account", async () => {
   await page.goto(`${BASE}/settings/password-security`);
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download my data" }).click()]);
   if (!/freelyslah-data-.*\.json$/.test(download.suggestedFilename())) throw new Error(`unexpected file ${download.suggestedFilename()}`);
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete my account" }).first().click();
   const confirmation = page.getByRole("dialog");
   await confirmation.locator('input[type="password"]').fill(PASSWORD);

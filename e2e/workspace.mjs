@@ -3,6 +3,7 @@
 // ENABLE_MOCK_PAYMENTS=true.
 //   BASE_URL=http://localhost:5173 node e2e/workspace.mjs
 import { createRequire } from "node:module";
+import { answerDialogs } from "./dialogs.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = (process.env.BASE_URL || "http://localhost:5173").replace(/\/$/, "");
@@ -52,7 +53,7 @@ const api = async (page, method, path, data) => {
 const prompts = (page, answers) => {
   const queue = [...answers];
   page.removeAllListeners("dialog");
-  page.on("dialog", (d) => d.accept(queue.length ? queue.shift() : ""));
+  answerDialogs(page, () => queue.length ? queue.shift() : "");
 };
 
 // Live notifications pop up as toasts; one under the mouse stays open and can cover a button

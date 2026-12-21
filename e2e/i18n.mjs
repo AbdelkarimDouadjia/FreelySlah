@@ -53,7 +53,7 @@ await step("French: login, then the project form, its options and the budget hin
   await page.getByTestId("language").first().selectOption("fr");
   await expect((await html("dir")) === "ltr", "dir should be ltr");
   await page.goto(`${BASE}/login`);
-  await page.getByText("Connectez-vous à votre compte").waitFor();
+  await page.getByRole("heading", { name: "Bon retour." }).waitFor();
   await page.locator('input[name="email"]').fill(CLIENT.email);
   await page.locator('input[name="password"]').fill(CLIENT.password);
   await page.locator('button[type="submit"]').click();

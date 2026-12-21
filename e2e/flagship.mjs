@@ -33,6 +33,7 @@
 //
 //   BASE_URL=http://localhost:5173 ADMIN_EMAIL=... ADMIN_PASSWORD=... node e2e/flagship.mjs
 import { createRequire } from "node:module";
+import { answerDialogs } from "./dialogs.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = (process.env.BASE_URL || "http://localhost:5173").replace(/\/$/, "");
@@ -96,13 +97,13 @@ const newPage = async () => {
   const page = await (await browser.newContext({ locale: "en-GB" })).newPage();
   page.setDefaultTimeout(15000);
   page.on("pageerror", (e) => errors.push(`pageerror ${page.url()}: ${e.message}`));
-  page.on("dialog", (d) => d.accept(""));
+  answerDialogs(page, () => "");
   return page;
 };
 const prompts = (page, answers) => {
   const queue = [...answers];
   page.removeAllListeners("dialog");
-  page.on("dialog", (d) => d.accept(queue.length ? queue.shift() : ""));
+  answerDialogs(page, () => queue.length ? queue.shift() : "");
 };
 const call = async (page, method, path, data) => {
   const r = await page.request.fetch(`${API}${path}`, { method, data });
@@ -194,7 +195,7 @@ await step("setup (API): five freelancers register, verify their email and descr
 });
 
 await step("1. the shop owner registers and verifies her email in the browser", async () => {
-  await client.goto(`${BASE}/signup`);
+  await client.goto(`${BASE}/signup?as=hire`); // the hiring link skips the "what brings you here" step
   await client.locator("#fname").fill(CLIENT.fname);
   await client.locator("#lname").fill(CLIENT.lname);
   await client.locator("#email").fill(CLIENT.email);

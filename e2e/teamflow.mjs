@@ -33,6 +33,7 @@
 //
 //   BASE_URL=http://localhost:5173 ADMIN_EMAIL=... ADMIN_PASSWORD=... node e2e/teamflow.mjs
 import { createRequire } from "node:module";
+import { answerDialogs } from "./dialogs.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = (process.env.BASE_URL || "http://localhost:5173").replace(/\/$/, "");
@@ -94,7 +95,7 @@ const newPage = async () => {
   const page = await (await browser.newContext({ locale: "en-GB" })).newPage();
   page.setDefaultTimeout(15000);
   page.on("pageerror", (e) => errors.push(`pageerror ${page.url()}: ${e.message}`));
-  page.on("dialog", (d) => d.accept(""));
+  answerDialogs(page, () => "");
   return page;
 };
 const call = async (page, method, path, data) => {

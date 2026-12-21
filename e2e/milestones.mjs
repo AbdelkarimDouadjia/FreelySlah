@@ -3,6 +3,7 @@
 // ENABLE_MOCK_PAYMENTS=true.
 //   BASE_URL=http://localhost:5173 node e2e/milestones.mjs
 import { createRequire } from "node:module";
+import { answerDialogs } from "./dialogs.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = (process.env.BASE_URL || "http://localhost:5173").replace(/\/$/, "");
@@ -31,7 +32,7 @@ const browser = await chromium.launch();
 const newPage = async () => {
   const page = await (await browser.newContext()).newPage();
   page.setDefaultTimeout(15000);
-  page.on("dialog", (d) => d.accept());
+  answerDialogs(page);
   page.on("pageerror", (e) => errors.push(`pageerror ${page.url()}: ${e.message}`));
   page.on("console", (m) => {
     if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`console ${page.url()}: ${m.text()}`);

@@ -4,6 +4,7 @@
 // Needs seeded demo data; the admin steps need ADMIN_EMAIL and ADMIN_PASSWORD (as in CI).
 //   BASE_URL=http://localhost:5173 ADMIN_EMAIL=... ADMIN_PASSWORD=... node e2e/local.mjs
 import { createRequire } from "node:module";
+import { answerDialogs } from "./dialogs.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = (process.env.BASE_URL || "http://localhost:5173").replace(/\/$/, "");
@@ -32,7 +33,7 @@ const fresh = async () => {
   page = await (await browser.newContext({ locale: "en-GB" })).newPage();
   page.setDefaultTimeout(15000);
   page.on("pageerror", (e) => errors.push(`pageerror ${page.url()}: ${e.message}`));
-  page.on("dialog", (d) => d.accept("Checked the certificate with the training centre (e2e)"));
+  answerDialogs(page, () => "Checked the certificate with the training centre (e2e)");
   return page;
 };
 const login = async ({ email, password }) => {

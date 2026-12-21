@@ -7,6 +7,7 @@
 // Needs seeded demo data and ENABLE_MOCK_PAYMENTS=true.
 //   BASE_URL=http://localhost:5173 node e2e/supervision.mjs
 import { createRequire } from "node:module";
+import { answerDialogs } from "./dialogs.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = (process.env.BASE_URL || "http://localhost:5173").replace(/\/$/, "");
@@ -60,7 +61,7 @@ const api = async (page, method, path, data) => {
 const prompts = (page, answers) => {
   const queue = [...answers];
   page.removeAllListeners("dialog");
-  page.on("dialog", (d) => d.accept(queue.length ? queue.shift() : ""));
+  answerDialogs(page, () => queue.length ? queue.shift() : "");
 };
 const dismissToasts = async (page) => {
   for (const b of await page.locator(".Toastify__close-button").all()) await b.click({ timeout: 2000 }).catch(() => {});
@@ -104,7 +105,7 @@ if (HAS_ADMIN) {
     await sup.getByText("Backs my supervisor profile").waitFor();
 
     const admin = await newPage();
-    admin.on("dialog", (d) => d.accept("E2E: certificate number checked with the issuer"));
+    answerDialogs(admin, () => "E2E: certificate number checked with the issuer");
     await login(admin, ADMIN);
     await admin.goto(`${BASE}/admin?tab=credentials`);
     const row = admin.locator("tr", { hasText: CERT });
