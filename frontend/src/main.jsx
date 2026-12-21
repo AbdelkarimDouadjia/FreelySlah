@@ -6,13 +6,15 @@ import "@fontsource/noto-sans-arabic/600.css";
 import "@fontsource/noto-sans-arabic/700.css";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ToastContainer } from "react-toastify";
+import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import App from "./App.jsx";
+import DialogHost from "./components/Dialogs/DialogHost.jsx";
 import "./index.css";
 import "./market.css";
 import "./studio.css";
 import "./global.css";
+import "./motion.css";
 import { AuthContextProvider } from "./context/AuthContext.jsx";
 import { SocketProvider } from "./context/SocketContext.jsx";
 import { CartProvider } from "./context/CartContext.jsx";
@@ -34,7 +36,8 @@ const LanguageRoot = () => {
   return (
     <>
       <App key={i18n.language} />
-      <ToastContainer position="top-center" autoClose={3500} newestOnTop rtl={rtl} />
+      <ToastContainer position="top-center" autoClose={3500} newestOnTop limit={3} transition={Slide} pauseOnFocusLoss={false} rtl={rtl} />
+      <DialogHost />
     </>
   );
 };

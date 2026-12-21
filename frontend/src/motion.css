@@ -1,0 +1,68 @@
+/* Site-wide motion and finish. Loaded after the page styles.
+   Every animation is opt-out for prefers-reduced-motion, animates only opacity/transform/clip,
+   and ends on the element's normal look, so nothing stays hidden if an animation never runs. */
+
+/* ---------- the logo, written in ---------- */
+@property --wm{syntax:"<percentage>";inherits:false;initial-value:100%}
+@media (prefers-reduced-motion:no-preference){
+  .wordmark--animate .wordmark-freely{animation:wm-write 1.05s cubic-bezier(.65,0,.35,1) .05s both}
+  .wordmark--animate .wordmark-slah{background:linear-gradient(#BEF264,#BEF264) no-repeat 0 0/var(--wm) 100%;animation:wm-block .55s cubic-bezier(.65,0,.35,1) .7s both,wm-ink .35s ease 1.05s both}
+  @keyframes wm-write{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -2% -20% 0)}}
+  @keyframes wm-block{from{--wm:0%}to{--wm:100%}}
+  @keyframes wm-ink{from{color:transparent}}
+  .studio-brand:hover .wordmark-slah{animation:wm-nudge .6s var(--ease)}
+  @keyframes wm-nudge{40%{transform:rotate(-4deg) translateY(-1px)}70%{transform:rotate(2deg)}}
+  .wordmark-slah{display:inline-block;transform-origin:20% 80%}
+}
+
+/* ---------- loaders ---------- */
+.fs-loader{min-block-size:60vh;display:grid;place-content:center;justify-items:center;gap:1.2rem}
+.fs-loader-bar{inline-size:9rem;block-size:3px;border-radius:3px;background:rgb(var(--ink-rgb) / .1);overflow:hidden;position:relative}
+.fs-loader-bar::after{content:"";position:absolute;inset:0;background:var(--ink);transform-origin:0 50%;transform:scaleX(.35)}
+.fs-spin{inline-size:34px;block-size:34px;border-radius:50%;border:3px solid rgb(var(--ink-rgb) / .12);border-block-start-color:var(--brand);border-inline-end-color:var(--lime)}
+@media (prefers-reduced-motion:no-preference){
+  .fs-loader-bar::after{animation:bar-run 1.2s cubic-bezier(.65,0,.35,1) infinite}
+  @keyframes bar-run{0%{transform:translateX(-100%) scaleX(.4)}100%{transform:translateX(260%) scaleX(.4)}}
+  .fs-spin{animation:spin .8s linear infinite}
+  @keyframes spin{to{rotate:360deg}}
+}
+
+/* ---------- header ---------- */
+body .market-header{transition:box-shadow .3s var(--ease),background-color .3s,padding .3s var(--ease)}
+body .market-header.is-scrolled{box-shadow:0 10px 30px -22px rgb(2 44 34 / .45);background:rgb(var(--paper-rgb) / .82)}
+.market-header .market-nav>li{position:relative}
+.market-header .market-nav button svg{transition:transform .3s var(--ease)}
+.market-header .market-nav button[aria-expanded=true] svg{transform:rotate(180deg)}
+.market-header .market-nav ul.nav-pop{min-inline-size:15rem;padding:.4rem;background:#fff}
+.market-header .market-nav ul.nav-pop a{display:block;padding:.55rem .8rem;border-radius:8px;color:var(--ink);font-weight:550;transition:background .2s,padding .25s var(--ease)}
+.market-header .market-nav ul.nav-pop a:hover,.market-header .market-nav ul.nav-pop a.active{background:var(--wash);padding-inline-start:1.05rem}
+@media (prefers-reduced-motion:no-preference){
+  .market-header .market-nav ul.nav-pop,.market-header .dropdown>div,.prefs-panel{animation:pop-in .28s var(--ease) both;transform-origin:50% 0}
+  @keyframes pop-in{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+  .market-header .market-nav ul.nav-pop li{animation:pop-item .35s var(--ease) both}
+  .market-header .market-nav ul.nav-pop li:nth-child(2){animation-delay:.03s}
+  .market-header .market-nav ul.nav-pop li:nth-child(3){animation-delay:.06s}
+  .market-header .market-nav ul.nav-pop li:nth-child(4){animation-delay:.09s}
+  .market-header .market-nav ul.nav-pop li:nth-child(5){animation-delay:.12s}
+  .market-header .market-nav ul.nav-pop li:nth-child(6){animation-delay:.15s}
+  @keyframes pop-item{from{opacity:0;transform:translateX(-6px)}}
+}
+.market-header .dropdown>div{border-radius:14px!important;border-color:var(--line)!important;box-shadow:var(--lift)!important;overflow:hidden}
+
+/* ---------- scroll-driven reveals for app pages (progressive: only where supported) ---------- */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    main#content :is(.surface,.studio-empty,[data-scroll-rise]){animation:rise-in linear both;animation-timeline:view();animation-range:entry 0% entry 38%}
+    @keyframes rise-in{from{opacity:0;transform:translateY(26px) scale(.985)}}
+  }
+}
+
+/* ---------- shared surfaces ---------- */
+main#content .surface{transition:box-shadow .35s var(--ease),transform .35s var(--ease),border-color .35s}
+main#content a.surface:hover,main#content .surface.is-link:hover{transform:translateY(-3px);box-shadow:0 24px 40px -28px rgb(2 44 34 / .45);border-color:rgb(var(--ink-rgb) / .25)}
+.studio-heading h1{position:relative}
+
+/* page enter: a lime hairline sweeps under the header on each route */
+.route-sweep{position:fixed;inset-block-start:0;inset-inline:0;block-size:3px;z-index:300;pointer-events:none;background:linear-gradient(90deg,var(--brand),var(--lime));transform:scaleX(0);transform-origin:0 50%}
+[dir=rtl] .route-sweep{transform-origin:100% 50%}
+@media (prefers-reduced-motion:no-preference){.route-sweep.is-running{animation:sweep .7s var(--ease) forwards}@keyframes sweep{0%{transform:scaleX(0);opacity:1}70%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}}

@@ -1,5 +1,5 @@
-import { NavLink } from "react-router-dom";
-import { useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import { FiChevronDown } from "react-icons/fi";
 import PropTypes from "prop-types";
 import { t } from "../../i18n";
@@ -82,6 +82,22 @@ export const getNavigation = (user) => {
 
 const Navigation = ({ user }) => {
   const [open, setOpen] = useState(null);
+  const { pathname, search } = useLocation();
+  const timer = useRef(null);
+  useEffect(() => setOpen(null), [pathname, search]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // With a mouse, menus also open on hover; touch and keyboard keep the click/Enter behaviour
+  const hoverable = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const enter = (id) => {
+    if (!hoverable()) return;
+    clearTimeout(timer.current);
+    setOpen(id);
+  };
+  const leave = () => {
+    if (!hoverable()) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(null), 160);
+  };
   return (
     <ul className="market-nav" onBlur={e => {
       if (!e.currentTarget.contains(e.relatedTarget)) setOpen(null);
@@ -92,7 +108,7 @@ const Navigation = ({ user }) => {
       }
     }}>
       {getNavigation(user).map(item => (
-        <li key={item.id}>
+        <li key={item.id} onMouseEnter={item.children ? () => enter(item.id) : undefined} onMouseLeave={item.children ? leave : undefined}>
           {item.children ? (
             <>
               <button type="button" aria-expanded={open === item.id}
@@ -100,7 +116,7 @@ const Navigation = ({ user }) => {
                 {item.name} <FiChevronDown aria-hidden="true" />
               </button>
               {open === item.id && (
-                <ul>
+                <ul className="nav-pop">
                   {item.children.map(child => (
                     <li key={child.path}>
                       <NavLink to={child.path} onClick={() => setOpen(null)}>{child.name}</NavLink>

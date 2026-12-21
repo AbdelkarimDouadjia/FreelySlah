@@ -29,6 +29,13 @@ const WAYS = [
 
 // A contact sheet, a scanning field, and a contact sheet interlaced with that field.
 // All information and actions are outside the artwork.
+// each way of working gets its own contact sheet: craftspeople, desk work an agent can help with, a mixed team
+const PRINTS = {
+  people: ["sanding", "chef", "carpenter"],
+  agents: ["blueprint", "typing", "coder"],
+  hybrid: ["remote", "review", "team"],
+};
+
 function Artwork({ id }) {
   const panel = useRef(null);
   useGSAP(() => {
@@ -52,9 +59,9 @@ function Artwork({ id }) {
   return (
     <div className={`way-scene art-${id}`} ref={panel} aria-hidden="true">
       <div className="print-plane"><div className="print-layer">
-        <figure className="way-print contact-back"><img loading="lazy" src="/film/hand.webp" alt="" width="1280" height="720" /></figure>
-        <figure className="way-print contact-mid"><img loading="lazy" src="/film/wardrobe.webp" alt="" width="1280" height="720" /></figure>
-        <figure className="way-print contact-front"><img loading="lazy" src="/film/photographer.webp" alt="" width="1280" height="720" /></figure>
+        {PRINTS[id].map((src, i) => (
+          <figure key={src} className={`way-print contact-${["back", "mid", "front"][i]}`}><img loading="lazy" src={`/scenes/${src}.webp`} alt="" width="1280" height="720" /></figure>
+        ))}
       </div></div>
       <div className="wave-box">
       <svg viewBox="-250 -250 500 500" className="wave-field" fill="none">

@@ -7,6 +7,7 @@ import Requirements from "./steps/Requirements";
 import Gallery from "./steps/Gallery";
 import Publish from "./steps/Publish";
 import { MdOutlineEdit, MdCheck } from "react-icons/md"; // Import check icon
+import { toast } from "react-toastify";
 import { t } from "../../i18n";
 
 const CreateService = () => {
@@ -58,7 +59,7 @@ const CreateService = () => {
     if (validateSteps(targetStep)) {
       setStep(targetStep);
     } else {
-      alert(t("Please complete the required steps before proceeding."));
+      toast.warning(t("Please complete the required steps before proceeding."));
     }
   };
 

@@ -11,6 +11,7 @@ import { Card, Modal, StatusBadge } from "./ui";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { formatDate, formatDZD, userName } from "../utils/format";
 import { t, N_ } from "../i18n";
+import { askText } from "./Dialogs/dialogs";
 
 export const MILESTONE_STATE = {
   draft: { label: N_("Not funded"), color: "bg-gray-100 text-gray-700" },
@@ -193,21 +194,24 @@ const ContractCard = ({ contract, refresh }) => {
       setBusy(false);
     }
   };
-  const decide = (decision) => {
-    const reason = decision === "reject" ? window.prompt(t("Why do you decline this change? (optional)"), "") : "";
+  const decide = async (decision) => {
+    const reason = decision === "reject" ? await askText(t("Why do you decline this change? (optional)"), "", { title: t("Decline the change") }) : "";
     if (reason === null) return;
-    act(() => newRequest.post(`/contracts/${contract._id}/amendments/${a._id}/${decision}`, { reason }), `Change ${decision === "accept" ? "accepted" : decision === "reject" ? "declined" : "withdrawn"}`);
+    act(() => newRequest.post(`/contracts/${contract._id}/amendments/${a._id}/${decision}`, { reason }), decision === "accept" ? N_("Change accepted") : decision === "reject" ? N_("Change declined") : N_("Change withdrawn"));
   };
-  const cancelMilestone = (m) => {
-    const reason = window.prompt(
-      role === "freelancer" ? `Cancel "${m.title}" and refund ${formatDZD(m.amount)} to the client?` : `Ask the freelancer to cancel "${m.title}" and refund you?`,
-      ""
+  const cancelMilestone = async (m) => {
+    const reason = await askText(
+      role === "freelancer"
+        ? t("Cancel “{{title}}” and refund {{amount}} to the client? Add a reason (optional).", { title: m.title, amount: formatDZD(m.amount) })
+        : t("Ask the freelancer to cancel “{{title}}” and refund you? Add a reason (optional).", { title: m.title }),
+      "",
+      { title: t("Cancel a milestone") }
     );
     if (reason === null) return;
     act(() => newRequest.post(`/contracts/${contract._id}/milestones/${m._id}/cancel`, { reason }), role === "freelancer" ? N_("Milestone cancelled and refunded") : N_("Request sent"));
   };
-  const end = () => {
-    const reason = window.prompt(t("End this contract? Paid milestones stay paid; unfunded ones are cancelled and the seat opens again. Reason:"), "");
+  const end = async () => {
+    const reason = await askText(t("End this contract? Paid milestones stay paid; unfunded ones are cancelled and the seat opens again. Reason:"), "", { title: t("End the contract") });
     if (reason === null) return;
     act(() => newRequest.post(`/contracts/${contract._id}/end`, { reason }), N_("Contract ended"));
   };

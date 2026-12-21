@@ -43,7 +43,10 @@ const GROUPS = [
     links: [
       [N_("About"), "/aboutus"],
       [N_("News"), "/news"],
-      [N_("Contact and help"), "/contactus"],
+      [N_("Help centre"), "/help"],
+      [N_("Contact us"), "/contactus"],
+      [N_("Terms of use"), "/terms"],
+      [N_("Privacy policy"), "/privacy"],
     ],
   },
 ];
@@ -90,9 +93,9 @@ export default function Footer({ showcase = false }) {
           </div>
         </div>
         <div className="closing-art" aria-hidden="true">
-          {["hand","aperture","look","photographer","red"].map((item,i) => (
+          {["tailor-hands","courier","remote","chef","painter"].map((item,i) => (
             <div className="closing-print" key={item} style={{ "--place": i-2 }}>
-              <img src={`/film/${item}.webp`} width="1280" height="720" loading="lazy" alt="" />
+              <img src={`/scenes/${item}.webp`} width="1280" height="720" loading="lazy" alt="" />
             </div>
           ))}
         </div>

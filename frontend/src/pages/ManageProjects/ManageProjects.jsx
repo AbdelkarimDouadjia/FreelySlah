@@ -10,6 +10,7 @@ import useList from "../../hooks/useList";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { budgetLabel, formatDate } from "../../utils/format";
 import { t, N_ } from "../../i18n";
+import { askConfirm } from "../../components/Dialogs/dialogs";
 
 const PROJECT_STATUS = {
   open: { label: N_("Open"), color: "bg-green-100 text-green-800" },
@@ -38,7 +39,7 @@ const ManageProjects = () => {
     }
   };
   const remove = async (p) => {
-    if (!window.confirm(t("Delete “{{title}}”?", { title: p.title }))) return;
+    if (!(await askConfirm(t("Delete “{{title}}”?", { title: p.title }), { danger: true, confirmLabel: t("Delete") }))) return;
     try {
       await newRequest.delete(`/projects/${p._id}`);
       toast.success(t("Project deleted"));

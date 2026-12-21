@@ -1,5 +1,5 @@
 import { useRef, useContext, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   FiSearch, FiBell, FiChevronDown, FiShoppingCart, FiUser, FiMenu, FiX, FiBriefcase,
   FiShoppingBag, FiCalendar, FiMessageCircle, FiSettings, FiLogOut, FiCreditCard, FiRepeat, FiShield,
@@ -9,14 +9,17 @@ import { toast } from "react-toastify";
 import PropTypes from "prop-types";
 import Navigation, { getNavigation } from "./Navigation.jsx";
 import useStickyMenu from "./useStickyMenu.js";
+import SearchPalette from "./SearchPalette.jsx";
 import PreferencesMenu, { PreferenceFields } from "../Preferences.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useSocket } from "../../context/SocketContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { avatar, homePath, timeAgo, userName } from "../../utils/format";
+import { avatar, homePath, userName } from "../../utils/format";
 import { t as tr } from "../../i18n";
 import { Wordmark } from "../ui";
+import { NotificationRow, groupByDay } from "../Notifications/NotificationList.jsx";
+import { askConfirm } from "../Dialogs/dialogs";
 
 const SEARCH_TARGETS = {
   Services: "/findservice",
@@ -26,15 +29,30 @@ const SEARCH_TARGETS = {
 };
 
 const Logo = ({ to }) => (
-  <Link className="studio-brand" to={to}><Wordmark /></Link>
+  <Link className="studio-brand" to={to} aria-label={"FreelySlah"}><Wordmark animate /></Link>
 );
 Logo.propTypes = { to: PropTypes.string };
 
 function NavbarF() {
   const { currentUser, updateUser, logout } = useContext(AuthContext);
-  const { notifications, unread, unreadMessages, markAllRead, markRead, clearAll } = useSocket();
+  const { notifications, unread, unreadMessages, markAllRead, markRead, clearAll, removeOne } = useSocket();
+  const [bellTab, setBellTab] = useState("all");
+  // the bell swings once whenever the unread count goes up
+  const [ringing, setRinging] = useState(false);
+  const lastUnread = useRef(unread);
+  useEffect(() => {
+    if (unread > lastUnread.current) {
+      setRinging(true);
+      const id = setTimeout(() => setRinging(false), 1100);
+      lastUnread.current = unread;
+      return () => clearTimeout(id);
+    }
+    lastUnread.current = unread;
+    return undefined;
+  }, [unread]);
   const cart = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const drawer = useRef(null);
   useEffect(() => {
@@ -44,6 +62,26 @@ function NavbarF() {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [search, setSearch] = useState("");
   const [searchTarget, setSearchTarget] = useState("Services");
+  const [palette, setPalette] = useState(false);
+
+  // "/" or Ctrl/⌘+K opens search from anywhere, except while typing in a field
+  useEffect(() => {
+    const onKey = (e) => {
+      const typing = e.target.closest?.("input,textarea,select,[contenteditable=true]");
+      if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey)) {
+        e.preventDefault();
+        setPalette(true);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  // A new page closes every open menu, including after the browser's back and forward buttons
+  useEffect(() => {
+    setOpenDropdown(null);
+    drawer.current?.close();
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     const close = (e) => {
@@ -122,8 +160,11 @@ function NavbarF() {
 
   const iconBtn =
     "site-action relative inline-flex items-center justify-center";
-  const badge =
-    "absolute top-0 end-0 min-w-[18px] h-[18px] px-1 bg-[#ac2632] text-white rounded-full text-center text-[11px] leading-[18px]";
+  const badge = "nt-badge";
+  const shown = bellTab === "unread" ? notifications.filter((n) => !n.read) : notifications;
+  const confirmClear = async () => {
+    if (await askConfirm(tr("Remove every notification? This can't be undone."), { danger: true, confirmLabel: tr("Clear all") })) clearAll();
+  };
 
   const rightIcons = currentUser && (
     <>
@@ -133,51 +174,44 @@ function NavbarF() {
         {unreadMessages > 0 && <span className={badge}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
       </Link>
       <div className="relative dropdown">
-        <button aria-expanded={openDropdown === "notifications"} onClick={() => toggle("notifications")} className={iconBtn} title={tr("Notifications")}>
-          <span className="sr-only">{tr("Notifications")}</span>
-          <FiBell className="text-xl" />
-          {unread > 0 && <span className={badge}>{unread > 99 ? "99+" : unread}</span>}
+        <button aria-expanded={openDropdown === "notifications"} onClick={() => toggle("notifications")} className={`${iconBtn} nt-bell ${ringing ? "is-ringing" : ""}`}
+          title={tr("Notifications")} aria-label={[tr("Notifications"), unread || ""].join(" ").trim()}>
+          <FiBell className="text-xl" aria-hidden="true" />
+          {unread > 0 && <span className={badge} aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
         </button>
         {openDropdown === "notifications" && (
-          <div className="absolute end-0 mt-1 w-[340px] max-w-[90vw] bg-white border border-gray-300 rounded-lg shadow-lg z-50 text-base text-[#333]">
-            <div className="p-3 border-b border-gray-200 flex justify-between items-center">
-              <h3 className="text-lg font-semibold">{tr("Notifications")}</h3>
-              <div className="flex gap-3 text-sm">
-                {unread > 0 && (
-                  <button onClick={markAllRead} className="text-fs-brand hover:text-[#159e63]">
-                    {tr("Mark all read")}
-                  </button>
-                )}
-                {notifications.length > 0 && (
-                  <button onClick={clearAll} className="text-gray-500 hover:text-red-500">
-                    {tr("Clear")}
-                  </button>
-                )}
+          <section className="nt-panel" aria-label={tr("Notifications")}>
+            <div className="nt-panel-head">
+              <h3>{tr("Notifications")}</h3>
+              <div className="flex gap-1">
+                {unread > 0 && <button type="button" onClick={markAllRead} className="nt-link">{tr("Mark all read")}</button>}
+                {notifications.length > 0 && <button type="button" onClick={confirmClear} className="nt-link !text-[var(--muted)]">{tr("Clear")}</button>}
               </div>
             </div>
-            <ul className="max-h-[380px] overflow-y-auto">
-              {notifications.length === 0 && <li className="p-6 text-center text-gray-500 text-sm">{tr("You're all caught up.")}</li>}
-              {notifications.map((n) => (
-                <li key={n._id}>
-                <button type="button"
-                  onClick={() => openNotification(n)}
-                  className={`w-full text-start px-4 py-3 border-b border-gray-100 cursor-pointer hover:bg-gray-50 ${n.read ? "" : "bg-green-50"}`}
-                >
-                  <p className="font-semibold text-sm">{n.title}</p>
-                  {n.message && <p className="text-sm text-gray-600 line-clamp-2">{n.message}</p>}
-                  <p className="text-xs text-gray-600 mt-1">{timeAgo(n.createdAt)}</p>
-                </button>
-                </li>
+            <div className="nt-tabs" role="tablist" aria-label={tr("Filter notifications")}>
+              <button type="button" role="tab" aria-selected={bellTab === "all"} onClick={() => setBellTab("all")}>{tr("All")} <span>{notifications.length}</span></button>
+              <button type="button" role="tab" aria-selected={bellTab === "unread"} onClick={() => setBellTab("unread")}>{tr("Unread")} <span>{unread}</span></button>
+            </div>
+            <div className="nt-panel-body">
+              {shown.length === 0 ? (
+                <div className="nt-empty">
+                  <span className="nt-empty-art" aria-hidden="true"><FiBell /></span>
+                  <b>{tr("You're all caught up.")}</b>
+                  <span>{tr("Order updates, proposals and messages will appear here.")}</span>
+                </div>
+              ) : groupByDay(shown.slice(0, 12)).map((g) => (
+                <div key={g.key}>
+                  <p className="nt-day">{g.label}</p>
+                  <ul className="nt-list">
+                    {g.items.map((n, i) => <NotificationRow key={n._id} n={n} index={i} compact onOpen={openNotification} onRemove={(x) => removeOne(x._id).catch(() => {})} />)}
+                  </ul>
+                </div>
               ))}
-            </ul>
-            <Link
-              to="/notifications"
-              onClick={() => setOpenDropdown(null)}
-              className="block text-center text-sm py-2 text-fs-brand hover:bg-gray-50"
-            >
+            </div>
+            <Link to="/notifications" onClick={() => setOpenDropdown(null)} className="nt-panel-foot">
               {tr("See all notifications")}
             </Link>
-          </div>
+          </section>
         )}
       </div>
     </>
@@ -195,8 +229,8 @@ function NavbarF() {
     <>
       {/* Desktop */}
       <header
-        className={`market-header bg-white border-[#E9E9E9] py-[12px] border-b px-0 max-[1129px]:hidden text-[15px] text-[#6B7177] leading-[28px] transition-all duration-300 z-[99] ${
-          sticky ? "sticky top-0 shadow-sm" : ""
+        className={`market-header bg-white border-[#E9E9E9] py-[12px] border-b px-0 max-[1279px]:hidden text-[15px] text-[#6B7177] leading-[28px] transition-all duration-300 z-[99] ${
+          sticky ? "is-scrolled" : ""
         }`}
       >
         <nav className="w-full px-4 mx-auto flex items-center justify-between">
@@ -208,25 +242,14 @@ function NavbarF() {
           </div>
           <div className="flex items-center">
             <PreferencesMenu className="me-2" />
-            <form role="search"
-              onSubmit={submitSearch}
-              className="hidden 2xl:flex items-center border border-gray-300 rounded-3xl me-4 bg-white"
-            >
-              <FiSearch className="text-[#222] text-[18px] mx-3" />
-              <input
-                type="search" aria-label={tr("Search")}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={tr("Search")}
-                className="outline-none bg-transparent w-[145px] text-[#333] py-[6px]"
-              />
-              <select aria-label={tr("Search in")} className="border-s ps-2 me-3 bg-white" value={searchTarget} onChange={e => setSearchTarget(e.target.value)}>
-                {Object.keys(SEARCH_TARGETS).map(name => <option key={name} value={name}>{tr(name)}</option>)}
-              </select>
-            </form>
+            <button type="button" className="site-search" onClick={() => setPalette(true)} aria-keyshortcuts="/ Control+K" aria-label={tr("Search")}>
+              <FiSearch aria-hidden="true" />
+              <span>{tr("Search")}</span>
+              <kbd aria-hidden="true">/</kbd>
+            </button>
 
             {currentUser && !currentUser.isSeller && !currentUser.freelancerType && (
-              <Link className="mx-[12px] text-[#222] font-medium" to="/become-seller">
+              <Link className="hd-become mx-[12px] text-[#222] font-medium" to="/become-seller">
                 {tr("Become a Seller")}
               </Link>
             )}
@@ -250,7 +273,7 @@ function NavbarF() {
                   aria-expanded={openDropdown === "user"} onClick={() => toggle("user")}
                 >
                   <img className="w-8 h-8 rounded-full object-cover" src={avatar(currentUser)} alt="" />
-                  <span className="max-w-[140px] truncate">{userName(currentUser)}</span>
+                  <span className="hd-user-name max-w-[140px] truncate">{userName(currentUser)}</span>
                   <FiChevronDown className={`${openDropdown === "user" ? "rotate-180" : ""} transition-all`} />
                 </button>
                 {openDropdown === "user" && (
@@ -301,9 +324,12 @@ function NavbarF() {
       </header>
 
       {/* Mobile */}
-      <header className="site-mobile min-[1130px]:hidden sticky top-0 z-[99] bg-white border-b border-[#E9E9E9] px-4 py-2 flex items-center justify-between">
+      <header className="site-mobile min-[1280px]:hidden sticky top-0 z-[99] bg-white border-b border-[#E9E9E9] px-4 py-2 flex items-center justify-between">
         <Logo to={homePath(currentUser)} />
         <div className="flex items-center">
+          <button type="button" className={iconBtn} onClick={() => setPalette(true)} aria-label={tr("Search")}>
+            <FiSearch className="text-xl" />
+          </button>
           {cartIcon}
           {currentUser && (
             <>
@@ -311,7 +337,7 @@ function NavbarF() {
                 <FiMessageCircle className="text-xl" />
                 {unreadMessages > 0 && <span className={badge}>{unreadMessages}</span>}
               </Link>
-              <Link to="/notifications" aria-label={[tr("Notifications"), unread || ""].join(" ").trim()} className={iconBtn}>
+              <Link to="/notifications" aria-label={[tr("Notifications"), unread || ""].join(" ").trim()} className={`${iconBtn} nt-bell ${ringing ? "is-ringing" : ""}`}>
                 <FiBell className="text-xl" />
                 {unread > 0 && <span className={badge}>{unread}</span>}
               </Link>
@@ -322,6 +348,7 @@ function NavbarF() {
           </button>
         </div>
       </header>
+      <SearchPalette open={palette} onClose={() => setPalette(false)} />
       {mobileOpen && (
         <dialog ref={drawer} aria-label={tr("Menu")} onClose={() => setMobileOpen(false)} className="mobile-drawer">
           <div className="absolute inset-0 bg-black/40" onClick={() => drawer.current?.close()} />

@@ -1,54 +1,91 @@
+// Every notification, live: filters by kind, grouped by day, open / dismiss one, page back in time.
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FiBell, FiCheck, FiTrash2 } from "react-icons/fi";
+import { toast } from "react-toastify";
 import { useSocket } from "../../context/SocketContext.jsx";
-import { Container, EmptyState, PageHeader } from "../../components/ui";
-import { timeAgo } from "../../utils/format";
+import { NotificationRow, FILTERS, groupByDay } from "../../components/Notifications/NotificationList.jsx";
+import { askConfirm } from "../../components/Dialogs/dialogs";
+import { getErrorMessage } from "../../utils/newRequest";
 import { t } from "../../i18n";
 
-const ICON = { order: "📦", proposal: "📝", message: "💬", review: "⭐", payment: "💳", system: "⚙️", news: "📰", withdrawal: "🏦" };
-
 const Notifications = () => {
-  const { notifications, unread, markAllRead, markRead, clearAll } = useSocket();
+  const { notifications, unread, markAllRead, markRead, clearAll, removeOne, loadOlder, hasMore } = useSocket();
   const navigate = useNavigate();
+  const [filter, setFilter] = useState("all");
+  const [loading, setLoading] = useState(false);
+
+  const active = FILTERS.find((f) => f.id === filter) || FILTERS[0];
+  const shown = notifications.filter(active.test);
+  const counts = Object.fromEntries(FILTERS.map((f) => [f.id, notifications.filter(f.test).length]));
+
+  const open = async (n) => {
+    await markRead(n._id).catch(() => {});
+    if (n.link) navigate(n.link);
+  };
+  const safely = (fn) => async (...args) => {
+    try {
+      await fn(...args);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+  const clear = safely(async () => {
+    if (await askConfirm(t("Remove every notification? This can't be undone."), { danger: true, confirmLabel: t("Clear all") })) await clearAll();
+  });
+  const older = safely(async () => {
+    setLoading(true);
+    try { await loadOlder(); } finally { setLoading(false); }
+  });
+
   return (
-    <Container className="py-10 max-w-3xl">
-      <PageHeader
-        title={t("Notifications")}
-        subtitle={unread ? t("{{count}} unread", { count: unread }) : t("You're all caught up.")}
-        actions={
-          notifications.length > 0 && (
-            <>
-              {unread > 0 && <button className="btn-outline" onClick={markAllRead}>{t("Mark all read")}</button>}
-              <button className="btn-outline" onClick={clearAll}>{t("Clear all")}</button>
-            </>
-          )
-        }
-      />
-      {notifications.length === 0 ? (
-        <EmptyState title={t("No notifications")} text={t("Order updates, proposals and messages will appear here.")} />
-      ) : (
-        <ul className="bg-white border border-[#E9E9E9] rounded-2xl divide-y">
-          {notifications.map((n) => (
-            <li key={n._id}>
-              <button
-                className={`w-full text-start flex gap-4 p-4 hover:bg-gray-50 ${n.read ? "" : "bg-green-50"}`}
-                onClick={async () => {
-                  await markRead(n._id).catch(() => {});
-                  if (n.link) navigate(n.link);
-                }}
-              >
-                <span className="text-2xl">{ICON[n.type] || "🔔"}</span>
-                <span className="flex-1 min-w-0">
-                  <span className="block font-medium">{n.title}</span>
-                  {n.message && <span className="block text-sm text-gray-600">{n.message}</span>}
-                  <span className="block text-xs text-gray-400 mt-1">{timeAgo(n.createdAt)}</span>
-                </span>
-                {!n.read && <span className="w-2.5 h-2.5 rounded-full bg-fs-brand mt-2" />}
-              </button>
-            </li>
+    <div className="ntp">
+      <header className="ntp-hero">
+        <div>
+          <h1>{t("Notifications")}</h1>
+          <p aria-live="polite">{unread ? t("{{count}} unread", { count: unread }) : t("You're all caught up.")}</p>
+        </div>
+        {notifications.length > 0 && (
+          <div className="ntp-actions">
+            {unread > 0 && <button type="button" className="ntp-btn is-ink" onClick={safely(markAllRead)}><FiCheck aria-hidden="true" />{t("Mark all read")}</button>}
+            <button type="button" className="ntp-btn" onClick={clear}><FiTrash2 aria-hidden="true" />{t("Clear all")}</button>
+          </div>
+        )}
+      </header>
+
+      {notifications.length > 0 && (
+        <div className="ntp-filters" role="toolbar" aria-label={t("Filter notifications")}>
+          {FILTERS.map((f) => (
+            <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+              {t(f.label)} <span>{counts[f.id]}</span>
+            </button>
           ))}
-        </ul>
+        </div>
       )}
-    </Container>
+
+      <div className="ntp-card">
+        {shown.length === 0 ? (
+          <div className="nt-empty">
+            <span className="nt-empty-art" aria-hidden="true"><FiBell /></span>
+            <b>{notifications.length ? t("Nothing in this filter.") : t("No notifications")}</b>
+            <span>{t("Order updates, proposals and messages will appear here.")}</span>
+          </div>
+        ) : groupByDay(shown).map((g) => (
+          <section key={g.key} aria-label={g.label}>
+            <h2 className="nt-day">{g.label}</h2>
+            <ul className="nt-list">
+              {g.items.map((n, i) => <NotificationRow key={n._id} n={n} index={i} onOpen={open} onRemove={safely((x) => removeOne(x._id))} />)}
+            </ul>
+          </section>
+        ))}
+      </div>
+
+      {hasMore && (
+        <div className="ntp-more">
+          <button type="button" className="ntp-btn" onClick={older} disabled={loading}>{loading ? t("Loading…") : t("Show older notifications")}</button>
+        </div>
+      )}
+    </div>
   );
 };
 

@@ -9,6 +9,7 @@ import useList from "../../hooks/useList";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD, formatDate, rating } from "../../utils/format";
 import { t } from "../../i18n";
+import { askConfirm } from "../../components/Dialogs/dialogs";
 
 const ManageServices = () => {
   const { currentUser } = useContext(AuthContext);
@@ -26,7 +27,7 @@ const ManageServices = () => {
     }
   };
   const remove = async (g) => {
-    if (!window.confirm(`Delete "${g.title}"? This can't be undone.`)) return;
+    if (!(await askConfirm(t("Delete “{{title}}”? This can't be undone.", { title: g.title }), { danger: true, confirmLabel: t("Delete") }))) return;
     try {
       await newRequest.delete(`/gigs/${g._id}`);
       toast.success(t("Service deleted"));

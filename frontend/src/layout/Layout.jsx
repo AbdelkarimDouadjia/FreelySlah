@@ -1,12 +1,15 @@
 import { Suspense, useContext, useEffect, useRef } from "react";
-import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { AuthContext } from "../context/AuthContext";
+import { useSocket } from "../context/SocketContext.jsx";
 import { safeNextPath } from "../utils/format";
 import NavbarF from "../components/NavbarF/NavbarF";
 import Footer from "../components/section/Footer.jsx";
 import { Spinner } from "../components/ui";
 import { t } from "../i18n";
 import { usePageEnter } from "../motion";
+import Assistant from "../components/Assistant/Assistant.jsx";
 
 /** New page: back to the top. A link with a #section lands on that section once it has rendered. */
 const ScrollTop = () => {
@@ -43,6 +46,37 @@ const VerifyBanner = () => {
   );
 };
 
+/** A lime hairline that runs across the top on each route change. */
+const RouteSweep = () => {
+  const { pathname } = useLocation();
+  const bar = useRef(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    el.classList.remove("is-running");
+    void el.offsetWidth; // restart the animation
+    el.classList.add("is-running");
+  }, [pathname]);
+  return <span ref={bar} className="route-sweep" aria-hidden="true" />;
+};
+
+/** A live notification toast was clicked: mark it read and follow its link inside the app. */
+const NotificationOpener = () => {
+  const navigate = useNavigate();
+  const { markRead } = useSocket();
+  useEffect(() => {
+    const open = (e) => {
+      const n = e.detail;
+      toast.dismiss();
+      markRead(n._id).catch(() => {});
+      if (n.link) navigate(n.link);
+    };
+    window.addEventListener("fs-open-notification", open);
+    return () => window.removeEventListener("fs-open-notification", open);
+  }, [navigate, markRead]);
+  return null;
+};
+
 export function SiteLayout({ footer = true }) {
   const main = useRef(null);
   const { pathname } = useLocation();
@@ -50,6 +84,8 @@ export function SiteLayout({ footer = true }) {
   return (
     <>
       <ScrollTop />
+      <RouteSweep />
+      <NotificationOpener />
       <a className="skip" href="#content">{t("Skip to content")}</a>
       <NavbarF />
       <VerifyBanner />
@@ -59,6 +95,7 @@ export function SiteLayout({ footer = true }) {
         </Suspense>
       </main>
       {footer && <Footer />}
+      <Assistant />
     </>
   );
 }

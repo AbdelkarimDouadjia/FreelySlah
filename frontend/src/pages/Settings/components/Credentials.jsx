@@ -9,6 +9,7 @@ import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import upload from "../../../utils/upload";
 import { formatDate } from "../../../utils/format";
 import { t, N_ } from "../../../i18n";
+import { askConfirm } from "../../../components/Dialogs/dialogs";
 
 const KINDS = [
   { value: "licence", label: N_("Licence") },
@@ -67,7 +68,7 @@ const Credentials = () => {
   };
 
   const remove = async (id) => {
-    if (!window.confirm(t("Remove this credential? Its badge disappears from your services."))) return;
+    if (!(await askConfirm(t("Remove this credential? Its badge disappears from your services."), { danger: true, confirmLabel: t("Remove") }))) return;
     try {
       setList((await newRequest.delete(`/users/me/credentials/${id}`)).data);
     } catch (err) {

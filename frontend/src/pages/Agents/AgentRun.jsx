@@ -17,6 +17,7 @@ import { formatDZD, formatDateTime } from "../../utils/format";
 import { t } from "../../i18n";
 import { RunState } from "./Agents";
 import { CHECK, EVENTS, INPUT_LABEL, PATH, PERMISSION, STATES } from "./labels";
+import { askConfirm } from "../../components/Dialogs/dialogs";
 
 const LIVE = ["queued", "running"];
 
@@ -143,7 +144,7 @@ export default function AgentRun() {
     }
   };
   const erase = async () => {
-    if (!window.confirm(t("Delete this run, its input and its output? This can't be undone."))) return;
+    if (!(await askConfirm(t("Delete this run, its input and its output? This can't be undone."), { danger: true, confirmLabel: t("Delete") }))) return;
     try {
       await newRequest.delete(`/agents/runs/${id}`);
       qc.invalidateQueries({ queryKey: ["agent-runs"] });

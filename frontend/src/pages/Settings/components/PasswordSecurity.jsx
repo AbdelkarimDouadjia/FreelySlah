@@ -5,6 +5,7 @@ import { AuthContext } from "../../../context/AuthContext";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { Card, Field, Modal } from "../../../components/ui";
 import { t } from "../../../i18n";
+import { askConfirm } from "../../../components/Dialogs/dialogs";
 
 const MIN = 10;
 
@@ -16,7 +17,7 @@ const PasswordSecurity = () => {
   const close = () => setModal("");
 
   const logoutAll = async () => {
-    if (!window.confirm(t("Log out of FreelySlah on every device, including this one?"))) return;
+    if (!(await askConfirm(t("Log out of FreelySlah on every device, including this one?"), { confirmLabel: t("Log out everywhere") }))) return;
     try {
       await newRequest.post("/auth/logout-all");
       updateUser(null);
@@ -168,7 +169,7 @@ const DeleteAccount = ({ hasPassword, onDeleted }) => {
   }, []);
   const submit = async (e) => {
     e.preventDefault();
-    if (!window.confirm(t("This can't be undone. Delete your account?"))) return;
+    if (!(await askConfirm(t("This can't be undone. Delete your account?"), { danger: true, confirmLabel: t("Delete my account") }))) return;
     try {
       const { data } = await newRequest.delete("/users/me", { data: hasPassword ? { password: secret } : { confirm: secret } });
       toast.success(data.message);

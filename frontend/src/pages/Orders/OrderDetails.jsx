@@ -11,6 +11,7 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { PAYMENT_LABELS, avatar, formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
 import { t, N_ } from "../../i18n";
+import { askConfirm } from "../../components/Dialogs/dialogs";
 
 const PAYMENT_STATUS = {
   unpaid: N_("Not paid"),
@@ -101,12 +102,12 @@ const OrderDetails = () => {
   const saveProgress = () =>
     act(() => newRequest.put(`/orders/${id}/progress`, { progress: progress ?? order.progress }), N_("Progress updated"));
 
-  const complete = () => {
+  const complete = async () => {
     const msg =
       order.paymentStatus === "cod_pending"
-        ? "Confirm you received the order and paid the seller?"
-        : "Confirm the delivery? The payment will be released to the seller.";
-    if (window.confirm(t(msg))) act(() => newRequest.post(`/orders/${id}/complete`), N_("Order completed. Thank you!"));
+        ? N_("Confirm you received the order and paid the seller?")
+        : N_("Confirm the delivery? The payment will be released to the seller.");
+    if (await askConfirm(t(msg), { title: t("Complete the order"), confirmLabel: t("Yes, complete it") })) act(() => newRequest.post(`/orders/${id}/complete`), N_("Order completed. Thank you!"));
   };
 
   const reviewItem =

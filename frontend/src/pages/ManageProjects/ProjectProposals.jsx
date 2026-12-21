@@ -15,6 +15,7 @@ import { ClientDiscovery } from "../../components/TeamDiscovery.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, rating, timeAgo, userName } from "../../utils/format";
 import { t as tr } from "../../i18n";
+import { askConfirm, askText } from "../../components/Dialogs/dialogs";
 
 const seatOf = (proposal) => (proposal.kind === "supervisor" ? "supervisor" : proposal.roleId || "work");
 
@@ -197,7 +198,7 @@ const ProjectProposals = () => {
   const payNow = split ? Number(plan[0]?.amount) || 0 : hiring?.totalPrice;
 
   const decline = async (proposal) => {
-    if (!window.confirm(tr("Decline the proposal from {{name}}?", { name: userName(proposal.freelancer) }))) return;
+    if (!(await askConfirm(tr("Decline the proposal from {{name}}?", { name: userName(proposal.freelancer) }), { danger: true, confirmLabel: tr("Decline") }))) return;
     try {
       await newRequest.post(`/proposals/${proposal._id}/reject`);
       toast.info(tr("Proposal declined"));
@@ -208,7 +209,7 @@ const ProjectProposals = () => {
   };
 
   const recommend = async (proposal, on, declaration = "") => {
-    const note = on && !declaration ? window.prompt(tr("Why do you recommend this freelancer? (optional)"), "") : proposal._note || "";
+    const note = on && !declaration ? await askText(tr("Why do you recommend this freelancer? (optional)"), "", { title: tr("Recommend this freelancer") }) : proposal._note || "";
     if (note === null) return;
     try {
       await newRequest.post(`/proposals/${proposal._id}/recommend`, { recommended: on, note, declaration });
@@ -217,9 +218,10 @@ const ProjectProposals = () => {
     } catch (err) {
       const d = err?.details;
       if (d?.code === "CONFLICT_DECLARATION_REQUIRED") {
-        const text = window.prompt(
+        const text = await askText(
           tr("You have a prior relationship with this freelancer: {{ties}}.\n\nDescribe it for the client (it is shown next to your recommendation):", { ties: d.relationships.join("; ") }),
-          ""
+          "",
+          { title: tr("Declare the relationship"), required: true }
         );
         if (text) return recommend({ ...proposal, _note: note }, on, text);
         return;

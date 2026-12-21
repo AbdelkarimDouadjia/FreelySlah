@@ -27,3 +27,32 @@ The following Mixkit item pages offered the Stock Video Free License for commerc
 ## Direction
 
 The [Awwwards scrolling gallery](https://www.awwwards.com/websites/scrolling/) led to two specific studies. [Quynh's folio](https://www.awwwards.com/sites/quynh-folio) changes the aperture of the central artwork while keeping orientation cues. [Lusion v3](https://www.awwwards.com/sites/lusion-v3) uses deliberate object motion in a spare frame. Our implementation uses three views of the shoot that slide into one. There is no custom scroll engine, entrance gate or WebGL dependency.
+
+
+## Stills outside the film
+
+The film's own frames (`/film/*.webp`) appear only where the page retells that shoot: the film, the lookbook and the proofs. Every other page uses its own pictures from `/scenes/`: the sign-in panel, the sign-up role cards, About, News, the ways-of-working prints and the footer. Each one is the poster frame of a Mixkit clip under the same Stock Video Free License, resized to 1280 × 720 WebP. They show models and actors, and no customer endorsement is implied.
+
+- `architect.webp`: [architect working on a model 21226](https://mixkit.co/free-stock-video/architect-working-on-a-model-21226/)
+- `baker.webp`: [a pastry chef slicing a loaf into pieces 43039](https://mixkit.co/free-stock-video/a-pastry-chef-slicing-a-loaf-into-pieces-43039/)
+- `barista.webp`: [a barista preparing coffee with milk and ice 796](https://mixkit.co/free-stock-video/a-barista-preparing-coffee-with-milk-and-ice-796/)
+- `blueprint.webp`: [architect drawing with a ruler 16556](https://mixkit.co/free-stock-video/architect-drawing-with-a-ruler-16556/)
+- `carpenter.webp`: [a carpenter working at his workshop 771](https://mixkit.co/free-stock-video/a-carpenter-working-at-his-workshop-771/)
+- `chef.webp`: [chef adding final touches to the plate 13261](https://mixkit.co/free-stock-video/chef-adding-final-touches-to-the-plate-13261/)
+- `coder.webp`: [experienced programmer working on a computer 41643](https://mixkit.co/free-stock-video/experienced-programmer-working-on-a-computer-41643/)
+- `courier.webp`: [courier worker preparing boxes on a loading truck 31346](https://mixkit.co/free-stock-video/courier-worker-preparing-boxes-on-a-loading-truck-31346/)
+- `crew.webp`: [crew working on a film at warehouse 22994](https://mixkit.co/free-stock-video/crew-working-on-a-film-at-warehouse-22994/)
+- `deal.webp`: [businessman and client handshake over project plan 8909](https://mixkit.co/free-stock-video/businessman-and-client-handshake-over-project-plan-8909/)
+- `handshake.webp`: [close up of a handshake between two colleagues 46755](https://mixkit.co/free-stock-video/close-up-of-a-handshake-between-two-colleagues-46755/)
+- `meeting.webp`: [brainstorming over the meeting table 46680](https://mixkit.co/free-stock-video/brainstorming-over-the-meeting-table-46680/)
+- `painter.webp`: [artist painting with a brush on a canvas 100454](https://mixkit.co/free-stock-video/artist-painting-with-a-brush-on-a-canvas-100454/)
+- `parcel.webp`: [delivering a package to a woman at home 42130](https://mixkit.co/free-stock-video/delivering-a-package-to-a-woman-at-home-42130/)
+- `plumber.webp`: [plumber doing installations during the construction of a house 49023](https://mixkit.co/free-stock-video/plumber-doing-installations-during-the-construction-of-a-house-49023/)
+- `remote.webp`: [having a video call working from home 10446](https://mixkit.co/free-stock-video/having-a-video-call-working-from-home-10446/)
+- `review.webp`: [discussing the project in front of the computers 23043](https://mixkit.co/free-stock-video/discussing-the-project-in-front-of-the-computers-23043/)
+- `sanding.webp`: [carpenter sanding a piece of lumber 776](https://mixkit.co/free-stock-video/carpenter-sanding-a-piece-of-lumber-776/)
+- `tailor.webp`: [fashion designer cutting a pattern for a dress 48152](https://mixkit.co/free-stock-video/fashion-designer-cutting-a-pattern-for-a-dress-48152/)
+- `tailor-hands.webp`: [tailor making adjustments on a clothing item 48151](https://mixkit.co/free-stock-video/tailor-making-adjustments-on-a-clothing-item-48151/)
+- `team.webp`: [coworkers working in a project in a meeting 33407](https://mixkit.co/free-stock-video/coworkers-working-in-a-project-in-a-meeting-33407/)
+- `typing.webp`: [hands of a girl working on a computer 4938](https://mixkit.co/free-stock-video/hands-of-a-girl-working-on-a-computer-4938/)
+- `woodwork.webp`: [carpenter marking a piece of wood 778](https://mixkit.co/free-stock-video/carpenter-marking-a-piece-of-wood-778/)

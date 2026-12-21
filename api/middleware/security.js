@@ -88,6 +88,17 @@ export const strictLimiter = rateLimit({
 });
 
 // AI calls cost money: a few per user per hour is plenty while writing a project
+// The help chat: enough for a real conversation, not enough to use the platform as a free LLM proxy
+export const assistantLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 30,
+  keyGenerator: userOrIp,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip,
+  handler,
+});
+
 export const aiLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 20,

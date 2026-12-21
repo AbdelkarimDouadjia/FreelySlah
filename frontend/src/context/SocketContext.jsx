@@ -4,11 +4,13 @@ import { io } from "socket.io-client";
 import { toast } from "react-toastify";
 import { AuthContext } from "./AuthContext.jsx";
 import newRequest from "../utils/newRequest";
+import { NotificationToast } from "../components/Notifications/NotificationList.jsx";
 
 export const SocketContext = createContext({ socket: null, notifications: [], unread: 0, unreadMessages: 0 });
 
 // Same origin as the API (Vite proxy in dev, nginx in production) unless VITE_SOCKET_URL is set
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || undefined;
+const PAGE = 20;
 
 export const SocketProvider = ({ children }) => {
   const { currentUser } = useContext(AuthContext);
@@ -16,13 +18,17 @@ export const SocketProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
   const [unread, setUnread] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const page = useRef(1);
   const userId = currentUser?._id;
   const listeners = useRef(new Set());
 
   const loadNotifications = useCallback(async () => {
     try {
-      const res = await newRequest.get("/notifications?limit=20", { skipAuthRedirect: true });
+      const res = await newRequest.get(`/notifications?limit=${PAGE}`, { skipAuthRedirect: true });
+      page.current = 1;
       setNotifications(res.data.items);
+      setHasMore(res.data.items.length === PAGE);
       setUnread(res.data.unread);
     } catch {
       /* not logged in */
@@ -49,9 +55,9 @@ export const SocketProvider = ({ children }) => {
     loadUnreadMessages();
     const s = io(SOCKET_URL, { withCredentials: true, transports: ["websocket", "polling"] });
     s.on("notification:new", (n) => {
-      setNotifications((prev) => [n, ...prev].slice(0, 50));
+      setNotifications((prev) => [n, ...prev.filter((x) => x._id !== n._id)]);
       setUnread((u) => u + 1);
-      if (n.type !== "message") toast.info(n.title, { position: "bottom-right", autoClose: 4000 });
+      if (n.type !== "message") toast(<NotificationToast n={n} />, { position: "bottom-right", autoClose: 5000, icon: false, className: "nt-toast-wrap" });
     });
     s.on("message:new", ({ message }) => {
       if (message.userId !== userId) setUnreadMessages((c) => c + 1);
@@ -87,7 +93,27 @@ export const SocketProvider = ({ children }) => {
   const clearAll = async () => {
     await newRequest.delete("/notifications");
     setNotifications([]);
+    setHasMore(false);
     setUnread(0);
+  };
+
+  const removeOne = async (id) => {
+    const n = notifications.find((x) => x._id === id);
+    await newRequest.delete(`/notifications/${id}`);
+    setNotifications((prev) => prev.filter((x) => x._id !== id));
+    if (n && !n.read) setUnread((u) => Math.max(0, u - 1));
+  };
+
+  /** Appends the next page of older notifications. */
+  const loadOlder = async () => {
+    const next = page.current + 1;
+    const res = await newRequest.get(`/notifications?limit=${PAGE}&page=${next}`);
+    page.current = next;
+    setNotifications((prev) => {
+      const seen = new Set(prev.map((x) => x._id));
+      return [...prev, ...res.data.items.filter((x) => !seen.has(x._id))];
+    });
+    setHasMore(res.data.items.length === PAGE);
   };
 
   return (
@@ -102,6 +128,9 @@ export const SocketProvider = ({ children }) => {
         markAllRead,
         markRead,
         clearAll,
+        removeOne,
+        loadOlder,
+        hasMore,
         onMessage,
       }}
     >

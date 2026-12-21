@@ -24,5 +24,9 @@
  "{{count}} proposal_one": "{{count}} proposal",
  "{{count}} proposal_other": "{{count}} proposals",
  "{{count}} result_one": "{{count}} result",
- "{{count}} result_other": "{{count}} results"
+ "{{count}} result_other": "{{count}} results",
+ "{{count}} answers_one": "{{count}} answer",
+ "{{count}} answers_other": "{{count}} answers",
+ "{{count}} members_one": "{{count}} member",
+ "{{count}} members_other": "{{count}} members"
 }

@@ -108,6 +108,18 @@ const env = {
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || "",
   ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL || "claude-opus-5-5",
 
+  // Site assistant (the help chat on every page). OpenAI-compatible chat providers, tried in order;
+  // with no key, or when every provider fails, it answers from the built-in help topics.
+  // ASSISTANT_PROVIDERS lists the order ("inception,nvidia"); "rules" never calls a provider.
+  ASSISTANT_PROVIDERS: (process.env.ASSISTANT_PROVIDERS || "inception,nvidia").split(",").map((s) => s.trim()).filter(Boolean),
+  ASSISTANT_TIMEOUT_MS: num(process.env.ASSISTANT_TIMEOUT_MS, 25000),
+  INCEPTION_API_KEY: process.env.INCEPTION_API_KEY || "",
+  INCEPTION_MODEL: process.env.INCEPTION_MODEL || "mercury-2",
+  INCEPTION_BASE_URL: process.env.INCEPTION_BASE_URL || "https://api.inceptionlabs.ai/v1",
+  NVIDIA_API_KEY: process.env.NVIDIA_API_KEY || "",
+  NVIDIA_MODEL: process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b",
+  NVIDIA_BASE_URL: process.env.NVIDIA_BASE_URL || "https://integrate.api.nvidia.com/v1",
+
   // Malware scanning of every upload: "clamav" (a clamd daemon, see services/malwareScan.js) or
   // "off". Required in production unless DEMO_MODE=true. With scanning on, an upload is refused
   // when clamd can't be reached: nothing is stored unscanned.

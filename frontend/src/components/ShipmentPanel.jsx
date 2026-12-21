@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { formatDateTime } from "../utils/format";
 import { t, N_ } from "../i18n";
+import { askConfirm } from "./Dialogs/dialogs";
 
 export const SHIPMENT_LABEL = {
   preparing: N_("Preparing"),
@@ -43,7 +44,7 @@ const ShipmentPanel = ({ order, role, onChange }) => {
       const msg = cod
         ? t("The parcel came back: the order will be cancelled and the stock put back. Continue?")
         : t("The parcel came back: the buyer will be refunded and the stock put back. Continue?");
-      if (!window.confirm(msg)) return;
+      if (!(await askConfirm(msg, { title: t("Parcel returned"), danger: true }))) return;
     }
     setBusy(true);
     try {

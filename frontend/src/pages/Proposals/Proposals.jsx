@@ -7,6 +7,7 @@ import { PROPOSAL_STATUS } from "../Project/Project.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD, timeAgo } from "../../utils/format";
 import { t } from "../../i18n";
+import { askConfirm } from "../../components/Dialogs/dialogs";
 
 /** Freelancer view of the proposals they sent. */
 const Proposals = () => {
@@ -22,7 +23,7 @@ const Proposals = () => {
   const refresh = () => qc.invalidateQueries({ queryKey: ["my-proposals"] });
 
   const withdraw = async (p) => {
-    if (!window.confirm(t("Withdraw this proposal?"))) return;
+    if (!(await askConfirm(t("Withdraw this proposal?"), { danger: true, confirmLabel: t("Withdraw") }))) return;
     try {
       await newRequest.delete(`/proposals/${p._id}`);
       toast.info(t("Proposal withdrawn"));

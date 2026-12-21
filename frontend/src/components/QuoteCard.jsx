@@ -8,6 +8,7 @@ import QuoteForm from "./QuoteForm.jsx";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { formatDate, formatDZD, userName } from "../utils/format";
 import { N_, t } from "../i18n";
+import { askText } from "./Dialogs/dialogs";
 
 export const QUOTE_STATUS = {
   sent: { label: N_("Waiting for the client"), color: "bg-yellow-100 text-yellow-800" },
@@ -104,8 +105,8 @@ export default function QuoteCard({ quote: q, booking, onChange }) {
               <button
                 className="btn-outline !py-1.5"
                 disabled={busy}
-                onClick={() => {
-                  const reason = window.prompt(t("Why are you refusing? (optional)"));
+                onClick={async () => {
+                  const reason = await askText(t("Why are you refusing? (optional)"), "", { title: t("Refuse the counter-offer") });
                   if (reason !== null) call("counter/refuse", { reason }, N_("Counter-offer refused."));
                 }}
               >
@@ -146,8 +147,8 @@ export default function QuoteCard({ quote: q, booking, onChange }) {
               <button
                 className="btn-outline !py-1.5"
                 disabled={busy}
-                onClick={() => {
-                  const reason = window.prompt(t("Why are you declining? (optional)"));
+                onClick={async () => {
+                  const reason = await askText(t("Why are you declining? (optional)"), "", { title: t("Decline the quote") });
                   if (reason !== null) call("decline", { reason }, N_("Quote declined."));
                 }}
               >

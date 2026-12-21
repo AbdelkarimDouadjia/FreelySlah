@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import { SiteLayout, BareLayout, RequireAuth, GuestOnly } from "../layout/Layout.jsx";
 
 const Home = lazy(() => import("../pages/Home/Home.jsx"));
@@ -30,6 +30,8 @@ const BecomeSeller = lazy(() => import("../pages/BecomeSeller/BecomeSeller.jsx")
 const News = lazy(() => import("../pages/News/News.jsx"));
 const NewsDetails = lazy(() => import("../pages/News/NewsDetails.jsx"));
 const NotFound = lazy(() => import("../pages/NotFound/NotFound.jsx"));
+const Help = lazy(() => import("../pages/Company/Help.jsx"));
+const Legal = lazy(() => import("../pages/Company/Legal.jsx"));
 
 const CreateService = lazy(() => import("../pages/Create Service/CreateService.jsx"));
 const UpdateService = lazy(() => import("../pages/UpdateService/UpdateService.jsx"));
@@ -88,6 +90,11 @@ const router = createBrowserRouter([
       { path: "/store/:userId", element: <Store /> },
       { path: "/profile/:id", element: <PublicProfile /> },
       { path: "/contactus", element: <ContactUs /> },
+      { path: "/contact", element: <Navigate to="/contactus" replace /> },
+      { path: "/about", element: <Navigate to="/aboutus" replace /> },
+      { path: "/help", element: <Help /> },
+      { path: "/terms", element: <Legal doc="terms" key="terms" /> },
+      { path: "/privacy", element: <Legal doc="privacy" key="privacy" /> },
       { path: "/aboutus", element: <AboutUS /> },
       { path: "/become-seller", element: <BecomeSeller /> },
       { path: "/news", element: <News /> },

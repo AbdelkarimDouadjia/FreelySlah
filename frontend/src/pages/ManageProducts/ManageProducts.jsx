@@ -10,6 +10,7 @@ import useList from "../../hooks/useList";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD } from "../../utils/format";
 import { t, N_ } from "../../i18n";
+import { askConfirm } from "../../components/Dialogs/dialogs";
 
 const ManageProducts = () => {
   const { currentUser } = useContext(AuthContext);
@@ -42,7 +43,7 @@ const ManageProducts = () => {
     }
   };
   const remove = async (p) => {
-    if (!window.confirm(t("Delete “{{title}}”?", { title: p.title }))) return;
+    if (!(await askConfirm(t("Delete “{{title}}”?", { title: p.title }), { danger: true, confirmLabel: t("Delete") }))) return;
     try {
       await newRequest.delete(`/products/${p._id}`);
       toast.success(t("Product deleted"));

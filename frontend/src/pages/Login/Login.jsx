@@ -1,26 +1,32 @@
-import TeamStage from "../../components/TeamStage";
-import { useState, useContext } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useState, useContext, useRef, useEffect } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
+import { FiArrowRight, FiAlertCircle, FiShield } from "react-icons/fi";
 import newRequest, { getErrorMessage } from "../../utils/newRequest.js";
 import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { homePath, safeNextPath } from "../../utils/format.js";
 import { t } from "../../i18n";
-import { Wordmark } from "../../components/ui";
+import AuthLayout, { AuthField, GoogleButton, PasswordInput } from "../Auth/AuthLayout.jsx";
 
 export const Login = () => {
   const { updateUser } = useContext(AuthContext);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { state } = useLocation();
+  const next = safeNextPath(params.get("next"));
 
   // Set when the account has two-factor authentication: the password step passed
   const [mfa, setMfa] = useState(null);
   const [code, setCode] = useState("");
+  const codeInput = useRef(null);
+  useEffect(() => {
+    if (mfa) codeInput.current?.focus();
+  }, [mfa]);
 
   const afterLogin = (user) => {
     if (user?.mfaRequired) {
@@ -29,7 +35,6 @@ export const Login = () => {
     }
     updateUser(user);
     toast.success(user.fname ? t("Welcome back, {{name}}!", { name: user.fname }) : t("Welcome back!"));
-    const next = safeNextPath(params.get("next"));
     if (next) navigate(next, { replace: true, state: next === "/createproject" ? state : undefined });
     else if (!user.profileCompleted && user.role !== "admin") navigate("/welcome", { replace: true });
     else navigate(homePath(user), { replace: true });
@@ -37,12 +42,17 @@ export const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    if (!email.trim() || !password) {
+      setError(t("Enter your email and password."));
+      return;
+    }
     setLoading(true);
     try {
-      const res = await newRequest.post("/auth/login", { email, password }, { skipAuthRedirect: true });
+      const res = await newRequest.post("/auth/login", { email: email.trim(), password }, { skipAuthRedirect: true });
       afterLogin(res.data);
     } catch (err) {
-      toast.error(getErrorMessage(err) || t("Could not log in"));
+      setError(getErrorMessage(err) || t("Could not log in"));
     } finally {
       setLoading(false);
     }
@@ -51,12 +61,13 @@ export const Login = () => {
   const submitCode = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError("");
     try {
-      const res = await newRequest.post("/auth/mfa/login", { mfaToken: mfa.token, code }, { skipAuthRedirect: true });
+      const res = await newRequest.post("/auth/mfa/login", { mfaToken: mfa.token, code: code.trim() }, { skipAuthRedirect: true });
       setMfa(null);
       afterLogin(res.data);
     } catch (err) {
-      toast.error(getErrorMessage(err));
+      setError(getErrorMessage(err));
       if (err?.response?.status === 401) setMfa(null);
     } finally {
       setLoading(false);
@@ -72,232 +83,57 @@ export const Login = () => {
     }
   };
 
-  const [show, setShow] = useState(true);
-
-  const handleShow = () => {
-    setShow(!show);
-  };
+  const signupLink = `/signup${next ? `?next=${encodeURIComponent(next)}` : ""}`;
 
   return (
-    <main className="studio-access">
-      {mfa && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <form onSubmit={submitCode} className="bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
-            <h2 className="text-lg font-semibold mb-1">{t("Two-factor authentication")}</h2>
-            <p className="text-sm text-gray-600 mb-4">
-              {t("Enter the 6-digit code from your authenticator app, or one of your recovery codes.")}
-            </p>
-            <label htmlFor="mfa-code" className="text-xs text-[#344054]">
-              {t("Authentication code")}
-            </label>
-            <input
-              id="mfa-code"
-              name="code"
-              autoFocus
-              autoComplete="one-time-code"
-              inputMode="text"
-              className="input mt-1 tracking-widest"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-            <div className="flex gap-2 mt-4">
-              <button type="button" onClick={() => setMfa(null)} className="flex-1 border rounded-md py-2 text-sm">
-                {t("Cancel")}
-              </button>
-              <button
-                type="submit"
-                disabled={loading || code.trim().length < 6}
-                className="flex-1 text-white !bg-fs-brand rounded-md py-2 text-sm font-semibold disabled:opacity-60"
-              >
-                {t("Verify")}
-              </button>
-            </div>
+    <AuthLayout switchText={t("New to FreelySlah?")} switchLink={signupLink} switchLabel={t("Create an account")} switchState={state}>
+      {mfa ? (
+        <>
+          <span className="auth-eyebrow">{t("Two-step verification")}</span>
+          <h1>{t("One more step")}</h1>
+          <p className="auth-lede">{t("Enter the 6-digit code from your authenticator app, or one of your recovery codes.")}</p>
+          <form onSubmit={submitCode} noValidate>
+            {error && <p className="auth-alert" role="alert"><FiAlertCircle aria-hidden="true" />{error}</p>}
+            <AuthField id="mfa-code" label={t("Authentication code")}>
+              <div className="auth-input">
+                <input ref={codeInput} id="mfa-code" name="code" autoComplete="one-time-code" inputMode="text" value={code}
+                  onChange={(e) => setCode(e.target.value)} style={{ letterSpacing: ".3em", fontVariantNumeric: "tabular-nums" }} />
+              </div>
+            </AuthField>
+            <button type="submit" className="auth-submit" disabled={loading || code.trim().length < 6}>
+              {loading ? <span className="fs-spin" aria-hidden="true" /> : <FiShield aria-hidden="true" />}
+              {t("Verify and sign in")}
+            </button>
+            <button type="button" className="auth-back" onClick={() => { setMfa(null); setCode(""); }}>{t("Use another account")}</button>
           </form>
-        </div>
+        </>
+      ) : (
+        <>
+          <span className="auth-eyebrow">{t("Sign in")}</span>
+          <h1>{t("Welcome back.")}</h1>
+          <p className="auth-lede">{t("Pick up your projects, messages and orders where you left them.")}</p>
+          <GoogleButton onClick={handleGoogleClick}>{t("Continue with Google")}</GoogleButton>
+          <form onSubmit={handleSubmit} noValidate>
+            {error && <p className="auth-alert" role="alert"><FiAlertCircle aria-hidden="true" style={{ marginBlockStart: 3, flex: "none" }} />{error}</p>}
+            <AuthField id="email" label={t("Email")}>
+              <div className="auth-input">
+                <input id="email" name="email" type="email" autoComplete="email" inputMode="email" value={email}
+                  onChange={(e) => setEmail(e.target.value)} placeholder={t("your@email.com")} autoFocus />
+              </div>
+            </AuthField>
+            <AuthField id="password" label={t("Password")} aside={<Link to="/forgot-password">{t("Forgot password?")}</Link>}>
+              <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("Your password")} />
+            </AuthField>
+            <button type="submit" className="auth-submit" disabled={loading}>
+              {loading ? <><span className="fs-spin" aria-hidden="true" />{t("Signing in…")}</> : <>{t("Sign in")}<FiArrowRight aria-hidden="true" /></>}
+            </button>
+          </form>
+          <p className="auth-note">
+            {t("New here?")} <Link to={signupLink} state={state}>{t("Create a free account")}</Link>
+          </p>
+        </>
       )}
-      {/* <!-- Left: Login Form --> */}
-      <div className=" w-full h-screen lg:w-3/5 flex flex-col justify-between items-center">
-        <div className="flex items-center flex-row justify-between p-6 bg-[#fcfcfc]  w-full ">
-          {/* Login Header */}
-          <div>
-            <a href="/" className="studio-brand" aria-label={t("FreelySlah")}><Wordmark /></a>
-          </div>
-          <div>
-            <span className="text-[#8a8a8a] font-normal me-2 text-sm hidden sm:inline">
-              {t("Are you new?")}
-            </span>
-            <a
-              className="cursor-pointer text-sm font-semibold text-[#6941c6]"
-              href="/signup"
-            >
-              {t("Join")}
-            </a>
-          </div>
-        </div>
-
-        {/* Login main */}
-
-        <div className="flex-1 w-full pt-6 px-5 pb-12 flex items-center">
-          <div className="w-full">
-            <h1 className="max-w-[450px] mx-auto text-[#333] text-2xl font-normal mb-6">
-              {t("Sign into your account")}
-            </h1>
-            <form onSubmit={handleSubmit}>
-              {/* <!-- Email Input --> */}
-              <div className="max-w-[450px] mx-auto">
-                <label
-                  htmlFor="email"
-                  className="text-[#344054] text-xs font-normal mb-1 inline-block"
-                >
-                  {t("Email")}
-                </label>
-                <input
-                  type="text"
-                  id="email"
-                  name="email"
-                  className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
-                  placeholder={t("your@email.com")}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              {/* <!-- Password Input --> */}
-              <div className="max-w-[450px] mx-auto mt-3 leading-normal">
-                <label
-                  htmlFor="password"
-                  className="text-[#344054] text-xs font-normal mb-1 inline-block"
-                >
-                  {t("Password")}
-                </label>
-                <div className="relative">
-                  <input
-                    type={show ? "password" : "text"}
-                    id="password"
-                    name="password"
-                    className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3] "
-                    placeholder={t("Password")}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <div
-                    className="absolute top-0 end-0 bottom-0 flex items-center justify-center w-8 cursor-pointer"
-                    onClick={handleShow}
-                  >
-                    {show ? (
-                      <svg
-                        width="15"
-                        height="15"
-                        viewBox="0 0 15 15"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="M7.5 11C4.80285 11 2.52952 9.62184 1.09622 7.50001C2.52952 5.37816 4.80285 4 7.5 4C10.1971 4 12.4705 5.37816 13.9038 7.50001C12.4705 9.62183 10.1971 11 7.5 11ZM7.5 3C4.30786 3 1.65639 4.70638 0.0760002 7.23501C-0.0253338 7.39715 -0.0253334 7.60288 0.0760014 7.76501C1.65639 10.2936 4.30786 12 7.5 12C10.6921 12 13.3436 10.2936 14.924 7.76501C15.0253 7.60288 15.0253 7.39715 14.924 7.23501C13.3436 4.70638 10.6921 3 7.5 3ZM7.5 9.5C8.60457 9.5 9.5 8.60457 9.5 7.5C9.5 6.39543 8.60457 5.5 7.5 5.5C6.39543 5.5 5.5 6.39543 5.5 7.5C5.5 8.60457 6.39543 9.5 7.5 9.5Z"
-                          fill="currentColor"
-                          fillRule="evenodd"
-                          clipRule="evenodd"
-                        ></path>
-                      </svg>
-                    ) : (
-                      <svg
-                        width="15"
-                        height="15"
-                        viewBox="0 0 15 15"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="M13.3536 2.35355C13.5488 2.15829 13.5488 1.84171 13.3536 1.64645C13.1583 1.45118 12.8417 1.45118 12.6464 1.64645L10.6828 3.61012C9.70652 3.21671 8.63759 3 7.5 3C4.30786 3 1.65639 4.70638 0.0760002 7.23501C-0.0253338 7.39715 -0.0253334 7.60288 0.0760014 7.76501C0.902945 9.08812 2.02314 10.1861 3.36061 10.9323L1.64645 12.6464C1.45118 12.8417 1.45118 13.1583 1.64645 13.3536C1.84171 13.5488 2.15829 13.5488 2.35355 13.3536L4.31723 11.3899C5.29348 11.7833 6.36241 12 7.5 12C10.6921 12 13.3436 10.2936 14.924 7.76501C15.0253 7.60288 15.0253 7.39715 14.924 7.23501C14.0971 5.9119 12.9769 4.81391 11.6394 4.06771L13.3536 2.35355ZM9.90428 4.38861C9.15332 4.1361 8.34759 4 7.5 4C4.80285 4 2.52952 5.37816 1.09622 7.50001C1.87284 8.6497 2.89609 9.58106 4.09974 10.1931L9.90428 4.38861ZM5.09572 10.6114L10.9003 4.80685C12.1039 5.41894 13.1272 6.35031 13.9038 7.50001C12.4705 9.62183 10.1971 11 7.5 11C6.65241 11 5.84668 10.8639 5.09572 10.6114Z"
-                          fill="currentColor"
-                          fillRule="evenodd"
-                          clipRule="evenodd"
-                        ></path>
-                      </svg>
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="mt-2 flex items-center justify-between max-w-[450px] mx-auto">
-                {/* <!-- Remember Me Checkbox --> */}
-                <div className="flex justify-center items-center">
-                  <input
-                    type="checkbox"
-                    id="remember"
-                    name="remember"
-                    className="w-3 h-3 text-blue-600"
-                  />
-                  <label
-                    htmlFor="remember"
-                    className="text-gray-600 ms-2 text-xs"
-                  >
-                    {t("Remember Me")}
-                  </label>
-                </div>
-
-                {/* <!-- Forgot Password Link --> */}
-                <div className="text-blue-500 font-medium">
-                  <a
-                    href="/forgot-password"
-                    className="hover:underline text-xs text-[#6941C6]"
-                  >
-                    {t("Forgot Password?")}
-                  </a>
-                </div>
-              </div>
-
-              {/* <!-- Login Button --> */}
-              <div className="max-w-[450px] mx-auto mt-4">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="text-white !bg-fs-brand  hover:!bg-fs-brand-deep font-semibold rounded-md py-2 px-4 w-full tracking-[0.05em] disabled:opacity-60"
-                >
-                  {loading ? t("Logging in…") : t("Login")}
-                </button>
-                
-              </div>
-            </form>
-
-            {/* <!-- OR Separator --> */}
-
-            <div className="mt-10 grid grid-cols-3 items-center text-gray-500 max-w-[450px] mx-auto">
-              <hr className="outline-gray-400" />
-              <p className="text-center text-sm">{t("Or continue with")}</p>
-              <hr className="outline-gray-400" />
-            </div>
-
-            {/* <!-- Google Login --> */}
-            <div className="mt-2 flex items-center justify-between max-w-[450px] mx-auto">
-              <button
-                className="font-medium bg-white shadow-bshadow border py-2 w-full rounded-lg mt-5 flex justify-center items-center text-sm hover:bg-gray-200 focus:outline-none"
-                type="button"
-                onClick={handleGoogleClick}
-              >
-                {/* <!-- google logo svg --> */}
-                <svg
-                  className="me-3"
-                  viewBox="0 0 48 48"
-                  width="20px"
-                  height="25px"
-                >
-                  <title>{t("Google Logo")}</title>
-                  <clipPath id="g">
-                    <path d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z" />
-                  </clipPath>
-                  <g className="colors" clipPath="url(#g)">
-                    <path fill="#FBBC05" d="M0 37V11l17 13z" />
-                    <path fill="#EA4335" d="M0 11l17 13 7-6.1L48 14V0H0z" />
-                    <path fill="#34A853" d="M0 37l30-23 7.9 1L48 0v48H0z" />
-                    <path fill="#4285F4" d="M48 48L17 24l-4-3 35-10z" />
-                  </g>
-                </svg>
-                {t("Login with Google")}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <aside className="studio-poster"><p aria-hidden="true">{t("Big ideas.")}<br/><span className="hl">{t("Right people.")}</span></p><TeamStage compact /></aside>
-    </main>
+    </AuthLayout>
   );
 };
 

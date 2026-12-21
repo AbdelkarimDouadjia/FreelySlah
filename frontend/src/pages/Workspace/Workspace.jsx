@@ -14,6 +14,7 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
+import { askText } from "../../components/Dialogs/dialogs";
 
 // What stops the client from accepting the project, and what stays open after (from the API's
 // lifecycle: work sign-off and money are separate, and acceptance never moves money).
@@ -375,8 +376,8 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
   const member = (id) => ws.members.find((m) => m._id === id);
   const waitingFor = task.dependsOn.map((d) => byId[d]).filter((d) => d && !["done", "cancelled"].includes(d.status));
 
-  const move = (to) => {
-    const reason = to === "blocked" ? window.prompt(tr("What blocks this task?")) : "";
+  const move = async (to) => {
+    const reason = to === "blocked" ? await askText(tr("What blocks this task?"), "", { title: tr("Mark as blocked"), required: true }) : "";
     if (reason === null) return;
     act(() => newRequest.post(`/workspace/${pid}/tasks/${task._id}/move`, { to, reason }), tr("Moved to {{status}}", { status: tr(TASK_STATUS[to].label) }));
   };
@@ -666,7 +667,7 @@ const Documents = ({ ws, refresh }) => {
     }, "Document added");
   const newVersion = (doc, f) =>
     act(async () => {
-      const note = window.prompt(tr("What changed in this version?"), "") ?? "";
+      const note = (await askText(tr("What changed in this version?"), "", { title: tr("New version") })) ?? "";
       const [up] = await uploadMany([f], "workspace");
       await newRequest.post(`/workspace/${pid}/documents/${doc._id}/versions`, { file: up, note });
     }, "New version uploaded");
@@ -765,13 +766,13 @@ const Scope = ({ ws, refresh }) => {
       await newRequest.post(`/workspace/${pid}/scope`, { ...rest, costImpact: Number(f.costImpact) || 0, daysImpact: Number(f.daysImpact) || 0, ...(action && { action }) });
       setF(empty);
     }, "Scope change proposed");
-  const decide = (sc, decision) => {
-    const note = window.prompt(`Note for this decision (optional)`, "");
+  const decide = async (sc, decision) => {
+    const note = await askText(tr("Note for this decision (optional)"), "", { title: tr("Decide on the scope change") });
     if (note === null) return;
     act(() => newRequest.post(`/workspace/${pid}/scope/${sc._id}/decide`, { decision, note }), N_("Done"));
   };
-  const advise = (sc, recommendation) => {
-    const note = window.prompt(tr("Your advice to the client (optional)"), "");
+  const advise = async (sc, recommendation) => {
+    const note = await askText(tr("Your advice to the client (optional)"), "", { title: tr("Advise the client") });
     if (note === null) return;
     act(() => newRequest.post(`/workspace/${pid}/scope/${sc._id}/advise`, { recommendation, note }), N_("Advice sent to the client"));
   };
@@ -999,8 +1000,8 @@ const Reports = ({ ws, refresh }) => {
       setForm(null);
     }, "Report sent to the client");
   };
-  const acknowledge = (r) => {
-    const note = window.prompt(tr("Reply to the supervisor (optional):"), "");
+  const acknowledge = async (r) => {
+    const note = await askText(tr("Reply to the supervisor (optional):"), "", { title: tr("Acknowledge the report") });
     if (note === null) return;
     act(() => newRequest.post(`/workspace/${pid}/reports/${r._id}/ack`, { note }), N_("Report acknowledged"));
   };
@@ -1140,8 +1141,8 @@ const Workspace = () => {
 
   const p = ws.progress;
   const canAccept = ws.permissions.includes("accept") && !!ws.lifecycle?.canAccept;
-  const accept = () => {
-    const note = window.prompt(tr("Accept the delivered project? A short note for the team (optional):"), "");
+  const accept = async () => {
+    const note = await askText(tr("Accept the delivered project? A short note for the team (optional):"), "", { title: tr("Accept the project"), confirmLabel: tr("Accept the project") });
     if (note === null) return;
     act(() => newRequest.post(`/workspace/${id}/accept`, { note }), N_("Project accepted"));
   };

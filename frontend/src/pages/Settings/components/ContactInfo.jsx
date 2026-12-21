@@ -8,6 +8,7 @@ import { AuthContext } from "../../../context/AuthContext";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { useNavigate } from "react-router-dom";
 import { t } from "../../../i18n";
+import { askConfirm } from "../../../components/Dialogs/dialogs";
 
 const ContactInfo = () => {
   const { currentUser, updateUser } = useContext(AuthContext);
@@ -195,9 +196,7 @@ const ContactInfo = () => {
   };
 
   const handleDeleteAccount = async () => {
-    const isConfirmed = window.confirm(
-      t("Are you sure you want to delete your account?")
-    );
+    const isConfirmed = await askConfirm(t("Are you sure you want to delete your account?"), { danger: true, confirmLabel: t("Delete my account") });
     if (!isConfirmed) {
       return;
     }

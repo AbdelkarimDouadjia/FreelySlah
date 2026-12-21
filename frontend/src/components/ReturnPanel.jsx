@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { formatDZD, formatDateTime } from "../utils/format";
 import { t, N_ } from "../i18n";
+import { askConfirm } from "./Dialogs/dialogs";
 
 export const OPEN_RETURN = ["requested", "approved", "shipped_back"];
 
@@ -114,8 +115,8 @@ const ReturnPanel = ({ order, role, onChange }) => {
             <button
               className="btn-primary w-full mt-3"
               disabled={busy}
-              onClick={() => {
-                if (window.confirm(t("Confirm you received the items? They go back in stock and the buyer is refunded {{amount}}.", { amount: formatDZD(ret.amount) }))) {
+              onClick={async () => {
+                if (await askConfirm(t("Confirm you received the items? They go back in stock and the buyer is refunded {{amount}}.", { amount: formatDZD(ret.amount) }), { title: t("Items received?") })) {
                   call("/received", {}, N_("Items received, buyer refunded."));
                 }
               }}

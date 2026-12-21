@@ -1,35 +1,63 @@
-import TeamStage from "../../components/TeamStage";
-import { useContext, useState } from "react";
+import { useContext, useMemo, useRef, useState, useEffect } from "react";
 import { Country } from "country-state-city";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import "./Signup.css";
+import { FiArrowLeft, FiArrowRight, FiAlertCircle } from "react-icons/fi";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { safeNextPath } from "../../utils/format.js";
 import { t } from "../../i18n";
-import { Wordmark } from "../../components/ui";
+import AuthLayout, { AuthField, GoogleButton, PasswordInput } from "../Auth/AuthLayout.jsx";
+import RoleCards, { ROLES, saveIntent, savedIntent } from "../Auth/RoleCards.jsx";
+
+/** 0–4. Length matters most (the server's rule is 10+ characters, no common passwords). */
+export const passwordScore = (p) => {
+  if (!p) return 0;
+  if (p.length < 10) return 1;
+  let s = 2;
+  if (p.length >= 14) s += 1;
+  if (/[A-Z]/.test(p) + /[0-9]/.test(p) + /[^A-Za-z0-9]/.test(p) + /\s/.test(p) >= 2) s += 1;
+  return Math.min(s, 4);
+};
+const SCORE_LABEL = ["", "Too short", "Good", "Strong", "Very strong"];
 
 const Signup = () => {
   const { updateUser } = useContext(AuthContext);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { state } = useLocation();
+  const next = safeNextPath(params.get("next"));
+  const [intent, setIntent] = useState(() => params.get("as") === "work" ? "work" : params.get("as") === "hire" ? "hire" : savedIntent());
+  const [step, setStep] = useState(intent ? 1 : 0);
   const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState({
-    fname: "",
-    lname: "",
-    email: "",
-    password: "",
-    country: "DZ",
-  });
+  const [errors, setErrors] = useState({});
+  const [user, setUser] = useState({ fname: "", lname: "", email: "", password: "", country: "DZ", terms: false });
+  const first = useRef(null);
+  const countries = useMemo(() => Country.getAllCountries(), []);
+  const score = passwordScore(user.password);
+  const role = ROLES.find((r) => r.value === intent);
 
-  const getCountryName = (isoCode) => Country.getCountryByCode(isoCode)?.name || "Algeria";
+  useEffect(() => {
+    if (step === 1) first.current?.focus();
+  }, [step]);
 
-  const handleChange = (e) => setUser((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setUser((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+    if (errors[name]) setErrors((x) => ({ ...x, [name]: undefined }));
+  };
+
+  const choose = (v) => {
+    setIntent(v);
+    saveIntent(v);
+  };
 
   const done = (data) => {
     updateUser(data);
     toast.success(t("Your account is ready! Let's complete your profile."));
-    navigate(data.profileCompleted ? "/" : "/welcome", { replace: true });
+    if (next) navigate(next, { replace: true, state: next === "/createproject" ? state : undefined });
+    else navigate(data.profileCompleted ? "/" : "/welcome", { replace: true });
   };
 
   const handleGoogleClick = async () => {
@@ -41,273 +69,113 @@ const Signup = () => {
     }
   };
 
+  const validateForm = () => {
+    const e = {};
+    if (!user.fname.trim()) e.fname = t("First name is required");
+    if (!user.lname.trim()) e.lname = t("Last name is required");
+    if (!/^\S+@\S+\.\S+$/.test(user.email.trim())) e.email = t("A valid email is required");
+    if (user.password.length < 10) e.password = t("Password must be at least 10 characters. A short phrase works well.");
+    if (!user.terms) e.terms = t("Please accept the terms to continue.");
+    setErrors(e);
+    const firstBad = Object.keys(e)[0];
+    if (firstBad) document.getElementById(firstBad)?.focus();
+    return !firstBad;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (user.password.length < 10) {
-      toast.error(t("Password must be at least 10 characters. A short phrase works well."));
-      return;
-    }
+    if (!validateForm()) return;
     setLoading(true);
     try {
+      const { terms, ...body } = user; // eslint-disable-line no-unused-vars
       const res = await newRequest.post(
         "/auth/register",
-        { ...user, country: getCountryName(user.country) },
+        { ...body, email: body.email.trim(), country: Country.getCountryByCode(user.country)?.name || "Algeria" },
         { skipAuthRedirect: true }
       );
       done(res.data);
     } catch (err) {
-      toast.error(getErrorMessage(err) || t("Signup failed. Please try again."));
+      const message = getErrorMessage(err) || t("Signup failed. Please try again.");
+      if (/email/i.test(message)) setErrors({ email: message });
+      else if (/password/i.test(message)) setErrors({ password: message });
+      else setErrors({ form: message });
     } finally {
       setLoading(false);
     }
   };
 
-  let countryData = Country.getAllCountries();
-  //   console.log(countryData);
-
-  const [show, setShow] = useState(true);
-
-  const handleShow = () => {
-    setShow(!show);
-  };
+  const loginLink = `/login${next ? `?next=${encodeURIComponent(next)}` : ""}`;
 
   return (
-    // Container
-    <main className="studio-access">
-      {/* <!-- Right: Login Form --> */}
-      <div className=" w-full h-screen lg:w-2/3 flex flex-col justify-between items-center">
-        <div className="flex items-center flex-row justify-between p-6 bg-[#fcfcfc]   w-full ">
-          {/* Login Header */}
-          <div>
-            <a href="/" className="studio-brand" aria-label={t("FreelySlah")}><Wordmark /></a>
-          </div>
-          <div>
-            <span className="text-[#8a8a8a] font-normal me-2 text-sm hidden sm:inline">
-              {t("Already registered ?")}
-            </span>
-            <a
-              className="cursor-pointer text-sm font-semibold text-[#6941c6]"
-              href="/login"
-            >
-              {t("Login")}
-            </a>
-          </div>
-        </div>
-
-        {/* Signup main */}
-
-        <div className="scroll-signup flex-1  w-full pt-6 px-5 pb-12 overflow-y-scroll min-h-minus-72">
-          <h1 className="max-w-[450px] mx-auto text-[#333] text-2xl font-normal mb-6">
-            {t("Create an account")}
-          </h1>
-          {/* <!-- Google Login --> */}
-          <div className="flex items-center justify-between max-w-[450px] mx-auto">
-            <button
-              className="font-medium bg-white shadow-bshadow border py-2 w-full rounded-xl flex justify-center items-center text-sm hover:bg-gray-100 focus:outline-none"
-              onClick={handleGoogleClick}
-            >
-              {/* <!-- google logo svg --> */}
-              <svg
-                className="me-3"
-                viewBox="0 0 48 48"
-                width="20px"
-                height="25px"
-              >
-                <title>{t("Google Logo")}</title>
-                <clipPath id="g">
-                  <path d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z" />
-                </clipPath>
-                <g className="colors" clipPath="url(#g)">
-                  <path fill="#FBBC05" d="M0 37V11l17 13z" />
-                  <path fill="#EA4335" d="M0 11l17 13 7-6.1L48 14V0H0z" />
-                  <path fill="#34A853" d="M0 37l30-23 7.9 1L48 0v48H0z" />
-                  <path fill="#4285F4" d="M48 48L17 24l-4-3 35-10z" />
-                </g>
-              </svg>
-              {t("Login with Google")}
-            </button>
-          </div>
-          {/* <!-- OR Separator --> */}
-
-          <div className="mt-5 mb-4 grid grid-cols-3 items-center text-gray-500 max-w-[450px] mx-auto">
-            <hr className="outline-gray-400" />
-            <p className="text-center text-sm">{t("Or continue with")}</p>
-            <hr className="outline-gray-400" />
-          </div>
-
-          <form onSubmit={handleSubmit}>
-            {/* <!-- First Name Input --> */}
-            <div className="max-w-[450px] mx-auto flex flex-row justify-between items-center mb-3">
-              <div className="w-[48%]">
-                <label
-                  htmlFor="fname"
-                  className="text-[#344054] text-xs font-normal mb-1 inline-block"
-                >
-                  {t("First name")}
-                </label>
-                <input
-                  type="text"
-                  id="fname"
-                  name="fname"
-                  className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
-                  placeholder={t("First name")}
-                  onChange={handleChange}
-                />
-              </div>
-              {/* <!-- Last Name Input --> */}
-              <div className="w-[48%]">
-                <label
-                  htmlFor="lname"
-                  className="text-[#344054] text-xs font-normal mb-1 inline-block"
-                >
-                  {t("Last name")}
-                </label>
-                <input
-                  type="text"
-                  id="lname"
-                  name="lname"
-                  className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
-                  placeholder={t("Last name")}
-                  onChange={handleChange}
-                />
-              </div>
+    <AuthLayout
+      switchText={t("Already have an account?")} switchLink={loginLink} switchLabel={t("Sign in")} switchState={state}
+      headline={intent === "work" ? t("Your skills.") : t("Big ideas.")} accent={intent === "work" ? t("The right clients.") : t("Right people.")}
+    >
+      <div className="auth-steps" aria-hidden="true"><i className="is-done" /><i className={step ? "is-done" : ""} /><i /></div>
+      {step === 0 ? (
+        <>
+          <span className="auth-eyebrow">{t("Create your account")}</span>
+          <h1>{t("What brings you here?")}</h1>
+          <p className="auth-lede">{t("You can do both later: switch between hiring and selling at any time.")}</p>
+          <RoleCards value={intent} onChange={choose} label={t("What brings you here?")} />
+          <button type="button" className="auth-submit" disabled={!intent} onClick={() => setStep(1)}>
+            {t("Continue")}<FiArrowRight aria-hidden="true" />
+          </button>
+          <p className="auth-note">{t("Already a member?")} <Link to={loginLink} state={state}>{t("Sign in")}</Link></p>
+        </>
+      ) : (
+        <>
+          <button type="button" className="auth-back" onClick={() => setStep(0)}><FiArrowLeft aria-hidden="true" />{t("Back")}</button>
+          <h1>{intent === "work" ? t("Start earning with your skills.") : t("Let's build your first team.")}</h1>
+          <p className="auth-lede">{t("Free to join. Takes under a minute.")}</p>
+          {role && (
+            <div className="auth-chosen">
+              <img src={role.img} alt="" />
+              <div><b>{t(role.title)}</b><span>{t("You can change this later")}</span></div>
+              <button type="button" onClick={() => setStep(0)}>{t("Change")}</button>
             </div>
-            <div className="max-w-[450px] mx-auto">
-              <label
-                htmlFor="email"
-                className="text-[#344054] text-xs font-normal mb-1 inline-block"
-              >
-                {t("Email")}
-              </label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]"
-                placeholder={t("your@email.com")}
-                onChange={handleChange}
-              />
+          )}
+          <GoogleButton onClick={handleGoogleClick}>{t("Sign up with Google")}</GoogleButton>
+          <form onSubmit={handleSubmit} noValidate>
+            {errors.form && <p className="auth-alert" role="alert"><FiAlertCircle aria-hidden="true" style={{ marginBlockStart: 3, flex: "none" }} />{errors.form}</p>}
+            <div className="auth-row">
+              <AuthField id="fname" label={t("First name")} error={errors.fname}>
+                <input ref={first} id="fname" name="fname" autoComplete="given-name" value={user.fname} onChange={handleChange} aria-invalid={!!errors.fname} />
+              </AuthField>
+              <AuthField id="lname" label={t("Last name")} error={errors.lname}>
+                <input id="lname" name="lname" autoComplete="family-name" value={user.lname} onChange={handleChange} aria-invalid={!!errors.lname} />
+              </AuthField>
             </div>
-            {/* <!-- Password Input --> */}
-            <div className="max-w-[450px] mx-auto mt-3 leading-normal">
-              <label
-                htmlFor="password"
-                className="text-[#344054] text-xs font-normal mb-1 inline-block"
-              >
-                {t("Password")}
-              </label>
-              <div className="relative">
-                <input
-                  type={show ? "password" : "text"}
-                  id="password"
-                  name="password"
-                  minLength={10}
-                  className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3] "
-                  placeholder={t("Password (10+ characters, a short phrase works well)")}
-                  onChange={handleChange}
-                />
-                <div
-                  className="absolute top-0 end-0 bottom-0 flex items-center justify-center w-8 cursor-pointer"
-                  onClick={handleShow}
-                >
-                  {show ? (
-                    <svg
-                      width="15"
-                      height="15"
-                      viewBox="0 0 15 15"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M7.5 11C4.80285 11 2.52952 9.62184 1.09622 7.50001C2.52952 5.37816 4.80285 4 7.5 4C10.1971 4 12.4705 5.37816 13.9038 7.50001C12.4705 9.62183 10.1971 11 7.5 11ZM7.5 3C4.30786 3 1.65639 4.70638 0.0760002 7.23501C-0.0253338 7.39715 -0.0253334 7.60288 0.0760014 7.76501C1.65639 10.2936 4.30786 12 7.5 12C10.6921 12 13.3436 10.2936 14.924 7.76501C15.0253 7.60288 15.0253 7.39715 14.924 7.23501C13.3436 4.70638 10.6921 3 7.5 3ZM7.5 9.5C8.60457 9.5 9.5 8.60457 9.5 7.5C9.5 6.39543 8.60457 5.5 7.5 5.5C6.39543 5.5 5.5 6.39543 5.5 7.5C5.5 8.60457 6.39543 9.5 7.5 9.5Z"
-                        fill="currentColor"
-                        fillRule="evenodd"
-                        clipRule="evenodd"
-                      ></path>
-                    </svg>
-                  ) : (
-                    <svg
-                      width="15"
-                      height="15"
-                      viewBox="0 0 15 15"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M13.3536 2.35355C13.5488 2.15829 13.5488 1.84171 13.3536 1.64645C13.1583 1.45118 12.8417 1.45118 12.6464 1.64645L10.6828 3.61012C9.70652 3.21671 8.63759 3 7.5 3C4.30786 3 1.65639 4.70638 0.0760002 7.23501C-0.0253338 7.39715 -0.0253334 7.60288 0.0760014 7.76501C0.902945 9.08812 2.02314 10.1861 3.36061 10.9323L1.64645 12.6464C1.45118 12.8417 1.45118 13.1583 1.64645 13.3536C1.84171 13.5488 2.15829 13.5488 2.35355 13.3536L4.31723 11.3899C5.29348 11.7833 6.36241 12 7.5 12C10.6921 12 13.3436 10.2936 14.924 7.76501C15.0253 7.60288 15.0253 7.39715 14.924 7.23501C14.0971 5.9119 12.9769 4.81391 11.6394 4.06771L13.3536 2.35355ZM9.90428 4.38861C9.15332 4.1361 8.34759 4 7.5 4C4.80285 4 2.52952 5.37816 1.09622 7.50001C1.87284 8.6497 2.89609 9.58106 4.09974 10.1931L9.90428 4.38861ZM5.09572 10.6114L10.9003 4.80685C12.1039 5.41894 13.1272 6.35031 13.9038 7.50001C12.4705 9.62183 10.1971 11 7.5 11C6.65241 11 5.84668 10.8639 5.09572 10.6114Z"
-                        fill="currentColor"
-                        fillRule="evenodd"
-                        clipRule="evenodd"
-                      ></path>
-                    </svg>
-                  )}
-                </div>
-              </div>
-            </div>
-            {/* <!-- Country Input --> */}
-            <div className="max-w-[450px] mx-auto mt-3 leading-normal">
-              <label
-                htmlFor="country"
-                className="text-[#344054] text-xs font-normal mb-1 inline-block"
-              >
-                {t("Country")}
-              </label>
-
-              <select
-                id="country"
-                name="country"
-                value={user.country}
-                onChange={handleChange}
-                className="input focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3] "
-              >
-                <option value="">{t("Select Country")}</option>
-                {countryData.map((country) => (
-                  <option key={country.isoCode} value={country.isoCode}>
-                    {country.name}
-                  </option>
-                ))}
+            <AuthField id="email" label={t("Email")} error={errors.email}>
+              <input id="email" name="email" type="email" inputMode="email" autoComplete="email" value={user.email} onChange={handleChange}
+                placeholder={t("your@email.com")} aria-invalid={!!errors.email} />
+            </AuthField>
+            <AuthField id="password" label={t("Password")} error={errors.password}
+              hint={user.password ? `${t(SCORE_LABEL[score])} · ${t("10+ characters. A short phrase is easy to remember and hard to guess.")}` : t("10+ characters. A short phrase is easy to remember and hard to guess.")}>
+              <PasswordInput id="password" value={user.password} onChange={handleChange} autoComplete="new-password" describedBy="password-hint" aria-invalid={!!errors.password} />
+              <div className="auth-meter" data-score={score} aria-hidden="true"><i /><i /><i /><i /></div>
+            </AuthField>
+            <AuthField id="country" label={t("Country")}>
+              <select id="country" name="country" value={user.country} onChange={handleChange} autoComplete="country">
+                {countries.map((c) => <option key={c.isoCode} value={c.isoCode}>{c.name}</option>)}
               </select>
-            </div>
-            {/* <!-- Terms checkbox --> */}
-            <div className="mt-4 mb-5 max-w-[450px] mx-auto flex items-center">
-              <input
-                type="checkbox"
-                id="terms"
-                name="terms"
-                required
-                className="w-3 h-3 text-blue-600"
-              />
-              <label htmlFor="terms" className="text-gray-600 ms-2 text-xs">
-                {t("Yes, I agree to FreelySlah’s")}{" "}
-                <a href="/aboutus" className="text-[#6941c6]">
-                  {t("Terms of Service")}
-                </a>{" "}
-                {t("and")}{" "}
-                <a href="/aboutus" className="text-[#6941c6]">
-                  {t("Privacy Policy")}
-                </a>
-                .
+            </AuthField>
+            <div>
+              <label className="auth-check">
+                <input type="checkbox" id="terms" name="terms" checked={user.terms} onChange={handleChange} aria-invalid={!!errors.terms} />
+                <span>
+                  {t("I agree to the")} <Link to="/terms" target="_blank">{t("Terms of use")}</Link> {t("and the")} <Link to="/privacy" target="_blank">{t("Privacy policy")}</Link>.
+                </span>
               </label>
+              {errors.terms && <p className="auth-error" role="alert">{errors.terms}</p>}
             </div>
-
-            {/* <!-- Signup Button --> */}
-            <div className="max-w-[450px] mx-auto mt-4">
-              <button
-                type="submit"
-                disabled={loading}
-                className="text-white text-sm w-fit !bg-fs-brand  hover:!bg-fs-brand-deep font-semibold rounded-md py-2 px-4 tracking-[0.05em] disabled:opacity-60"
-              >
-                {loading ? t("Creating account…") : t("Signup")}
-              </button>
-
-              
-            </div>
+            <button type="submit" className="auth-submit" disabled={loading}>
+              {loading ? <><span className="fs-spin" aria-hidden="true" />{t("Creating your account…")}</> : <>{t("Create my account")}<FiArrowRight aria-hidden="true" /></>}
+            </button>
           </form>
-        </div>
-      </div>
-
-      <aside className="studio-poster"><p aria-hidden="true">{t("Big ideas.")}<br/><span className="hl">{t("Right people.")}</span></p><TeamStage compact /></aside>
-    </main>
+        </>
+      )}
+    </AuthLayout>
   );
 };
 

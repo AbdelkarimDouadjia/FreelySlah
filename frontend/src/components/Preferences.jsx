@@ -78,7 +78,7 @@ export default function PreferencesMenu({ className = "" }) {
       >
         <FiGlobe aria-hidden="true" />
         <span className="sr-only">{t("Region and language")}: </span>
-        <span>{prefs.country === "DZ" ? "DZ" : t("Global")} · {i18n.language.toUpperCase()} · {prefs.currency}</span>
+        <span className="prefs-label">{prefs.country === "DZ" ? "DZ" : t("Global")} · {i18n.language.toUpperCase()} · {prefs.currency}</span>
         <FiChevronDown aria-hidden="true" />
       </button>
       {open && (

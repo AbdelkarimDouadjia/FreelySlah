@@ -9,6 +9,7 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
 import { PAYOUT_LABELS } from "../Wallet/Wallet.jsx";
 import { t, N_ } from "../../i18n";
+import { askConfirm, askText } from "../../components/Dialogs/dialogs";
 
 const LIMIT = 25;
 
@@ -180,7 +181,7 @@ const Users = () => {
               </button>
               <button
                 className="text-red-600 hover:underline"
-                onClick={() => window.confirm(t("Delete {{name}} and their listings?", { name: userName(u) })) && run(() => newRequest.delete(`/admin/users/${u._id}`), N_("User deleted"), qc)}
+                onClick={async () => (await askConfirm(t("Delete {{name}} and their listings?", { name: userName(u) }), { danger: true, confirmLabel: t("Delete") })) && run(() => newRequest.delete(`/admin/users/${u._id}`), N_("User deleted"), qc)}
               >
                 {t("Delete")}
               </button>
@@ -386,8 +387,10 @@ const Withdrawals = () => {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("pending");
   const q = useAdminList("withdrawals", "/admin/withdrawals", { page, status });
-  const process = (w, s) => {
-    const adminNote = s === "rejected" ? window.prompt(t("Reason for rejection (shown to the user)")) : window.prompt(t("Transfer reference (optional)"), "");
+  const process = async (w, s) => {
+    const adminNote = s === "rejected"
+      ? await askText(t("Reason for rejection (shown to the user)"), "", { title: t("Reject the withdrawal"), required: true })
+      : await askText(t("Transfer reference (optional)"), "", { title: t("Mark as paid") });
     if (adminNote === null) return;
     run(() => newRequest.put(`/admin/withdrawals/${w._id}`, { status: s, adminNote }), s === "paid" ? N_("Marked as paid") : N_("Withdrawal rejected and refunded to balance"), qc);
   };
@@ -440,8 +443,8 @@ const Reports = () => {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("open");
   const q = useAdminList("reports", "/admin/reports", { page, status });
-  const decide = (r, s, action) => {
-    const resolution = window.prompt(s === "dismissed" ? "Why is no action needed? (internal note)" : "What was done, and why? (internal note)", "");
+  const decide = async (r, s, action) => {
+    const resolution = await askText(s === "dismissed" ? t("Why is no action needed? (internal note)") : t("What was done, and why? (internal note)"), "", { title: t("Close the report") });
     if (resolution === null) return;
     run(() => newRequest.put(`/admin/reports/${r._id}`, { status: s, action, resolution }), N_("Report handled"), qc);
   };
@@ -497,8 +500,9 @@ const Credentials = () => {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("pending");
   const q = useAdminList("credentials", "/admin/credentials", { page, status });
-  const review = (r, s) => {
-    const note = window.prompt(s === "rejected" ? t("Why is it not accepted? (sent to the professional)") : t("Optional note (what you checked)"), "");
+  const review = async (r, s) => {
+    const note = await askText(s === "rejected" ? t("Why is it not accepted? (sent to the professional)") : t("Optional note (what you checked)"), "",
+      { title: s === "rejected" ? t("Reject the credential") : t("Approve the credential"), required: s === "rejected" });
     if (note === null) return;
     run(() => newRequest.put(`/admin/credentials/${r.userId}/${r.credential._id}`, { status: s, note }), t("Credential reviewed"), qc);
   };
@@ -580,8 +584,8 @@ const Quarantine = () => {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
   const q = useAdminList("quarantine", "/admin/quarantine", { page });
-  const erase = (f) =>
-    window.confirm(t("Erase this file for good? It can't be recovered.")) &&
+  const erase = async (f) =>
+    (await askConfirm(t("Erase this file for good? It can't be recovered."), { danger: true, confirmLabel: t("Erase") })) &&
     run(() => newRequest.delete(`/admin/quarantine/${f._id}`), N_("File erased"), qc);
   return (
     <>
@@ -675,7 +679,7 @@ const NewsAdmin = () => {
           ["", (n) => (
             <span className="flex gap-3">
               <button className="hover:underline" onClick={() => setEditing(n)}>{t("Edit")}</button>
-              <button className="text-red-600 hover:underline" onClick={() => window.confirm(t("Delete?")) && run(() => newRequest.delete(`/news/${n._id}`), N_("Deleted"), qc)}>
+              <button className="text-red-600 hover:underline" onClick={async () => (await askConfirm(t("Delete this post?"), { danger: true, confirmLabel: t("Delete") })) && run(() => newRequest.delete(`/news/${n._id}`), N_("Deleted"), qc)}>
                 {t("Delete")}
               </button>
             </span>

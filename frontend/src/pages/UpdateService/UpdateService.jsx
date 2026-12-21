@@ -86,7 +86,7 @@ const UpdateService = () => {
     if (validateSteps(targetStep)) {
       setStep(targetStep);
     } else {
-      alert(t("Please complete the required steps before proceeding."));
+      toast.warning(t("Please complete the required steps before proceeding."));
     }
   };
 

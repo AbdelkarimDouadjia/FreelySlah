@@ -11,6 +11,7 @@ import QuoteForm from "../../components/QuoteForm.jsx";
 import QuoteCard from "../../components/QuoteCard.jsx";
 import { dateTimeLabel, dayKey, dayLabel, timeLabel } from "../../utils/algiersTime";
 import { t, N_ } from "../../i18n";
+import { askText } from "../../components/Dialogs/dialogs";
 
 const TABS = [
   { value: "upcoming", label: N_("Upcoming") },
@@ -81,9 +82,10 @@ function BookingRow({ b, onChange, hasOpenQuote }) {
       setBusy(false);
     }
   };
-  const cancel = () => {
+  const cancel = async () => {
     const late = b.status === "confirmed" && new Date(b.start).getTime() - now < 24 * HOUR;
-    const reason = window.prompt(late ? t("This is less than 24 hours before. Why are you cancelling?") : t("Why are you cancelling? (optional)"));
+    const reason = await askText(late ? t("This is less than 24 hours before. Why are you cancelling?") : t("Why are you cancelling? (optional)"), "",
+      { title: t("Cancel the appointment"), required: late });
     if (reason === null) return;
     call("cancel", { reason }, N_("Appointment cancelled."));
   };
@@ -149,8 +151,8 @@ function BookingRow({ b, onChange, hasOpenQuote }) {
               <button
                 className="btn-outline !py-1.5"
                 disabled={busy}
-                onClick={() => {
-                  const reason = window.prompt(t("Why are you declining? (optional)"));
+                onClick={async () => {
+                  const reason = await askText(t("Why are you declining? (optional)"), "", { title: t("Decline the request") });
                   if (reason !== null) call("decline", { reason }, N_("Request declined."));
                 }}
               >

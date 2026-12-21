@@ -9,12 +9,13 @@ import { t as tr } from "../../i18n";
 // italic 600 and "Slah" in Dancing Script 700, both #022C22, "Slah" on a #BEF264 block.
 // Never restyle or recolour it; place it on a light surface instead.
 // The words are a brand name, never translated: kept as string expressions, not JSX text.
-export const Wordmark = ({ className = "" }) => (
-  <span dir="ltr" translate="no" className={`wordmark ${className}`}>
+// `animate` writes "freely" in and draws the lime block under "Slah" once; it ends exactly on the logo.
+export const Wordmark = ({ className = "", animate = false }) => (
+  <span dir="ltr" translate="no" className={`wordmark ${animate ? "wordmark--animate" : ""} ${className}`}>
     <span className="wordmark-freely">{"freely"}</span> <span className="wordmark-slah">{"Slah"}</span>
   </span>
 );
-Wordmark.propTypes = { className: PropTypes.string };
+Wordmark.propTypes = { className: PropTypes.string, animate: PropTypes.bool };
 
 export const Container = ({ children, className = "" }) => (
   <div
@@ -36,12 +37,19 @@ export const PageHeader = ({ title, subtitle, actions }) => (
 );
 PageHeader.propTypes = { title: PropTypes.node, subtitle: PropTypes.node, actions: PropTypes.node };
 
-export const Spinner = ({ label = "Loading…", full = false }) => (
-  <div role="status" className={`flex flex-col items-center justify-center gap-3 text-gray-500 ${full ? "min-h-[60vh]" : "py-16"}`}>
-    <div className="w-10 h-10 border-4 border-fs-brand border-t-fs-lime rounded-full animate-spin" />
-    <span className="text-sm">{tr(label)}</span>
-  </div>
-);
+export const Spinner = ({ label = "Loading…", full = false }) =>
+  full ? (
+    <div role="status" className="fs-loader">
+      <Wordmark animate className="wordmark--large" />
+      <span className="fs-loader-bar" aria-hidden="true" />
+      <span className="sr-only">{tr(label)}</span>
+    </div>
+  ) : (
+    <div role="status" className="flex flex-col items-center justify-center gap-3 text-fs-muted py-16">
+      <span className="fs-spin" aria-hidden="true" />
+      <span className="text-sm">{tr(label)}</span>
+    </div>
+  );
 Spinner.propTypes = { label: PropTypes.string, full: PropTypes.bool };
 
 export const EmptyState = ({ title, text, action }) => (
@@ -162,15 +170,15 @@ export const Modal = ({ open, onClose, title, children, width = "max-w-lg" }) =>
   if (!open) return null;
   return (
     <dialog ref={dialog} onCancel={onClose} aria-labelledby={titleId} className="market-modal">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className={`relative bg-white rounded-2xl shadow-xl w-full ${width} max-h-[90vh] overflow-y-auto`}>
-        <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h3 id={titleId} className="text-lg font-semibold">{title}</h3>
-          <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700" aria-label={tr("Close")}>
-            ×
+      <div className="market-modal-backdrop" onClick={onClose} />
+      <div className={`market-modal-card relative w-full ${width} max-h-[90vh] overflow-y-auto`}>
+        <div className="market-modal-head">
+          <h3 id={titleId}>{title}</h3>
+          <button type="button" onClick={onClose} className="market-modal-close" aria-label={tr("Close")}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
-        <div className="p-6">{children}</div>
+        <div className="market-modal-body">{children}</div>
       </div>
     </dialog>
   );
