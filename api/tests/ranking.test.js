@@ -70,8 +70,13 @@ test("production matching works across languages, both ways, and stays relevant"
     skills: ["plomberie"],
   });
   assert.equal(created.status, 201, JSON.stringify(created.body));
-  await new Promise((r) => setTimeout(r, 300));
-  const notified = (await Notification.find({ title: /matches your skills/, link: `/project/${created.body._id}` }).lean()).map((n) => String(n.userId));
+  // Match notifications are sent after the response; wait for them instead of a fixed sleep, which flakes on a busy machine.
+  const findNotified = async () => (await Notification.find({ title: /matches your skills/, link: `/project/${created.body._id}` }).lean()).map((n) => String(n.userId));
+  let notified = await findNotified();
+  for (let waited = 0; !notified.includes(plumber.user._id) && waited < 5000; waited += 100) {
+    await new Promise((r) => setTimeout(r, 100));
+    notified = await findNotified();
+  }
   assert.ok(notified.includes(plumber.user._id), "the plumber is notified");
   assert.ok(!notified.includes(designer.user._id), "the designer is not");
 

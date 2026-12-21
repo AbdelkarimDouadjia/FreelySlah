@@ -153,8 +153,8 @@ const BecomeSeller = () => {
     () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
-        gsap.from(".bs-shot", { clipPath: "inset(100% 0 0 0)", duration: 1.3, ease: "expo.out", stagger: 0.14, delay: 0.15, clearProps: "clipPath" });
-        gsap.from(".bs-chip", { y: 30, opacity: 0, scale: 0.9, duration: 0.9, ease: "back.out(1.6)", stagger: 0.18, delay: 0.75, clearProps: "transform,opacity" });
+        gsap.from(".bs-shot", { clipPath: "inset(100% 0 0 0)", duration: 1, ease: "expo.out", stagger: 0.1, clearProps: "clipPath" });
+        gsap.from(".bs-chip", { y: 24, opacity: 0, scale: 0.92, duration: 0.7, ease: "back.out(1.6)", stagger: 0.12, delay: 0.45, clearProps: "transform,opacity" });
         gsap.from(".bs-path", { y: 70, opacity: 0, duration: 1.1, ease: "expo.out", stagger: 0.12, clearProps: "transform,opacity", scrollTrigger: { trigger: ".bs-paths", start: "top 85%", once: true } });
         gsap.from(".bs-step", { y: 40, opacity: 0, duration: 0.9, ease: "expo.out", stagger: 0.1, clearProps: "transform,opacity", scrollTrigger: { trigger: ".bs-steps", start: "top 85%", once: true } });
         gsap.fromTo(".bs-steps", { "--p": 0 }, { "--p": 1, ease: "none", scrollTrigger: { trigger: ".bs-steps", start: "top 80%", end: "bottom 55%", scrub: true } });
