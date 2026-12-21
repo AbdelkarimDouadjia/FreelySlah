@@ -1,0 +1,300 @@
+# Continuous integration: runs on every push and pull request. It never deploys and uses no
+# secrets: every database is a throwaway MongoDB container inside the job.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  api:
+    name: API tests (MongoDB replica set)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Start MongoDB (single-node replica set, needed for transactions)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do docker exec mongo mongosh --quiet --eval 'db.adminCommand("ping").ok' && break; sleep 2; done
+          docker exec mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for i in $(seq 1 30); do [ "$(docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary')" = "true" ] && break; sleep 2; done
+      - run: npm ci
+        working-directory: api
+      - name: Tests (auth, marketplace, collaboration, financial integrity, crash recovery)
+        run: npm test
+        working-directory: api
+      - name: Matching evaluation (seed set; see docs/AI_EVALUATION.md)
+        run: node eval/run-matching.js && node eval/run-matching.js --no-category
+        working-directory: api
+      - name: Matching under a truncated candidate pool (hard synthetic cases; fails if a result certified exact differs from the exhaustive one)
+        run: node eval/matching-truncation.js --sellers 4000 --pools 300 --per 6
+        working-directory: api
+      - name: Team formation evaluation (exact vs greedy, cross-checked with OR-Tools CP-SAT)
+        run: |
+          python3 -m venv /tmp/ortools && /tmp/ortools/bin/pip install --quiet ortools==9.15.6755
+          node eval/run-teams.js --export /tmp/teams.json
+          /tmp/ortools/bin/python eval/cpsat_teams.py /tmp/teams.json /tmp/cpsat.json
+          node eval/run-teams.js --check /tmp/cpsat.json
+        working-directory: api
+      - name: Scheduling evaluation (budget-only vs greedy vs scheduler, CP-SAT on the first 100 instances)
+        run: |
+          node eval/run-schedule.js
+          node eval/run-schedule.js --count 100 --export /tmp/sched.json
+          /tmp/ortools/bin/python eval/cpsat_schedule.py /tmp/sched.json /tmp/sched-cpsat.json
+          node eval/run-schedule.js --count 100 --check /tmp/sched-cpsat.json
+        working-directory: api
+      - name: Embedding plumbing (export, the Python encoder in fake mode, the evaluation with vectors, the GPU check, the Windows runner parses)
+        run: |
+          node eval/embeddings/export-texts.js --out /tmp/texts.json
+          python3 eval/embeddings/embed.py --fake --texts /tmp/texts.json --out /tmp/vectors.json
+          node eval/run-matching.js --vectors /tmp/vectors.json | grep -q "hybrid+emb"
+          python3 eval/embeddings/gpu_check.py || test $? -eq 5   # no torch on the runner: "torch_missing"
+          pwsh -NoProfile -Command '$e = $null; [System.Management.Automation.Language.Parser]::ParseFile("eval/embeddings/run-windows.ps1", [ref]$null, [ref]$e) | Out-Null; if ($e) { $e | ForEach-Object { $_.Message + " line " + $_.Extent.StartLineNumber }; exit 1 }'
+        working-directory: api
+      - name: Alert rules and scrape config (promtool, pinned and checksum-verified)
+        run: |
+          curl -sSfL -o /tmp/prom.tgz https://github.com/prometheus/prometheus/releases/download/v3.5.0/prometheus-3.5.0.linux-amd64.tar.gz
+          echo "e811827af26d822afb09a4f28314f61b618b12cff5369835a67f674d8b46f39a  /tmp/prom.tgz" | sha256sum -c -
+          tar -xzf /tmp/prom.tgz -C /tmp
+          P=/tmp/prometheus-3.5.0.linux-amd64/promtool
+          $P check rules deploy/monitoring/alerts.yml
+          $P test rules deploy/monitoring/alerts.test.yml
+          sed -e "s#/etc/prometheus/alerts.yml#$PWD/deploy/monitoring/alerts.yml#" -e "s#/etc/prometheus/metrics_token#/tmp/token#" deploy/monitoring/prometheus.yml > /tmp/prometheus.yml
+          echo ci > /tmp/token && $P check config /tmp/prometheus.yml
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: api
+
+  web:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx eslint src --ext .js,.jsx
+        working-directory: frontend
+      - run: npx vite build
+        working-directory: frontend
+      - name: Translations (core flows complete in French and Arabic; see docs/I18N.md)
+        run: node scripts/i18n-check.mjs --strict
+        working-directory: frontend
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: frontend
+
+  e2e:
+    name: Browser tests (smoke + team collaboration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            frontend/package-lock.json
+      - name: Start MongoDB (replica set)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do docker exec mongo mongosh --quiet --eval 'db.adminCommand("ping").ok' && break; sleep 2; done
+          docker exec mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for i in $(seq 1 30); do [ "$(docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary')" = "true" ] && break; sleep 2; done
+      - run: npm ci
+        working-directory: api
+      - run: npm ci
+        working-directory: frontend
+      - name: Install Playwright and Chromium
+        run: npm install --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
+      - name: Seed demo data and a throwaway admin
+        working-directory: api
+        run: |
+          ADMIN_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$ADMIN_PASSWORD"
+          echo "ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          echo "ADMIN_EMAIL=admin@ci.test" >> "$GITHUB_ENV"
+          node scripts/seed.js --reset
+          ADMIN_EMAIL=admin@ci.test ADMIN_PASSWORD="$ADMIN_PASSWORD" node scripts/createAdmin.js
+      - name: Start API and web dev server
+        run: |
+          # Ten browser suites sign in many accounts from one IP and drive the same demo accounts
+          # within minutes: production limits (30 sign-ins per 15 min, 300 requests per minute per
+          # account) would answer 429. The limiters themselves are covered by api/tests/security.test.js.
+          (cd api && AUTH_RATE_LIMIT=300 API_RATE_LIMIT=3000 nohup node server.js > ../api.log 2>&1 &)
+          (cd frontend && nohup npx vite --port 5173 > ../web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:8800/api/health > /dev/null && curl -sf http://localhost:5173 > /dev/null && break; sleep 2; done
+      - name: Smoke test
+        run: node e2e/smoke.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Collaboration test
+        run: node e2e/collaboration.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Account security test (verification email, two-factor login)
+        run: node e2e/account.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          API_URL: http://localhost:8800
+          SHOT_DIR: e2e-shots
+      - name: Milestone contract test (hire on milestones, submit, accept, fund the next)
+        run: node e2e/milestones.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Workspace test (tasks, dependency, review, scope change, risk, activity)
+        run: node e2e/workspace.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Supervisor test (directory, invite, declaration, recommendation, advice, report, review)
+        run: node e2e/supervision.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Language test (Arabic right to left, French, switcher, formatting)
+        run: node e2e/i18n.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Geo search test (distance between wilayas, radius, nearest first, near me)
+        run: node e2e/geo.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Local professions test (on-site search, travel radius, credentials verified by an admin)
+        run: node e2e/local.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Appointments (settings, free times in Algerian time, request, confirm, reschedule)
+        run: node e2e/booking.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Shop (product variants, cash on delivery, parcel tracking, returned parcel, return with partial refund)
+        run: node e2e/shop.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Acceptance scenario (FR local search → hire → escrow → delivery → review → payout → reconciliation)
+        run: node e2e/acceptance.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Flagship scenario (AI brief → team with supervisor → milestones → workspace → acceptance → wallets → reconciliation, with negative checks)
+        run: node e2e/flagship.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Team scenario (availability → discovery → versioned team terms → proposals → deadline-aware team → agreed schedule → booking race → milestones → payouts → reconciliation)
+        run: node e2e/teamflow.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Reconciliation after the browser tests
+        run: node api/scripts/reconcile.js
+      - name: Load test (browse, matching, checkout race for scarce stock; generous thresholds, shared runner)
+        working-directory: api
+        run: |
+          # A second API without rate limits: the load comes from one address.
+          (PORT=8801 AUTH_RATE_LIMIT=100000 API_RATE_LIMIT=1000000 nohup node server.js > ../load-api.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:8801/api/health > /dev/null && break; sleep 1; done
+          node load/run.mjs --base http://localhost:8801 --duration 15 --concurrency 16 --max-error-rate 0.01 --max-p95-ms 3000 --label ci-runner
+          curl -sf http://localhost:8801/api/health/ready
+          curl -sf http://localhost:8801/api/metrics | grep -q '^freelyslah_http_requests_total{method="GET",route="/api/gigs"'
+      - name: Reconciliation after the load test
+        run: node api/scripts/reconcile.js
+      - name: Show the end of the API log on failure
+        if: failure()
+        # secrets in URLs (signed links, reset tokens) are redacted by the API's logger
+        run: tail -n 150 api.log
+      - name: Keep logs and screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-debug
+          path: |
+            e2e-shots/
+            api.log
+            web.log
+            load-api.log
+            api/load/results/
+          retention-days: 7
+
+  stack:
+    name: Docker stack, backup and full restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NO_BROWSER: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the production images (local demo settings, seeded)
+        run: deploy/local/start.sh
+      - name: Smoke check through nginx
+        run: |
+          curl -sf http://127.0.0.1:8080/api/health
+          curl -sf http://127.0.0.1:8080/ | grep -qi "<div id=\"root\""
+      - name: Local start script (version shown, localhost only, data kept on a rerun, reset needs confirmation)
+        run: |
+          # sign in, then out again: a signed-in user is marked online, and the API resets presence
+          # when it restarts, which the byte-for-byte restore comparison below would see
+          login() {
+            curl -sf -c jar -X POST http://127.0.0.1:8080/api/auth/login -H 'Content-Type: application/json' \
+              -d '{"email":"marker@ci.test","password":"Tz8!ci-Keep-91qx-Wv"}' > /dev/null
+            curl -sf -b jar -X POST http://127.0.0.1:8080/api/auth/logout > /dev/null
+          }
+          # the running version is this commit
+          curl -sf http://127.0.0.1:8080/api/health | grep -q "\"version\":\"$(git rev-parse --short HEAD) on "
+          # only the web port is published, and only on 127.0.0.1
+          ports="$(docker ps --filter label=com.docker.compose.project=freelyslah-local --format '{{.Names}} {{.Ports}}')"
+          echo "$ports"
+          if echo "$ports" | grep -E -- "0\.0\.0\.0|::|\[::\]"; then echo "published beyond localhost"; exit 1; fi
+          if echo "$ports" | grep "mongo" | grep -q -- "->"; then echo "MongoDB is published"; exit 1; fi
+          echo "$ports" | grep "web" | grep -q "127.0.0.1:8080->80/tcp"
+          # a marker account survives a rerun
+          curl -sf -X POST http://127.0.0.1:8080/api/auth/register -H 'Content-Type: application/json' \
+            -d '{"fname":"Marker","lname":"Account","email":"marker@ci.test","password":"Tz8!ci-Keep-91qx-Wv"}' > /dev/null
+          login
+          deploy/local/start.sh | tee rerun.log
+          grep -q "Your existing local data is kept" rerun.log
+          login
+          # reset without a confirmation refuses and erases nothing
+          if deploy/local/start.sh reset < /dev/null; then echo "reset ran without confirmation"; exit 1; fi
+          login
+      - name: Encrypted backup, damage, full restore, byte-for-byte comparison
+        run: deploy/backup-test.sh
+        env:
+          ENV_FILE: .env.local
+          COMPOSE: docker compose --env-file .env.local -p freelyslah-local -f docker-compose.yml -f deploy/local/docker-compose.local.yml
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose --env-file .env.local -p freelyslah-local -f docker-compose.yml -f deploy/local/docker-compose.local.yml logs --tail 150

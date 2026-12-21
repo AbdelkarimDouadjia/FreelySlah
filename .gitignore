@@ -1,5 +1,7 @@
 #env
 .env
+.env.local
+.env.*.local
 
 # Logs
 logs
@@ -25,3 +27,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# runtime uploads (local storage fallback)
+api/uploads/
+api/private_uploads/
+backups/
+
+# Prometheus copy of METRICS_TOKEN
+deploy/monitoring/metrics_token

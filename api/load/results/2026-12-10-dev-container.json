@@ -1,0 +1,105 @@
+{
+  "startedAt": "2026-12-10T12:12:25.028Z",
+  "base": "http://localhost:8801",
+  "machine": {
+    "label": "dev-container",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpus": 4,
+    "memoryGb": 15.7,
+    "platform": "linux 6.18.44-fc-v1478",
+    "node": "v22.23.5",
+    "mongodb": "7.0.48",
+    "note": "Load generator, API and MongoDB all on this one machine."
+  },
+  "thresholds": {
+    "maxErrorRate": 0.01,
+    "maxP95Ms": 2000
+  },
+  "scenarios": [
+    {
+      "scenario": "browse",
+      "concurrency": 16,
+      "seconds": 20,
+      "requests": 9545,
+      "throughputPerSec": 476.8,
+      "latencyMs": {
+        "p50": 34,
+        "p95": 54,
+        "p99": 65,
+        "max": 169
+      },
+      "statuses": {
+        "200": 9545
+      },
+      "errorRate": 0
+    },
+    {
+      "scenario": "matching",
+      "concurrency": 8,
+      "seconds": 20,
+      "requests": 2699,
+      "throughputPerSec": 134.7,
+      "latencyMs": {
+        "p50": 57,
+        "p95": 88,
+        "p99": 111,
+        "max": 246
+      },
+      "statuses": {
+        "200": 2699
+      },
+      "errorRate": 0
+    },
+    {
+      "scenario": "checkout-contention",
+      "rounds": [
+        {
+          "stock": 7,
+          "qtyPerBuyer": 1,
+          "buyers": 40,
+          "successfulCheckouts": 7,
+          "unitsSold": 7,
+          "stockLeft": 0,
+          "statuses": {
+            "201": 7,
+            "400": 33
+          },
+          "wallMs": 264,
+          "latencyMs": {
+            "p50": 219,
+            "p95": 259,
+            "max": 263
+          },
+          "productId": "6b1a9752c5aa91e9dba3ac18",
+          "problems": []
+        },
+        {
+          "stock": 7,
+          "qtyPerBuyer": 2,
+          "buyers": 40,
+          "successfulCheckouts": 3,
+          "unitsSold": 6,
+          "stockLeft": 1,
+          "statuses": {
+            "201": 3,
+            "400": 37
+          },
+          "wallMs": 213,
+          "latencyMs": {
+            "p50": 194,
+            "p95": 208,
+            "max": 211
+          },
+          "productId": "6b1a9752c5aa91e9dba3ac19",
+          "problems": []
+        }
+      ]
+    }
+  ],
+  "failures": [],
+  "cleanup": {
+    "users": 41,
+    "orders": 10
+  },
+  "passed": true
+}

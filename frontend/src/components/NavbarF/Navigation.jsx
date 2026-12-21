@@ -1,118 +1,135 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import { IoIosArrowDown } from "react-icons/io";
+import { NavLink, useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { FiChevronDown } from "react-icons/fi";
 import PropTypes from "prop-types";
+import { t } from "../../i18n";
 
-const clientNavigation = [
-  // client-specific navigation items
-  {
-    id: 1,
-    name: "Client Dashboard",
-    children: [
-      { id: 1, name: "Overview", path: "/client/overview" },
-      { id: 2, name: "My Projects", path: "/client/projects" },
-      { id: 3, name: "Messages", path: "/client/messages" },
-    ],
-  },
-  // other client-specific sections
-];
 
-const freelancerNavigation = [
-  {
-    id: 1,
-    name: "Find Work",
-    children: [
-      { id: 1, name: "Find Work", path: "/homefreelancer" },
-      { id: 2, name: "Saved Projects", path: "/savedprojects" },
-      { id: 3, name: "Proposals", path: "/" },
-      { id: 4, name: "Profile", path: "/editmyprofile" },
-      { id: 5, name: "My Status", path: "/" },
-      { id: 6, name: "My Projects Dashboard", path: "/manageservices" },
-    ],
-  },
-  {
-    id: 2,
-    name: "My Jobs",
-    children: [
-      { id: 1, name: "My Jobs", path: "/" },
-      { id: 2, name: "All Contracts", path: "/" },
-      { id: 3, name: "Work Diary", path: "/" },
-    ],
-  },
-  {
-    id: 3,
-    name: "Reports",
-    children: [
-      { id: 1, name: "Overview", path: "/overview" },
-      { id: 2, name: "My Reports", path: "/proposal" },
-      { id: 3, name: "Billings & Earnings", path: "/saved" },
-      { id: 4, name: "Connects History", path: "/message" },
-      { id: 5, name: "Transiction History", path: "/reviews" },
-      { id: 6, name: "Certificate of Earnings", path: "/invoice" },
-    ],
-  },
-  {
-    id: 4,
-    name: "Messages",
-    path: "/messages",
-  },
-];
+export const getNavigation = (user) => {
+  if (!user) {
+    return [
+      { id: 1, name: t("Find talent"), path: "/findtalent" },
+      { id: 2, name: t("AI agents"), path: "/agents" },
+      { id: 3, name: t("How it works"), path: "/#how" },
+      {
+        id: 4,
+        name: t("Explore"),
+        children: [
+          { name: t("Find services"), path: "/findservice" },
+          { name: t("Services near you"), path: "/findservice?mode=onsite" },
+          { name: t("Find a supervisor"), path: "/supervisors" },
+          { name: t("Find projects"), path: "/findjob" },
+          { name: t("Shop products"), path: "/findproduct" },
+        ],
+      },
+    ];
+  }
+  const admin = user.role === "admin" ? [{ id: 9, name: t("Admin"), path: "/admin" }] : [];
+  if (user.isSeller) {
+    return [
+      {
+        id: 1,
+        name: t("Find Work"),
+        children: [
+          { name: t("Browse projects"), path: "/findjob" },
+          { name: t("Saved projects"), path: "/savedprojects" },
+          { name: t("My proposals"), path: "/proposals" },
+        ],
+      },
+      {
+        id: 2,
+        name: t("My Business"),
+        children: [
+          { name: t("My services"), path: "/manageservices" },
+          { name: t("Create a service"), path: "/createservice" },
+          { name: t("My products"), path: "/manageproducts" },
+          { name: t("My store"), path: `/store/${user._id}` },
+          { name: t("Public profile"), path: `/profile/${user._id}` },
+        ],
+      },
+      { id: 3, name: t("Orders"), path: "/orders" },
+      { id: 4, name: t("Earnings"), path: "/wallet" },
+      { id: 5, name: t("Messages"), path: "/message" },
+      ...admin,
+    ];
+  }
+  return [
+    {
+      id: 1,
+      name: t("Projects"),
+      children: [
+        { name: t("Post a project"), path: "/createproject" },
+        { name: t("My projects"), path: "/manageprojects" },
+        { name: t("Find talent"), path: "/findtalent" },
+        { name: t("Explore AI agents"), path: "/agents" },
+        { name: t("Find a supervisor"), path: "/supervisors" },
+        { name: t("Find services"), path: "/findservice" },
+      ],
+    },
+    {
+      id: 2,
+      name: t("Shop"),
+      children: [
+        { name: t("Browse products"), path: "/findproduct" },
+        { name: t("My cart"), path: "/shopcart" },
+      ],
+    },
+    { id: 3, name: t("Orders"), path: "/orders" },
+    { id: 4, name: t("Messages"), path: "/message" },
+    ...admin,
+  ];
+};
 
-const Navigation = (props) => {
-  const navigation =
-    props.role === "client" ? clientNavigation : freelancerNavigation;
-
+const Navigation = ({ user }) => {
+  const [open, setOpen] = useState(null);
+  const { pathname, search } = useLocation();
+  const timer = useRef(null);
+  useEffect(() => setOpen(null), [pathname, search]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // With a mouse, menus also open on hover; touch and keyboard keep the click/Enter behaviour
+  const hoverable = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const enter = (id) => {
+    if (!hoverable()) return;
+    clearTimeout(timer.current);
+    setOpen(id);
+  };
+  const leave = () => {
+    if (!hoverable()) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(null), 160);
+  };
   return (
-    <>
-      <ul className="ace-responsive-menu ui-navigation max-[768px]:float-left w-full list-none m-0 p-0 bg-transparent md-b:w-auto">
-        {navigation.map((item, i) => (
-          <li
-            key={i}
-            className={`visible_list menu-active border-0 inline-block m-0 p-0 text-left list-none max-[768px]:border-b max-[768px]:border-[#242424]  max-[768px]:float-none ${
-              item.id === 1 ? "home-menu-parent" : ""
-            }`}
-          >
-            {item.children ? (
-              <a className="cursor-pointer border-0 m-0 !py-[18px] relative capitalize text-[#222] font-medium rounded-[60px] text-center 2xl-b: max-[1199px]:px-[8px] max-[1399px]:px-[11px] before:content-none before:h-[2px] before:absolute before:-top-[7px] before:w-0 before:transition-all before:duration-500 before:ease-linear !flex justify-center items-center hover:text-[#5BBB7B]">
-                <span className="title">{item.name}</span>{" "}
-                {item.children && <IoIosArrowDown />}
-              </a>
-            ) : (
-              <Link
-                to={item.path}
-                className="list-item cursor-pointer border-0 m-0 !py-[18px] relative capitalize text-[#222] font-medium rounded-[60px] text-center 2xl-b: max-[1199px]:px-[8px] max-[1399px]:px-[11px] before:content-none before:h-[2px] before:absolute before:-top-[7px] before:w-0 before:transition-all before:duration-500 before:ease-linear"
-              >
-                <span className="title">{item.name}</span>
-              </Link>
-            )}
-
-            {item.children && (
-              <ul
-                className={`sub-menu bg-white rounded-[12px] !shadow-na py-[15px] px-0 z-[9999] w-[260px] hidden list-none clear-both m-0 max-[768px]:static absolute ${
-                  item.id === 1 ? "home-menu" : ""
-                }`}
-              >
-                {item.children?.map((item2, i2) => (
-                  <li
-                    key={i2}
-                    className="menu-active border-l-2 border-l-transparent py-1 px-[30px] transition-all duration-500 ease-linear relative list-none hover:bg-[#F0EFEC] hover:border-l-[#5BBB7B] cursor-pointer"
-                  >
-                    <Link to={item2.path}>
-                      <span className="title">{item2.name}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ul>
-    </>
+    <ul className="market-nav" onBlur={e => {
+      if (!e.currentTarget.contains(e.relatedTarget)) setOpen(null);
+    }} onKeyDown={e => {
+      if (e.key === "Escape" && open) {
+        e.currentTarget.querySelector('[aria-expanded="true"]')?.focus();
+        setOpen(null);
+      }
+    }}>
+      {getNavigation(user).map(item => (
+        <li key={item.id} onMouseEnter={item.children ? () => enter(item.id) : undefined} onMouseLeave={item.children ? leave : undefined}>
+          {item.children ? (
+            <>
+              <button type="button" aria-expanded={open === item.id}
+                onClick={() => setOpen(open === item.id ? null : item.id)}>
+                {item.name} <FiChevronDown aria-hidden="true" />
+              </button>
+              {open === item.id && (
+                <ul className="nav-pop">
+                  {item.children.map(child => (
+                    <li key={child.path}>
+                      <NavLink to={child.path} onClick={() => setOpen(null)}>{child.name}</NavLink>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : <NavLink to={item.path} onClick={() => setOpen(null)}>{item.name}</NavLink>}
+        </li>
+      ))}
+    </ul>
   );
 };
-
-Navigation.propTypes = {
-  role: PropTypes.string,
-};
-
+Navigation.propTypes = { user: PropTypes.object };
 export default Navigation;

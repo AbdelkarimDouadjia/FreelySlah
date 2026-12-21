@@ -1,0 +1,68 @@
+/* Branded confirm / prompt / notice dialogs, and the restyled toasts */
+.fs-dialog{position:fixed;inset:0;margin:auto;block-size:fit-content;inline-size:min(100% - 2rem,27rem);max-block-size:calc(100dvh - 2rem);padding:0;border:0;border-radius:26px;background:transparent;color:var(--ink);overflow:visible}
+.fs-dialog::backdrop{background:rgb(8 32 26 / .42);backdrop-filter:blur(6px)}
+.fs-dialog-card{position:relative;display:grid;gap:.7rem;padding:1.6rem 1.5rem 1.25rem;border-radius:26px;background:var(--paper);box-shadow:0 50px 100px -40px rgb(2 44 34 / .7),0 0 0 1px rgb(2 44 34 / .08);overflow:hidden}
+.fs-dialog-card::before{content:"";position:absolute;inset:0 0 auto;block-size:5px;background:var(--lime)}
+.fs-dialog.is-danger .fs-dialog-card::before{background:var(--late,#B42318)}
+.fs-dialog-icon{display:grid;place-items:center;inline-size:48px;block-size:48px;border-radius:16px;background:var(--ink);color:var(--lime);font-size:22px}
+.fs-dialog.is-danger .fs-dialog-icon{background:#FDECE8;color:var(--late,#B42318)}
+.fs-dialog.is-prompt .fs-dialog-icon{border-radius:8px;clip-path:var(--agent-clip)}
+.fs-dialog h2{font-family:var(--display);font-size:1.55rem;line-height:1.15;font-weight:600;margin:0;letter-spacing:-.01em}
+[dir=rtl] .fs-dialog h2{font-family:var(--display-ar)}
+.fs-dialog p{margin:0;color:var(--muted);line-height:1.55;font-size:15px;white-space:pre-line}
+.fs-dialog textarea{inline-size:100%;resize:vertical;min-block-size:5.5rem;padding:.8rem .9rem;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:15px;color:var(--ink);outline:0}
+.fs-dialog textarea:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgb(190 242 100 / .45)}
+.fs-dialog-actions{display:flex;justify-content:flex-end;gap:.55rem;margin-block-start:.4rem;flex-wrap:wrap}
+.fs-dialog-btn{min-block-size:44px;padding-inline:1.2rem;border-radius:99px;font-weight:700;font-size:14.5px;background:var(--ink);color:#fff;transition:background .2s,transform .2s var(--ease),opacity .2s}
+.fs-dialog-btn:hover{background:var(--brand)}
+.fs-dialog-btn:active{transform:scale(.97)}
+.fs-dialog-btn:disabled{opacity:.45;cursor:not-allowed}
+.fs-dialog-btn.is-ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.fs-dialog-btn.is-ghost:hover{background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.fs-dialog-btn.is-danger{background:var(--late,#B42318)}
+.fs-dialog-btn.is-danger:hover{background:#8E1B12}
+.fs-dialog-btn:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media (max-width:480px){.fs-dialog{inset-block-start:auto;margin-block-end:.75rem}.fs-dialog-actions{display:grid;grid-template-columns:1fr 1fr}.fs-dialog-actions .fs-dialog-btn:only-child{grid-column:1 / -1}}
+@media (prefers-reduced-motion:no-preference){
+  .fs-dialog[open] .fs-dialog-card{animation:fsd-in .42s var(--ease) both}
+  .fs-dialog[open]::backdrop{animation:fsd-fade .3s ease both}
+  .fs-dialog[open] .fs-dialog-icon{animation:fsd-icon .6s var(--ease) .08s both}
+  .fs-dialog.is-closing .fs-dialog-card{animation:fsd-out .16s ease-in both}
+  .fs-dialog.is-danger[open] .fs-dialog-icon{animation:fsd-icon .6s var(--ease) .08s both,fsd-shake .5s ease .45s}
+  @keyframes fsd-in{from{opacity:0;transform:translateY(18px) scale(.96)}}
+  @keyframes fsd-out{to{opacity:0;transform:translateY(8px) scale(.98)}}
+  @keyframes fsd-fade{from{opacity:0}}
+  @keyframes fsd-icon{from{opacity:0;transform:scale(.4) rotate(-20deg)}}
+  @keyframes fsd-shake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+}
+
+/* react-toastify, in the house style */
+:root{
+  --toastify-color-success:var(--brand);--toastify-color-error:var(--late,#B42318);--toastify-color-warning:#B7791F;--toastify-color-info:var(--ink);
+  --toastify-font-family:inherit;--toastify-toast-bd-radius:18px;--toastify-toast-min-height:58px;--toastify-toast-width:min(400px,calc(100vw - 2rem));
+  --toastify-text-color-light:var(--ink);--toastify-color-light:#fff;--toastify-color-progress-light:var(--lime);
+}
+.Toastify__toast{padding:.75rem .9rem;gap:.2rem;font-size:14.5px;font-weight:550;line-height:1.4;box-shadow:0 24px 50px -24px rgb(2 44 34 / .55),0 0 0 1px rgb(2 44 34 / .08);border-inline-start:5px solid var(--lime)}
+.Toastify__toast--success{border-inline-start-color:var(--brand)}
+.Toastify__toast--error{border-inline-start-color:var(--late,#B42318)}
+.Toastify__toast--warning{border-inline-start-color:#E0A21B}
+.Toastify__toast-icon{inline-size:22px}
+.Toastify__progress-bar--success{background:var(--brand)}
+.Toastify__progress-bar--error{background:var(--late,#B42318)}
+.Toastify__close-button{align-self:center;color:var(--muted);opacity:.8}
+@media (prefers-reduced-motion:reduce){.Toastify__toast{animation-duration:.01ms!important}}
+
+/* the shared <Modal> (forms: reviews, offers, reports…) in the same family */
+.market-modal-backdrop{position:absolute;inset:0;background:rgb(8 32 26 / .42);backdrop-filter:blur(6px)}
+.market-modal-card{background:var(--paper);border-radius:26px;box-shadow:0 50px 100px -40px rgb(2 44 34 / .7),0 0 0 1px rgb(2 44 34 / .08)}
+.market-modal-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 1.25rem 1rem 1.5rem;background:var(--paper);border-block-end:1px solid var(--line)}
+.market-modal-head h3{font-family:var(--display);font-size:1.4rem;font-weight:600;line-height:1.2;margin:0}
+[dir=rtl] .market-modal-head h3{font-family:var(--display-ar)}
+.market-modal-close{display:grid;place-items:center;inline-size:38px;block-size:38px;border-radius:50%;flex:none;color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--line);transition:transform .3s var(--ease),background .2s}
+.market-modal-close:hover{transform:rotate(90deg);background:var(--lime)}
+.market-modal-body{padding:1.4rem 1.5rem 1.5rem}
+@media (prefers-reduced-motion:no-preference){
+  .market-modal[open] .market-modal-card{animation:fsd-in .42s var(--ease) both}
+  .market-modal[open] .market-modal-backdrop{animation:fsd-fade .3s ease both}
+}
+@media (max-width:560px){.market-modal[open]{place-items:end center;padding:.5rem}.market-modal-card{border-radius:24px 24px 18px 18px}}

@@ -12,7 +12,7 @@
 
 /*.card {
   margin: 20px;
-  border: 2px solid #047857;
+  border: 2px solid var(--brand);
   padding: 20px;
   cursor: pointer;
 }
@@ -28,12 +28,12 @@
 }
 
 .rating-star {
-  color: #d5ab55;
+  color: var(--amber);
 }
 
 .total-reviews {
   font-size: 0.9rem;
-  margin-left: 10px;
+  margin-inline-start: 10px;
 }
 
 .card-price {
@@ -54,7 +54,7 @@
 .sidebar-label-container {
   display: block;
   position: relative;
-  padding-left: 35px;
+  padding-inline-start: 35px;
   margin-bottom: 12px;
   cursor: pointer;
   -webkit-user-select: none;
@@ -72,7 +72,7 @@
 .checkmark {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   height: 20px;
   width: 20px;
   background-color: #eee;
@@ -88,11 +88,11 @@
 }
 
 .sidebar-label-container input:checked~.checkmark {
-  background-color: #0E9F6E;
+  background-color: var(--brand);
 }
 
 .button-hover:hover {
-  background-color: #0E9F6E;
+  background-color: var(--brand);
   color: white;
 }
 
@@ -108,7 +108,7 @@
 
 .sidebar-label-container .checkmark:after {
   top: 6.4px;
-  left: 6.4px;
+  inset-inline-start: 6.4px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -147,7 +147,7 @@
   left: 0;
   width: 0%;
   height: 100%;
-  background-color: #0e9f6e;
+  background-color: var(--brand);
   border-radius: 5px;
   transition: width 0.5s linear;
   /* Use ease-in-out for smoother animation */
@@ -197,7 +197,7 @@
 .btn-transparent:before,
 .btn-white:before,
 .ud-btn:before {
-  background-color: #5bbb7b;
+  background-color: var(--brand);
   content: "";
   height: 100%;
   left: -100%;
@@ -212,7 +212,7 @@
 }
 
 .btn-thm:hover:before {
-  background-color: #1f4b3f;
+  background-color: var(--ink);
 }
 
 .btn-thm:hover:before,
@@ -275,7 +275,7 @@
 .animation-circle {
   width: 30px;
   height: 30px;
-  border: 5px solid #0E9F6E;
+  border: 5px solid var(--brand);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -283,7 +283,7 @@
 .animation-circle2 {
   width: 30px;
   height: 30px;
-  border: 5px solid #f1fcfa;
+  border: 5px solid var(--wash);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -349,7 +349,7 @@
 }
 
 input:checked+.slider {
-  background-color: #0E9F6E;
+  background-color: var(--brand);
 }
 
 input:checked+.slider:before {
@@ -366,7 +366,7 @@ input:checked+.slider:before {
 }
 
 .iconbox-style1 .icon:before {
-  background-color: #fbf7ed;
+  background-color: var(--paper);
   border-radius: 50%;
   bottom: -10px;
   content: "";
@@ -401,7 +401,7 @@ input:checked+.slider:before {
 }
 
 .range-slider__track--filled {
-  background: #5bbb7b !important;
+  background: var(--brand) !important;
 }
 
 .range-slider .range-slider__thumb {
@@ -413,7 +413,7 @@ input:checked+.slider:before {
 }
 
 .range-slider .range-slider__range {
-  background: #5bbb7b !important;
+  background: var(--brand) !important;
   height: 4px !important;
 }
 
@@ -498,7 +498,7 @@ input:checked+.slider:before {
 
 @media (min-width: 1200px) {
   .offset-xl-2 {
-    margin-left: 16.66666667%;
+    margin-inline-start: 16.66666667%;
   }
 }
 
@@ -560,7 +560,7 @@ input:checked+.slider:before {
 
 @media (min-width: 992px) {
   .ms-lg-auto {
-    margin-left: auto !important;
+    margin-inline-start: auto !important;
   }
 }
 

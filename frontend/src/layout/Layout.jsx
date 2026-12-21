@@ -1,44 +1,144 @@
-import React, { useContext } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Suspense, useContext, useEffect, useRef } from "react";
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { AuthContext } from "../context/AuthContext";
+import { useSocket } from "../context/SocketContext.jsx";
+import { safeNextPath } from "../utils/format";
 import NavbarF from "../components/NavbarF/NavbarF";
 import Footer from "../components/section/Footer.jsx";
+import { Spinner } from "../components/ui";
+import { t } from "../i18n";
+import { usePageEnter } from "../motion";
+import Assistant from "../components/Assistant/Assistant.jsx";
 
-function RequireAuth() {
-  const { currentUser } = useContext(AuthContext);
-  if (!currentUser) return <Navigate to="/login" />;
-  else {
-    return (
-      <>
-        <NavbarF />
-        <Outlet />
-        <Footer />
-      </>
-    );
-  }
-}
+/** New page: back to the top. A link with a #section lands on that section once it has rendered. */
+const ScrollTop = () => {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo(0, 0);
+      return undefined;
+    }
+    let target;
+    try { target = decodeURIComponent(hash.slice(1)); } catch { return undefined; }
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el = document.getElementById(target);
+      if (el || ++tries > 20) clearInterval(timer);
+      el?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }, 100);
+    return () => clearInterval(timer);
+  }, [pathname, hash]);
+  return null;
+};
 
-function RequireAuthWelcome() {
+/** Reminds a logged-in user to verify their address; ordering and posting need it. */
+const VerifyBanner = () => {
   const { currentUser } = useContext(AuthContext);
-  if (!currentUser) return <Navigate to="/login" />;
-  else {
-    return (
-      <>
-        <NavbarF />
-        <Outlet />
-        <Footer />
-      </>
-    );
-  }
-}
-  /*
+  if (!currentUser || currentUser.emailVerified !== false || currentUser.role === "admin") return null;
+  return (
+    <div className="verify-strip" role="status">
+      <span className="verify-strip-icon" aria-hidden="true">@</span>
+      <p>
+        {t("Please verify your email address (")}<b>{currentUser.email}</b>{t(") to order, post projects or send proposals.")}
+      </p>
+      <Link to="/settings/password-security">{t("Resend the link")}</Link>
+    </div>
+  );
+};
+
+/** A lime hairline that runs across the top on each route change. */
+const RouteSweep = () => {
+  const { pathname } = useLocation();
+  const bar = useRef(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    el.classList.remove("is-running");
+    void el.offsetWidth; // restart the animation
+    el.classList.add("is-running");
+  }, [pathname]);
+  return <span ref={bar} className="route-sweep" aria-hidden="true" />;
+};
+
+/** A live notification toast was clicked: mark it read and follow its link inside the app. */
+const NotificationOpener = () => {
+  const navigate = useNavigate();
+  const { markRead } = useSocket();
+  useEffect(() => {
+    const open = (e) => {
+      const n = e.detail;
+      toast.dismiss();
+      markRead(n._id).catch(() => {});
+      if (n.link) navigate(n.link);
+    };
+    window.addEventListener("fs-open-notification", open);
+    return () => window.removeEventListener("fs-open-notification", open);
+  }, [navigate, markRead]);
+  return null;
+};
+
+export function SiteLayout({ footer = true }) {
+  const main = useRef(null);
+  const { pathname } = useLocation();
+  usePageEnter(main, pathname);
   return (
     <>
+      <ScrollTop />
+      <RouteSweep />
+      <NotificationOpener />
+      <a className="skip" href="#content">{t("Skip to content")}</a>
       <NavbarF />
-      <Outlet />
-      <Footer />
+      <VerifyBanner />
+      <main ref={main} id="content" tabIndex={-1} className="min-h-[70vh]">
+        <Suspense fallback={<Spinner full />}>
+          <Outlet />
+        </Suspense>
+      </main>
+      {footer && <Footer />}
+      <Assistant />
     </>
-  );*/
+  );
+}
+SiteLayout.propTypes = {};
 
+export function BareLayout() {
+  return (
+    <>
+      <ScrollTop />
+      <Suspense fallback={<Spinner full />}>
+        <Outlet />
+      </Suspense>
+    </>
+  );
+}
 
-export  {RequireAuth, RequireAuthWelcome};
+/** Requires a logged-in user. role="admin" restricts to admins, seller=true to selling mode. */
+export function RequireAuth({ role, seller }) {
+  const { currentUser, checking } = useContext(AuthContext);
+  const location = useLocation();
+  if (checking) return <Spinner full />;
+  if (!currentUser) {
+    // Carry a studio draft through sign-in without putting client text in URLs or access logs.
+    const state = location.pathname === "/createproject" && typeof location.state?.studioIdea === "string"
+      ? { studioIdea: location.state.studioIdea.slice(0, 300) } : undefined;
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} state={state} replace />;
+  }
+  if (role && currentUser.role !== role) return <Navigate to="/" replace />;
+  if (seller && !currentUser.isSeller) return <Navigate to="/become-seller" replace />;
+  return <Outlet />;
+}
+RequireAuth.propTypes = {};
+
+/** Only for visitors (login/signup). */
+export function GuestOnly() {
+  const { currentUser } = useContext(AuthContext);
+  const location = useLocation();
+  if (currentUser) {
+    const next = safeNextPath(new URLSearchParams(location.search).get("next"));
+    if (next) return <Navigate to={next} replace />;
+    if (!currentUser.profileCompleted && currentUser.role !== "admin") return <Navigate to="/welcome" replace />;
+    return <Navigate to={currentUser.role === "admin" ? "/admin" : currentUser.isSeller ? "/homefreelancer" : "/homeclient"} replace />;
+  }
+  return <Outlet />;
+}

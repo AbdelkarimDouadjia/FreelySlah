@@ -1,0 +1,99 @@
+/* A project reads as a single working document. Keep optional sections in the tab order. */
+.project-studio .brief-flow {
+  display: grid;
+  align-items: start;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  max-width: none;
+  grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr);
+  --studio-ink: var(--ink, #172c28);
+  --studio-action: var(--brand, #006851);
+  --studio-mark: #bc4320;
+  --studio-stroke: var(--line, #d6e0db);
+}
+.studio-rail {
+  position: sticky;
+  inset-block-start: 7rem;
+  font-size: .9rem;
+  max-block-size: calc(100dvh - 8rem);
+  overflow: auto;
+  padding: .3rem;
+}
+.studio-rail h2 {font-size: 1.15rem; font-weight: 650; margin-block-end: 1rem}
+.studio-rail a {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  color: var(--muted, #50635f);
+  border-block-start: 1px solid var(--studio-stroke);
+  min-height: 3.5rem;
+  padding-block: .6rem;
+}
+.studio-rail b {font-weight: 500; font-size: .8125rem; font-variant-numeric: tabular-nums}
+.studio-rail a[aria-current], .studio-rail a:hover {color: var(--studio-ink); font-weight: 700; border-color: var(--studio-action)}
+.studio-rail a[aria-current] b {color: var(--studio-mark); font-weight: 700}
+.studio-total {background: #172c28; color: #fff; padding: 1.25rem; display: grid; gap: .45rem; border-radius: .75rem; margin-block-start: 1rem}
+.studio-total strong {font-weight: 550; font-size: clamp(1.1rem, 2vw, 1.55rem); overflow-wrap: anywhere}
+.studio-total span {font-size: .825rem; color: #d3ebe0}
+.studio-editor {counter-reset: stage; min-inline-size: 0}
+.studio-editor .surface[id^="brief-"] {scroll-margin-block-start: 2rem; border-radius: .75rem; padding: clamp(1.1rem, 3.6vw, 2.4rem)}
+.studio-editor .surface[id^="brief-"] h2 {
+  counter-increment: stage;
+  display: flex;
+  align-items: baseline;
+  gap: .8rem;
+  font-size: clamp(1.25rem, 2.4vw, 1.55rem);
+  border-block-end: 1px solid var(--studio-stroke);
+  padding-block-end: 1.2rem;
+  margin-block-end: 1.4rem;
+}
+.studio-editor .surface[id^="brief-"] h2::before {content: counter(stage, decimal-leading-zero); font-size: .82rem; font-weight: 600; color: var(--studio-mark)}
+.studio-editor input[type=checkbox], .studio-editor input[type=radio] {inline-size: 1.05rem; block-size: 1.05rem; flex-shrink: 0; accent-color: var(--studio-action)}
+.studio-editor input, .studio-editor textarea, .studio-editor select {min-inline-size: 0; max-inline-size: 100%}
+.studio-editor textarea.form-input {min-block-size: 9rem; line-height: 1.65; resize: vertical}
+.studio-editor input::placeholder {color: #596961; opacity: 1}
+.studio-editor .studio-analyse {margin-block-start: .5rem}
+.studio-editor .studio-analysis {background: #edf5f0; border-color: #a4c6b8; padding: clamp(1.1rem, 3.6vw, 2.4rem)}
+.studio-analysis h3 {font-size: 1.3rem}
+.studio-analysis [data-testid=ai-questions] ol {counter-reset: prompts}
+.studio-analysis [data-testid=ai-questions] li {counter-increment: prompts; padding: 1rem; border: 0; border-radius: .6rem}
+.studio-analysis [data-testid=ai-questions] li > p:first-child::before {content: counter(prompts, decimal-leading-zero); color: var(--studio-action); font-weight: 700; margin-inline-end: .6rem}
+.studio-stale {border-inline-start: .2rem solid var(--studio-mark); color: #763921; background: #fff2eb; padding: 1rem; font-size: .9rem; margin-bottom: .8rem}
+.studio-roles {margin-block: 1rem; font-size: .88rem; display: grid; gap: .8rem}
+.studio-roles li > div, .studio-ledger > div {display: flex; justify-content: space-between; gap: .4rem; flex-wrap: wrap}
+.studio-roles li > div:last-child {color: #42534f; font-size: .82rem}
+.studio-meter {display: flex; min-block-size: .5rem; background: #d6e0db; margin-block: .5rem; overflow: hidden; border-radius: .2rem}
+.studio-meter i {display: block; min-block-size: inherit; background: var(--part, var(--studio-action)); transition: inline-size .22s}
+.studio-meter i:nth-child(3n+2), .studio-ledger div:nth-child(3n+2) {--part: #6678a5}
+.studio-meter i:nth-child(3n), .studio-ledger div:nth-child(3n) {--part: #957037}
+.studio-editor .studio-fee.studio-fee {--part: var(--studio-mark)}
+.studio-split {min-block-size: .85rem; margin-block: .9rem}
+.studio-split i {box-shadow: inset 1px 0 white}
+.studio-ledger {font-size: .88rem}
+.studio-ledger > div {padding-block: .4rem; border-block-end: 1px solid var(--studio-stroke)}
+.studio-ledger dt::before {display: inline-block; content: ""; inline-size: .6rem; block-size: .6rem; border-radius: 2px; margin-inline-end: .5rem; background: var(--part, var(--studio-action))}
+.studio-ledger dt,.studio-ledger dd {overflow-wrap: anywhere}
+.studio-editor .brief-summary {padding: 1.25rem; border-radius: .5rem; line-height: 1.6; overflow-wrap: anywhere}
+@media (min-width: 861px) and (max-width: 1200px) {
+  .studio-rail {inset-block-start: 9rem; max-block-size: calc(100dvh - 10rem)}
+  .studio-editor .surface[id^="brief-"] {scroll-margin-block-start: 4rem}
+}
+@media (max-width: 860px) {
+  .project-studio .brief-flow {grid-template-columns: minmax(0, 1fr); gap: 1rem}
+  .studio-rail {position: static; max-block-size: none; overflow: visible}
+  .studio-total, .studio-rail h2 {display: none}
+  .studio-rail nav {display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; position: relative; padding-block-end: 1.75rem}
+  .studio-rail a {min-block-size: 2.75rem; justify-content: center; border-block-start-width: 2px}
+  .studio-rail a span {position: absolute; inset-block-start: 2.75rem; inset-inline-start: 0}
+  .studio-rail a:not([aria-current]) span {clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden}
+  .studio-rail a:focus-visible {background: #e7f2eb}
+  .studio-rail a:focus-visible span {clip-path: none; width: auto; height: auto}
+  .studio-rail nav:has(a:focus-visible) a:not(:focus-visible) span {clip-path: inset(50%)}
+  .studio-editor .grid > * {min-width: 0}
+}
+@media (max-width: 600px) {
+  .studio-editor .studio-analyse {width: 100%}
+  .studio-editor #brief-3 .flex.justify-between {flex-wrap: wrap}
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-meter i {transition: none}
+}

@@ -1,0 +1,21 @@
+# One-service image for hosts that run a single container (Render): build the web app, then let
+# the API serve it next to /api, /uploads and /socket.io from one origin. The VPS stack
+# (docker-compose.yml with nginx) does not use this file.
+FROM node:24-alpine AS web
+WORKDIR /web
+COPY frontend/package*.json ./
+RUN npm ci && npm ls --depth=0 >/dev/null
+COPY frontend/ ./
+RUN npm run build
+
+FROM node:24-alpine
+ENV NODE_ENV=production WEB_DIR=/app/web
+WORKDIR /app
+COPY api/package*.json ./
+RUN npm ci --omit=dev && npm ls --omit=dev --depth=0 >/dev/null && npm cache clean --force
+COPY api/ ./
+COPY --from=web /web/dist /app/web
+RUN mkdir -p /app/uploads /app/private_uploads && chown -R node:node /app/uploads /app/private_uploads && chmod 700 /app/private_uploads
+USER node
+EXPOSE 8800
+CMD ["node", "server.js"]

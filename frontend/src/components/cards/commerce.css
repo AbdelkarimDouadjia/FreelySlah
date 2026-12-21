@@ -1,0 +1,53 @@
+@import "./directory.css";
+.detail-layout {display:grid;grid-template-columns:minmax(0,1fr);gap:2rem;align-items:start}
+.detail-layout > * {min-width:0}
+.detail-order {grid-row:2}
+.shop-detail > nav {padding-block-end:1rem;border-block-end:1px solid var(--catalog-line);margin-block-end:1.75rem}
+.shop-detail h1,.profile-folio h1 {font-weight:650;font-size:clamp(1.7rem,2.4vw,2.6rem);line-height:1.15;letter-spacing:-.03em;color:var(--catalog-ink)}
+.shop-detail h1:lang(ar),.profile-folio h1:lang(ar){letter-spacing:normal;line-height:1.5}
+.shop-detail .detail-order .surface,.shop-bag aside .surface {border-radius:.75rem; border:1px solid var(--catalog-line)}
+.detail-order .surface:first-child,.shop-bag aside .surface:first-child {border-block-start:4px solid var(--catalog-jade)}
+.detail-order .text-3xl,.detail-order p.text-2xl,.shop-bag aside dl > div:last-child {color:var(--catalog-jade)}
+.detail-order button, .detail-order select {min-height:44px}
+.detail-order button[aria-label^="+"],.detail-order button[aria-label^="−"] {min-width:44px}
+.detail-order button:disabled,.shop-bag button:disabled {opacity:.55}
+.package-picker {display:flex;flex-wrap:wrap;gap:.45rem;margin-block-end:1rem}
+.package-picker button {flex-basis:5rem; border:1px solid var(--catalog-line);border-radius:.5rem; padding:.45rem;overflow-wrap:anywhere}
+.package-picker button[aria-pressed=true],.visit-panel button[aria-pressed=true] {background:var(--catalog-jade);color:white;border-color:var(--catalog-jade)}
+.visit-panel h3 {font-size:1.25rem}
+.visit-panel [data-testid=visit-fee],.visit-panel .chosen-time {background:var(--wash);color:var(--ink);padding:.75rem;border-radius:.375rem}
+.visit-panel [data-testid=slot] {min-inline-size:4rem}
+.visit-panel button[aria-pressed=false]:hover {border-color:var(--catalog-jade)}
+.visit-panel select,.visit-panel textarea,.visit-panel input:not([type=radio]) {inline-size:100%}
+.visit-panel .chosen-time {display:flex;flex-wrap:wrap;justify-content:space-between;font-weight:600;gap:.5rem}
+.detail-story h2,.profile-folio h2,.shop-bag h2,.agenda-day h2 {font-size:1.3rem;letter-spacing:-.02em;color:var(--catalog-ink)}
+.detail-story table th {background:var(--wash)}
+.detail-story table :is(th,td) {min-inline-size:8rem}
+.profile-folio .surface,.shop-bag .checkout-flow > div > .surface,.shop-bag .cart-line,.agenda-day [data-testid=booking-row] {
+  border:0;border-radius:0;background:transparent;border-block-start:1px solid var(--catalog-line);padding:1.3rem 0;
+}
+.profile-folio .surface.folio-person {border:0; border-radius:.75rem; padding:1.25rem;background:var(--wash)}
+.folio-person .talent-picture {inline-size:7rem}
+.shop-bag .cart-line img {inline-size:5rem;aspect-ratio:1}
+.shop-bag .cart-line > button {display:grid;place-items:center}
+.shop-bag .bag-items > button {min-block-size:44px;text-decoration:underline}
+.shop-bag aside dl > div:last-child {font-size:1.25rem}
+.agenda-day {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+.agenda-day h2 {font-size:1.15rem;font-weight:650;padding-block-start:1rem}
+.agenda-day [data-testid=booking-row] {padding-inline:0!important}
+.agenda-day [data-testid=visit-fee-state] {font-size:.875rem; color:var(--catalog-jade);font-weight:600}
+.agenda select {max-inline-size:100%}
+@media(min-width:1024px) {
+  .detail-layout {grid-template-columns:minmax(0,1.8fr) minmax(21rem,1fr);gap:2.5rem}
+  .detail-order {grid-column:2;grid-row:1/3;position:sticky;top:6rem}
+  .detail-order:has(.visit-panel) {position:static}
+  .detail-story {grid-column:1;grid-row:2}
+  .agenda-day {grid-template-columns:1fr 3fr;gap:2rem}
+  .agenda-day h2 {border-block-start:3px solid var(--catalog-rust)}
+  .shop-bag aside .surface {position:sticky;top:6rem}
+}
+@media(max-width:639px) {
+  .shop-detail .detail-order .surface {padding:1rem}
+  .agenda-day h2 {margin:0}
+  .detail-order button {overflow-wrap:anywhere}
+}

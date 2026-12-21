@@ -1,0 +1,69 @@
+{
+  "node": "v22.23.5",
+  "note": "copies of the 61 evaluation profiles: speed and exactness only, not quality",
+  "results": [
+    {
+      "sellers": 3000,
+      "indexBuildMs": 2913,
+      "findMatchesMs": {
+        "p50": 28.9,
+        "p95": 47.1,
+        "max": 48
+      },
+      "inMemory": {
+        "loadMs": 1035,
+        "rankP50Ms": 5.7
+      },
+      "pool": {
+        "median": 738,
+        "max": 1138,
+        "shareOfSellers": 24.6
+      },
+      "queries": 24,
+      "sameTopScores": 24,
+      "truncatedPools": 0
+    },
+    {
+      "sellers": 10000,
+      "indexBuildMs": 8164,
+      "findMatchesMs": {
+        "p50": 56.5,
+        "p95": 84.5,
+        "max": 85.8
+      },
+      "inMemory": {
+        "loadMs": 3475,
+        "rankP50Ms": 26.2
+      },
+      "pool": {
+        "median": 1804,
+        "max": 3280,
+        "shareOfSellers": 18
+      },
+      "queries": 24,
+      "sameTopScores": 24,
+      "truncatedPools": 6
+    },
+    {
+      "sellers": 50000,
+      "indexBuildMs": 38217,
+      "findMatchesMs": {
+        "p50": 96.8,
+        "p95": 134.7,
+        "max": 138.6
+      },
+      "inMemory": {
+        "loadMs": 18591,
+        "rankP50Ms": 174.1
+      },
+      "pool": {
+        "median": 2460,
+        "max": 4100,
+        "shareOfSellers": 4.9
+      },
+      "queries": 24,
+      "sameTopScores": 24,
+      "truncatedPools": 24
+    }
+  ]
+}

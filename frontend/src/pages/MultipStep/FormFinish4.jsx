@@ -1,103 +1,83 @@
-import React, { useContext, useState, useEffect } from "react";
+import { useContext, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import AppContext from "./Context";
 import "./styles.module.css";
-import { useNavigate } from "react-router-dom";
-import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-import newRequest from "../../utils/newRequest";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { AuthContext } from "../../context/AuthContext";
+import { homePath } from "../../utils/format";
+import { t } from "../../i18n";
+
+const clean = (v) => (v === null || v === undefined || v === "" || v === "null" || v === "undefined" ? undefined : v);
 
 const FormFinish = () => {
-  const { currentUser, updateUser } = useContext(AuthContext);
-  const userInfo = currentUser;
-
+  const { updateUser } = useContext(AuthContext);
   const navigate = useNavigate();
+  const [saving, setSaving] = useState(false);
+  const { userDetails: ctx } = useContext(AppContext);
+  const name = ctx.userDisplayName || ctx.userName || "";
 
-  // If the user is not found in the local storage, redirect to the login page
-  useEffect(() => {
-    if (!userInfo) {
-      navigate("/login");
-    }
-  }, [userInfo, navigate]);
-
-  const [error, setError] = useState(null);
-  const myContext = useContext(AppContext);
-  const updateContext = myContext.userDetails;
-
-  const name = updateContext.userName;
-
-  const userProfile =
-    [
-      {
-        userEducation: (updateContext.userEducation || []).map((education) => ({
-          school: `${education.school}`,
-          degree: `${education.degree}`,
-          fieldOfStudy: `${education.areaOfStudy}`,
-          startYear: `${education.dataSchoolFrom}`,
-          endYear: `${education.dataSchoolTo}`,
-          description: `${education.descEducation}`,
-        })),
-        // This is just an array of strings
-        userSkills: (updateContext.userSkills || []).map((skill) => ({
-          skill: `${skill}`,
-        })),
-        workExperience: (updateContext.workExperience || []).map((work) => ({
-          title: `${work.jobRole}`,
-          company: `${work.companyName}`,
-          startYear: `${work.dateWorkFrom}`,
-          endYear: `${work.dateWorkTo}`,
-          description: `${work.descWork}`,
-        })),
-        userLanguages: (updateContext.userLanguages || []).map((language) => ({
-          language: `${language.language}`,
-          proficiency: `${language.proficiency}`,
-        })),
-      },
-    ] || [];
+  const userProfile = [
+    {
+      userEducation: (ctx.userEducation || []).map((e) => ({
+        school: e.school,
+        degree: e.degree,
+        fieldOfStudy: e.areaOfStudy,
+        startYear: e.dataSchoolFrom,
+        endYear: e.dataSchoolTo,
+        description: e.descEducation,
+      })),
+      userSkills: (ctx.userSkills || []).map((skill) => ({ skill: typeof skill === "string" ? skill : skill?.skill })),
+      workExperience: (ctx.workExperience || []).map((w) => ({
+        title: w.jobRole,
+        company: w.companyName,
+        startYear: w.dateWorkFrom,
+        endYear: w.dateWorkTo,
+        description: w.descWork,
+      })),
+      userLanguages: (ctx.userLanguages || []).map((l) => ({ language: l.language, proficiency: l.proficiency })),
+    },
+  ];
 
   const finish = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
-      const storeImg = await updateContext.storeImg;
-      const img = await updateContext.userImg;
-      const dataFinal = {
-        _id: `${userInfo._id}`,
-        username: `${updateContext.userName}`,
-        displayName: `${updateContext.userDisplayName}`,
-        dob: `${updateContext.userDOB}`,
-        desc: `${updateContext.userDescription}`,
-        gender: `${updateContext.userGender}`,
-        phone: `${updateContext.userPhone}`,
-        isSeller: `${updateContext.isSeller}`,
-        userIdType: `${updateContext.userIdType}`,
-        userIdNumber: `${updateContext.userIdNumber}`,
-        userIssuedD: `${updateContext.userIssuedD}`,
-        userExpiredD: `${updateContext.userExpiredD}`,
-        userOccupation: `${updateContext.userOccupation}`,
-        freelancerType: `${updateContext.freelancerType}`,
-        city: `${updateContext.city}`,
-        state: `${updateContext.state}`,
-        userProfile: userProfile ? userProfile : [],
+      const data = {
+        username: clean(ctx.userName),
+        displayName: clean(ctx.userDisplayName),
+        dob: clean(ctx.userDOB),
+        desc: clean(ctx.userDescription),
+        gender: clean(ctx.userGender),
+        phone: clean(ctx.userPhone),
+        isSeller: ctx.isSeller === true || ctx.isSeller === "true",
+        userIdType: clean(ctx.userIdType),
+        userIdNumber: clean(ctx.userIdNumber),
+        userIssuedD: clean(ctx.userIssuedD),
+        userExpiredD: clean(ctx.userExpiredD),
+        userOccupation: clean(ctx.userOccupation),
+        freelancerType: clean(ctx.freelancerType),
+        country: clean(ctx.userCountry),
+        city: clean(ctx.city),
+        state: clean(ctx.state),
+        img: clean(ctx.userImg),
+        userProfile,
         userStore: {
-          storeImg: `${storeImg ? storeImg : ""}`,
-          storeName: `${updateContext.userStoreName}`,
-          storeLocation: `${updateContext.userStoreLocation}`,
-          storeCat: `${updateContext.userStoreCategory}`,
-          storeDesc: `${updateContext.userStoreDescription}`,
+          storeImg: clean(ctx.storeImg),
+          storeName: clean(ctx.userStoreName),
+          storeLocation: clean(ctx.userStoreLocation),
+          storeCat: clean(ctx.userStoreCategory),
+          storeDesc: clean(ctx.userStoreDescription),
         },
-        ...(img === null ? { img: `${userInfo.img}` } : { img: `${img}` }),
       };
-      updateUser({ ...currentUser, ...dataFinal });
-
-      await newRequest.post("/stepper/welcome", dataFinal);
-      currentUser.isSeller
-        ? navigate("/homefreelancer")
-        : navigate("/homeclient");
-
-      toast.success("welcome", { position: "top-right" });
+      const res = await newRequest.post("/stepper/welcome", data);
+      updateUser(res.data);
+      toast.success(t("Welcome to FreelySlah!"));
+      navigate(homePath(res.data), { replace: true });
     } catch (err) {
-      setError(err.response.data);
-      toast.error(error, { position: "top-right" });
+      toast.error(getErrorMessage(err));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -108,28 +88,26 @@ const FormFinish = () => {
           <div className="w-full flex items-center justify-center my-5 overflow-hidden ">
             <img
               className="done mx-auto w-40 h-40 z-20"
-              src="/src/assets/success.png"
-              alt="success"
+              src="/static/success.png"
+              alt={t("success")}
             />
             <img
               className="done mx-auto w-72 h-64 absolute z-10"
-              src="/src/assets/party.png"
-              alt="success"
+              src="/static/party.png"
+              alt={t("success")}
             />
           </div>
           <h2 className="text-lg md-b:text-xl font-bold !text-[#333] !z-30 relative">
-            Congratulation {name} ! You are all set up now 👌
+            {t("Congratulation")} {name} {t("! You are all set up now 👌")}
           </h2>
           <h4 className="text-xs text-[#00000099]">
-            You have completed your profile set up successfully, you can now
-            start using the FreelySlah ✨
+            {t("You have completed your profile set up successfully, you can now start using the FreelySlah ✨")}
           </h4>
 
-          <button className="border mt-8 w-fit font-bold px-7 py-[5px] text-lg   border-[#1DBF73] !bg-[#0E9F6E]  hover:!bg-[#046c4e] text-white rounded-md   ">
-            Finish
+          <button disabled={saving} className="disabled:opacity-60 border mt-8 w-fit font-bold px-7 py-[5px] text-lg   border-fs-brand !bg-fs-brand  hover:!bg-fs-brand-deep text-white rounded-md   ">
+            {saving ? t("Saving…") : t("Finish")}
           </button>
-          {/* Handle notifications */}
-          <ToastContainer />
+
         </form>
       </div>
     </>

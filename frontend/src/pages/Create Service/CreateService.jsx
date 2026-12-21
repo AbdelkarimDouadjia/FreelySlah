@@ -7,6 +7,8 @@ import Requirements from "./steps/Requirements";
 import Gallery from "./steps/Gallery";
 import Publish from "./steps/Publish";
 import { MdOutlineEdit, MdCheck } from "react-icons/md"; // Import check icon
+import { toast } from "react-toastify";
+import { t } from "../../i18n";
 
 const CreateService = () => {
   const [step, setStep] = useState(1);
@@ -57,7 +59,7 @@ const CreateService = () => {
     if (validateSteps(targetStep)) {
       setStep(targetStep);
     } else {
-      alert("Please complete the required steps before proceeding.");
+      toast.warning(t("Please complete the required steps before proceeding."));
     }
   };
 
@@ -97,7 +99,7 @@ const CreateService = () => {
               <div className="absolute inset-0 flex !items-center !justify-center">
                 <div
                   className="md-b:w-[95%] w-[88%] border-t-2 border-gray-300 mb-5"
-                  style={{ borderTopColor: step > 1 ? "#0E9F6E" : "gray" }} // Change color of the line
+                  style={{ borderTopColor: step > 1 ? "var(--brand)" : "gray" }} // Change color of the line
                 ></div>
               </div>
               {[
@@ -116,9 +118,9 @@ const CreateService = () => {
                   <div
                     className={`flex items-center justify-center w-7 h-7 rounded-full border-2 ${
                       step === i + 1
-                        ? "border-[#0E9F6E] bg-[#0E9F6E] text-white"
+                        ? "border-fs-brand bg-fs-brand text-white"
                         : step > i + 1
-                        ? "border-[#0E9F6E] bg-[#0E9F6E] text-white"
+                        ? "border-fs-brand bg-fs-brand text-white"
                         : "border-gray-300 bg-white text-gray-500"
                     }`}
                   >
@@ -133,7 +135,7 @@ const CreateService = () => {
                   <span
                     className={`mt-2 text-sm ${
                       step === i + 1 || step > i + 1
-                        ? "text-[#0E9F6E]"
+                        ? "text-fs-brand"
                         : "text-gray-500"
                     }`}
                   >

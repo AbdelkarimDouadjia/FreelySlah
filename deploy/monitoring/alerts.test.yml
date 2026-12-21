@@ -1,0 +1,115 @@
+# Unit tests for alerts.yml: `promtool test rules deploy/monitoring/alerts.test.yml`
+# (run in CI by the API job). Each case feeds synthetic series and checks which alerts fire.
+rule_files:
+  - alerts.yml
+evaluation_interval: 1m
+
+tests:
+  # A 5-minute job that stopped succeeding fires after three intervals plus the 5 m hold;
+  # a healthy one doesn't.
+  - interval: 1m
+    input_series:
+      - series: 'freelyslah_job_last_success_timestamp_seconds{job="payment_maintenance"}'
+        values: '0+0x40'          # last success at t=0, never again
+      - series: 'freelyslah_job_interval_seconds{job="payment_maintenance"}'
+        values: '300+0x40'
+      - series: 'freelyslah_job_last_success_timestamp_seconds{job="booking_expiry"}'
+        values: '0+60x40'         # succeeds every minute
+      - series: 'freelyslah_job_interval_seconds{job="booking_expiry"}'
+        values: '300+0x40'
+      - series: 'freelyslah_uptime_seconds'
+        values: '20000+60x40'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: BackgroundJobStale
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: BackgroundJobStale
+        exp_alerts:
+          - exp_labels: { severity: page, job: payment_maintenance }
+            exp_annotations:
+              summary: "Background job payment_maintenance has not succeeded for three intervals"
+              runbook: "docs/OPERATIONS.md#background-job-stale"
+
+  # In the first three hours after a start, a job that hasn't succeeded yet (timestamp 0)
+  # doesn't page: the hourly ones may not have run.
+  - interval: 1m
+    input_series:
+      - series: 'freelyslah_job_last_success_timestamp_seconds{job="orphan_file_purge"}'
+        values: '0+0x30'
+      - series: 'freelyslah_job_interval_seconds{job="orphan_file_purge"}'
+        values: '300+0x30'
+      - series: 'freelyslah_uptime_seconds'
+        values: '60+60x30'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: BackgroundJobStale
+        exp_alerts: []
+
+  # 5 % server errors for 15 minutes pages; 1 % doesn't.
+  - interval: 1m
+    input_series:
+      - series: 'freelyslah_http_requests_total{method="GET",route="/api/gigs",status="200"}'
+        values: '0+570x20'
+      - series: 'freelyslah_http_requests_total{method="GET",route="/api/gigs",status="500"}'
+        values: '0+30x20'
+      - series: 'freelyslah_http_requests_total{method="GET",route="/api/orders",status="200"}'
+        values: '0+990x20'
+      - series: 'freelyslah_http_requests_total{method="GET",route="/api/orders",status="503"}'
+        values: '0+10x20'
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: "More than 2 % of requests fail with a server error"
+              runbook: "docs/OPERATIONS.md#errors-or-slow-responses"
+
+  - interval: 1m
+    input_series:
+      - series: 'freelyslah_http_requests_total{method="GET",route="/api/orders",status="200"}'
+        values: '0+990x20'
+      - series: 'freelyslah_http_requests_total{method="GET",route="/api/orders",status="500"}'
+        values: '0+10x20'
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: HighErrorRate
+        exp_alerts: []
+
+  # Reconciliation: a high exception pages at once; a clean run doesn't.
+  - interval: 1m
+    input_series:
+      - series: 'freelyslah_reconciliation_high_exceptions'
+        values: '0 0 2 2'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ReconciliationHighExceptions
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ReconciliationHighExceptions
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: "Payment reconciliation found 2 critical or high exceptions"
+              runbook: "docs/OPERATIONS.md#reconciliation-exceptions"
+
+  # Slow responses: p95 well above 1.5 s for 20 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'freelyslah_http_request_duration_seconds_bucket{route="/api/gigs",le="0.5"}'
+        values: '0+10x30'
+      - series: 'freelyslah_http_request_duration_seconds_bucket{route="/api/gigs",le="2.5"}'
+        values: '0+10x30'
+      - series: 'freelyslah_http_request_duration_seconds_bucket{route="/api/gigs",le="5"}'
+        values: '0+100x30'
+      - series: 'freelyslah_http_request_duration_seconds_bucket{route="/api/gigs",le="+Inf"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: SlowResponses
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              summary: "95th percentile response time above 1.5 s"
+              runbook: "docs/OPERATIONS.md#errors-or-slow-responses"

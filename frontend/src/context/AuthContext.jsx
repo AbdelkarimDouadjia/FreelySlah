@@ -1,11 +1,22 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import PropTypes from "prop-types";
+import { useQueryClient } from "@tanstack/react-query";
+import newRequest from "../utils/newRequest";
 
 export const AuthContext = createContext();
 
+const read = () => {
+  try {
+    return JSON.parse(localStorage.getItem("currentUser")) || null;
+  } catch {
+    return null;
+  }
+};
+
 export const AuthContextProvider = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState(
-    JSON.parse(localStorage.getItem("currentUser")) || null
-  );
+  const [currentUser, setCurrentUser] = useState(read);
+  // true until the session cookie has been checked against the server once
+  const [checking, setChecking] = useState(true);
 
   const [currentProject, setCurrentProject] = useState({
     _id: "",
@@ -20,26 +31,73 @@ export const AuthContextProvider = ({ children }) => {
     scopeLevel: "",
     scopeHiring: "",
     attachments: [],
-    tierPrice: null, // Add tierPrice property
+    tierPrice: null,
   });
 
-  const updateUser = (data) => {
-    setCurrentUser(data);
-  };
+  const updateUser = useCallback((data) => setCurrentUser(data || null), []);
+  const updateProject = (data) => setCurrentProject(data);
 
-  const updateProject = (data) => {
-    setCurrentProject(data);
-  };
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await newRequest.get("/auth/me", { skipAuthRedirect: true });
+      setCurrentUser(res.data);
+      return res.data;
+    } catch (err) {
+      if ([401, 403].includes(err?.response?.status)) setCurrentUser(null);
+      return null;
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await newRequest.post("/auth/logout", null, { skipAuthRedirect: true });
+    } catch {
+      /* ignore */
+    }
+    setCurrentUser(null);
+  }, []);
+
+  // The httpOnly cookie is the source of truth: validate the session once on load
+  useEffect(() => {
+    refreshUser();
+  }, [refreshUser]);
+
+  // Any 401 from the API means the cookie expired: drop the local session
+  useEffect(() => {
+    const onExpired = () => setCurrentUser(null);
+    window.addEventListener("auth:expired", onExpired);
+    return () => window.removeEventListener("auth:expired", onExpired);
+  }, []);
+
+  // Cached queries belong to whoever was signed in (wallet, conversations, payout details…).
+  // When the identity changes (log out, log in as someone else, session expired) none of it may
+  // be shown to the next person, so the whole cache goes; public data simply refetches.
+  const queryClient = useQueryClient();
+  const identity = useRef(currentUser?._id || null);
+  useEffect(() => {
+    const id = currentUser?._id || null;
+    if (id === identity.current) return;
+    identity.current = id;
+    queryClient.cancelQueries();
+    queryClient.clear();
+  }, [currentUser, queryClient]);
 
   useEffect(() => {
     localStorage.setItem("currentUser", JSON.stringify(currentUser));
+    window.dispatchEvent(new CustomEvent("currentUserUpdated", { detail: currentUser }));
   }, [currentUser]);
 
   return (
     <AuthContext.Provider
-      value={{ currentUser, updateUser, currentProject, updateProject }}
+      value={{ currentUser, updateUser, refreshUser, logout, checking, currentProject, updateProject }}
     >
       {children}
     </AuthContext.Provider>
   );
 };
+
+AuthContextProvider.propTypes = { children: PropTypes.node };
+
+export const useAuth = () => useContext(AuthContext);

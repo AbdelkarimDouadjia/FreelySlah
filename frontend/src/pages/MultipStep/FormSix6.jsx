@@ -1,8 +1,8 @@
 import React, { useState, useContext, useEffect } from "react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import AppContext from "./Context";
 import upload from "../../utils/upload";
+import { t } from "../../i18n";
 
 const FormSix6 = () => {
   const myContext = useContext(AppContext);
@@ -25,19 +25,26 @@ const FormSix6 = () => {
   const [file, setFile] = useState(null);
 
   const upload1 = async (file) => {
-    const url = await upload(file);
+    const url = await upload(file, "stores");
     return url;
   };
 
-  const next = () => {
+  const next = async () => {
     if (!updateContext.userStoreName) {
-      toast.error("Please enter your Store Name");
+      toast.error(t("Please enter your Store Name"));
     } else if (!updateContext.userStoreLocation) {
-      toast.error("Please enter your Store Location");
+      toast.error(t("Please enter your Store Location"));
     } else if (!updateContext.userStoreCategory) {
-      toast.error("Please enter your Store Category");
+      toast.error(t("Please enter your Store Category"));
     } else {
-      if (file) updateContext.setStoreImg(upload1(file));
+      if (file) {
+        const url = await upload1(file);
+        if (!url) {
+          toast.error(t("Could not upload the store image. Please try again."));
+          return;
+        }
+        updateContext.setStoreImg(url);
+      }
       updateContext.setStep(updateContext.currentPage + 1);
     }
   };
@@ -54,10 +61,10 @@ const FormSix6 = () => {
     <div className="min-h-screen flex items-center justify-center bg-gray-100">
       <div className="container mx-auto p-4">
         <h2 className="text-2xl font-semibold mb-2 text-center">
-          Store Details
+          {t("Store Details")}
         </h2>
         <p className="text-gray-600 mb-6 text-center">
-          You can always change them later.
+          {t("You can always change them later.")}
         </p>
 
         <div className="bg-white mx-auto p-6 rounded-lg shadow-lg w-full max-w-2xl">
@@ -75,12 +82,12 @@ const FormSix6 = () => {
                   {storeImage ? (
                     <img
                       src={storeImage}
-                      alt="Store"
+                      alt={t("Store")}
                       className="object-cover w-full h-full"
                     />
                   ) : (
                     <div className="flex items-center justify-center h-full text-gray-400">
-                      Upload Image
+                      {t("Upload Image")}
                     </div>
                   )}
                 </div>
@@ -89,7 +96,7 @@ const FormSix6 = () => {
           </div>
 
           <div className="mb-7">
-            <label>Store Name</label>
+            <label>{t("Store Name")}</label>
             <input
               type="text"
               value={storeName}
@@ -99,12 +106,12 @@ const FormSix6 = () => {
               }}
               className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                 focus-within:outline-none focus-within:border placeholder:text-sm placeholder:text-[#BEB5C3]"
-              placeholder="Ex: Awesome Store"
+              placeholder={t("Ex: Awesome Store")}
               required
             />
           </div>
           <div className="mb-7">
-            <label>Store Location</label>
+            <label>{t("Store Location")}</label>
             <input
               type="text"
               value={storeLocation}
@@ -114,12 +121,12 @@ const FormSix6 = () => {
               }}
               className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                 focus-within:outline-none focus-within:border placeholder:text-sm placeholder:text-[#BEB5C3]"
-              placeholder="Ex: New York, NY"
+              placeholder={t("Ex: New York, NY")}
               required
             />
           </div>
           <div className="mb-7">
-            <label>Products Category / Description</label>
+            <label>{t("Products Category / Description")}</label>
             <input
               type="text"
               value={productCategory}
@@ -129,12 +136,12 @@ const FormSix6 = () => {
               }}
               className="block p-4 w-full input bg-[#ffffff] focus:outline-none focus:border-[#2525258a] 
                 focus-within:outline-none focus-within:border placeholder:text-sm placeholder:text-[#BEB5C3]"
-              placeholder="Ex: Electronics, Clothing, etc."
+              placeholder={t("Ex: Electronics, Clothing, etc.")}
               required
             />
           </div>
-          <div className="flex flex-col w-full text-left mb-7">
-            <label htmlFor="descStore">Description (Optional)</label>
+          <div className="flex flex-col w-full text-start mb-7">
+            <label htmlFor="descStore">{t("Description (Optional)")}</label>
             <textarea
               name="descStore"
               id="descStore"
@@ -144,7 +151,7 @@ const FormSix6 = () => {
                 updateContext.setStoreDescription(e.target.value);
               }}
               className="block w-full h-24 input focus:outline-none focus:border-[#2525258a] bg-white focus-within:outline-none placeholder:text-sm placeholder:text-[#BEB5C3] p-2"
-              placeholder="Description"
+              placeholder={t("Description")}
             ></textarea>
           </div>
 
@@ -155,18 +162,17 @@ const FormSix6 = () => {
                 updateContext.setStep(updateContext.currentPage - 2)
               }
             >
-              Previous
+              {t("Previous")}
             </button>
             <button
               onClick={next}
-              className="px-5 py-2 bg-[#0E9F6E] text-white rounded-3xl hover:bg-[#046c4e]"
+              className="px-5 py-2 bg-fs-brand text-white rounded-3xl hover:bg-fs-brand-deep"
             >
-              Next
+              {t("Next")}
             </button>
           </div>
         </div>
       </div>
-      <ToastContainer />
     </div>
   );
 };

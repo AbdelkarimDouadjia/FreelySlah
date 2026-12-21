@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
-
 @tailwind components;
 @tailwind utilities;
 @tailwind base;
@@ -9,7 +7,7 @@
 .btn-transparent:before,
 .btn-white:before,
 .ud-btn:before {
-	background-color: #5bbb7b;
+	background-color: var(--brand);
 	content: "";
 	height: 100%;
 	left: -100%;
@@ -24,7 +22,7 @@
 }
 
 .btn-thm:hover:before {
-	background-color: #1f4b3f;
+	background-color: var(--ink);
 }
 
 .btn-thm:hover:before,
@@ -47,7 +45,17 @@
 }
 
 body {
-	font-family: "DM Sans", sans-serif;
+	font-family: var(--latin);
+}
+
+/* Arabic interface: an Arabic typeface first, Latin text (names, numbers) falls back to the Latin face */
+html[lang="ar"] body {
+	font-family: var(--arabic);
+	line-height: 1.7;
+}
+/* Arrows and chevrons point the other way in right-to-left */
+[dir="rtl"] .flip-rtl {
+	transform: scaleX(-1);
 }
 /* @layer base {
 	section {
@@ -65,6 +73,21 @@ body {
 		@apply inline-block font-normal tracking-normal  relative overflow-hidden text-center z-0 transition-all duration-500 ease-in-out
 	}
 
+	.btn-primary {
+		@apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[var(--brand)] text-white font-medium hover:bg-[var(--ink)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed
+	}
+
+	.btn-outline {
+		@apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-[#222] text-[#222] font-medium bg-white hover:bg-[#222] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed
+	}
+
+	.btn-danger {
+		@apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed
+	}
+
+	.form-input {
+		@apply w-full px-3 py-2.5 border border-[#E9E9E9] rounded-lg bg-white text-[#222] text-sm outline-none focus:border-[var(--brand)] focus:ring-1 focus:ring-[var(--brand)]
+	}
+
 
 }
-

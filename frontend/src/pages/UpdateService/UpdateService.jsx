@@ -8,7 +8,9 @@ import Gallery from "./steps/Gallery";
 import Publish from "./steps/Publish";
 import { MdOutlineEdit, MdCheck } from "react-icons/md"; // Import check icon
 import { useParams } from "react-router-dom";
-import newRequest from "../../utils/newRequest";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { toast } from "react-toastify";
+import { t } from "../../i18n";
 
 const UpdateService = () => {
   const { id } = useParams();
@@ -24,13 +26,13 @@ const UpdateService = () => {
   const [serviceRequirements, setServiceRequirements] = useState([]);
   const [serviceDescription, setServiceDescription] = useState("");
   const [maxProjects, setMaxProjects] = useState(0);
+  const [serviceWhere, setServiceWhere] = useState(null);
 
   useEffect(() => {
     const fetchServiceDetails = async () => {
       try {
         const res = await newRequest.get(`/gigs/single/${id}`);
         const service = res.data;
-        console.log(service);
         setGigId(service._id);
         setServiceTitle(service.title);
         setServiceCategory(service.category);
@@ -42,8 +44,9 @@ const UpdateService = () => {
         setServiceRequirements(service.serviceRequirement);
         setServiceDescription(service.serviceDescription);
         setMaxProjects(service.maxProjects);
+        setServiceWhere({ serviceMode: service.serviceMode || "remote", serviceRadiusKm: service.serviceRadiusKm ?? 50, priceOnQuote: !!service.priceOnQuote });
       } catch (err) {
-        console.log(err.response.data.message);
+        toast.error(getErrorMessage(err));
       }
     };
 
@@ -83,7 +86,7 @@ const UpdateService = () => {
     if (validateSteps(targetStep)) {
       setStep(targetStep);
     } else {
-      alert("Please complete the required steps before proceeding.");
+      toast.warning(t("Please complete the required steps before proceeding."));
     }
   };
 
@@ -100,6 +103,7 @@ const UpdateService = () => {
     serviceDescription: serviceDescription,
     maxProjects: maxProjects,
     gigId: gigId,
+    serviceWhere,
 
     setServiceTitle,
     setServiceCategory,
@@ -125,7 +129,7 @@ const UpdateService = () => {
               <div className="absolute inset-0 flex !items-center !justify-center">
                 <div
                   className="md-b:w-[95%] w-[88%] border-t-2 border-gray-300 mb-5"
-                  style={{ borderTopColor: step > 1 ? "#0E9F6E" : "gray" }} // Change color of the line
+                  style={{ borderTopColor: step > 1 ? "var(--brand)" : "gray" }} // Change color of the line
                 ></div>
               </div>
               {[
@@ -144,9 +148,9 @@ const UpdateService = () => {
                   <div
                     className={`flex items-center justify-center w-7 h-7 rounded-full border-2 ${
                       step === i + 1
-                        ? "border-[#0E9F6E] bg-[#0E9F6E] text-white"
+                        ? "border-fs-brand bg-fs-brand text-white"
                         : step > i + 1
-                        ? "border-[#0E9F6E] bg-[#0E9F6E] text-white"
+                        ? "border-fs-brand bg-fs-brand text-white"
                         : "border-gray-300 bg-white text-gray-500"
                     }`}
                   >
@@ -161,7 +165,7 @@ const UpdateService = () => {
                   <span
                     className={`mt-2 text-sm ${
                       step === i + 1 || step > i + 1
-                        ? "text-[#0E9F6E]"
+                        ? "text-fs-brand"
                         : "text-gray-500"
                     }`}
                   >

@@ -1,0 +1,174 @@
+/* FreelySlah identity, derived from the logo.
+   - Pine #00251E is the ink: text, borders, the story band and the footer.
+   - Lime #BEF264 is the highlighter behind "Slah": it marks what is chosen, active or ready, and always
+     sits under pine text. Never lime text on a light ground.
+   - Playfair Display (the logo's "freely") is the voice for headlines; Instrument Sans carries the
+     information. Arabic: Amiri for headlines, IBM Plex Sans Arabic for text.
+   Tokens live in market.css. */
+
+@font-face{font-family:"Playfair Display";src:url(/studio/playfair-latin.woff2) format("woff2");font-weight:400 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Playfair Display";src:url(/studio/playfair-latin-ext.woff2) format("woff2");font-weight:400 900;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Playfair Display";src:url(/studio/playfair-italic-latin.woff2) format("woff2");font-weight:400 900;font-style:italic;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Playfair Display";src:url(/studio/playfair-italic-latin-ext.woff2) format("woff2");font-weight:400 900;font-style:italic;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Instrument Sans";src:url(/studio/instrument-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Instrument Sans";src:url(/studio/instrument-latin-ext.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Amiri";src:url(/studio/amiri-bold-arabic.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url(/studio/plex-arabic-400.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url(/studio/plex-arabic-600.woff2) format("woff2");font-weight:500 700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+/* the logo's "Slah", subset (SIL OFL) */
+@font-face{font-family:"Dancing Script";src:url(/studio/logo-dancing.woff2) format("woff2");font-weight:700;font-display:block}
+
+/* registered so CSS transitions (not only GSAP) can draw the highlighter */
+@property --hl{syntax:"<percentage>";inherits:false;initial-value:100%}
+
+/* ---------- base ---------- */
+body,body .market-home,main#content{background:var(--paper)}
+body{color:var(--ink)}
+:where(main) :where(h1,h2){font-family:var(--display);font-weight:600;letter-spacing:-.015em;color:var(--ink)}
+:lang(ar) :where(main) :where(h1,h2){font-family:var(--display-ar);font-weight:700;letter-spacing:normal;line-height:1.45}
+::selection{background:var(--lime);color:var(--ink)}
+
+/* The highlighter: the block behind "Slah", drawn under text. GSAP or a class change moves --hl 0% -> 100%. */
+.hl{color:var(--ink);background:linear-gradient(var(--lime),var(--lime)) no-repeat 0 92%/var(--hl) .62em;padding-inline:.06em;margin-inline:-.06em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+[dir=rtl] .hl{background-position:100% 92%}
+/* on dark surfaces the ink text must sit wholly on lime, or its ascenders vanish */
+.studio-poster .hl{background-size:var(--hl) 100%;background-position-y:0;padding-block:0 .06em}
+
+/* ---------- logo ---------- */
+.studio-brand{display:inline-flex;align-items:center;font-size:1.6rem;line-height:1}
+.wordmark{display:inline-flex;align-items:baseline;gap:.25em;white-space:nowrap;color:#022C22;line-height:1}
+.wordmark-freely{font:italic 600 1em/1 "Playfair Display",Georgia,serif;color:#022C22}
+.wordmark-slah{font:700 1em/1 "Dancing Script",cursive;color:#022C22;background:#BEF264;margin-inline-start:-2px}
+.wordmark--large{font-size:2.6rem}
+
+/* ---------- buttons and fields ---------- */
+.btn-lime{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-block-size:48px;padding-inline:1.35rem;background:var(--lime);color:var(--ink);border:1.5px solid var(--ink);border-radius:12px;font-weight:650;white-space:nowrap;transition:background var(--speed),color var(--speed),translate var(--speed)}
+.btn-lime:hover{background:var(--ink);color:var(--lime)}
+.btn-lime:active{translate:0 1px}
+[dir=rtl] :is(.btn-lime,.btn-ink,.home-head a,.way-links a,.ps-go) svg{transform:scaleX(-1)}
+body .btn-primary{background:var(--brand);border-color:var(--brand);color:#fff;border-radius:12px;font-weight:650}
+body .btn-primary:hover{background:var(--ink);border-color:var(--ink)}
+body .btn-outline{border:1.5px solid var(--ink);color:var(--ink);border-radius:12px;background:#fff;font-weight:650}
+body .btn-outline:hover{background:var(--wash);color:var(--ink)}
+main :is(.form-input,.input,select,textarea):focus{border-color:var(--brand)}
+
+/* ---------- team stage (hero demo) ---------- */
+.stage{position:relative;margin:0;justify-self:center;inline-size:min(100%,34rem)}
+.stage-board{position:relative;isolation:isolate}
+/* the lime block behind the card: the same gesture as the block behind "Slah" */
+.stage-brief::before{content:"";position:absolute;inset:1.6rem -1rem -1rem 1.4rem;background:var(--lime);border:1.5px solid var(--ink);border-radius:22px;rotate:-3deg;z-index:-1}
+[dir=rtl] .stage-brief::before{inset:1.6rem 1.4rem -1rem -1rem;rotate:3deg}
+.stage-brief{position:relative;background:#fff;border:1.5px solid var(--ink);border-radius:22px;padding:clamp(1.1rem,2.4vw,1.6rem);box-shadow:0 40px 70px -40px rgb(0 37 30 / .5)}
+.stage-kicker{font-size:.85rem;font-weight:600;color:var(--muted)}
+.stage-brief h3{font-family:var(--display);font-weight:600;font-size:clamp(1.3rem,2vw,1.65rem);line-height:1.15;margin-block:.25rem 1.1rem}
+:lang(ar) .stage-brief h3{font-family:var(--display-ar);font-weight:700;line-height:1.5}
+.stage-budget{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-size:.9rem;color:var(--muted)}
+.stage-total{font-weight:700;color:var(--ink);font-size:1.05rem}
+.stage-total small{font-weight:500;color:var(--muted);font-size:.85rem}
+.stage-bar{block-size:10px;margin-block:.5rem 1.35rem;background:var(--wash);border-radius:99px;overflow:hidden}
+.stage-bar i{display:block;block-size:100%;inline-size:100%;background:var(--brand);border-radius:99px;transform-origin:0 50%;transform:scaleX(.84)}
+[dir=rtl] .stage-bar i{transform-origin:100% 50%}
+.stage-seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.seat{display:grid;justify-items:center;gap:.4rem;text-align:center;padding:.75rem .35rem;border-radius:14px;background:var(--paper);transition:background .3s}
+.seat-role{font-size:.78rem;font-weight:600;color:var(--muted);line-height:1.25;min-block-size:2.5em;display:grid;place-items:center}
+.seat-slot{display:grid;place-items:center;inline-size:62px;block-size:62px;border-radius:50%;border:2px dashed var(--line-strong);transition:border-color .3s,box-shadow .3s}
+.seat-person{display:block;inline-size:54px;block-size:54px;border-radius:50%;overflow:hidden}
+.seat-person img{inline-size:100%;block-size:100%;object-fit:cover}
+.seat-name{font-size:.85rem;font-weight:700;opacity:.25;transition:opacity .3s}
+.seat.is-filled{background:var(--wash)}
+.seat.is-filled .seat-slot{border:2px solid var(--ink);box-shadow:0 0 0 4px var(--lime)}
+.seat.is-filled .seat-name{opacity:1}
+.stage-ready{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .6rem;margin-block-start:1.1rem;font-weight:700}
+.stage-ready .hl{font-size:1.05rem}
+.stage-date{font-weight:500;color:var(--muted);font-size:.88rem}
+.stage-check{flex:none;inline-size:1.5rem;block-size:1.5rem;padding:.2rem;border-radius:50%;background:var(--ink)}
+.stage-check path{fill:none;stroke:var(--lime);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.stage-pool{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-block-start:1.35rem}
+.stage-cand{position:relative;z-index:2;border-radius:999px;transition:box-shadow .25s,filter .3s}
+.stage-person{display:inline-flex;align-items:center;gap:.5rem;padding-block:.3rem;padding-inline:.3rem .85rem;background:#fff;border:1.5px solid var(--line);border-radius:999px;transition:border-color .25s}
+.stage-person img{inline-size:36px;block-size:36px;border-radius:50%;object-fit:cover}
+.stage-person>span{display:grid;line-height:1.15;text-align:start}
+.stage-person b{font-size:.82rem}
+.stage-person small{font-size:.74rem;color:var(--muted)}
+.stage-cand.is-looking .stage-person{border-color:var(--ink)}
+.stage-cand.is-looking{box-shadow:0 0 0 4px var(--lime)}
+.stage-cand.is-passed{filter:grayscale(1);opacity:.45}
+.stage.is-compact{inline-size:min(100%,27rem)}
+.stage.is-compact .stage-pool{gap:.4rem}
+
+/* ---------- section heads ---------- */
+.home-head{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:.75rem 2rem;margin-block-end:1.75rem}
+.home-head h2{font-size:clamp(2rem,3.8vw,3.3rem);line-height:1.05}
+.home-shelf{padding-block:clamp(3rem,6vw,5rem) 0}
+
+/* ---------- page headings, empty states ---------- */
+.studio-heading{padding-block-end:1.35rem;border-block-end:1px solid var(--line)}
+.studio-heading h1{font-size:clamp(2rem,3.4vw,3.1rem);line-height:1.08}
+.studio-empty{text-align:center;background:#fff;padding:3rem 1rem;border:1.5px dashed var(--line-strong);border-radius:var(--panel)}
+.studio-empty::before{content:"";display:block;inline-size:2.4rem;block-size:.9rem;margin:0 auto 1.1rem;background:var(--lime);rotate:-3deg;border-radius:3px}
+
+/* ---------- sign in / sign up ---------- */
+.studio-access{display:flex;align-items:stretch;background:var(--paper);min-height:100dvh}
+.studio-access>div:not(.fixed){flex:1;min-width:0;height:100dvh}
+.studio-access>div>div:first-child{background:transparent}
+.studio-access h1{font-family:var(--display);font-weight:600;font-size:clamp(2.1rem,3.2vw,3rem);line-height:1.08;color:var(--ink)}
+.studio-access h1:lang(ar){font-family:var(--display-ar);font-weight:700;line-height:1.5}
+.studio-access a:not(.studio-brand){color:var(--brand)}
+.studio-access button[type=submit]{background:var(--ink)!important;color:#fff;min-height:50px;border-radius:12px}
+.studio-access button[type=submit]:hover{background:var(--brand)!important}
+.studio-access .input{border:1.5px solid var(--line-strong)!important;background:#fff;min-height:2.9rem;border-radius:12px}
+.studio-access input::placeholder{color:var(--muted)!important;opacity:1}
+.studio-poster{position:relative;width:46%;height:100dvh;overflow:hidden;background:var(--ink);display:grid;align-content:center;justify-items:center;gap:clamp(1.5rem,3vw,2.5rem);padding:3vw}
+.studio-poster>p{font-family:var(--display);font-weight:600;font-size:clamp(2.4rem,3.8vw,4.4rem);line-height:1.04;color:#fff;text-align:center;letter-spacing:-.02em}
+.studio-poster>p:lang(ar){font-family:var(--display-ar);font-weight:700;line-height:1.45}
+
+
+/* ---------- job ticket: "what to do next" (workspace) and "waiting on you" (dashboards) ---------- */
+.ticket{--stub:var(--lime);--stub-ink:var(--ink);position:relative;display:grid;grid-template-columns:4.5rem minmax(0,1fr);margin-block:1.25rem 1.75rem;background:#fff;color:var(--ink);border:1.5px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 30px 60px -45px rgb(0 37 30 / .55)}
+.ticket.is-wait{--stub:var(--amber)}
+.ticket.is-late{--stub:var(--late);--stub-ink:#fff}
+.ticket-stub{position:relative;display:grid;place-items:center;background:var(--stub);border-inline-end:2px dashed var(--ink)}
+.ticket-stub::before,.ticket-stub::after{content:"";position:absolute;inset-inline-end:-.6rem;inline-size:1.1rem;block-size:1.1rem;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink)}
+.ticket-stub::before{inset-block-start:-.65rem}
+.ticket-stub::after{inset-block-end:-.65rem}
+.ticket-stub i{display:block;inline-size:1.5rem;block-size:1.5rem;border-radius:50%;border:3px solid var(--stub-ink);box-shadow:inset 0 0 0 4px var(--stub),inset 0 0 0 10px var(--stub-ink)}
+.ticket-body{display:grid;gap:.55rem;padding:1.15rem clamp(1rem,2.4vw,1.6rem) 1.25rem}
+.ticket-label{font-family:var(--latin);font-size:.9rem;font-weight:600;color:var(--muted);letter-spacing:normal;text-transform:none;margin:0}
+.ticket-label:lang(ar){font-family:var(--arabic)}
+.work-next-main{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem}
+.work-next-main p,.desk-queue .ticket-body>p{font-family:var(--display);font-size:clamp(1.4rem,2.4vw,1.95rem);font-weight:600;line-height:1.15;max-inline-size:30ch}
+:lang(ar) :is(.work-next-main p,.desk-queue .ticket-body>p){font-family:var(--display-ar);font-weight:700;line-height:1.5;font-size:clamp(1.2rem,2vw,1.55rem)}
+.work-next-main button{min-block-size:2.9rem;padding-inline:1.25rem;border-radius:12px;background:var(--lime);color:var(--ink);border:1.5px solid var(--ink);font-weight:650;white-space:nowrap;transition:background var(--speed),color var(--speed)}
+.work-next-main button:hover{background:var(--ink);color:var(--lime)}
+.ticket ul{display:grid;border-block-start:1.5px dashed var(--line);margin-block-start:.25rem}
+.ticket li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem 1rem;padding-block:.6rem}
+.ticket li+li{border-block-start:1px solid var(--line)}
+.ticket li>span{display:inline-flex;align-items:center;gap:.65rem;font-weight:600}
+.ticket li>span::before{content:"";flex:none;inline-size:.6rem;block-size:.6rem;border-radius:50%;background:var(--brand)}
+.ticket li:is(.is-urgent,.is-wait)>span::before{background:var(--amber)}
+.ticket li.is-late>span::before{background:var(--late)}
+.desk-queue li>span{font-size:clamp(1.02rem,1.5vw,1.15rem)}
+.ticket li :is(button,a){display:inline-flex;align-items:center;gap:.35rem;min-block-size:2.6rem;padding-inline:.2rem;color:var(--ink);font-weight:650;font-size:.92rem;background:linear-gradient(var(--lime),var(--lime)) no-repeat 0 100%/100% 3px;border-radius:0;transition:background-size .3s var(--ease)}
+.ticket li :is(button,a):hover{background-size:100% .55em;background-position-y:80%}
+[dir=rtl] .ticket li :is(button,a){background-position-x:100%}
+[dir=rtl] .ticket li a svg{transform:scaleX(-1)}
+
+/* ---------- product pages ---------- */
+:where(main) :where(h1){font-family:var(--display);font-weight:600}
+:where(main) :where(h1):lang(ar){font-family:var(--display-ar);font-weight:700}
+
+/* ---------- responsive ---------- */
+@media(max-width:600px){
+ .studio-brand{font-size:1.35rem}
+ .stage-brief::before{inset:1.2rem -.5rem -.6rem .7rem}
+ .seat-slot{inline-size:54px;block-size:54px}
+ .seat-person{inline-size:46px;block-size:46px}
+ .seat-role{font-size:.72rem}
+ .panel-plan{grid-template-columns:minmax(0,1fr) auto}
+ .panel-plan-bar{grid-column:1/-1;grid-row:2}
+ .panel-board{grid-template-columns:minmax(0,1fr)}
+ .ticket{grid-template-columns:3rem minmax(0,1fr)}
+ .ticket-stub i{inline-size:1.1rem;block-size:1.1rem;border-width:2px;box-shadow:inset 0 0 0 3px var(--stub),inset 0 0 0 8px var(--stub-ink)}
+}
+@media(max-width:1023px){.studio-poster{display:none}}
+@media(max-width:480px){.studio-access>div>div:first-child{padding:1rem}.studio-access .studio-brand{font-size:1.3rem}}

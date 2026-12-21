@@ -1,15 +1,16 @@
 	import React, { useState, useContext, useEffect } from "react";
+import { useAuth } from "../../context/AuthContext.jsx";
 	import "./MultiStep.css";
-	import { ToastContainer, toast } from "react-toastify";
-	import "react-toastify/dist/ReactToastify.css";
-	import AppContext from "./Context";
+	import { toast } from "react-toastify";
+		import AppContext from "./Context";
 	import { useNavigate } from "react-router-dom";
+import { t } from "../../i18n";
 
 	const FormFreelancer = () => {
 	const myContext = useContext(AppContext);
 	const updateContext = myContext.userDetails;
 	const [selectedValue, setSelectedValue] = useState("");
-	const userInfo = JSON.parse(localStorage.getItem("currentUser"));
+	const userInfo = useAuth().currentUser;
 	const navigate = useNavigate();
 
 	// You should call navigate() in a React.useEffect(), not when your component is first rendered.
@@ -45,7 +46,7 @@
 
 	const next = () => {
 		if (updateContext.freelancerType == null) {
-		toast.error("Please select an option");
+		toast.error(t("Please select an option"));
 		} else {
 		//   if (updateContext.isSeller === true)
 		// updateContext.setStep(updateContext.currentPage + 1);
@@ -61,13 +62,13 @@
 				<form className=" max-[699px]:border-none  max-[699px]:p-0  ">
 				<div className="!text-center ">
 					<h2 className="pb-2 my-6 text-[32px] tracking-[-1px] leading-[46px] font-bold break-words text-[#333] mb-8 ">
-					Choose your freelancing type
+					{t("Choose your freelancing type")}
 					</h2>
 					<div className="flex flex-wrap justify-center lg-b:px-4  xl-b:px-28	mb-16">
 					<div
-						className={`custom-control w-full md-b:w-2/5 md-b:mr-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-[#0e9f6e]  focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3]  ${
+						className={`custom-control w-full md-b:w-2/5 md-b:me-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-fs-brand  focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3]  ${
 						selectedValue === "client"
-							? "bg-[#fafafa] border-2 !border-[#0e9f6e]  cursor-pointer  "
+							? "bg-[#fafafa] border-2 !border-fs-brand  cursor-pointer  "
 							: ""
 						}`}
 					>
@@ -94,19 +95,19 @@
 						>
 						{/* <MdOutlineMan className="text-[#222] text-[50px] font-normal" /> */}
 						<img
-							src="/src/assets/icons8-work.gif"
-							alt="product"
+							src="/static/icons8-work.gif"
+							alt={t("product")}
 							className="w-[60px] h-[60px] m-auto"
 						/>{" "}
 						<span className="cap-opt-1 font-semibold text-[20px] align-middle flex items-center ">
-							I&apos;m a freelancer service
+							{t("I'm a freelancer service")}
 						</span>
 						</label>
 					</div>
 					<div
-						className={`custom-control w-full md-b:w-2/5 md-b:mr-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-[#0e9f6e]  focus:outline-none focus:border-[#0e9f6e] focus-within:outline-none focus-within:border-[#0e9f6e] placeholder:text-sm placeholder:text-[#BEB5C3] ${
+						className={`custom-control w-full md-b:w-2/5 md-b:me-5 border-2 border-transparent outline-1 outline hover:outline-[#b7b1b1] outline-[#e9e9e9] rounded-[16px] mb-[20px] pt-[26px] px-[30px] pb-[35px] relative cursor-pointer block transition-all duration-150 ease-in-out  hover:!bg-[#fafafa] hover:!border-1 hover:!border-fs-brand  focus:outline-none focus:border-fs-brand focus-within:outline-none focus-within:border-fs-brand placeholder:text-sm placeholder:text-[#BEB5C3] ${
 						selectedValue === "freelancer"
-							? "bg-[#fafafa] border-2 !border-[#0e9f6e] cursor-pointer  "
+							? "bg-[#fafafa] border-2 !border-fs-brand cursor-pointer  "
 							: ""
 						}`}
 					>
@@ -133,12 +134,12 @@
 						>
 						{/* <MdOutlineMan className="text-[#222] text-[50px] font-normal" /> */}
 						<img
-							src="/src/assets/icons8-product.gif"
-							alt="product"
+							src="/static/icons8-product.gif"
+							alt={t("product")}
 							className="w-[64px] h-[64px] m-auto"
 						/>
 						<span className="cap-opt-1 font-semibold text-[20px] align-middle  flex items-center">
-							I&apos;m a freelancer selling products
+							{t("I'm a freelancer selling products")}
 						</span>
 						</label>
 					</div>
@@ -148,14 +149,12 @@
 					<button
 						type="button"
 						onClick={next}
-						className="w-[200px] h-[50px] rounded-3xl font-extrabold ud-btn btn-thm btn-white relative add-joining text-[15px] py-[13px] px-[25px] xxs-b:py-[5px] xxs-b:px-[30px]  transition-all duration-500 ease-linear cursor-pointer outline-none !bg-[#5BBB7B] border-2 !border-[#5BBB7B] text-white hover:!text-white hover:!border-[#1F4B3F] "
+						className="w-[200px] h-[50px] rounded-3xl font-extrabold ud-btn btn-thm btn-white relative add-joining text-[15px] py-[13px] px-[25px] xxs-b:py-[5px] xxs-b:px-[30px]  transition-all duration-500 ease-linear cursor-pointer outline-none !bg-fs-brand border-2 !border-fs-brand text-white hover:!text-white hover:!border-fs-ink "
 					>
-						Continue
+						{t("Continue")}
 					</button>
 					</div>
 				</div>
-				{/* Handle notifications */}
-				<ToastContainer />
 				</form>
 			</div>
 			</div>

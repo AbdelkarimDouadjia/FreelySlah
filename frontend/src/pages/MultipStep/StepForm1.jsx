@@ -2,28 +2,32 @@ import React, { useState, useEffect, useContext } from "react";
 import "./styles.module.css";
 import AppContext from "./Context";
 import FormOne1 from "./FormOne1";
-import FormTwo2 from "./FormTwo2";
+import { Spinner } from "../../components/ui";
 import FormThree3 from "./FormThree3.jsx";
 import FormFinish4 from "./FormFinish4";
-import Navbar from "../../components/NavbarF/NavbarF";
 import MultiStep from "./MultiStep";
 import FormFreelancer from "./FormFreelancer.jsx";
 import { useNavigate } from "react-router-dom";
 import FormFive5 from "./FormFive5.jsx";
 import FormSix6 from "./FormSix6.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { homePath } from "../../utils/format";
+import { Link } from "react-router-dom";
+import { Wordmark } from "../../components/ui";
+import { t } from "../../i18n";
+import "../Auth/auth.css";
+import "./MultiStep.css";
+
+// The location step imports the global city dataset. Earlier steps don't need it.
+const FormTwo2 = React.lazy(() => import("./FormTwo2"));
 
 const StepForm1 = () => {
   const { currentUser } = useContext(AuthContext);
   const navigate = useNavigate();
 
-  // if currentUser has no description then navigate to login page
+  // Onboarding is done once: users with a completed profile go to their dashboard
   useEffect(() => {
-    if (currentUser.desc !== null && currentUser.isSeller === true) {
-      navigate("/");
-    } else if (currentUser.desc === null && currentUser.isSeller === false) {
-      navigate("/");
-    }
+    if (currentUser?.profileCompleted) navigate(homePath(currentUser), { replace: true });
   }, [currentUser, navigate]);
 
   const [step, setStep] = useState(0);
@@ -114,18 +118,29 @@ const StepForm1 = () => {
 
   return (
     <AppContext.Provider value={{ userDetails }}>
-      <div className="main">
-        <Navbar />
-
-        {/* <ProgressBar /> */}
+      <div className="onboard">
+        <header className="onboard-bar">
+          <Link to="/" className="studio-brand" aria-label={t("FreelySlah home")}><Wordmark animate /></Link>
+          <div className="onboard-progress" role="progressbar" aria-label={t("Profile setup")} aria-valuemin={0} aria-valuemax={7} aria-valuenow={step}>
+            <span>{t("Profile setup")} · {Math.round(((step + 1) / 8) * 100)}%</span>
+            <div><i style={{ inlineSize: `${((step + 1) / 8) * 100}%` }} /></div>
+          </div>
+          <Link to={homePath(currentUser)} className="onboard-exit">{t("Finish later")}</Link>
+        </header>
+        <div className="onboard-main" key={step}>
         {step === 0 && <MultiStep />}
         {step === 1 && <FormFreelancer />}
         {step === 2 && <FormFive5 />}
         {step === 3 && <FormSix6 />}
         {step === 4 && <FormOne1 />}
-        {step === 5 && <FormTwo2 />}
+        {step === 5 && (
+          <React.Suspense fallback={<Spinner />}>
+            <FormTwo2 />
+          </React.Suspense>
+        )}
         {step === 6 && <FormThree3 />}
         {step === 7 && <FormFinish4 />}
+        </div>
       </div>
     </AppContext.Provider>
   );

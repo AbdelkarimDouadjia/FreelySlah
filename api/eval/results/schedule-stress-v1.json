@@ -1,0 +1,56 @@
+{
+  "sizes": [
+    {
+      "roles": 8,
+      "solves": 80,
+      "found": 80,
+      "unproven": 39,
+      "unprovenByObjective": {
+        "quality": 12,
+        "earliest": 7,
+        "balanced": 20
+      },
+      "worstMs": 1010.315381,
+      "comparedWithCpsat": 20,
+      "sameQuality": 16,
+      "missedFeasible": 0,
+      "meanGapPct": 0.38177648566402855,
+      "maxGapPct": 0.4830917874396135
+    },
+    {
+      "roles": 10,
+      "solves": 80,
+      "found": 56,
+      "unproven": 41,
+      "unprovenByObjective": {
+        "earliest": 14,
+        "balanced": 14,
+        "quality": 13
+      },
+      "worstMs": 1004.616039,
+      "comparedWithCpsat": 20,
+      "sameQuality": 7,
+      "missedFeasible": 0,
+      "meanGapPct": 3.6682153887014235,
+      "maxGapPct": 4.21455938697318
+    },
+    {
+      "roles": 12,
+      "solves": 80,
+      "found": 76,
+      "unproven": 57,
+      "unprovenByObjective": {
+        "quality": 19,
+        "earliest": 18,
+        "balanced": 19,
+        "cost": 1
+      },
+      "worstMs": 1004.362596,
+      "comparedWithCpsat": 20,
+      "sameQuality": 2,
+      "missedFeasible": 0,
+      "meanGapPct": 4.587362866462365,
+      "maxGapPct": 12.842105263157894
+    }
+  ]
+}

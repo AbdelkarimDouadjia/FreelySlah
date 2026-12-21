@@ -1,0 +1,399 @@
+{
+  "synthetic": true,
+  "instances": 400,
+  "newcomerShare": 0.39267489711934156,
+  "fitBuckets": [
+    [
+      0.2,
+      0.47
+    ],
+    [
+      0.47,
+      0.73
+    ],
+    [
+      0.73,
+      1.01
+    ]
+  ],
+  "rows": [
+    {
+      "name": "production",
+      "weights": {
+        "fit": 0.5,
+        "rating": 0.3,
+        "experience": 0.1,
+        "recommended": 0.1
+      },
+      "instances": 295,
+      "teamChanged": 0,
+      "membersChanged": 0,
+      "regretOfProduction": {
+        "mean": 0,
+        "max": 0
+      },
+      "newcomerShareOfPicks": 0.16651418115279049,
+      "newcomerSelectionRatioByFit": [
+        0.7,
+        0.37,
+        0.26
+      ]
+    },
+    {
+      "name": "fit ×0.5",
+      "weights": {
+        "fit": 0.333,
+        "rating": 0.4,
+        "experience": 0.133,
+        "recommended": 0.133
+      },
+      "instances": 295,
+      "teamChanged": 0.4406779661016949,
+      "membersChanged": 0.17840805123513268,
+      "regretOfProduction": {
+        "mean": 0.007709388003924778,
+        "max": 0.07006369426751592
+      },
+      "newcomerShareOfPicks": 0.11527904849039342,
+      "newcomerSelectionRatioByFit": [
+        0.37,
+        0.2,
+        0.17
+      ]
+    },
+    {
+      "name": "fit ×1.5",
+      "weights": {
+        "fit": 0.6,
+        "rating": 0.24,
+        "experience": 0.08,
+        "recommended": 0.08
+      },
+      "instances": 295,
+      "teamChanged": 0.2745762711864407,
+      "membersChanged": 0.09240622140896615,
+      "regretOfProduction": {
+        "mean": 0.002274425633699842,
+        "max": 0.04516129032258064
+      },
+      "newcomerShareOfPicks": 0.21225983531564502,
+      "newcomerSelectionRatioByFit": [
+        0.92,
+        0.5,
+        0.36
+      ]
+    },
+    {
+      "name": "rating ×0.5",
+      "weights": {
+        "fit": 0.588,
+        "rating": 0.176,
+        "experience": 0.118,
+        "recommended": 0.118
+      },
+      "instances": 295,
+      "teamChanged": 0.15932203389830507,
+      "membersChanged": 0.05215004574565416,
+      "regretOfProduction": {
+        "mean": 0.0007342128173251172,
+        "max": 0.030303030303030304
+      },
+      "newcomerShareOfPicks": 0.1838975297346752,
+      "newcomerSelectionRatioByFit": [
+        0.83,
+        0.43,
+        0.29
+      ]
+    },
+    {
+      "name": "rating ×1.5",
+      "weights": {
+        "fit": 0.435,
+        "rating": 0.391,
+        "experience": 0.087,
+        "recommended": 0.087
+      },
+      "instances": 295,
+      "teamChanged": 0.15932203389830507,
+      "membersChanged": 0.059469350411710885,
+      "regretOfProduction": {
+        "mean": 0.0009084559389150476,
+        "max": 0.02112676056338028
+      },
+      "newcomerShareOfPicks": 0.1537053979871912,
+      "newcomerSelectionRatioByFit": [
+        0.6,
+        0.33,
+        0.24
+      ]
+    },
+    {
+      "name": "experience ×0.5",
+      "weights": {
+        "fit": 0.526,
+        "rating": 0.316,
+        "experience": 0.053,
+        "recommended": 0.105
+      },
+      "instances": 295,
+      "teamChanged": 0.21694915254237288,
+      "membersChanged": 0.0686184812442818,
+      "regretOfProduction": {
+        "mean": 0.0017209806776972486,
+        "max": 0.03333333333333333
+      },
+      "newcomerShareOfPicks": 0.21866422689844464,
+      "newcomerSelectionRatioByFit": [
+        0.82,
+        0.48,
+        0.38
+      ]
+    },
+    {
+      "name": "experience ×1.5",
+      "weights": {
+        "fit": 0.476,
+        "rating": 0.286,
+        "experience": 0.143,
+        "recommended": 0.095
+      },
+      "instances": 295,
+      "teamChanged": 0.13220338983050847,
+      "membersChanged": 0.04757548032936871,
+      "regretOfProduction": {
+        "mean": 0.0010523589614360562,
+        "max": 0.030100334448160536
+      },
+      "newcomerShareOfPicks": 0.13998170173833485,
+      "newcomerSelectionRatioByFit": [
+        0.57,
+        0.28,
+        0.21
+      ]
+    },
+    {
+      "name": "recommended ×0.5",
+      "weights": {
+        "fit": 0.526,
+        "rating": 0.316,
+        "experience": 0.105,
+        "recommended": 0.053
+      },
+      "instances": 295,
+      "teamChanged": 0.2033898305084746,
+      "membersChanged": 0.07319304666056725,
+      "regretOfProduction": {
+        "mean": 0.0015917513726045234,
+        "max": 0.04195804195804196
+      },
+      "newcomerShareOfPicks": 0.15736505032021958,
+      "newcomerSelectionRatioByFit": [
+        0.74,
+        0.37,
+        0.23
+      ]
+    },
+    {
+      "name": "recommended ×1.5",
+      "weights": {
+        "fit": 0.476,
+        "rating": 0.286,
+        "experience": 0.095,
+        "recommended": 0.143
+      },
+      "instances": 295,
+      "teamChanged": 0.15254237288135594,
+      "membersChanged": 0.05763952424519671,
+      "regretOfProduction": {
+        "mean": 0.0014030630765509893,
+        "max": 0.034722222222222224
+      },
+      "newcomerShareOfPicks": 0.17749313815187556,
+      "newcomerSelectionRatioByFit": [
+        0.67,
+        0.34,
+        0.29
+      ]
+    },
+    {
+      "name": "fit only",
+      "weights": {
+        "fit": 1,
+        "rating": 0,
+        "experience": 0,
+        "recommended": 0
+      },
+      "instances": 295,
+      "teamChanged": 0.6983050847457627,
+      "membersChanged": 0.34400731930466605,
+      "regretOfProduction": {
+        "mean": 0.04007673343763338,
+        "max": 0.2265193370165746
+      },
+      "newcomerShareOfPicks": 0.38609332113449224,
+      "newcomerSelectionRatioByFit": [
+        1.34,
+        0.85,
+        0.94
+      ]
+    },
+    {
+      "name": "reputation first",
+      "weights": {
+        "fit": 0.3,
+        "rating": 0.5,
+        "experience": 0.1,
+        "recommended": 0.1
+      },
+      "instances": 295,
+      "teamChanged": 0.49830508474576274,
+      "membersChanged": 0.2031107044830741,
+      "regretOfProduction": {
+        "mean": 0.007561467247038899,
+        "max": 0.06461538461538462
+      },
+      "newcomerShareOfPicks": 0.10795974382433669,
+      "newcomerSelectionRatioByFit": [
+        0.36,
+        0.19,
+        0.15
+      ]
+    },
+    {
+      "name": "equal",
+      "weights": {
+        "fit": 0.25,
+        "rating": 0.25,
+        "experience": 0.25,
+        "recommended": 0.25
+      },
+      "instances": 295,
+      "teamChanged": 0.6338983050847458,
+      "membersChanged": 0.3000914913083257,
+      "regretOfProduction": {
+        "mean": 0.044103379665589304,
+        "max": 0.21686746987951808
+      },
+      "newcomerShareOfPicks": 0.10978956999085086,
+      "newcomerSelectionRatioByFit": [
+        0.22,
+        0.19,
+        0.18
+      ]
+    },
+    {
+      "name": "no experience",
+      "weights": {
+        "fit": 0.556,
+        "rating": 0.333,
+        "experience": 0,
+        "recommended": 0.111
+      },
+      "instances": 295,
+      "teamChanged": 0.423728813559322,
+      "membersChanged": 0.16742909423604757,
+      "regretOfProduction": {
+        "mean": 0.008086855787677465,
+        "max": 0.0718954248366013
+      },
+      "newcomerShareOfPicks": 0.2982616651418115,
+      "newcomerSelectionRatioByFit": [
+        1.01,
+        0.66,
+        0.61
+      ]
+    },
+    {
+      "name": "prior weight 1",
+      "weights": {
+        "fit": 0.5,
+        "rating": 0.3,
+        "experience": 0.1,
+        "recommended": 0.1
+      },
+      "priorWeight": 1,
+      "instances": 295,
+      "teamChanged": 0.061016949152542375,
+      "membersChanged": 0.01738334858188472,
+      "regretOfProduction": {
+        "mean": 0.00021033959343859398,
+        "max": 0.008547008547008548
+      },
+      "newcomerShareOfPicks": 0.1637694419030192,
+      "newcomerSelectionRatioByFit": [
+        0.68,
+        0.36,
+        0.25
+      ]
+    },
+    {
+      "name": "prior weight 10",
+      "weights": {
+        "fit": 0.5,
+        "rating": 0.3,
+        "experience": 0.1,
+        "recommended": 0.1
+      },
+      "priorWeight": 10,
+      "instances": 295,
+      "teamChanged": 0.09830508474576272,
+      "membersChanged": 0.03019213174748399,
+      "regretOfProduction": {
+        "mean": 0.00030554641488438907,
+        "max": 0.013605442176870748
+      },
+      "newcomerShareOfPicks": 0.17383348581884722,
+      "newcomerSelectionRatioByFit": [
+        0.77,
+        0.4,
+        0.27
+      ]
+    },
+    {
+      "name": "prior mean 3",
+      "weights": {
+        "fit": 0.5,
+        "rating": 0.3,
+        "experience": 0.1,
+        "recommended": 0.1
+      },
+      "priorMean": 3,
+      "instances": 295,
+      "teamChanged": 0.09491525423728814,
+      "membersChanged": 0.03293687099725526,
+      "regretOfProduction": {
+        "mean": 0.0004717371485726649,
+        "max": 0.014814814814814815
+      },
+      "newcomerShareOfPicks": 0.15096065873741996,
+      "newcomerSelectionRatioByFit": [
+        0.61,
+        0.32,
+        0.23
+      ]
+    },
+    {
+      "name": "prior mean 4",
+      "weights": {
+        "fit": 0.5,
+        "rating": 0.3,
+        "experience": 0.1,
+        "recommended": 0.1
+      },
+      "priorMean": 4,
+      "instances": 295,
+      "teamChanged": 0.11864406779661017,
+      "membersChanged": 0.036596523330283626,
+      "regretOfProduction": {
+        "mean": 0.00047395653527402393,
+        "max": 0.019867549668874173
+      },
+      "newcomerShareOfPicks": 0.18938700823421775,
+      "newcomerSelectionRatioByFit": [
+        0.82,
+        0.43,
+        0.31
+      ]
+    }
+  ]
+}

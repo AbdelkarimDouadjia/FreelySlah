@@ -1,55 +1,105 @@
-import express from "express";
+import { drainMatchNotifications } from "./services/matching.js";
+import http from "node:http";
+import { purgeOrphanFiles } from "./services/storage.js";
 import mongoose from "mongoose";
-import dotenv from "dotenv";
-import userRoute from "./routes/user.route.js";
-import gigRoute from "./routes/gig.route.js";
-import orderRoute from "./routes/order.route.js";
-import conversationRoute from "./routes/conversation.route.js";
-import messageRoute from "./routes/message.route.js";
-import reviewRoute from "./routes/review.route.js";
-import authRoute from "./routes/auth.route.js";
-import stepperRoute from "./routes/stepper.route.js";
-import projectRoute from "./routes/project.route.js";
-import cookieParser from "cookie-parser";
-import cors from "cors";
-import proposalRoute from "./routes/proposal.route.js";
+import env, { assertProductionConfig } from "./config/env.js";
+import { createApp } from "./app.js";
+import { initSocket } from "./services/socket.js";
+import { ensureAdmin } from "./scripts/ensureAdmin.js";
+import { log } from "./services/log.js";
+import User from "./models/user.model.js";
+import Gig from "./models/gig.model.js";
+import { supportsTransactions } from "./services/db.js";
+import { paymentMaintenance } from "./services/orders.js";
+import { expireBookings } from "./services/booking.js";
+import { settleVisits } from "./services/visits.js";
+import { pruneSellerIndex, syncSellerIndex } from "./services/sellerIndex.js";
+import { migrateTeamDrafts } from "./services/teamDiscovery.js";
+import { scheduleJob, recordReconciliation } from "./services/metrics.js";
+import { reconcilePayments } from "./services/reconciliation.js";
+import { recoverRuns } from "./services/agents/runner.js";
 
-const app = express();
-dotenv.config();
-mongoose.set("strictQuery", true);
-
-const connect = async () => {
-  try {
-    await mongoose.connect(process.env.MONGO);
-    console.log("Connected to mongoDB!");
-  } catch (error) {
-    console.log(error);
+// One-off for gigs created before locations were copied from the seller's profile
+const backfillGigLocations = async () => {
+  const sellers = await Gig.distinct("userId", { $or: [{ location: "" }, { location: { $exists: false } }] });
+  for (const id of sellers) {
+    const u = await User.findById(id).select("state city").lean();
+    if (u && (u.state || u.city)) await Gig.updateMany({ userId: id }, { location: u.state || u.city });
   }
 };
 
-app.use(cors({ origin: "http://localhost:5173", credentials: true }));
-app.use(express.json());
-app.use(cookieParser());
+mongoose.set("strictQuery", true);
 
-app.use("/api/auth", authRoute);
-app.use("/api/users", userRoute);
-app.use("/api/gigs", gigRoute);
-app.use("/api/orders", orderRoute);
-app.use("/api/projects", projectRoute);
-app.use("/api/conversations", conversationRoute);
-app.use("/api/messages", messageRoute);
-app.use("/api/reviews", reviewRoute);
-app.use("/api/stepper", stepperRoute);
-app.use("/api/proposals", proposalRoute);
+const start = async () => {
+  assertProductionConfig();
 
-app.use((err, req, res, next) => {
-  const errorStatus = err.status || 500;
-  const errorMessage = err.message || "Something went wrong!";
+  await mongoose.connect(env.MONGO, { serverSelectionTimeoutMS: 15000 });
+  console.log("Connected to MongoDB");
+  if (!(await supportsTransactions())) {
+    const msg = "MongoDB is not a replica set, so money operations can't run in transactions.";
+    if (env.isProd) throw new Error(`${msg} Use the bundled docker-compose MongoDB or a replica set / Atlas.`);
+    console.warn(`[db] ${msg} Fine for local development only.`);
+  }
+  await mongoose.syncIndexes().catch((e) => console.warn("[db] index sync warning:", e.message));
+  await User.updateMany({ isOnline: true }, { isOnline: false }); // reset stale presence
+  await ensureAdmin();
+  await backfillGigLocations().catch((e) => console.warn("[db] gig location backfill:", e.message));
 
-  return res.status(errorStatus).send(errorMessage);
-});
+  // Background jobs: each run is timed and counted (services/metrics.js); a failure is logged,
+  // counted and retried at the next interval. Their freshness shows in /api/health/ready.
+  // Every 5 minutes: finish interrupted activations, catch missed webhooks, expire reservations
+  scheduleJob("payment_maintenance", 5 * 60000, paymentMaintenance);
+  // Every 5 minutes: unanswered appointment requests past their expiry free their slot
+  // and visits that ended settle their fee (caught up here if the request that ended them crashed)
+  scheduleJob("booking_expiry", 5 * 60000, async () => {
+    await expireBookings();
+    await settleVisits();
+  });
+  // Hourly: erase private uploads that were never attached to anything within a day
+  scheduleJob("orphan_file_purge", 60 * 60000, purgeOrphanFiles);
+  // Matching index: built (or rebuilt for a new INDEX_VERSION) in the background at start, pruned hourly
+  syncSellerIndex({ force: true }).catch((e) => console.warn("[matching] index sync:", e.message));
+  scheduleJob("seller_index_prune", 60 * 60000, pruneSellerIndex, { runNow: false });
+  // Hourly: compare orders, payments and the ledger; the exception counts become alertable metrics
+  scheduleJob("reconciliation", 60 * 60000, async () => {
+    const report = await reconcilePayments();
+    recordReconciliation(report);
+    const high = report.exceptions.filter((e) => ["critical", "high"].includes(e.severity));
+    if (high.length) log.warn("reconciliation found exceptions", { count: report.exceptions.length, high: high.length, kinds: [...new Set(high.map((e) => e.kind))] });
+  });
 
-app.listen(8800, () => {
-  connect();
-  console.log("Backend server is running!");
+  // Agent runs cut off by the last shutdown: queued ones start again, running ones become retryable
+  await recoverRuns().catch((e) => console.warn("[agents] recovery:", e.message));
+
+  // Teams saved before team versions existed
+  await migrateTeamDrafts().catch((e) => console.warn("[teams] migration:", e.message));
+
+  const app = createApp();
+  const server = http.createServer(app);
+  initSocket(server);
+
+  // The native review runs on a separate loopback address. Container bindings are unchanged.
+  const listen = process.env.FREELY_REVIEW_LOOPBACK === "1" ? { port: env.PORT, host: "127.0.0.2" } : env.PORT;
+  server.listen(listen, () => {
+    console.log(`FreelySlah API listening on :${env.PORT} (${env.NODE_ENV})`);
+  });
+
+  const shutdown = (sig) => {
+    console.log(`${sig} received, shutting down…`);
+    server.close(async () => {
+      await drainMatchNotifications();
+      await mongoose.disconnect();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+};
+
+process.on("unhandledRejection", (err) => log.error("unhandled rejection", { err }));
+
+start().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
 });

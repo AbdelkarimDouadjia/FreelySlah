@@ -1,0 +1,142 @@
+# Alert rules for the FreelySlah API. Thresholds are starting points for a small deployment,
+# not tuned on real traffic: revisit them after the first weeks of production data.
+# Every alert names the runbook section in docs/OPERATIONS.md.
+groups:
+  - name: freelyslah-availability
+    rules:
+      - alert: ApiDown
+        expr: up{job="freelyslah-api"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "The API is not answering metrics scrapes"
+          runbook: "docs/OPERATIONS.md#api-down"
+
+      - alert: DatabaseDisconnected
+        expr: freelyslah_db_up == 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "The API has lost its MongoDB connection"
+          runbook: "docs/OPERATIONS.md#database-disconnected"
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(freelyslah_http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(freelyslah_http_requests_total[5m])), 1e-9) > 0.02
+          and sum(rate(freelyslah_http_requests_total[5m])) > 0.1
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "More than 2 % of requests fail with a server error"
+          runbook: "docs/OPERATIONS.md#errors-or-slow-responses"
+
+      - alert: SlowResponses
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(freelyslah_http_request_duration_seconds_bucket{route!="unmatched"}[5m]))) > 1.5
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "95th percentile response time above 1.5 s"
+          runbook: "docs/OPERATIONS.md#errors-or-slow-responses"
+
+      - alert: EventLoopBlocked
+        expr: freelyslah_event_loop_lag_p99_seconds > 0.5
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The Node event loop is blocked for more than 0.5 s at the 99th percentile"
+          runbook: "docs/OPERATIONS.md#errors-or-slow-responses"
+
+      - alert: MemoryHigh
+        expr: freelyslah_process_resident_memory_bytes > 1.5e9
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: "API resident memory above 1.5 GB (possible leak)"
+          runbook: "docs/OPERATIONS.md#errors-or-slow-responses"
+
+  - name: freelyslah-jobs
+    rules:
+      - alert: BackgroundJobStale
+        # no success for three intervals (and the API has been up long enough to have had one)
+        expr: |
+          (time() - freelyslah_job_last_success_timestamp_seconds) > 3 * freelyslah_job_interval_seconds
+          and on() freelyslah_uptime_seconds > 3 * 3600
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Background job {{ $labels.job }} has not succeeded for three intervals"
+          runbook: "docs/OPERATIONS.md#background-job-stale"
+
+      - alert: BackgroundJobFailing
+        expr: increase(freelyslah_job_failures_total[1h]) >= 3
+        labels: { severity: ticket }
+        annotations:
+          summary: "Background job {{ $labels.job }} failed 3+ times in the last hour"
+          runbook: "docs/OPERATIONS.md#background-job-stale"
+
+  - name: freelyslah-money
+    rules:
+      - alert: ReconciliationHighExceptions
+        expr: freelyslah_reconciliation_high_exceptions > 0
+        labels: { severity: page }
+        annotations:
+          summary: "Payment reconciliation found {{ $value }} critical or high exceptions"
+          runbook: "docs/OPERATIONS.md#reconciliation-exceptions"
+
+      - alert: ReconciliationNotRunning
+        expr: time() - freelyslah_reconciliation_last_run_timestamp_seconds > 3 * 3600
+        labels: { severity: ticket }
+        annotations:
+          summary: "Payment reconciliation has not completed for 3 hours"
+          runbook: "docs/OPERATIONS.md#reconciliation-exceptions"
+
+      - alert: UnpaidOrdersPilingUp
+        expr: freelyslah_orders_pending_payment_over_1h > 20
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Many orders unpaid for over an hour: the payment provider or the expiry job may be failing"
+          runbook: "docs/OPERATIONS.md#reconciliation-exceptions"
+
+      - alert: ManualRefundsWaiting
+        expr: freelyslah_refunds_manual_required > 0
+        for: 24h
+        labels: { severity: ticket }
+        annotations:
+          summary: "Refunds waiting for an admin for more than a day"
+          runbook: "docs/OPERATIONS.md#people-queues"
+
+      - alert: WithdrawalsWaiting
+        expr: freelyslah_withdrawals_pending > 0
+        for: 72h
+        labels: { severity: ticket }
+        annotations:
+          summary: "Withdrawals unpaid for more than three days"
+          runbook: "docs/OPERATIONS.md#people-queues"
+
+      - alert: DisputesWaiting
+        expr: freelyslah_orders_disputed > 0
+        for: 72h
+        labels: { severity: ticket }
+        annotations:
+          summary: "Disputes open for more than three days"
+          runbook: "docs/OPERATIONS.md#people-queues"
+
+  - name: freelyslah-files
+    rules:
+      - alert: MalwareQuarantined
+        expr: increase(freelyslah_quarantined_files[1h]) > 0
+        labels: { severity: ticket }
+        annotations:
+          summary: "An upload was quarantined as malware: check who sent it (Admin → Quarantine)"
+          runbook: "docs/OPERATIONS.md#people-queues"
+
+      - alert: MalwareScanOffInProduction
+        expr: freelyslah_malware_scan_enabled == 0
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Uploads are not being scanned (MALWARE_SCAN is off)"
+          runbook: "docs/FILE_STORAGE.md"

@@ -1,14 +1,14 @@
 export const product = [
   {
     id: 1,
-    img: "/src/assets/images/listings/s0.jpg",
-    img2: "/src/assets/images/listings/s1.jpg",
+    img: "/static/images/listings/s0.jpg",
+    img2: "/static/images/listings/s1.jpg",
     category: "Web & App Design",
     title: "I will design modern websites in figma or adobe xd",
     rating: 4.82,
     review: 94,
     author: {
-      img: "/src/assets/images/team/fl-s-3.png",
+      img: "/static/images/team/fl-s-3.png",
       name: "Wanda Runo",
     },
     price: 983,
@@ -25,19 +25,19 @@ export const product = [
   },
   {
     id: 2,
-    img: "/src/assets/images/listings/s4.jpg",
-    img2: "/src/assets/images/listings/s5.jpg",
+    img: "/static/images/listings/s4.jpg",
+    img2: "/static/images/listings/s5.jpg",
     category: "Art & Illustration",
     title: "I will create modern flat design illustration",
     rating: 4.82,
     review: 94,
     gallery: [
-      "/src/assets/images/listings/s2.jpg",
-      "/src/assets/images/listings/s7.jpg",
-      "/src/assets/images/listings/s10.jpg",
+      "/static/images/listings/s2.jpg",
+      "/static/images/listings/s7.jpg",
+      "/static/images/listings/s10.jpg",
     ],
     author: {
-      img: "/src/assets/images/team/fl-s-3.png",
+      img: "/static/images/team/fl-s-3.png",
       name: "Ali Tufan",
     },
     price: 983,
@@ -54,15 +54,15 @@ export const product = [
   },
   {
     id: 3,
-    img: "/src/assets/images/listings/s3.jpg",
-    img2: "/src/assets/images/listings/s11.jpg",
+    img: "/static/images/listings/s3.jpg",
+    img2: "/static/images/listings/s11.jpg",
     category: "Design & Creative",
     title:
       "I will build responsive design in HTML,CSS, bootstrap, and javascript",
     rating: 4.82,
     review: 94,
     author: {
-      img: "/src/assets/images/team/fl-s-3.png",
+      img: "/static/images/team/fl-s-3.png",
       name: "Wanda Runo",
     },
     price: 983,
@@ -79,14 +79,14 @@ export const product = [
   },
   {
     id: 4,
-    img: "/src/assets/images/listings/s4.jpg",
-    img2: "/src/assets/images/listings/s0.jpg",
+    img: "/static/images/listings/s4.jpg",
+    img2: "/static/images/listings/s0.jpg",
     category: "Web & App Design",
     title: "I will do mobile app development for ios and android",
     rating: 4.82,
     review: 94,
     author: {
-      img: "/src/assets/images/team/fl-s-4.png",
+      img: "/static/images/team/fl-s-4.png",
       name: "Wanda Runo",
     },
     price: 983,
@@ -103,14 +103,14 @@ export const product = [
   },
   {
     id: 5,
-    img: "/src/assets/images/listings/s5.jpg",
-    img2: "/src/assets/images/listings/s1.jpg",
+    img: "/static/images/listings/s5.jpg",
+    img2: "/static/images/listings/s1.jpg",
     category: "Web & App Design",
     title: "I will design modern websites in figma or adobe xd",
     rating: 4.82,
     review: 94,
     author: {
-      img: "/src/assets/images/team/fl-s-1.png",
+      img: "/static/images/team/fl-s-1.png",
       name: "Wanda Runo",
     },
     price: 983,
@@ -127,14 +127,14 @@ export const product = [
   },
   {
     id: 6,
-    img: "/src/assets/images/listings/s6.jpg",
-    img2: "/src/assets/images/listings/s7.jpg",
+    img: "/static/images/listings/s6.jpg",
+    img2: "/static/images/listings/s7.jpg",
     category: "Web & App Design",
     title: "I will design modern websites in figma or adobe xd",
     rating: 4.82,
     review: 94,
     author: {
-      img: "/src/assets/images/team/fl-s-2.png",
+      img: "/static/images/team/fl-s-2.png",
       name: "Wanda Runo",
     },
     price: 983,
@@ -151,15 +151,15 @@ export const product = [
   },
   {
     id: 7,
-    img: "/src/assets/images/listings/g-7.jpg",
-    img2: "/src/assets/images/listings/g-17.jpg",
+    img: "/static/images/listings/g-7.jpg",
+    img2: "/static/images/listings/g-17.jpg",
     category: "Design & Creative",
     title:
       "I will build a fully responsive design in HTML,CSS, bootstrap, and javascript",
     rating: 4.82,
     review: 94,
     author: {
-      img: "/src/assets/images/team/fl-s-3.png",
+      img: "/static/images/team/fl-s-3.png",
       name: "Wanda Runo",
     },
     price: 983,
@@ -174,14 +174,14 @@ export const product = [
   },
   {
     id: 8,
-    img: "/src/assets/images/listings/g-1.jpg",
-    img2: "/src/assets/images/listings/g-18.jpg",
+    img: "/static/images/listings/g-1.jpg",
+    img2: "/static/images/listings/g-18.jpg",
     category: "Web & App Design",
     title: "I will design modern websites in figma or adobe xd",
     rating: 4.82,
     review: 94,
     author: {
-      img: "/src/assets/images/team/fl-s-1.png",
+      img: "/static/images/team/fl-s-1.png",
       name: "Wanda Runo",
     },
     price: 983,
@@ -196,14 +196,14 @@ export const product = [
   },
   {
     id: 9,
-    img: "/src/assets/images/listings/g-9.jpg",
-    img2: "/src/assets/images/listings/g-17.jpg",
+    img: "/static/images/listings/g-9.jpg",
+    img2: "/static/images/listings/g-17.jpg",
     category: "Web & App Design",
     title: "I will design modern websites in figma or adobe xd",
     rating: 4.82,
     review: 94,
     author: {
-      img: "/src/assets/images/team/fl-s-1.png",
+      img: "/static/images/team/fl-s-1.png",
       name: "Wanda Runo",
     },
     price: 983,
@@ -218,19 +218,19 @@ export const product = [
   },
   {
     id: 10,
-    img: "/src/assets/images/listings/g-10.jpg",
-    img2: "/src/assets/images/listings/g-18.jpg",
+    img: "/static/images/listings/g-10.jpg",
+    img2: "/static/images/listings/g-18.jpg",
     category: "Art & Illustration",
     title: "I will create modern flat design illustration",
     rating: 4.82,
     review: 94,
     gallery: [
-      "/src/assets/images/listings/g-2.jpg",
-      "/src/assets/images/listings/g-1.jpg",
-      "/src/assets/images/listings/g-3.jpg",
+      "/static/images/listings/g-2.jpg",
+      "/static/images/listings/g-1.jpg",
+      "/static/images/listings/g-3.jpg",
     ],
     author: {
-      img: "/src/assets/images/team/fl-s-2.png",
+      img: "/static/images/team/fl-s-2.png",
       name: "Ali Tufan",
     },
     price: 983,
@@ -245,15 +245,15 @@ export const product = [
   },
   {
     id: 11,
-    img: "/src/assets/images/listings/g-11.jpg",
-    img2: "/src/assets/images/listings/g-19.jpg",
+    img: "/static/images/listings/g-11.jpg",
+    img2: "/static/images/listings/g-19.jpg",
     category: "Design & Creative",
     title:
       "I will build a fully responsive design in HTML,CSS, bootstrap, and javascript",
     rating: 4.82,
     review: 94,
     author: {
-      img: "/src/assets/images/team/fl-s-3.png",
+      img: "/static/images/team/fl-s-3.png",
       name: "Wanda Runo",
     },
     price: 983,
@@ -268,14 +268,14 @@ export const product = [
   },
   {
     id: 12,
-    img: "/src/assets/images/listings/g-12.jpg",
-    img2: "/src/assets/images/listings/g-20.jpg",
+    img: "/static/images/listings/g-12.jpg",
+    img2: "/static/images/listings/g-20.jpg",
     category: "Web & App Design",
     title: "I will do mobile app development for ios and android",
     rating: 4.82,
     review: 94,
     author: {
-      img: "/src/assets/images/team/fl-s-4.png",
+      img: "/static/images/team/fl-s-4.png",
       name: "Wanda Runo",
     },
     price: 983,
@@ -293,7 +293,7 @@ export const product = [
 export const hightedRated = [
   {
     id: 1,
-    avatar: "/src/assets/images/team/fl-1.png",
+    avatar: "/static/images/team/fl-1.png",
     name: "Robert Fox",
     skill: "Nursing Assistant",
     rating: 4.9,
@@ -305,7 +305,7 @@ export const hightedRated = [
   },
   {
     id: 2,
-    avatar: "/src/assets/images/team/fl-2.png",
+    avatar: "/static/images/team/fl-2.png",
     name: "Kristin Watson",
     skill: "Dog Trainer",
     rating: 4.9,
@@ -317,7 +317,7 @@ export const hightedRated = [
   },
   {
     id: 3,
-    avatar: "/src/assets/images/team/fl-3.png",
+    avatar: "/static/images/team/fl-3.png",
     name: "Darrell Steward",
     skill: "Medical Assistant",
     rating: 4.9,
@@ -329,7 +329,7 @@ export const hightedRated = [
   },
   {
     id: 4,
-    avatar: "/src/assets/images/team/fl-4.png",
+    avatar: "/static/images/team/fl-4.png",
     name: "Theresa Webb",
     skill: "Marketing Coordinator",
     rating: 4.9,
@@ -341,7 +341,7 @@ export const hightedRated = [
   },
   {
     id: 5,
-    avatar: "/src/assets/images/team/fl-1.png",
+    avatar: "/static/images/team/fl-1.png",
     name: "Robert Fox",
     skill: "Nursing Assistant",
     rating: 4.9,
@@ -353,7 +353,7 @@ export const hightedRated = [
   },
   {
     id: 6,
-    avatar: "/src/assets/images/team/fl-2.png",
+    avatar: "/static/images/team/fl-2.png",
     name: "Kristin Watson",
     skill: "Dog Trainer",
     rating: 4.9,
@@ -365,7 +365,7 @@ export const hightedRated = [
   },
   {
     id: 7,
-    avatar: "/src/assets/images/team/fl-3.png",
+    avatar: "/static/images/team/fl-3.png",
     name: "Darrell Steward",
     skill: "Medical Assistant",
     rating: 4.9,
@@ -377,7 +377,7 @@ export const hightedRated = [
   },
   {
     id: 8,
-    avatar: "/src/assets/images/team/fl-4.png",
+    avatar: "/static/images/team/fl-4.png",
     name: "Theresa Webb",
     skill: "Marketing Coordinator",
     rating: 4.9,
@@ -392,7 +392,7 @@ export const hightedRated = [
 export const shopProduct = [
   {
     id: 1,
-    img: "/src/assets/images/shop/1.png",
+    img: "/static/images/shop/1.png",
     shortTitle: "Clothing, Glasses, T-Shirts",
     title: "Premium Urban Bag - Deluxe KeySmart - Top-rated Key Holders",
     brandInfo: "Album",
@@ -405,20 +405,20 @@ export const shopProduct = [
     category: "Clothing",
     tag: "business,seo",
     gallery: [
-      "/src/assets/images/shop/1.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
+      "/static/images/shop/1.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
     ],
     author: {
-      img: "/src/assets/images/team/fl-s-1.png",
+      img: "/static/images/team/fl-s-1.png",
       name: "Wanda Runo",
     },
     sort: "best-seller",
   },
   {
     id: 2,
-    img: "/src/assets/images/shop/2.png",
+    img: "/static/images/shop/2.png",
     shortTitle: "Clothing, Glasses, T-Shirts",
     title:
       "Urban Explorer Backpack - KeySmart Max - High-Performance Key Holders",
@@ -432,20 +432,20 @@ export const shopProduct = [
     category: "Electronics",
     tag: "business,seo",
     gallery: [
-      "/src/assets/images/shop/2.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
+      "/static/images/shop/2.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
     ],
     sort: "recommended",
     author: {
-      img: "/src/assets/images/team/fl-s-2.png",
+      img: "/static/images/team/fl-s-2.png",
       name: "Ali Tufan",
     },
   },
   {
     id: 3,
-    img: "/src/assets/images/shop/3.png",
+    img: "/static/images/shop/3.png",
     shortTitle: "Clothing, Glasses, T-Shirts",
     title:
       "New Arrival: Modern Urban Tote - KeySmart Innovator - Sleek Key Holders",
@@ -459,20 +459,20 @@ export const shopProduct = [
     category: "Home and Kitchen",
     tag: "business,seo",
     gallery: [
-      "/src/assets/images/shop/3.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
+      "/static/images/shop/3.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
     ],
     author: {
-      img: "/src/assets/images/team/fl-s-3.png",
+      img: "/static/images/team/fl-s-3.png",
       name: "Wanda Runo",
     },
     sort: "new-arrivals",
   },
   {
     id: 4,
-    img: "/src/assets/images/shop/4.png",
+    img: "/static/images/shop/4.png",
     shortTitle: "Clothing, Glasses, T-Shirts",
     title:
       "Urban Adventure Gear Bag - KeySmart Premium Plus - Elite Key Holders",
@@ -486,20 +486,20 @@ export const shopProduct = [
     category: "Sports and Outdoors",
     tag: "business,seo",
     gallery: [
-      "/src/assets/images/shop/4.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
+      "/static/images/shop/4.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
     ],
     sort: "recommended",
     author: {
-      img: "/src/assets/images/team/fl-s-4.png",
+      img: "/static/images/team/fl-s-4.png",
       name: "Wanda Runo",
     },
   },
   {
     id: 5,
-    img: "/src/assets/images/shop/5.png",
+    img: "/static/images/shop/5.png",
     shortTitle: "Clothing, Glasses, T-Shirts",
     title: "Premium Urban Bag - KeySmart Pro - Advanced Key Holders",
     brandInfo: "Album",
@@ -512,20 +512,20 @@ export const shopProduct = [
     category: "Clothing",
     tag: "business,seo",
     gallery: [
-      "/src/assets/images/shop/5.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
+      "/static/images/shop/5.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
     ],
     sort: "new-arrivals",
     author: {
-      img: "/src/assets/images/team/fl-s-1.png",
+      img: "/static/images/team/fl-s-1.png",
       name: "Wanda Runo",
     },
   },
   {
     id: 6,
-    img: "/src/assets/images/shop/6.png",
+    img: "/static/images/shop/6.png",
     shortTitle: "Clothing, Glasses, T-Shirts",
     title:
       "Urban Essentials Backpack - KeySmart Ultimate - Premium Key Holders",
@@ -539,20 +539,20 @@ export const shopProduct = [
     category: "Electronics",
     tag: "business,seo",
     gallery: [
-      "/src/assets/images/shop/6.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
+      "/static/images/shop/6.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
     ],
     sort: "recommended",
     author: {
-      img: "/src/assets/images/team/fl-s-2.png",
+      img: "/static/images/team/fl-s-2.png",
       name: "Wanda Runo",
     },
   },
   {
     id: 7,
-    img: "/src/assets/images/shop/7.png",
+    img: "/static/images/shop/7.png",
     shortTitle: "Clothing, Glasses, T-Shirts",
     title: "Modern Urban Tote - KeySmart Innovator - Premium Key Holders",
     brandInfo: "Album",
@@ -565,20 +565,20 @@ export const shopProduct = [
     category: "Home and Kitchen",
     tag: "business,seo",
     gallery: [
-      "/src/assets/images/shop/7.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
+      "/static/images/shop/7.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
     ],
     sort: "new-arrivals",
     author: {
-      img: "/src/assets/images/team/fl-s-3.png",
+      img: "/static/images/team/fl-s-3.png",
       name: "Wanda Runo",
     },
   },
   {
     id: 8,
-    img: "/src/assets/images/shop/8.png",
+    img: "/static/images/shop/8.png",
     shortTitle: "Clothing, Glasses, T-Shirts",
     title:
       "Urban Adventure Gear Bag - KeySmart Premium Plus - Top-rated Key Holders",
@@ -592,20 +592,20 @@ export const shopProduct = [
     category: "Sports and Outdoors",
     tag: "business,seo",
     gallery: [
-      "/src/assets/images/shop/8.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
+      "/static/images/shop/8.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
     ],
     sort: "recommended",
     author: {
-      img: "/src/assets/images/team/fl-s-1.png",
+      img: "/static/images/team/fl-s-1.png",
       name: "Wanda Runo",
     },
   },
   {
     id: 9,
-    img: "/src/assets/images/shop/9.png",
+    img: "/static/images/shop/9.png",
     shortTitle: "Clothing, Glasses, T-Shirts",
     title: "Premium Urban Bag - KeySmart Pro - Elite Key Holders",
     brandInfo: "Album",
@@ -618,14 +618,14 @@ export const shopProduct = [
     category: "Clothing",
     tag: "business,seo",
     author: {
-      img: "/src/assets/images/team/fl-s-1.png",
+      img: "/static/images/team/fl-s-1.png",
       name: "Wanda Runo",
     },
     gallery: [
-      "/src/assets/images/shop/9.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
-      "/src/assets/images/shop/shop-single-1.png",
+      "/static/images/shop/9.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
+      "/static/images/shop/shop-single-1.png",
     ],
     sort: "new-arrivals",
   },
@@ -635,7 +635,7 @@ export const project = [
   {
     id: 1,
     title: "Food Delviery Mobile App",
-    img: "/src/assets/images/team/client-1.png",
+    img: "/static/images/team/client-1.png",
     brief:
       "Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.",
     location: "United States",
@@ -654,7 +654,7 @@ export const project = [
   {
     id: 2,
     title: "Swift / SwiftUI Developer for B2B iOS apps",
-    img: "/src/assets/images/team/client-2.png",
+    img: "/static/images/team/client-2.png",
     brief:
       "Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.",
     location: "United Kingdom",
@@ -673,7 +673,7 @@ export const project = [
   {
     id: 3,
     title: "English content writer for Fintech",
-    img: "/src/assets/images/team/client-3.png",
+    img: "/static/images/team/client-3.png",
     brief:
       "Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.",
     location: "United Kingdom",
@@ -692,7 +692,7 @@ export const project = [
   {
     id: 4,
     title: "Full-stack Developer to help us to build our",
-    img: "/src/assets/images/team/client-4.png",
+    img: "/static/images/team/client-4.png",
     brief:
       "Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.",
     location: "Canada",
@@ -711,7 +711,7 @@ export const project = [
   {
     id: 5,
     title: "Looking for team members for web agency",
-    img: "/src/assets/images/team/client-5.png",
+    img: "/static/images/team/client-5.png",
     brief:
       "Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.",
     location: "Germany",
@@ -730,7 +730,7 @@ export const project = [
   {
     id: 6,
     title: "Video animator to bring some illustrations to life",
-    img: "/src/assets/images/team/client-6.png",
+    img: "/static/images/team/client-6.png",
     brief:
       "Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.",
     location: "Turkey",
@@ -749,7 +749,7 @@ export const project = [
   {
     id: 7,
     title: "Food Delviery Mobile App",
-    img: "/src/assets/images/team/client-7.png",
+    img: "/static/images/team/client-7.png",
     brief:
       "Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.",
     location: "United States",
@@ -768,7 +768,7 @@ export const project = [
   {
     id: 8,
     title: "Food Delviery Mobile App",
-    img: "/src/assets/images/team/client-8.png",
+    img: "/static/images/team/client-8.png",
     brief:
       "Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.",
     location: "United Kingdom",
@@ -790,7 +790,7 @@ export const projectProposal = [
   {
     id: 1,
     name: "Leslie Alexander",
-    img: "/src/assets/images/team/fl-1.png",
+    img: "/static/images/team/fl-1.png",
     reviews: 595,
     rating: 4.9,
     brief:
@@ -804,7 +804,7 @@ export const projectProposal = [
   {
     id: 2,
     name: "Leslie Alexander",
-    img: "/src/assets/images/team/fl-5.png",
+    img: "/static/images/team/fl-5.png",
     reviews: 595,
     rating: 4.9,
     brief:
@@ -818,7 +818,7 @@ export const projectProposal = [
   {
     id: 3,
     name: "Leslie Alexander",
-    img: "/src/assets/images/team/fl-3.png",
+    img: "/static/images/team/fl-3.png",
     reviews: 595,
     rating: 4.9,
     brief:
@@ -834,7 +834,7 @@ export const projectProposal = [
 export const employee = [
   {
     id: 1,
-    img: "/src/assets/images/team/client-1.png",
+    img: "/static/images/team/client-1.png",
     server: "Mailchimp",
     rating: 4.9,
     reviews: 595,
@@ -846,7 +846,7 @@ export const employee = [
   },
   {
     id: 2,
-    img: "/src/assets/images/team/client-2.png",
+    img: "/static/images/team/client-2.png",
     server: "Mailchimp",
     rating: 4.5,
     reviews: 200,
@@ -858,7 +858,7 @@ export const employee = [
   },
   {
     id: 3,
-    img: "/src/assets/images/team/client-3.png",
+    img: "/static/images/team/client-3.png",
     server: "Mailchimp",
     rating: 3.8,
     reviews: 120,
@@ -870,7 +870,7 @@ export const employee = [
   },
   {
     id: 4,
-    img: "/src/assets/images/team/client-4.png",
+    img: "/static/images/team/client-4.png",
     server: "Mailchimp",
     rating: 4.2,
     reviews: 350,
@@ -882,7 +882,7 @@ export const employee = [
   },
   {
     id: 5,
-    img: "/src/assets/images/team/client-5.png",
+    img: "/static/images/team/client-5.png",
     server: "Mailchimp",
     rating: 4.7,
     reviews: 420,
@@ -894,7 +894,7 @@ export const employee = [
   },
   {
     id: 6,
-    img: "/src/assets/images/team/client-6.png",
+    img: "/static/images/team/client-6.png",
     server: "Mailchimp",
     rating: 3.5,
     reviews: 90,
@@ -906,7 +906,7 @@ export const employee = [
   },
   {
     id: 7,
-    img: "/src/assets/images/team/client-7.png",
+    img: "/static/images/team/client-7.png",
     server: "Mailchimp",
     rating: 4.6,
     reviews: 280,
@@ -918,7 +918,7 @@ export const employee = [
   },
   {
     id: 8,
-    img: "/src/assets/images/team/client-8.png",
+    img: "/static/images/team/client-8.png",
     server: "Mailchimp",
     rating: 4.3,
     reviews: 150,
@@ -930,7 +930,7 @@ export const employee = [
   },
   {
     id: 9,
-    img: "/src/assets/images/team/client-1.png",
+    img: "/static/images/team/client-1.png",
     server: "Mailchimp",
     rating: 3.9,
     reviews: 60,
@@ -942,7 +942,7 @@ export const employee = [
   },
   {
     id: 10,
-    img: "/src/assets/images/team/client-2.png",
+    img: "/static/images/team/client-2.png",
     server: "Mailchimp",
     rating: 4.8,
     reviews: 410,
@@ -954,7 +954,7 @@ export const employee = [
   },
   {
     id: 11,
-    img: "/src/assets/images/team/client-3.png",
+    img: "/static/images/team/client-3.png",
     server: "Mailchimp",
     rating: 4.0,
     reviews: 180,
@@ -966,7 +966,7 @@ export const employee = [
   },
   {
     id: 12,
-    img: "/src/assets/images/team/client-4.png",
+    img: "/static/images/team/client-4.png",
     server: "Mailchimp",
     rating: 4.6,
     reviews: 320,
@@ -978,7 +978,7 @@ export const employee = [
   },
   {
     id: 13,
-    img: "/src/assets/images/team/client-5.png",
+    img: "/static/images/team/client-5.png",
     server: "Mailchimp",
     rating: 4.1,
     reviews: 260,
@@ -990,7 +990,7 @@ export const employee = [
   },
   {
     id: 14,
-    img: "/src/assets/images/team/client-6.png",
+    img: "/static/images/team/client-6.png",
     server: "Mailchimp",
     rating: 4.4,
     reviews: 390,
@@ -1002,7 +1002,7 @@ export const employee = [
   },
   {
     id: 15,
-    img: "/src/assets/images/team/client-7.png",
+    img: "/static/images/team/client-7.png",
     server: "Mailchimp",
     rating: 4.9,
     reviews: 480,
@@ -1014,7 +1014,7 @@ export const employee = [
   },
   {
     id: 16,
-    img: "/src/assets/images/team/client-8.png",
+    img: "/static/images/team/client-8.png",
     server: "Mailchimp",
     rating: 3.7,
     reviews: 110,
@@ -1029,7 +1029,7 @@ export const employee = [
 export const freelancer = [
   {
     id: 1,
-    img: "/src/assets/images/team/fl-1.png",
+    img: "/static/images/team/fl-1.png",
     name: "Robert Fox",
     profession: "Nursing Assistant",
     rating: 4.9,
@@ -1045,7 +1045,7 @@ export const freelancer = [
   },
   {
     id: 2,
-    img: "/src/assets/images/team/fl-2.png",
+    img: "/static/images/team/fl-2.png",
     name: "Jane Doe",
     profession: "Graphic Designer",
     rating: 4.8,
@@ -1061,7 +1061,7 @@ export const freelancer = [
   },
   {
     id: 3,
-    img: "/src/assets/images/team/fl-3.png",
+    img: "/static/images/team/fl-3.png",
     name: "Michael Johnson",
     profession: "Web Developer",
     rating: 4.7,
@@ -1077,7 +1077,7 @@ export const freelancer = [
   },
   {
     id: 4,
-    img: "/src/assets/images/team/fl-4.png",
+    img: "/static/images/team/fl-4.png",
     name: "Emily Williams",
     profession: "Content Writer",
     rating: 4.6,
@@ -1094,7 +1094,7 @@ export const freelancer = [
   },
   {
     id: 5,
-    img: "/src/assets/images/team/fl-1.png",
+    img: "/static/images/team/fl-1.png",
     name: "David Smith",
     profession: "Photographer",
     rating: 4.9,
@@ -1110,7 +1110,7 @@ export const freelancer = [
   },
   {
     id: 6,
-    img: "/src/assets/images/team/fl-2.png",
+    img: "/static/images/team/fl-2.png",
     name: "Sophia Brown",
     profession: "UI/UX Designer",
     rating: 4.8,
@@ -1127,7 +1127,7 @@ export const freelancer = [
   },
   {
     id: 7,
-    img: "/src/assets/images/team/fl-3.png",
+    img: "/static/images/team/fl-3.png",
     name: "Daniel Wilson",
     profession: "Video Editor",
     rating: 4.7,
@@ -1144,7 +1144,7 @@ export const freelancer = [
   },
   {
     id: 8,
-    img: "/src/assets/images/team/fl-4.png",
+    img: "/static/images/team/fl-4.png",
     name: "Olivia Taylor",
     profession: "Social Media Manager",
     rating: 4.9,
@@ -1161,7 +1161,7 @@ export const freelancer = [
   },
   {
     id: 9,
-    img: "/src/assets/images/team/fl-1.png",
+    img: "/static/images/team/fl-1.png",
     name: "William Clark",
     profession: "Mobile App Developer",
     rating: 4.6,
@@ -1178,7 +1178,7 @@ export const freelancer = [
   },
   {
     id: 10,
-    img: "/src/assets/images/team/fl-2.png",
+    img: "/static/images/team/fl-2.png",
     name: "Ava Turner",
     profession: "Illustrator",
     rating: 4.8,
@@ -1195,7 +1195,7 @@ export const freelancer = [
   },
   {
     id: 11,
-    img: "/src/assets/images/team/fl-3.png",
+    img: "/static/images/team/fl-3.png",
     name: "James Rodriguez",
     profession: "Copywriter",
     rating: 4.7,
@@ -1211,7 +1211,7 @@ export const freelancer = [
   },
   {
     id: 12,
-    img: "/src/assets/images/team/fl-4.png",
+    img: "/static/images/team/fl-4.png",
     name: "Ella Martinez",
     profession: "SEO Specialist",
     rating: 4.9,
@@ -1231,29 +1231,29 @@ export const inspiringProjects = [
   {
     id: 1,
     title: "Caricatures",
-    imageSrc: "/src/assets/images/listings/pro-1.jpg",
-    freelancerImageSrc: "/src/assets/images/team/fl-m-1.png",
+    imageSrc: "/static/images/listings/pro-1.jpg",
+    freelancerImageSrc: "/static/images/team/fl-m-1.png",
     author: "Ali Tufan",
   },
   {
     id: 2,
     title: "Product Photography",
-    imageSrc: "/src/assets/images/listings/pro-2.jpg",
-    freelancerImageSrc: "/src/assets/images/team/fl-m-2.png",
+    imageSrc: "/static/images/listings/pro-2.jpg",
+    freelancerImageSrc: "/static/images/team/fl-m-2.png",
     author: "Ali Tufan",
   },
   {
     id: 3,
     title: "UI Design",
-    imageSrc: "/src/assets/images/listings/pro-3.jpg",
-    freelancerImageSrc: "/src/assets/images/team/fl-m-3.png",
+    imageSrc: "/static/images/listings/pro-3.jpg",
+    freelancerImageSrc: "/static/images/team/fl-m-3.png",
     author: "Ali Tufan",
   },
   {
     id: 4,
     title: "App Design",
-    imageSrc: "/src/assets/images/listings/pro-4.jpg",
-    freelancerImageSrc: "/src/assets/images/team/fl-m-4.png",
+    imageSrc: "/static/images/listings/pro-4.jpg",
+    freelancerImageSrc: "/static/images/team/fl-m-4.png",
     author: "Ali Tufan",
   },
 ];

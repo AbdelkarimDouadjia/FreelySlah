@@ -25,6 +25,25 @@ export default {
         //  "mmd-b": { max: "767px" },
         //  "mlg-b": { max: "991px" },
       },
+      // FreelySlah palette, taken from the logo (pine ink + lime highlighter). Values live in market.css
+      // as RGB channels so opacity modifiers work: bg-fs-brand/10.
+      colors: {
+        "fs-ink": "rgb(var(--ink-rgb) / <alpha-value>)",
+        "fs-brand": "rgb(var(--brand-rgb) / <alpha-value>)",
+        "fs-brand-deep": "rgb(var(--brand-deep-rgb) / <alpha-value>)",
+        "fs-muted": "rgb(var(--muted-rgb) / <alpha-value>)",
+        "fs-line": "rgb(var(--line-rgb) / <alpha-value>)",
+        "fs-line-strong": "rgb(var(--line-strong-rgb) / <alpha-value>)",
+        "fs-wash": "rgb(var(--wash-rgb) / <alpha-value>)",
+        "fs-paper": "rgb(var(--paper-rgb) / <alpha-value>)",
+        "fs-lime": "rgb(var(--lime-rgb) / <alpha-value>)",
+        "fs-amber": "rgb(var(--amber-rgb) / <alpha-value>)",
+        "fs-amber-ink": "rgb(var(--amber-ink-rgb) / <alpha-value>)",
+        "fs-amber-wash": "rgb(var(--amber-wash-rgb) / <alpha-value>)",
+        "fs-amber-line": "rgb(var(--amber-line-rgb) / <alpha-value>)",
+        "fs-late": "rgb(var(--late-rgb) / <alpha-value>)",
+        "fs-late-deep": "rgb(var(--late-deep-rgb) / <alpha-value>)",
+      },
       color: {
         primaryColor: "#0067FF",
         yellowColor: "#FEB60D",

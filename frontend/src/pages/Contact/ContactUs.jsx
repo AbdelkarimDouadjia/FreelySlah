@@ -1,78 +1,111 @@
-import React from "react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
+import { FiArrowRight, FiBookOpen, FiMessageCircle, FiPackage } from "react-icons/fi";
+import { useAuth } from "../../context/AuthContext.jsx";
+import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { userName } from "../../utils/format";
+import { t, N_ } from "../../i18n";
+import "../Company/company.css";
+import "../Auth/auth.css";
+
+const SUBJECTS = [N_("An order"), N_("A payment"), N_("My account"), N_("Selling on FreelySlah"), N_("Partnership"), N_("Something else")];
 
 const ContactUs = () => {
+  const { currentUser } = useAuth();
+  const [form, setForm] = useState({
+    name: currentUser ? userName(currentUser) : "",
+    email: currentUser?.email || "",
+    subject: "",
+    message: "",
+  });
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await newRequest.post("/contact", form);
+      setSent(true);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <div
-      id="contact"
-      className="bg-white py-20 mt-11 flex justify-center items-center  "
-    >
-      <div className="map filter grayscale-20 shadow-md border-2 border-white md:flex hidden">
-        <div className="md:w-1/2">
-          <img src="/images/contact.png" className="max-w-[300px]" alt="" />
-        </div>
-      </div>
-
-      <div className="contact-box ml-5 gap-5 bg-green-700 flex flex-col justify-center items-center p-8 shadow-lg">
-        <div className="c-heading text-center ">
-          <h1 className="text-white mb-2 mt-10 md:text-5xl text-4xl font-bold md:leading-snug leading-snug">
-            Get In Touch
-          </h1>
-          <p className="text-gray-100 text-sm">
-            Call Or Email Us Regarding Question Or Issues
-          </p>
-        </div>
-
-        <div className="c-inputs mt-6 ">
-          <form className="flex flex-col items-center">
-            <input
-              type="text"
-              placeholder="Full Name"
-              className="text-white w-64 h-12 bg-transparent border-b border-white outline-none px-4 py-2 mb-4 font-bold placeholder-white focus:placeholder-gray-300"
-            />
-
-            <input
-              type="email"
-              placeholder="Example@gmail.com"
-              className="text-white w-64 h-12 bg-transparent border-b border-white outline-none px-4 py-2 mb-4 font-bold placeholder-white focus:placeholder-gray-300"
-            />
-            <textarea
-              name="message"
-              placeholder="Write Message"
-              className="text-white w-64 h-12 bg-transparent border-b border-white outline-none px-4 py-2 mb-4 font-bold placeholder-white focus:placeholder-gray-300"
-            ></textarea>
-
-            <button className="w-48 h-12 bg-white text-black border-none outline-none rounded-lg shadow-md hover:scale-105 transition-transform duration-300">
-              SEND
+    <div className="co">
+      <section className="co-hero co-wrap ct-grid">
+        <div>
+          <span className="co-eyebrow">{t("Contact and help")}</span>
+          <h1>{t("Let's")} <span className="hl">{t("talk.")}</span></h1>
+          <p className="co-lede">{t("A question about an order, a payment or your account? Send us a message and our team will answer by email, usually within one business day.")}</p>
+          <div className="ct-ways">
+            <button type="button" className="ct-way" onClick={() => window.dispatchEvent(new CustomEvent("fs-assistant", { detail: "" }))}>
+              <span className="ico" aria-hidden="true"><FiMessageCircle /></span>
+              <span><b>{t("Ask the assistant")}</b><span>{t("Instant answers, any time")}</span></span>
+              <FiArrowRight aria-hidden="true" />
             </button>
-          </form>
+            <Link to="/help" className="ct-way">
+              <span className="ico" aria-hidden="true"><FiBookOpen /></span>
+              <span><b>{t("Help centre")}</b><span>{t("Guides and frequent questions")}</span></span>
+              <FiArrowRight aria-hidden="true" />
+            </Link>
+            <Link to="/orders" className="ct-way">
+              <span className="ico" aria-hidden="true"><FiPackage /></span>
+              <span><b>{t("A problem with an order?")}</b><span>{t("Open it to request a revision or a dispute")}</span></span>
+              <FiArrowRight aria-hidden="true" />
+            </Link>
+          </div>
         </div>
-      </div>
 
-      <div className="social flex flex-col justify-center items-center shadow-lg">
-        <a href="#" className="p-5 text-gray-700 hover:text-black">
-          <i className="fab fa-facebook-f"></i>
-        </a>
-        <a href="#" className="p-5 text-gray-700 hover:text-black">
-          <i className="fab fa-twitter"></i>
-        </a>
-        <a href="#" className="p-5 text-gray-700 hover:text-black">
-          <i className="fab fa-instagram"></i>
-        </a>
-        <a href="#" className="p-5 text-gray-700 hover:text-black">
-          <i className="fab fa-linkedin"></i>
-        </a>
-      </div>
-
-      <iframe
-        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3217.401578719538!2d2.2324885269531336!3d36.2540283!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x12859346a2d4809d%3A0xee8bad6d833da41a!2zVW5pdmVyc2l0w6kgRGppbGFsaSBCb3VuYWFtYSBLaGVtaXMgTWlsaWFuYSDYrNin2YXYudipINis2YrZhNin2YTZiiDYqNmI2YbYudin2YXYqSDYrtmF2YrYsyDZhdmE2YrYp9mG2Kk!5e0!3m2!1sfr!2sdz!4v1713327063508!5m2!1sfr!2sdz"
-        width="full"
-        height="400"
-        frameBorder="0"
-        style={{ border: 0 }}
-        allowFullScreen=""
-        aria-hidden="false"
-        tabIndex="0"
-      ></iframe>
+        <div className="ct-form">
+          {sent ? (
+            <div className="ct-sent" role="status">
+              <svg className="ct-check" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="42" /><path d="M26 43 l11 11 l21 -23" /></svg>
+              <h2>{t("Message sent")}</h2>
+              <p className="co-lede">{t("Thank you! We will reply to")} <b>{form.email}</b>.</p>
+              <button type="button" className="co-btn is-light" onClick={() => { setSent(false); setForm({ ...form, subject: "", message: "" }); }}>{t("Send another message")}</button>
+            </div>
+          ) : (
+            <form onSubmit={submit}>
+              <div>
+                <p className="auth-label" style={{ fontSize: 13.5, fontWeight: 650, marginBlockEnd: ".55rem" }}>{t("What is it about?")}</p>
+                <div className="ct-topics">
+                  {SUBJECTS.map((s) => (
+                    <button key={s} type="button" aria-pressed={form.subject === t(s)} onClick={() => setForm({ ...form, subject: t(s) })}>{t(s)}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="ct-row">
+                <div className="ct-field">
+                  <input id="ct-name" required minLength={2} value={form.name} onChange={set("name")} placeholder=" " autoComplete="name" />
+                  <label htmlFor="ct-name">{t("Full name")}</label>
+                </div>
+                <div className="ct-field">
+                  <input id="ct-email" type="email" required value={form.email} onChange={set("email")} placeholder=" " autoComplete="email" />
+                  <label htmlFor="ct-email">{t("Email")}</label>
+                </div>
+              </div>
+              <div className="ct-field">
+                <input id="ct-subject" value={form.subject} onChange={set("subject")} placeholder=" " />
+                <label htmlFor="ct-subject">{t("Subject")}</label>
+              </div>
+              <div className="ct-field">
+                <textarea id="ct-message" required minLength={10} value={form.message} onChange={set("message")} placeholder=" " />
+                <label htmlFor="ct-message">{t("Message")}</label>
+                <p className="hint">{t("At least 10 characters. Include your order number if it is about an order.")}</p>
+              </div>
+              <button className="auth-submit" disabled={busy}>
+                {busy ? <><span className="fs-spin" aria-hidden="true" />{t("Sending…")}</> : <>{t("Send message")}<FiArrowRight aria-hidden="true" /></>}
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
     </div>
   );
 };

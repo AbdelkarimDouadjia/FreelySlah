@@ -1,12 +1,43 @@
 import express from "express";
-import { verifyToken } from "../middleware/jwt.js";
-import { getOrders, intent, confirm } from "../controllers/order.controller.js";
+import { verifyToken, requireVerified } from "../middleware/jwt.js";
+import {
+  checkout,
+  getOrders,
+  getOrder,
+  getOrderStats,
+  updateProgress,
+  deliverOrder,
+  confirmOrder,
+  requestRevision,
+  openDispute,
+  cancelOrder,
+  adviseOrder,
+  updateShipment,
+  createReturn,
+  answerOrderReturn,
+  shipOrderReturn,
+  receiveOrderReturn,
+} from "../controllers/order.controller.js";
 
 const router = express.Router();
 
-// router.post("/:gigId", verifyToken, createOrder);
-router.get("/", verifyToken, getOrders);
-router.post("/create-payment-intent/:id", verifyToken, intent);
-router.put("/", verifyToken, confirm);
+router.use(verifyToken);
+router.post("/checkout", requireVerified, checkout);
+router.get("/", getOrders);
+router.get("/stats", getOrderStats);
+router.get("/:id", getOrder);
+router.put("/:id/progress", updateProgress);
+router.post("/:id/deliver", deliverOrder);
+router.post("/:id/shipment", updateShipment);
+router.post("/:id/return", createReturn);
+router.post("/:id/return/approve", answerOrderReturn(true));
+router.post("/:id/return/refuse", answerOrderReturn(false));
+router.post("/:id/return/shipped", shipOrderReturn);
+router.post("/:id/return/received", receiveOrderReturn);
+router.post("/:id/complete", confirmOrder);
+router.post("/:id/revision", requestRevision);
+router.post("/:id/dispute", openDispute);
+router.post("/:id/cancel", cancelOrder);
+router.post("/:id/advice", adviseOrder);
 
 export default router;
