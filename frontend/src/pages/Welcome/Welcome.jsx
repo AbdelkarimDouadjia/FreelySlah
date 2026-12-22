@@ -32,6 +32,7 @@ const Welcome = () => {
   const [intent, setIntent] = useState(savedIntent);
   const [step, setStep] = useState(() => (savedIntent() ? 1 : 0));
   const [saving, setSaving] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [errors, setErrors] = useState({});
   const [f, setF] = useState(() => ({
     kind: currentUser.freelancerType || "service",
@@ -206,19 +207,19 @@ const Welcome = () => {
 
       {step === 2 && (
         <>
-          <button type="button" className="auth-back" onClick={() => setStep(1)}><FiArrowLeft aria-hidden="true" />{t("Back")}</button>
+          <button type="button" className="auth-back" disabled={photoBusy} onClick={() => setStep(1)}><FiArrowLeft aria-hidden="true" />{t("Back")}</button>
           <h1>{t("Introduce yourself.")}</h1>
           <p className="auth-lede">{t("This is what clients see next to your name.")}</p>
           <form onSubmit={(e) => { e.preventDefault(); save(f.kind === "product" ? "/createproduct" : "/createservice"); }}>
-            <PhotoPicker user={currentUser} value={f.img} onChange={(v) => set("img", v)} />
+            <PhotoPicker user={currentUser} value={f.img} onChange={(v) => set("img", v)} onBusy={setPhotoBusy} />
             {place}
             <AuthField id="desc" label={t("About you (optional)")}>
               <textarea id="desc" className="fx-area" value={f.desc} onChange={input("desc")} maxLength={1500} placeholder={t("Your experience, how you work, and what clients can expect.")} />
             </AuthField>
-            <button type="submit" className="auth-submit" disabled={saving}>
+            <button type="submit" className="auth-submit" disabled={saving || photoBusy}>
               {saving ? t("Saving…") : f.kind === "product" ? t("Finish and add my first product") : t("Finish and publish my first service")}<FiArrowRight aria-hidden="true" />
             </button>
-            <button type="button" className="auth-skip" disabled={saving} onClick={() => save("/homefreelancer")}>{t("Finish and go to my dashboard")}</button>
+            <button type="button" className="auth-skip" disabled={saving || photoBusy} onClick={() => save("/homefreelancer")}>{t("Finish and go to my dashboard")}</button>
           </form>
         </>
       )}

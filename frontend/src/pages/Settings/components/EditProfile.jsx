@@ -119,6 +119,7 @@ const EditProfile = () => {
   const saved = useMemo(() => fromUser(currentUser), [currentUser]);
   const [f, setF] = useState(saved);
   const [saving, setSaving] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [busyRow, setBusyRow] = useState(-1);
   const seller = currentUser.isSeller;
   const changed = JSON.stringify(f) !== JSON.stringify(saved);
@@ -178,7 +179,7 @@ const EditProfile = () => {
       </p>
       <form onSubmit={submit}>
         <Section id="ep-main" title={t("Introduction")}>
-          <PhotoPicker user={currentUser} value={f.img} onChange={put("img")} />
+          <PhotoPicker user={currentUser} value={f.img} onChange={put("img")} onBusy={setPhotoBusy} />
           <div className="st-form my-4">
             <Text label={t("Job title")} value={f.profileTitle} onChange={put("profileTitle")} max={80} placeholder={t("e.g. Plumber, Web developer, Translator")} />
             <Text label={t("Name shown to others (optional)")} value={f.displayName} onChange={put("displayName")} max={60} placeholder={`${currentUser.fname} ${currentUser.lname}`} />
@@ -268,7 +269,7 @@ const EditProfile = () => {
         {changed && (
           <div className="fx-savebar">
             <span>{t("You have unsaved changes")}</span>
-            <button type="submit" disabled={saving || busyRow >= 0}>{saving ? t("Saving…") : t("Save profile")}</button>
+            <button type="submit" disabled={saving || photoBusy || busyRow >= 0}>{saving ? t("Saving…") : t("Save profile")}</button>
           </div>
         )}
       </form>

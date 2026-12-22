@@ -93,8 +93,16 @@ await step("a professional sets up: the role picked at sign-up is kept, photo an
   await check(pro, "offer");
   await pro.locator("form button[type=submit]").click();
   await pro.locator("#place").selectOption("Oran");
+  // a slow upload holds the finish buttons, so the photo is never lost
+  await pro.route("**/api/uploads**", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
   await pro.locator("input[type=file]").setInputFiles(PHOTO);
+  await pro.locator("form button[type=submit]:disabled").waitFor();
+  expect(await pro.getByRole("button", { name: "Finish and go to my dashboard" }).isDisabled(), "finishing waits for the photo");
   await pro.getByText("Change photo").waitFor();
+  await pro.unroute("**/api/uploads**");
   await check(pro, "introduce");
   await pro.locator("form button[type=submit]").click();
   await pro.waitForURL("**/createservice");

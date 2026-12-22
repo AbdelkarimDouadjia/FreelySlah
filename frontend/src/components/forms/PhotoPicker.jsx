@@ -7,8 +7,9 @@ import { avatar } from "../../utils/format";
 import { t } from "../../i18n";
 import "./forms.css";
 
-/** Profile photo: shows the initials until a picture is chosen, uploads it at once. */
-export default function PhotoPicker({ user, value, onChange }) {
+/** Profile photo: shows the initials until a picture is chosen, uploads it at once.
+ *  onBusy tells the form to hold its save button until the upload is done. */
+export default function PhotoPicker({ user, value, onChange, onBusy }) {
   const [busy, setBusy] = useState(false);
   const pick = async (e) => {
     const file = e.target.files?.[0];
@@ -19,8 +20,10 @@ export default function PhotoPicker({ user, value, onChange }) {
       return;
     }
     setBusy(true);
+    onBusy?.(true);
     const url = await upload(file, "avatars");
     setBusy(false);
+    onBusy?.(false);
     if (url) onChange(url);
     else toast.error(t("The photo could not be uploaded. Please try again."));
   };
@@ -45,4 +48,4 @@ export default function PhotoPicker({ user, value, onChange }) {
     </div>
   );
 }
-PhotoPicker.propTypes = { user: PropTypes.object, value: PropTypes.string, onChange: PropTypes.func.isRequired };
+PhotoPicker.propTypes = { user: PropTypes.object, value: PropTypes.string, onChange: PropTypes.func.isRequired, onBusy: PropTypes.func };
