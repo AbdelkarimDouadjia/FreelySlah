@@ -242,7 +242,7 @@ All API settings, with comments, are in [`api/.env.example`](api/.env.example), 
 | `FRONTEND_URL`, `API_PUBLIC_URL` | yes | Public URLs used in emails, payment redirects and CORS |
 | `CHARGILY_SECRET_KEY` | for CIB/EDAHABIA | Chargily Pay V2 secret key; `CHARGILY_MODE=test` or `live` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | for cards | Stripe; amounts are converted with `STRIPE_DZD_RATE` |
-| `SMTP_*`, `MAIL_FROM`, `CONTACT_INBOX` | recommended | Password reset and contact form emails |
+| `BREVO_API_KEY` or `SMTP_*`, `MAIL_FROM`, `CONTACT_INBOX` | recommended | Password reset and contact form emails |
 | `CLOUDINARY_*` | optional | Image and file hosting; without it files are stored on disk |
 | `MALWARE_SCAN`, `CLAMAV_HOST`, `CLAMAV_PORT` | yes in production | Scan every upload with ClamAV (`docker compose --profile scan`). Production refuses to start without it, except the local demo; uploads are refused while the scanner is down |
 | `BACKUP_GPG_RECIPIENT` | yes in production | Key backups are encrypted to; `deploy/backup.sh` refuses to back up in clear outside the local demo |

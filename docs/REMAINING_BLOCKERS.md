@@ -72,6 +72,15 @@ with `LIVE_PAYMENTS_APPROVED=true`.
 
 ### SMTP
 
+Brevo (works on hosts that block SMTP ports, such as Render's free plan):
+
+```
+BREVO_API_KEY=<API key, set only in the host's environment settings>
+MAIL_FROM=FreelySlah <the sender address verified in Brevo>
+```
+
+Or any SMTP server:
+
 ```
 SMTP_HOST=<host>
 SMTP_PORT=587
