@@ -17,7 +17,31 @@ const getTransporter = () => {
   return transporter;
 };
 
-export const mailEnabled = () => !!env.SMTP_HOST;
+export const mailEnabled = () => !!(env.BREVO_API_KEY || env.SMTP_HOST);
+
+/** "FreelySlah <hello@x.dz>" → { name, email }, the form Brevo expects. */
+export const parseAddress = (from) => {
+  const m = /^\s*"?([^"<]*?)"?\s*<([^<>\s]+)>\s*$/.exec(from);
+  return m ? { ...(m[1] && { name: m[1] }), email: m[2] } : { email: String(from).trim() };
+};
+
+/** Brevo's web API. Some hosts (Render's free plan) block the SMTP ports, but never HTTPS. */
+const sendWithBrevo = async ({ to, subject, html, text, replyTo }) => {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: parseAddress(env.MAIL_FROM), to: [{ email: to }], subject,
+      ...(html && { htmlContent: html }), ...(text && { textContent: text }), ...(replyTo && { replyTo: { email: replyTo } }),
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) {
+    // the code only: Brevo's message can repeat the recipient's address
+    const { code } = await res.json().catch(() => ({}));
+    throw new Error(`Brevo refused the message (${res.status}${/^[\w-]{1,40}$/.test(code || "") ? ` ${code}` : ""})`);
+  }
+};
 
 const escapeHtml = (s = "") =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -44,20 +68,20 @@ const capture = (msg) => {
 };
 
 /**
- * Send an email. Without SMTP configured the message is logged (and captured in
+ * Send an email through Brevo (BREVO_API_KEY) or an SMTP server. Without either the message is logged (and captured in
  * development) instead, so flows like "forgot password" stay testable. Never throws.
  */
 export const sendMail = async ({ to, subject, html, text, replyTo }) => {
   capture({ to, subject, text });
-  const t = getTransporter();
-  if (!t) {
+  if (!mailEnabled()) {
     // Links in the body carry reset and verification tokens: the log shows the message with
     // them redacted (the full text is in the development outbox, GET /api/dev/mail).
-    log.info("mail not sent (no SMTP configured)", { subject, body: env.isProd ? undefined : redactText(text || "") });
+    log.info("mail not sent (no mail service configured)", { subject, body: env.isProd ? undefined : redactText(text || "") });
     return { delivered: false };
   }
   try {
-    await t.sendMail({ from: env.MAIL_FROM, to, subject, html, text, replyTo });
+    if (env.BREVO_API_KEY) await sendWithBrevo({ to, subject, html, text, replyTo });
+    else await getTransporter().sendMail({ from: env.MAIL_FROM, to, subject, html, text, replyTo });
     return { delivered: true };
   } catch (err) {
     log.error("mail failed", { subject, err });

@@ -83,6 +83,7 @@ const env = {
   MAX_UPLOAD_MB: num(process.env.MAX_UPLOAD_MB, 10),
 
   // Email
+  BREVO_API_KEY: (process.env.BREVO_API_KEY || "").trim(),
   SMTP_HOST: process.env.SMTP_HOST || "",
   SMTP_PORT: num(process.env.SMTP_PORT, 587),
   SMTP_SECURE: bool(process.env.SMTP_SECURE, false),
@@ -148,8 +149,8 @@ export const assertProductionConfig = () => {
   if (env.DEMO_MODE && env.LIVE_PAYMENTS_APPROVED) {
     missing.push("DEMO_MODE and LIVE_PAYMENTS_APPROVED can't both be on (demo data must never meet real money)");
   }
-  if (env.EMAIL_VERIFICATION_REQUIRED && !env.SMTP_HOST) {
-    missing.push("SMTP_HOST (email verification and password reset need a mail server; set EMAIL_VERIFICATION_REQUIRED=false only for a closed demo)");
+  if (env.EMAIL_VERIFICATION_REQUIRED && !env.SMTP_HOST && !env.BREVO_API_KEY) {
+    missing.push("BREVO_API_KEY or SMTP_HOST (email verification and password reset need a mail service; set EMAIL_VERIFICATION_REQUIRED=false only for a closed demo)");
   }
   if (env.ENABLE_MOCK_PAYMENTS && !env.DEMO_MODE) {
     missing.push("ENABLE_MOCK_PAYMENTS must be off in production unless DEMO_MODE=true (test payments would mark orders paid without money)");
