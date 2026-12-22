@@ -132,7 +132,7 @@ const OrderDetails = () => {
     <Container className="py-10 odd">
       <BackLink to="/orders">{t("All orders")}</BackLink>
       <header className="odd-hero">
-        <img className="odd-img" src={order.img || "/static/images/listings/g-1.jpg"} alt="" />
+        <img className="odd-img" src={order.img || "/scenes/deal.webp"} alt="" />
         <div className="odd-head">
           <p className="odd-meta">
             <span className="or-type">{t(ORDER_TYPES[order.type] || order.type)}</span>
@@ -243,7 +243,7 @@ const OrderDetails = () => {
                 <ul className="divide-y">
                   {order.items.map((it) => (
                     <li key={`${it.productId}:${it.variantId || ""}`} className="flex items-center gap-3 py-3">
-                      <img src={it.image || "/static/images/shop/1.png"} alt="" className="w-12 h-12 rounded object-cover" />
+                      <img src={it.image || "/scenes/parcel.webp"} alt="" className="w-12 h-12 rounded object-cover" />
                       <Link to={`/product/${it.productId}`} className="flex-1 text-sm hover:text-fs-brand">
                         {it.title}
                         {it.variantLabel && <span className="block text-xs text-gray-500">{it.variantLabel}</span>}

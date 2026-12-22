@@ -1,6 +1,7 @@
 import "../../components/cards/commerce.css";
 import { serviceArt } from "../../components/cards/serviceArt";
 import ReportButton from "../../components/ReportButton.jsx";
+import ShareButton from "../../components/ShareButton.jsx";
 import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -60,11 +61,12 @@ const Service = () => {
           <div className="detail-lead space-y-6">
             <div>
               <h1 dir="auto" className="text-2xl md:text-3xl font-semibold text-[#222]">{gig.title}</h1>
+              <ShareButton title={gig.title} className="mt-2 me-3" />
               <ReportButton targetType="gig" targetId={id} ownerId={gig.userId} className="mt-1" />
               <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-500">
                 <Stars value={rating(gig.totalStars, gig.starNumber)} count={gig.starNumber || 0} />
                 <span>{gig.sales || 0} {tr("orders")}</span>
-                <span>{gig.views || 0} {tr("views")}</span>
+                <span>{tr("{{count}} view", { count: gig.views || 0 })}</span>
                 {!gig.isActive && <span className="text-red-600">{tr("Paused")}</span>}
               </div>
             </div>
@@ -154,7 +156,7 @@ const Service = () => {
                 {tier.description && <p className="text-sm text-gray-600 mt-2">{tier.description}</p>}
                 <div className="flex flex-wrap gap-5 text-sm text-gray-600 mt-4">
                   <span className="flex items-center gap-1.5"><FiClock /> {tier.deliveryDays} {tr("days delivery")}</span>
-                  {tier.revisions !== undefined && <span className="flex items-center gap-1.5"><FiRefreshCw /> {tier.revisions} {tr("revisions")}</span>}
+                  {tier.revisions !== undefined && <span className="flex items-center gap-1.5"><FiRefreshCw /> {tr("{{count}} revision", { count: tier.revisions })}</span>}
                 </div>
                 {isOwner ? (
                   <Link to={`/updateservice/${gig._id}`} className="btn-outline w-full mt-5">

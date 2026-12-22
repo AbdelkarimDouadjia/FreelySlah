@@ -8,7 +8,7 @@ const Signup = lazy(() => import("../pages/Signup/Signup.jsx"));
 const ForgotPassword = lazy(() => import("../pages/Auth/ForgotPassword.jsx"));
 const ResetPassword = lazy(() => import("../pages/Auth/ResetPassword.jsx"));
 const VerifyEmail = lazy(() => import("../pages/Auth/VerifyEmail.jsx"));
-const Welcome = lazy(() => import("../pages/MultipStep/StepForm1.jsx"));
+const Welcome = lazy(() => import("../pages/Welcome/Welcome.jsx"));
 const HomeClient = lazy(() => import("../pages/HomeClient/HomeClient.jsx"));
 const HomeFreelancer = lazy(() => import("../pages/HomeFreelancer/HomeFreelancer.jsx"));
 
@@ -33,8 +33,7 @@ const NotFound = lazy(() => import("../pages/NotFound/NotFound.jsx"));
 const Help = lazy(() => import("../pages/Company/Help.jsx"));
 const Legal = lazy(() => import("../pages/Company/Legal.jsx"));
 
-const CreateService = lazy(() => import("../pages/Create Service/CreateService.jsx"));
-const UpdateService = lazy(() => import("../pages/UpdateService/UpdateService.jsx"));
+const ServiceForm = lazy(() => import("../pages/ManageServices/ServiceForm.jsx"));
 const ProjectForm = lazy(() => import("../pages/ProjectForm/ProjectForm.jsx"));
 const ProductForm = lazy(() => import("../pages/ManageProducts/ProductForm.jsx"));
 const ManageProducts = lazy(() => import("../pages/ManageProducts/ManageProducts.jsx"));
@@ -67,7 +66,7 @@ const ProfileSettings = lazy(() => import("../pages/Settings/components/ProfileS
 const BillingPayments = lazy(() => import("../pages/Settings/components/BillingPayments.jsx"));
 const GetPaid = lazy(() => import("../pages/Settings/components/GetPaid.jsx"));
 const PasswordSecurity = lazy(() => import("../pages/Settings/components/PasswordSecurity.jsx"));
-const EditMyProfile = lazy(() => import("../pages/Settings/EditMyProfile.jsx"));
+const EditProfile = lazy(() => import("../pages/Settings/components/EditProfile.jsx"));
 const Admin = lazy(() => import("../pages/Admin/Admin.jsx"));
 
 const router = createBrowserRouter([
@@ -94,6 +93,7 @@ const router = createBrowserRouter([
       { path: "/about", element: <Navigate to="/aboutus" replace /> },
       { path: "/help", element: <Help /> },
       { path: "/terms", element: <Legal doc="terms" key="terms" /> },
+      { path: "/legal", element: <Navigate to="/terms" replace /> },
       { path: "/privacy", element: <Legal doc="privacy" key="privacy" /> },
       { path: "/aboutus", element: <AboutUS /> },
       { path: "/become-seller", element: <BecomeSeller /> },
@@ -119,13 +119,14 @@ const router = createBrowserRouter([
           { path: "/orders/:id", element: <OrderDetails /> },
           { path: "/appointments", element: <Appointments /> },
           { path: "/notifications", element: <Notifications /> },
-          { path: "/editmyprofile", element: <EditMyProfile /> },
+          { path: "/editmyprofile", element: <Navigate to="/settings/profile" replace /> },
           {
             path: "/settings",
             element: <Settings />,
             children: [
               { index: true, element: <Navigate to="contact-info" replace /> },
               { path: "contact-info", element: <ContactInfo /> },
+              { path: "profile", element: <EditProfile /> },
               { path: "profile-settings", element: <ProfileSettings /> },
               { path: "billing-payments", element: <BillingPayments /> },
               { path: "get-paid", element: <GetPaid /> },
@@ -138,8 +139,8 @@ const router = createBrowserRouter([
           {
             element: <RequireAuth seller />,
             children: [
-              { path: "/createservice", element: <CreateService /> },
-              { path: "/updateservice/:id", element: <UpdateService /> },
+              { path: "/createservice", element: <ServiceForm key="new" /> },
+              { path: "/updateservice/:id", element: <ServiceForm key="edit" /> },
               { path: "/manageservices", element: <ManageServices /> },
               { path: "/manageproducts", element: <ManageProducts /> },
               { path: "/createproduct", element: <ProductForm /> },

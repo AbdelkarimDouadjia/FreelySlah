@@ -153,6 +153,11 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
+      - name: Onboarding test (sign-up, welcome steps, first service, profile, shop, skip, Arabic on a phone)
+        run: node e2e/onboarding.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
       - name: Collaboration test
         run: node e2e/collaboration.mjs
         env:

@@ -4,6 +4,7 @@ import Project from "../models/project.model.js";
 import User from "../models/user.model.js";
 import { asyncHandler } from "../utils/helpers.js";
 import env from "../config/env.js";
+import { mailEnabled } from "../services/mailer.js";
 import { CATEGORIES, PRODUCT_CATEGORIES, WILAYAS } from "../config/catalog.js";
 
 export const getCatalog = (req, res) =>
@@ -20,6 +21,16 @@ export const getPublicStats = asyncHandler(async (req, res) => {
   // The fee and the minimum withdrawal are business settings; pages show them instead of a hard-coded number.
   res.json({ freelancers, gigs, products, projects, feePercent: env.PLATFORM_FEE_PERCENT, minWithdrawal: env.MIN_WITHDRAWAL });
 });
+
+// What this server can do. Pages use it to avoid promising an email that will never be sent.
+export const getSiteInfo = (req, res) =>
+  res.json({
+    emailEnabled: mailEnabled() || !env.isProd, // development captures mail at /api/dev/mail
+    emailVerificationRequired: env.EMAIL_VERIFICATION_REQUIRED,
+    demo: env.DEMO_MODE,
+    feePercent: env.PLATFORM_FEE_PERCENT,
+    minWithdrawal: env.MIN_WITHDRAWAL,
+  });
 
 // Category counters for the home page "popular categories"
 export const getCategoryCounts = asyncHandler(async (req, res) => {

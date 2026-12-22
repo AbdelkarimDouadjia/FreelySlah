@@ -125,7 +125,7 @@ export default function BookingPanel({ gig }) {
               <select className="input" value={wilaya} onChange={(e) => setWilaya(e.target.value)} aria-label={t("Wilaya")}>
                 <option value="">{t("Choose the wilaya")}</option>
                 {WILAYAS.map((w) => (
-                  <option key={w} value={w}>{w}</option>
+                  <option key={w} value={w}>{t(w)}</option>
                 ))}
               </select>
               <input className="input" aria-label={t("Address details (shared with the seller only)")} maxLength={500} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t("Address details (shared with the seller only)")} />

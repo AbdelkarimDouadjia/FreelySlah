@@ -17,7 +17,7 @@ const OrderRow = ({ order, viewerId }) => {
   const step = STEP[order.status];
   return (
     <Link to={`/orders/${order._id}`} className={`or-row is-${order.status}`}>
-      <img loading="lazy" src={order.img || "/static/images/listings/g-1.jpg"} alt="" className="or-img" />
+      <img loading="lazy" src={order.img || "/scenes/deal.webp"} alt="" className="or-img" />
       <div className="or-main">
         <p className="or-title">{order.title}</p>
         <p className="or-meta">

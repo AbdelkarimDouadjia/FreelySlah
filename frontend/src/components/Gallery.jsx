@@ -4,7 +4,7 @@ import PropTypes from "prop-types";
 
 const Gallery = ({ images, alt = "" }) => {
   const [i, setI] = useState(0);
-  const list = images?.length ? images : ["/static/images/listings/g-1.jpg"];
+  const list = images?.length ? images : ["/scenes/deal.webp"];
   return (
     <div>
       <div className="aspect-[16/10] bg-gray-100 rounded-2xl overflow-hidden">

@@ -10,6 +10,7 @@ import ProjectCard from "../../components/cards/ProjectCard.jsx";
 import OrderRow from "../../components/OrderRow.jsx";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
+import GettingStarted from "../../components/GettingStarted.jsx";
 import { formatDate, formatDZD, userName } from "../../utils/format";
 import { t } from "../../i18n";
 
@@ -64,6 +65,7 @@ const HomeFreelancer = () => {
         <Link to="/createservice" className="btn-primary">{t("+ New service")}</Link>
         <Link to="/createproduct" className="btn-outline">{t("+ New product")}</Link>
       </DeskHeader>
+      <GettingStarted sales={s.completed?.count || 0} />
       <DeskStats query={stats} items={[
         { label: t("Available balance"), value: wallet.balance == null ? "—" : wallet.balance, format: formatDZD, to: "/wallet" },
         { label: t("Total earned"), value: wallet.totalEarned == null ? "—" : wallet.totalEarned, format: formatDZD, to: "/wallet" },

@@ -54,8 +54,9 @@ const Signup = () => {
   };
 
   const done = (data) => {
+    if (intent) saveIntent(intent); // also when it came from the ?as= link
     updateUser(data);
-    toast.success(t("Your account is ready! Let's complete your profile."));
+    if (next) toast.success(t("Your account is ready."));
     if (next) navigate(next, { replace: true, state: next === "/createproject" ? state : undefined });
     else navigate(data.profileCompleted ? "/" : "/welcome", { replace: true });
   };

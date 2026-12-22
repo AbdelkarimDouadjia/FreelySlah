@@ -1,6 +1,6 @@
 /* Sign in, sign up and recovery. Form on warm paper; the campaign film on the other side. */
 .auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);min-block-size:100dvh;background:var(--paper);color:var(--ink)}
-@media (max-width:1023px){.auth{grid-template-columns:1fr}.auth-stage{display:none}}
+@media (max-width:1023px){.auth{grid-template-columns:1fr}}
 
 /* ---------- form side ---------- */
 .auth-side{display:flex;flex-direction:column;min-block-size:100dvh;padding:clamp(1rem,2.5vw,1.75rem) clamp(1.25rem,4vw,3.5rem)}
@@ -112,6 +112,7 @@
 /* ---------- the stage ---------- */
 .auth-stage{position:sticky;inset-block-start:0;block-size:100dvh;overflow:hidden;background:var(--night);color:#fff;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;border-start-start-radius:28px;border-end-start-radius:28px}
 [dir=rtl] .auth-stage{border-radius:0 28px 28px 0}
+@media (max-width:1023px){.auth-stage{display:none}}
 .auth-slides{position:absolute;inset:0;z-index:-2;overflow:hidden;background:var(--night,#08201a)}
 .auth-slides img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity 1.4s var(--ease)}
 .auth-slides img.is-on{opacity:1}
@@ -169,3 +170,8 @@
 .auth-shell-body .btn-primary:hover{background:var(--brand)!important}
 .auth-shell-body .bg-green-50{background:#fff!important;border:1px solid var(--line)!important;border-inline-start:4px solid var(--lime)!important;border-radius:14px!important;line-height:1.6}
 .auth-shell-body a.text-fs-brand{color:var(--ink);text-decoration:underline;text-decoration-color:var(--lime);text-decoration-thickness:.25em;text-underline-offset:.1em}
+
+/* onboarding (/welcome) */
+.auth-skip{justify-self:center;min-block-size:44px;padding-inline:1rem;font-size:14px;font-weight:650;color:var(--muted);text-decoration:underline;text-underline-offset:.2em}
+.auth-skip:hover{color:var(--ink)}
+.auth-card form .fx-choices{margin-block-end:.3rem}

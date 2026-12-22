@@ -1,5 +1,6 @@
 // Settings navigation, grouped the way people look for things: who I am, my money, my work.
-import { NavLink } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import {
   FiAward,
   FiCalendar,
@@ -18,8 +19,8 @@ export const SECTIONS = [
     title: N_("Account"),
     items: [
       { to: "/settings/contact-info", label: N_("Contact Info"), hint: N_("Name, email, phone, address"), icon: FiMail },
-      { to: "/settings/profile-settings", label: N_("Profile Settings"), hint: N_("Identity, level, linked accounts"), icon: FiSliders },
-      { to: "/editmyprofile", label: N_("My Profile"), hint: N_("What clients see"), icon: FiUser },
+      { to: "/settings/profile-settings", label: N_("Trust and links"), hint: N_("Identity check, level, linked accounts"), icon: FiSliders },
+      { to: "/settings/profile", label: N_("My Profile"), hint: N_("What clients see"), icon: FiUser },
       { to: "/settings/password-security", label: N_("Password & Security"), hint: N_("Password, sessions, account"), icon: FiLock },
     ],
   },
@@ -40,8 +41,20 @@ export const SECTIONS = [
   },
 ];
 
-const Sidebar = () => (
-  <aside className="st-side">
+const Sidebar = () => {
+  const side = useRef(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    // on a phone the sections are a sideways strip: bring the current one into view
+    const strip = side.current;
+    const active = strip?.querySelector(".is-active");
+    if (!active || strip.scrollWidth <= strip.clientWidth) return;
+    const a = active.getBoundingClientRect();
+    const s = strip.getBoundingClientRect();
+    strip.scrollBy({ left: a.left + a.width / 2 - (s.left + s.width / 2) });
+  }, [pathname]);
+  return (
+  <aside className="st-side" ref={side}>
     <nav aria-label={t("Settings")}>
       {SECTIONS.map((group) => (
         <div className="st-group" key={group.title}>
@@ -63,6 +76,7 @@ const Sidebar = () => (
       ))}
     </nav>
   </aside>
-);
+  );
+};
 
 export default Sidebar;

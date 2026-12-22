@@ -38,10 +38,17 @@ export const timeAgo = (d) => {
 export const userName = (u) =>
   u ? u.displayName || [u.fname, u.lname].filter(Boolean).join(" ") || u.username || i18n.t("User") : i18n.t("User");
 
-export const avatar = (u) =>
-  u?.img && u.img !== "null" && u.img !== "undefined"
-    ? u.img
-    : `https://ui-avatars.com/api/?background=00251E&color=BEF264&name=${encodeURIComponent(userName(u))}`;
+// Initials on the brand colours, drawn here: a name is never sent to an outside avatar service.
+const initialsImage = (name) => {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const first = (w) => Array.from(w || "")[0] || "";
+  const letters = (first(words[0]) + (words.length > 1 ? first(words[words.length - 1]) : "")).toUpperCase().replace(/[<>&"']/g, "");
+  return `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#00251E"/><text x="48" y="50" fill="#BEF264" font-family="system-ui,sans-serif" font-size="36" font-weight="600" text-anchor="middle" dominant-baseline="central">${letters}</text></svg>`
+  )}`;
+};
+
+export const avatar = (u) => (u?.img && u.img !== "null" && u.img !== "undefined" ? u.img : initialsImage(userName(u)));
 
 export const rating = (totalStars, starNumber) =>
   starNumber ? Math.round((totalStars / starNumber) * 10) / 10 : 0;

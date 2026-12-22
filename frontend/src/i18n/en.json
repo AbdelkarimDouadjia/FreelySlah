@@ -28,5 +28,9 @@
  "{{count}} answers_one": "{{count}} answer",
  "{{count}} answers_other": "{{count}} answers",
  "{{count}} members_one": "{{count}} member",
- "{{count}} members_other": "{{count}} members"
+ "{{count}} members_other": "{{count}} members",
+ "{{count}} view_one": "{{count}} view",
+ "{{count}} view_other": "{{count}} views",
+ "{{count}} revision_one": "{{count}} revision",
+ "{{count}} revision_other": "{{count}} revisions"
 }

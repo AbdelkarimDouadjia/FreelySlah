@@ -118,6 +118,18 @@ test("suspended users are locked out", async () => {
   assert.equal((await request(app).post("/api/auth/login").send({ email, password })).status, 403);
 });
 
+test("onboarding needs nothing but the intent: skipping keeps the account usable", async () => {
+  const { agent, user } = await newUser();
+  const res = await agent.post("/api/stepper/welcome").send({ isSeller: true, freelancerType: "service" });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.profileCompleted, true);
+  assert.ok(res.body.username, "the username is made by the server");
+  const listed = async () => (await request(app).get(`/api/users?limit=100`)).body.some((u) => u._id === user._id);
+  assert.equal(await listed(), false, "a seller who has not said what they do is not in the directory");
+  await agent.put(`/api/users/${user._id}`).send({ profileTitle: "Plumber" });
+  assert.equal(await listed(), true);
+});
+
 test("onboarding stepper completes the profile", async () => {
   const { agent } = await newUser();
   const res = await agent.post("/api/stepper/welcome").send({

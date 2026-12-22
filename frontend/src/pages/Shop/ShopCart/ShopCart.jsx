@@ -33,7 +33,7 @@ const ShopCart = () => {
           <div className="bag-items lg:col-span-2 space-y-3">
             {cart.items.map((i) => (
               <div key={i.key} className="cart-line flex items-center gap-4 bg-white border border-[#E9E9E9] rounded-xl p-4">
-                <img src={i.image || "/static/images/shop/1.png"} alt="" className="w-20 h-20 rounded-lg object-cover" />
+                <img src={i.image || "/scenes/parcel.webp"} alt="" className="w-20 h-20 rounded-lg object-cover" />
                 <div className="flex-1 min-w-0">
                   <Link to={`/product/${i.productId}`} className="font-medium hover:text-fs-brand line-clamp-2">
                     {i.title}

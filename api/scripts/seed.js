@@ -18,6 +18,7 @@ import News from "../models/news.model.js";
 import { calcFees, newInvoiceNumber } from "../services/orders.js";
 import { postEntry } from "../services/ledger.js";
 import { ensureAdmin } from "./ensureAdmin.js";
+import { NEWS, SHOP_PRODUCTS } from "./demoContent.js";
 
 const reset = process.argv.includes("--reset");
 
@@ -93,18 +94,7 @@ const gigs = [
   },
 ];
 
-const products = [
-  { who: 4, title: "Leather travel bag", desc: "Full-grain leather weekend bag with brass zips and a shoulder strap. 45 × 25 × 28 cm.", category: "Bags & Accessories", price: 6500, img: "/images/product/bag1.jpg" },
-  { who: 4, title: "Classic black backpack", desc: "Water-resistant backpack with a padded 15-inch laptop sleeve and two side pockets.", category: "Bags & Accessories", price: 4800, img: "/images/product/bag2.jpg" },
-  { who: 4, title: "Green sport duffel bag", desc: "Light duffel bag for the gym or a weekend away, with a separate shoe pocket.", category: "Bags & Accessories", price: 3900, img: "/images/product/bag3.jpg" },
-  { who: 4, title: "Burgundy satchel", desc: "Structured satchel in burgundy leather, adjustable strap, fits an A4 folder.", category: "Bags & Accessories", price: 7200, img: "/images/product/bag4.jpg" },
-  { who: 4, title: "Elegant handbag", desc: "Small handbag with a top handle and a removable chain strap, for every day or evenings out.", category: "Bags & Accessories", price: 5400, img: "/images/product/bag5.jpg" },
-  { who: 5, title: "Cotton t-shirt (white)", desc: "Heavy 100 % cotton t-shirt, pre-washed so it keeps its size. Sizes S to XXL.", category: "Fashion & Clothing", price: 1800, img: "/images/product/tshirt1.jpg" },
-  { who: 5, title: "Printed t-shirt", desc: "Cotton t-shirt with a print designed in Tizi Ouzou. Sizes S to XXL.", category: "Fashion & Clothing", price: 2200, img: "/images/product/tshirt2.jpg" },
-  { who: 5, title: "Slim chino pants", desc: "Slim-fit stretch cotton chinos, in beige, navy and olive.", category: "Fashion & Clothing", price: 3500, img: "/images/product/pant1.jpg" },
-  { who: 5, title: "Summer hat", desc: "Woven straw hat with a wide brim and a cotton band.", category: "Fashion & Clothing", price: 1500, img: "/images/product/hat1.jpg" },
-  { who: 5, title: "Wireless earbuds", desc: "Bluetooth 5.3 earbuds with a charging case: 6 hours of music, 24 with the case.", category: "Electronics", price: 4500, img: "/images/product/elc1.jpg" },
-];
+const products = SHOP_PRODUCTS.map(({ shop, ...p }) => ({ who: shop === "ahmed" ? 4 : 5, ...p }));
 
 const projects = [
   { title: "Website for a dental clinic in Algiers", desc: "A three-page site for our clinic in Hydra: services, team, opening hours and an appointment request form. It must load fast on phones and rank for \"dentiste Hydra\".", age: 2, category: "Programming & Tech", sub: "Web Development", skills: ["WordPress", "SEO"], budgetType: "fixed", fixedPrice: 45000, level: "Intermediate", duration: "1 to 3 months" },
@@ -187,7 +177,7 @@ const run = async () => {
           },
         ],
         userStore: p.store
-          ? { storeName: p.store, storeLocation: p.city, storeCat: "Bags & Accessories", storeDesc: `Welcome to ${p.store}! Quality products from ${p.city}, delivered across the 58 wilayas.`, storeImg: p.img, deliveryTime: "1-3 days" }
+          ? { storeName: p.store, storeLocation: p.city, storeCat: p.fname === "Yasmine" ? "Fashion & Clothing" : "Bags & Accessories", storeDesc: `Welcome to ${p.store}! Quality products from ${p.city}, delivered across the 58 wilayas.`, storeImg: p.img, deliveryTime: "1-3 days" }
           : undefined,
       })
     );
@@ -357,10 +347,7 @@ const run = async () => {
     });
   }
 
-  await News.create([
-    { title: "Welcome to FreelySlah 🎉", content: "FreelySlah is now open! Hire Algerian freelancers, sell your services and products, and get paid securely with EDAHABIA/CIB cards or cash on delivery." },
-    { title: "Secure payments with escrow", content: "Every service payment is held safely until you confirm the work is delivered. If something goes wrong, open a dispute and our team will help." },
-  ]);
+  await News.create(NEWS);
 
   await ensureAdmin();
 

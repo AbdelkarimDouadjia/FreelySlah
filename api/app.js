@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import express from "express";
 import { accessLog, requestId } from "./services/log.js";
@@ -11,6 +12,8 @@ import { capturedMail } from "./services/mailer.js";
 import { sanitize, apiLimiter } from "./middleware/security.js";
 import { notFound, errorHandler } from "./middleware/error.js";
 import { PUBLIC_FOLDERS, uploadRoot } from "./services/storage.js";
+import { renderPage, robots, sitemap } from "./services/pageMeta.js";
+import { asyncHandler } from "./utils/helpers.js";
 import fileRoute from "./routes/file.route.js";
 
 import authRoute from "./routes/auth.route.js";
@@ -189,10 +192,15 @@ export const createApp = () => {
     const web = path.resolve(env.WEB_DIR);
     app.use("/assets", express.static(path.join(web, "assets"), { immutable: true, maxAge: "1y", fallthrough: false }));
     app.use(express.static(web, { index: false, maxAge: "1h" }));
-    app.get(/^\/(?!api\/|uploads\/|socket\.io\/).*/, (req, res) => {
+    const shell = fs.readFileSync(path.join(web, "index.html"), "utf8");
+    app.get("/robots.txt", (req, res) => res.type("text/plain").send(robots()));
+    app.get("/sitemap.xml", asyncHandler(async (req, res) => {
+      res.set("Cache-Control", "public, max-age=3600").type("application/xml").send(await sitemap());
+    }));
+    app.get(/^\/(?!api\/|uploads\/|socket\.io\/).*/, asyncHandler(async (req, res) => {
       res.set({ "Cache-Control": "no-cache", "Referrer-Policy": "strict-origin-when-cross-origin" });
-      res.sendFile(path.join(web, "index.html"));
-    });
+      res.type("html").send(await renderPage(shell, req.path));
+    }));
   }
   app.use(errorHandler);
   return app;

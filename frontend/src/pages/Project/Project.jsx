@@ -1,4 +1,5 @@
 import ReportButton from "../../components/ReportButton.jsx";
+import ShareButton from "../../components/ShareButton.jsx";
 import { useContext, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -205,6 +206,7 @@ const Project = () => {
                   {project.subCategory && ` · ${t(project.subCategory)}`} · {t("posted {{when}}", { when: timeAgo(project.createdAt) })}
                 </p>
                 <h1 className="text-2xl md:text-3xl font-semibold mt-1">{project.title}</h1>
+<ShareButton title={project.title} className="mt-2 me-3" />
 <ReportButton targetType="project" targetId={id} ownerId={String(project.userId)} />
               </div>
               {saved.enabled && !isOwner && (

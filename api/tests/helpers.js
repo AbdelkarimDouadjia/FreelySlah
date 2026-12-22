@@ -70,7 +70,7 @@ export const newUser = async ({ seller = false, admin = false, supervisor = fals
   if (seller || admin) {
     await User.updateOne(
       { _id: user._id },
-      { ...(seller && { isSeller: true, freelancerType }), ...(admin && { role: "admin" }) }
+      { ...(seller && { isSeller: true, freelancerType, userOccupation: "Test professional" }), ...(admin && { role: "admin" }) }
     );
     user = (await agent.get("/api/auth/me")).body;
   }

@@ -105,7 +105,7 @@ const ManageProducts = () => {
             label: t("Product"),
             render: (p) => (
               <Link to={`/product/${p._id}`} className="flex items-center gap-3 min-w-[220px]">
-                <img src={p.images?.[0] || "/static/images/shop/1.png"} alt="" className="w-12 h-12 rounded object-cover" />
+                <img src={p.images?.[0] || "/scenes/parcel.webp"} alt="" className="w-12 h-12 rounded object-cover" />
                 <span className="font-medium hover:text-fs-brand line-clamp-2">{p.title}</span>
               </Link>
             ),

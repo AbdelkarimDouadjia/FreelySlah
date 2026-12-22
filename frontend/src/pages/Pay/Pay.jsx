@@ -70,7 +70,7 @@ const Pay = () => {
                   >
                     <p className="font-medium">{t.title || `Package ${i + 1}`}</p>
                     <p className="text-lg font-semibold mt-1">{formatDZD(t.price)}</p>
-                    <p className="text-xs text-gray-500 mt-1">{t.deliveryDays} {tr("days ·")} {t.revisions ?? 0} {tr("revisions")}</p>
+                    <p className="text-xs text-gray-500 mt-1">{t.deliveryDays} {tr("days ·")} {tr("{{count}} revision", { count: t.revisions ?? 0 })}</p>
                   </button>
                 ))}
               </div>
@@ -111,7 +111,7 @@ const Pay = () => {
         <aside>
           <Card className="lg:sticky lg:top-24">
             <div className="flex gap-3">
-              <img src={gig.serviceImages?.[0] || "/static/images/listings/g-1.jpg"} alt="" className="w-20 h-14 rounded-lg object-cover" />
+              <img src={gig.serviceImages?.[0] || "/scenes/deal.webp"} alt="" className="w-20 h-14 rounded-lg object-cover" />
               <p className="text-sm font-medium line-clamp-3">{gig.title}</p>
             </div>
             <dl className="text-sm space-y-2 mt-5 border-t pt-4">
