@@ -18,6 +18,10 @@ import { askText } from "../../components/Dialogs/dialogs";
 
 // What stops the client from accepting the project, and what stays open after (from the API's
 // lifecycle: work sign-off and money are separate, and acceptance never moves money).
+const DOC_KINDS = {
+  brief: N_("Brief"), spec: N_("Specification"), design: N_("Design"), contract: N_("Contract"),
+  report: N_("Report"), deliverable: N_("Deliverable"), other: N_("Other"),
+};
 const LIFECYCLE_TEXT = {
   NO_TASKS: "There are no tasks to accept yet.",
   ROLE_UNFILLED: "Nobody is hired for: {{roles}}. Hire someone, or remove the role with a scope change you approve.",
@@ -677,8 +681,8 @@ const Documents = ({ ws, refresh }) => {
         <Card className="flex flex-wrap gap-2 items-end">
           <input className="input flex-1 min-w-[180px]" placeholder={tr("Document title")} value={title} onChange={(e) => setTitle(e.target.value)} />
           <select className="input !w-auto" value={kind} onChange={(e) => setKind(e.target.value)}>
-            {["brief", "spec", "design", "contract", "report", "deliverable", "other"].map((k) => (
-              <option key={k}>{k}</option>
+            {Object.keys(DOC_KINDS).map((k) => (
+              <option key={k} value={k}>{tr(DOC_KINDS[k])}</option>
             ))}
           </select>
           <input type="file" onChange={(e) => setFile(e.target.files[0] || null)} />
@@ -697,7 +701,7 @@ const Documents = ({ ws, refresh }) => {
               <div className="flex flex-wrap justify-between gap-2">
                 <div>
                   <p className="font-medium">
-                    {d.title} <span className="text-xs text-gray-500">· {d.kind} · v{d.versions.length}</span>
+                    {d.title} <span className="text-xs text-gray-500">· {tr(DOC_KINDS[d.kind] || d.kind)} · v{d.versions.length}</span>
                   </p>
                   <a href={latest.file.url} target="_blank" rel="noreferrer" className="text-sm text-fs-brand underline">
                     📎 {latest.file.fileName}

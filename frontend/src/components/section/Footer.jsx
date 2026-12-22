@@ -1,3 +1,4 @@
+import useSiteInfo from "../../hooks/useSiteInfo";
 import PropTypes from "prop-types";
 import "./closing.css";
 import { useRef } from "react";
@@ -63,6 +64,12 @@ function toTop() {
   window.scrollTo({top:0, behavior:window.matchMedia(MOTION_OK).matches ? "smooth" : "instant"});
 }
 
+/** Says plainly what kind of site this is, so nobody takes sample profiles for real people. */
+function VersionNote() {
+  const { demo } = useSiteInfo();
+  return demo ? t("Demo version: sample profiles and listings, simulated payments.") : t("Payments run in test mode in this version.");
+}
+
 export default function Footer({ showcase = false }) {
   const scope = useRef(null);
   useGSAP(() => {
@@ -125,7 +132,7 @@ export default function Footer({ showcase = false }) {
         </section>}
         <div className="closing-legal">
           <span dir="ltr">© {new Date().getFullYear()} {t("FreelySlah")}</span>
-          <span>{showcase ? t("Interactive preview. No accounts or payments.") : t("Payments run in test mode in this version.")}</span>
+          <span>{showcase ? t("Interactive preview. No accounts or payments.") : <VersionNote />}</span>
         </div>
       </div>
     </footer>

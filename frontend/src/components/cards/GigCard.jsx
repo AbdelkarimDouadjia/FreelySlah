@@ -9,7 +9,7 @@ import Distance from "../Distance.jsx";
 import { CredentialBadge, ModeBadge } from "../ServiceBadges.jsx";
 
 const GigCard = ({ gig }) => {
-  const img = gig.serviceImages?.[gig.coverImage || 0] || gig.serviceImages?.[0] || "/static/images/listings/g-1.jpg";
+  const img = gig.serviceImages?.[gig.coverImage || 0] || gig.serviceImages?.[0] || "/scenes/deal.webp";
   const seller = gig.seller || gig.user;
   return (
     <Link

@@ -67,14 +67,14 @@ const ProfileSettings = () => {
 
   return (
     <div>
-      <h2 className="st-title">{t("Profile Settings")}</h2>
+      <h2 className="st-title">{t("Trust and links")}</h2>
       <p className="st-lead">{t("These details build trust with clients. Your ID number is only seen by our review team, never shown on your profile.")}</p>
 
       <section className="st-card" aria-labelledby="st-id">
         <div className="st-card-head">
           <div>
             <h3 id="st-id" className="st-card-title">{t("Identity Verification")}</h3>
-            <p>{verified ? t("Checked by our team. Contact support if something changed.") : t("Add an official document so our team can check it.")}</p>
+            <p>{verified ? t("Checked by our team. Contact support if something changed.") : t("Optional. Add an official document and our team checks it; your profile then shows a verified badge.")}</p>
           </div>
           {verified ? (
             <span className="st-badge is-ok"><FiShield aria-hidden="true" />{t("Verified")}</span>

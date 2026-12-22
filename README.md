@@ -130,6 +130,8 @@ cp api/.env.example api/.env
 npm run seed
 ```
 
+`npm run demo:update` (in `api`) brings an existing demo database up to date: it corrects the demo texts and adds the newer demo people, services and products. It deletes nothing and never touches visitors' accounts.
+
 ```bash
 npm run dev:api
 ```

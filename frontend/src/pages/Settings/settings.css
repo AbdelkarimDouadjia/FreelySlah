@@ -31,6 +31,7 @@
 .st-link.is-active{background:#fff;box-shadow:0 0 0 1px var(--line),0 12px 24px -18px rgb(var(--ink-rgb) / .5)}
 .st-link.is-active .st-link-icon{background:var(--ink);color:var(--lime);box-shadow:none}
 
+.st-main input[type=file]{max-inline-size:100%}
 .st-main{min-inline-size:0;animation:st-rise .55s .12s var(--ease) both}
 /* The section's own wrapper padding: the shell already spaces it */
 .st-main>div{padding:0!important;max-inline-size:none}
@@ -109,6 +110,7 @@
 @media (max-width:960px){
   .st-grid{grid-template-columns:minmax(0,1fr);gap:1.2rem}
   .st-side{position:static;margin-inline:calc(var(--gutter) * -1);padding-inline:var(--gutter);overflow-x:auto;scrollbar-width:none}
+  .st-sub span+span::before{content:none}
   .st-side nav{display:flex;gap:1rem;inline-size:max-content}
   .st-group+.st-group{margin:0}
   .st-group ul{display:flex}

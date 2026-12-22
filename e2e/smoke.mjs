@@ -74,7 +74,9 @@ await step("service checkout with test payment", async () => {
   await client.locator('a[href^="/service/"]').first().click();
   await client.getByRole("button", { name: /^Continue/ }).click();
   await client.waitForURL(/\/checkout\/service\//);
-  await client.locator("textarea").first().fill("Smoke test order: please follow the brief.");
+  await client.getByText("Test payment", { exact: true }).waitFor();
+  const question = client.locator("textarea"); // a service may ask the client nothing
+  if (await question.count()) await question.first().fill("Smoke test order: please follow the brief.");
   await client.getByText("Test payment", { exact: true }).click();
   await client.getByRole("button", { name: /^Pay / }).click();
   await client.waitForURL(/\/payment\/mock/);

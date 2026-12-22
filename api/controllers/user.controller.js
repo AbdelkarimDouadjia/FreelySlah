@@ -129,6 +129,8 @@ export const getUsers = asyncHandler(async (req, res) => {
   const { limit, skip } = paginate(q, { defLimit: 24 });
   const filter = { isSuspended: { $ne: true }, role: { $ne: "admin" }, deletedAt: null };
   if (q.isSeller !== "all") filter.isSeller = q.isSeller === "false" ? false : true;
+  // sellers who have not said what they do yet are not listed: a client could not judge them
+  if (filter.isSeller) filter.$nor = [{ profileTitle: { $in: [null, ""] }, userOccupation: { $in: [null, ""] }, "userStore.storeName": { $in: [null, ""] } }];
   if (q.freelancerType) filter.freelancerType = q.freelancerType;
   if (q.country) filter.country = new RegExp(`^${escapeRegex(q.country)}$`, "i");
   if (q.city) filter.$or = [{ city: new RegExp(escapeRegex(q.city), "i") }, { state: new RegExp(escapeRegex(q.city), "i") }];

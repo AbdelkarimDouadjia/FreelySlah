@@ -1,3 +1,5 @@
+import useDocumentTitle from "../hooks/useDocumentTitle";
+import useSiteInfo from "../hooks/useSiteInfo";
 import { Suspense, useContext, useEffect, useRef } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -32,10 +34,12 @@ const ScrollTop = () => {
   return null;
 };
 
-/** Reminds a logged-in user to verify their address; ordering and posting need it. */
+/** Reminds a logged-in user to verify their address, only where ordering and posting need it and
+ *  the server can really send the email. */
 const VerifyBanner = () => {
   const { currentUser } = useContext(AuthContext);
-  if (!currentUser || currentUser.emailVerified !== false || currentUser.role === "admin") return null;
+  const { emailEnabled, emailVerificationRequired } = useSiteInfo();
+  if (!emailEnabled || !emailVerificationRequired || !currentUser || currentUser.emailVerified !== false || currentUser.role === "admin") return null;
   return (
     <div className="verify-strip" role="status">
       <span className="verify-strip-icon" aria-hidden="true">@</span>
@@ -82,6 +86,7 @@ export function SiteLayout({ footer = true }) {
   const main = useRef(null);
   const { pathname } = useLocation();
   usePageEnter(main, pathname);
+  useDocumentTitle();
   return (
     <>
       <ScrollTop />

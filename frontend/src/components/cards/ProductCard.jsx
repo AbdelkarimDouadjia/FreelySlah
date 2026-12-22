@@ -16,7 +16,7 @@ const ProductCard = ({ product, showCart = true }) => {
     <div className="work-sample product-sample">
       <Link to={`/product/${product._id}`} className="aspect-square sample-art relative">
         <img loading="lazy"
-          src={product.images?.[0] || "/static/images/shop/1.png"}
+          src={product.images?.[0] || "/scenes/parcel.webp"}
           alt={product.title}
           className="w-full h-full object-cover"
         />

@@ -53,13 +53,13 @@ const FindSupervisor = () => {
         <select aria-label={t("Category")} className="input !w-auto" value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">{t("All categories")}</option>
           {Object.keys(CATEGORIES).map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>{t(c)}</option>
           ))}
         </select>
         <select aria-label={t("Wilaya")} className="input !w-auto" value={wilaya} onChange={(e) => setWilaya(e.target.value)}>
           <option value="">{t("All wilayas")}</option>
           {WILAYAS.map((w) => (
-            <option key={w}>{w}</option>
+            <option key={w} value={w}>{t(w)}</option>
           ))}
         </select>
         <label className="flex items-center gap-2 text-sm cursor-pointer">

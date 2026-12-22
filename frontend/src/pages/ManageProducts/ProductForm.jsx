@@ -6,6 +6,7 @@ import { BackLink, Card, Container, Field, Spinner } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { PRODUCT_CATEGORIES, WILAYAS } from "../../constants/catalog";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { t } from "../../i18n";
 
 const EMPTY = {
@@ -29,7 +30,12 @@ const ProductForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [form, setForm] = useState(EMPTY);
+  const { currentUser } = useAuth();
+  const [form, setForm] = useState(() => ({
+    ...EMPTY, // a new product starts from the shop's own category and wilaya
+    category: PRODUCT_CATEGORIES.includes(currentUser?.userStore?.storeCat) ? currentUser.userStore.storeCat : "",
+    location: WILAYAS.includes(currentUser?.state) ? currentUser.state : "",
+  }));
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const existing = useQuery({
@@ -118,7 +124,7 @@ const ProductForm = () => {
               <select className="form-input" required value={form.category} onChange={set("category")}>
                 <option value="">{t("Choose…")}</option>
                 {PRODUCT_CATEGORIES.map((c) => (
-                  <option key={c}>{c}</option>
+                  <option key={c} value={c}>{t(c)}</option>
                 ))}
               </select>
             </Field>
@@ -183,7 +189,7 @@ const ProductForm = () => {
               <select className="form-input" value={form.location} onChange={set("location")}>
                 <option value="">{t("Choose…")}</option>
                 {WILAYAS.map((w) => (
-                  <option key={w}>{w}</option>
+                  <option key={w} value={w}>{t(w)}</option>
                 ))}
               </select>
             </Field>

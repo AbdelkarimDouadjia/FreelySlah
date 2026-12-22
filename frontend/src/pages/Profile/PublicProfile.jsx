@@ -1,5 +1,6 @@
 import "../../components/cards/commerce.css";
 import ReportButton from "../../components/ReportButton.jsx";
+import ShareButton from "../../components/ShareButton.jsx";
 import { useContext } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -48,6 +49,7 @@ const PublicProfile = () => {
               {u.isOnline && <span className="absolute bottom-2 end-2 w-4 h-4 bg-green-500 border-2 border-white rounded-full" />}
             </div>
             <h1 dir="auto" className="text-2xl font-semibold mt-4">{userName(u)}</h1>
+            <ShareButton title={userName(u)} className="mt-2 me-3" />
             <ReportButton targetType="user" targetId={id} ownerId={id} className="mt-1" />
             <p className="text-gray-500">{u.profileTitle || u.userOccupation || (u.isSeller ? t("Freelancer") : t("Client"))}</p>
             <div className="mt-2">
@@ -87,7 +89,7 @@ const PublicProfile = () => {
               )}
             </dl>
             {me ? (
-              <Link to="/editmyprofile" className="btn-outline w-full mt-5">{t("Edit profile")}</Link>
+              <Link to="/settings/profile" className="btn-outline w-full mt-5">{t("Edit profile")}</Link>
             ) : (
               <Link to={currentUser ? `/message?to=${u._id}` : "/login"} className="btn-primary w-full mt-5">
                 {t("Contact")}
@@ -163,6 +165,19 @@ const PublicProfile = () => {
                 ))}
               </div>
             </div>
+          )}
+          {profile.userProjects?.length > 0 && (
+            <Section title={t("Portfolio")}>
+              <ul className="grid sm:grid-cols-2 gap-5">
+                {profile.userProjects.map((p, i) => (
+                  <li key={p._id || i}>
+                    {(p.coverImage || p.images?.[0]) && <img src={p.coverImage || p.images[0]} alt="" loading="lazy" className="w-full aspect-[4/3] object-cover rounded-xl mb-3" />}
+                    <p className="font-medium" dir="auto">{p.title}</p>
+                    {p.description && <p className="text-sm text-[#444] mt-1 whitespace-pre-line" dir="auto">{p.description}</p>}
+                  </li>
+                ))}
+              </ul>
+            </Section>
           )}
           {profile.workExperience?.length > 0 && (
             <Section title={t("Work experience")}>

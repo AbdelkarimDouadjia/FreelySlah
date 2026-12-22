@@ -1,5 +1,6 @@
 import "../../components/cards/commerce.css";
 import ReportButton from "../../components/ReportButton.jsx";
+import ShareButton from "../../components/ShareButton.jsx";
 import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -65,6 +66,7 @@ const Product = () => {
         <aside className="detail-order space-y-6">
           <Card>
             <h1 dir="auto" className="text-2xl font-semibold">{p.title}</h1>
+            <ShareButton title={p.title} className="mt-2 me-3" />
             <ReportButton targetType="product" targetId={id} ownerId={p.userId} />
             <div className="mt-2">
               <Stars value={rating(p.totalStars, p.starNumber)} count={p.starNumber || 0} />

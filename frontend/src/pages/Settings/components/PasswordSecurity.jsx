@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../../context/AuthContext";
+import useSiteInfo from "../../../hooks/useSiteInfo";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { Card, Field, Modal } from "../../../components/ui";
 import { t } from "../../../i18n";
@@ -11,6 +12,7 @@ const MIN = 10;
 
 /** Password, email address, two-factor authentication and sessions. */
 const PasswordSecurity = () => {
+  const { emailEnabled } = useSiteInfo();
   const { currentUser, refreshUser, updateUser } = useContext(AuthContext);
   const navigate = useNavigate();
   const [modal, setModal] = useState("");
@@ -61,10 +63,12 @@ const PasswordSecurity = () => {
             )}
           </div>
           <div className="flex flex-col gap-2 items-end">
-            {(!currentUser.emailVerified || currentUser.pendingEmail) && <ResendButton />}
-            <button className="btn-outline" onClick={() => setModal("email")}>
-              {t("Change email")}
-            </button>
+            {emailEnabled && (!currentUser.emailVerified || currentUser.pendingEmail) && <ResendButton />}
+            {emailEnabled && (
+              <button className="btn-outline" onClick={() => setModal("email")}>
+                {t("Change email")}
+              </button>
+            )}
           </div>
         </div>
       </Card>
