@@ -160,10 +160,16 @@ for (const [f, raw] of rawByFile) {
 }
 // What the API says (api/ is not there in the Docker build: nothing to compare)
 const said = serverTexts();
+// trades named in "works as {{1}}" and "needs a {{1}}": their names are values of the book
+const trades = said.size ? (await import(new URL("../../api/services/ai/lexicon.js", import.meta.url))).CONCEPTS.map((c) => c.role.en.toLowerCase()) : [];
 const slots = (s) => (s.match(/\{\{\d\}\}/g) || []).sort().join();
 let unsaid = 0;
 for (const l of said.size ? LANGS : []) {
-  const { texts } = JSON.parse(readFileSync(join(SRC, "i18n", `server.${l}.json`), "utf8"));
+  const { texts, values } = JSON.parse(readFileSync(join(SRC, "i18n", `server.${l}.json`), "utf8"));
+  for (const trade of trades.filter((x) => !values[x])) {
+    unsaid += 1;
+    console.log(`  ${l}: missing trade in "values": ${trade}`);
+  }
   for (const [s, where] of said) {
     if (texts[s] && slots(texts[s]) === slots(s)) continue;
     unsaid += 1;

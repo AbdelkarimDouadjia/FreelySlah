@@ -16,6 +16,7 @@ import { ClientDiscovery } from "../../components/TeamDiscovery.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, rating, timeAgo, userName, jobTitle } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
+import { useServerText } from "../../i18n/serverText";
 import { askConfirm, askText } from "../../components/Dialogs/dialogs";
 
 const seatOf = (proposal) => (proposal.kind === "supervisor" ? "supervisor" : proposal.roleId || "work");
@@ -46,6 +47,7 @@ const BudgetBar = ({ summary }) => {
 
 /** Freelancers the platform recommends for the project (or a role), with an invite button. */
 const Matches = ({ project }) => {
+  const say = useServerText();
   const qc = useQueryClient();
   const [roleId, setRoleId] = useState(project.isTeam ? project.roles.find((r) => !r.freelancerId)?._id || "" : "");
   const matches = useQuery({
@@ -97,7 +99,7 @@ const Matches = ({ project }) => {
                 </Link>
                 <span className="text-xs bg-green-50 text-green-800 rounded-full px-2 py-0.5 whitespace-nowrap">{tr("Match")} {Math.round(m.score)}</span>
               </div>
-              <p className="text-xs text-gray-600 mt-3">{m.reasons.join(" · ")}</p>
+              <p className="text-xs text-gray-600 mt-3">{m.reasons.map(say).join(" · ")}</p>
               {m.matchedSkills.length > 0 && (
                 <div className="flex flex-wrap gap-1 mt-2">
                   {m.matchedSkills.map((s) => (
@@ -130,7 +132,15 @@ const Matches = ({ project }) => {
 };
 
 /** Client (and supervisor) view of a project: proposals per seat, recommendations, budget and matches. */
+/** "with the client: 1 earlier paid order between them" */
+const TIES = { "with the client": N_("with the client: {{tie}}"), "with the supervisor": N_("with the supervisor: {{tie}}") };
+const tieText = (say) => (tie) => {
+  const who = Object.keys(TIES).find((k) => tie.startsWith(`${k}: `));
+  return who ? tr(TIES[who], { tie: say(tie.slice(who.length + 2)) }) : say(tie);
+};
+
 const ProjectProposals = () => {
+  const say = useServerText();
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -220,7 +230,7 @@ const ProjectProposals = () => {
       const d = err?.details;
       if (d?.code === "CONFLICT_DECLARATION_REQUIRED") {
         const text = await askText(
-          tr("You have a prior relationship with this freelancer: {{ties}}.\n\nDescribe it for the client (it is shown next to your recommendation):", { ties: d.relationships.join("; ") }),
+          tr("You have a prior relationship with this freelancer: {{ties}}.\n\nDescribe it for the client (it is shown next to your recommendation):", { ties: d.relationships.map(tieText(say)).join("; ") }),
           "",
           { title: tr("Declare the relationship"), required: true }
         );
@@ -319,7 +329,7 @@ const ProjectProposals = () => {
               )}
               {x.relationships?.length > 0 && (
                 <p className="text-sm text-orange-800 bg-orange-50 rounded-lg px-3 py-2 mb-4" data-testid="relationships">
-                  {tr("⚠ Prior relationship")} {x.relationships.join("; ")}
+                  {tr("⚠ Prior relationship")} {x.relationships.map(tieText(say)).join("; ")}
                 </p>
               )}
               {x.kind === "supervisor" && (

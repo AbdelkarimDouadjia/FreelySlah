@@ -4,8 +4,11 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { budgetLabel, formatDZD, timeAgo, userName } from "../../utils/format";
 import { t } from "../../i18n";
+import { useServerText } from "../../i18n/serverText";
 
-const ProjectCard = ({ project, actions }) => (
+const ProjectCard = ({ project, actions }) => {
+  const say = useServerText();
+  return (
   <article className="project-entry">
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
@@ -31,7 +34,7 @@ const ProjectCard = ({ project, actions }) => (
           <span className="text-xs bg-amber-50 text-amber-800 px-2.5 py-1 rounded-full"><FiCompass aria-hidden="true" className="inline me-1" />{t("Supervisor wanted ·")} {project.supervisor.feePercent}%</span>
         )}
         {project.match?.reasons?.length > 0 && (
-          <span className="text-xs bg-green-50 text-green-800 px-2.5 py-1 rounded-full">✓ {project.match.reasons.slice(0, 2).join(" · ")}</span>
+          <span className="text-xs bg-green-50 text-green-800 px-2.5 py-1 rounded-full">✓ {project.match.reasons.slice(0, 2).map(say).join(" · ")}</span>
         )}
       </div>
     )}
@@ -62,6 +65,7 @@ const ProjectCard = ({ project, actions }) => (
       {t(project.category)} {t("· Proposals:")} {project.proposalsCount || 0}
     </p>
   </article>
-);
+  );
+};
 ProjectCard.propTypes = { project: PropTypes.object.isRequired, actions: PropTypes.node };
 export default ProjectCard;

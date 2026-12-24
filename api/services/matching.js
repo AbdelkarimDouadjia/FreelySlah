@@ -204,9 +204,9 @@ export const recommendProjects = async (userId, { limit = 20 } = {}) => {
       const reasons = [
         ...(invited ? ["the client invited you"] : []),
         ...(matchedSkills.length ? [`${matchedSkills.length} matching skill${matchedSkills.length > 1 ? "s" : ""}`] : []),
-        ...shared.slice(0, 2).map((c) => `needs a ${c.role.en.toLowerCase()}`),
-        ...(inCategory ? [`in ${p.category}`] : []),
-        ...(near ? [`in ${p.location}`] : []),
+        ...shared.slice(0, 2).map((c) => c.role.en.toLowerCase()).map((role) => (/^[aeio]/.test(role) ? `needs an ${role}` : `needs a ${role}`)),
+        ...(inCategory ? [`in the category ${p.category}`] : []),
+        ...(near ? [`in the wilaya of ${p.location}`] : []),
       ];
       return { project: p, score: Math.round(score * 10) / 10, matchedSkills, reasons, relevant };
     })
