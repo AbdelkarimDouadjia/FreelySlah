@@ -1,16 +1,18 @@
+import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import createError from "../utils/createError.js";
 import User from "../models/user.model.js";
+import EndedSession from "../models/endedSession.model.js";
 import env from "../config/env.js";
 
 export const COOKIE_NAME = "accessToken";
 
 // `v` is the user's tokenVersion: bumping it (password change, "log out
 // everywhere"…) invalidates every session issued before. `mfa` records that this
-// session passed two-factor authentication.
+// session passed two-factor authentication. `sid` names this one session: signing out ends it.
 export const signToken = (user, { mfa = false } = {}) =>
   jwt.sign(
-    { id: String(user._id), isSeller: !!user.isSeller, role: user.role || "user", v: user.tokenVersion || 0, mfa: !!mfa },
+    { id: String(user._id), isSeller: !!user.isSeller, role: user.role || "user", v: user.tokenVersion || 0, mfa: !!mfa, sid: crypto.randomUUID() },
     env.JWT_KEY,
     { expiresIn: env.JWT_EXPIRES_IN }
   );
@@ -53,6 +55,14 @@ export const renewSession = (req, res) => {
   sendCookie(res, jwt.sign({ ...old, since, iat: now, exp }, env.JWT_KEY));
 };
 
+/** Cookies from before sessions had an id: the account and the moment they signed in. */
+export const sessionId = (p) => p.sid || `${p.id}:${p.since || p.iat}`;
+
+/** Ends the session of a cookie for good, renewed copies included. */
+export const endSession = async (payload) => {
+  await EndedSession.updateOne({ _id: sessionId(payload) }, { $set: { until: new Date(Date.now() + (MAX_SESSION_S + DAY_S) * 1000) } }, { upsert: true });
+};
+
 export const clearAuthCookie = (res) => res.clearCookie(COOKIE_NAME, cookieOptions());
 
 /** Extract a token from the cookie or an `Authorization: Bearer` header. */
@@ -63,7 +73,8 @@ export const readToken = (req) => {
   return h.startsWith("Bearer ") ? h.slice(7) : null;
 };
 
-const loadUser = async (token) => {
+/** Who a cookie belongs to, or an error: used for requests and for live connections. */
+export const loadUser = async (token) => {
   let payload;
   try {
     payload = jwt.verify(token, env.JWT_KEY);
@@ -71,11 +82,12 @@ const loadUser = async (token) => {
     throw createError(401, "Your session has expired. Please log in again.");
   }
   if (payload.purpose) throw createError(401, "You are not authenticated!"); // e.g. a pending-MFA token
-  const user = await User.findById(payload.id).select(
-    "isSeller role isSuspended freelancerType emailVerified tokenVersion mfa.enabled deletedAt"
-  );
+  const [user, ended] = await Promise.all([
+    User.findById(payload.id).select("isSeller role isSuspended freelancerType emailVerified tokenVersion mfa.enabled deletedAt"),
+    EndedSession.exists({ _id: sessionId(payload) }),
+  ]);
   if (!user || user.deletedAt) throw createError(401, "Account no longer exists.");
-  if ((payload.v || 0) !== (user.tokenVersion || 0)) throw createError(401, "Your session has ended. Please log in again.");
+  if (ended || (payload.v || 0) !== (user.tokenVersion || 0)) throw createError(401, "Your session has ended. Please log in again.");
   if (user.isSuspended) throw createError(403, "Your account has been suspended. Contact support.");
   return { user, payload };
 };

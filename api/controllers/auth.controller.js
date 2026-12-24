@@ -6,7 +6,8 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, validate } from "../utils/helpers.js";
-import { setAuthCookie, clearAuthCookie, readToken, renewSession } from "../middleware/jwt.js";
+import { setAuthCookie, clearAuthCookie, readToken, renewSession, endSession, sessionId } from "../middleware/jwt.js";
+import { disconnectRoom } from "../services/socket.js";
 import { accountMail } from "../services/accountMail.js";
 import { assertPassword, MAX_LENGTH } from "../services/passwordPolicy.js";
 import * as totp from "../services/totp.js";
@@ -157,11 +158,16 @@ export const mfaLogin = asyncHandler(async (req, res) => {
 export const logout = asyncHandler(async (req, res) => {
   const token = readToken(req);
   if (token) {
+    let session = null;
     try {
-      const { id } = jwt.verify(token, env.JWT_KEY);
-      await User.updateOne({ _id: id }, { isOnline: false, lastSeenAt: new Date() });
+      session = jwt.verify(token, env.JWT_KEY);
     } catch {
       /* token invalid/expired: still clear the cookie */
+    }
+    if (session && !session.purpose) {
+      await endSession(session);
+      disconnectRoom(`session:${sessionId(session)}`);
+      await User.updateOne({ _id: session.id }, { isOnline: false, lastSeenAt: new Date() });
     }
   }
   clearAuthCookie(res);
@@ -328,6 +334,7 @@ export const changePassword = asyncHandler(async (req, res) => {
 // POST /auth/logout-all: end every session, this one included
 export const logoutAll = asyncHandler(async (req, res) => {
   await User.updateOne({ _id: req.userId }, { $inc: { tokenVersion: 1 }, isOnline: false });
+  disconnectRoom(`user:${req.userId}`);
   clearAuthCookie(res);
   res.json({ message: "You were logged out on every device." });
 });

@@ -3,7 +3,8 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import jwt from "jsonwebtoken";
-import { app, setupDb, teardownDb, newUser } from "./helpers.js";
+import { app, setupDb, teardownDb, newUser, PASSWORD } from "./helpers.js";
+import EndedSession from "../models/endedSession.model.js";
 import User from "../models/user.model.js";
 import env from "../config/env.js";
 
@@ -76,11 +77,43 @@ test("an ended session is never renewed", async () => {
 });
 
 test("a sign-in sets a cookie that lasts as long as its session", async () => {
-  const { user, email, password } = await newUser();
-  const { PASSWORD } = await import("./helpers.js");
-  const res = await request(app).post("/api/auth/login").send({ email: email || user.email, password: password || PASSWORD });
+  const { user } = await newUser();
+  const res = await request(app).post("/api/auth/login").send({ email: user.email, password: PASSWORD });
   const line = res.headers["set-cookie"].find((c) => c.startsWith("accessToken="));
   const { iat, exp } = jwt.decode(line.match(/^accessToken=([^;]*)/)[1]);
   const age = Number(line.match(/Max-Age=(\d+)/)[1]);
   assert.ok(Math.abs(age - (exp - iat)) <= 1);
+});
+
+test("signing out ends the session itself, not only the cookie in that browser", async () => {
+  const { user, agent } = await newUser();
+  const login = () => request(app).post("/api/auth/login").send({ email: user.email, password: PASSWORD });
+  const tokenOf = (res) => res.headers["set-cookie"].find((c) => c.startsWith("accessToken=")).match(/^accessToken=([^;]*)/)[1];
+  const [here, elsewhere] = [tokenOf(await login()), tokenOf(await login())]; // even within the same second
+  assert.equal((await visit(here)).res.body.user._id, String(user._id));
+
+  assert.equal((await request(app).post("/api/auth/logout").set("Cookie", `accessToken=${here}`)).status, 200);
+  assert.equal((await visit(here)).res.body.user, null, "a copy of the cookie is refused");
+  assert.equal((await request(app).get("/api/auth/me").set("Cookie", `accessToken=${here}`)).status, 401);
+  assert.equal((await visit(elsewhere)).res.body.user._id, String(user._id), "another device stays signed in");
+  assert.equal((await agent.get("/api/auth/me")).status, 200);
+});
+
+test("a renewed cookie that arrives after signing out is worth nothing", async () => {
+  const { user } = await newUser();
+  const old = await cookieOf(user, { age: 3 }); // from before sessions had an id of their own
+  const line = (await visit(old)).line;
+  const renewed = line.match(/^accessToken=([^;]*)/)[1];
+  await request(app).post("/api/auth/logout").set("Cookie", `accessToken=${old}`);
+  assert.equal((await visit(renewed)).res.body.user, null);
+  assert.equal((await visit(old)).res.body.user, null);
+});
+
+test("a sign-out the server could not record says so", async (t) => {
+  const { agent } = await newUser();
+  t.mock.method(EndedSession, "updateOne", () => Promise.reject(new Error("database down")));
+  const res = await agent.post("/api/auth/logout");
+  assert.equal(res.status, 500);
+  t.mock.restoreAll();
+  assert.equal((await agent.get("/api/auth/me")).status, 200, "still signed in, as the page says");
 });
