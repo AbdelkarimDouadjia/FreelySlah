@@ -124,6 +124,7 @@ const businessGauges = async () => {
     freelyslah_withdrawals_pending: await count("Withdrawal", { status: "pending" }),
     freelyslah_reports_open: await count("Report", { status: "open" }),
     freelyslah_quarantined_files: await count("QuarantinedFile", { erasedAt: null }),
+    freelyslah_errors_open: await count("Problem", { fixedAt: null }),
   };
   business = { at: Date.now(), values };
   return values;
@@ -181,6 +182,7 @@ export const renderMetrics = async () => {
       freelyslah_withdrawals_pending: "Withdrawals waiting to be paid.",
       freelyslah_reports_open: "Moderation reports not handled yet.",
       freelyslah_quarantined_files: "Uploads flagged as malware and not erased yet.",
+      freelyslah_errors_open: "Kinds of page crash and server error not marked as fixed.",
     };
     try {
       for (const [name, v] of Object.entries(await businessGauges())) gauge(name, helps[name], v);

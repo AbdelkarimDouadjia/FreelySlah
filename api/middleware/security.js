@@ -88,6 +88,17 @@ export const strictLimiter = rateLimit({
   handler,
 });
 
+// Pages that crash report it, signed in or not (services/problems.js)
+export const problemLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 20,
+  keyGenerator: userOrIp,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip,
+  handler,
+});
+
 // AI calls cost money: a few per user per hour is plenty while writing a project
 // The help chat: enough for a real conversation, not enough to use the platform as a free LLM proxy
 export const assistantLimiter = rateLimit({

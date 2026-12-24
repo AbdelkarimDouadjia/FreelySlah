@@ -82,7 +82,7 @@ Severity: C = critical, H = high, M = medium. These were the external review's f
 | Backups: none existed | H | **Fixed**: `deploy/backup.sh` (gzip archive, optional GPG encryption, retention). Restore tested. |
 | Seed script could load demo accounts into production | M | **Fixed**: in production only with `DEMO_MODE=true`, which can't be combined with live payments (round 3; the `ALLOW_DEMO_SEED` override was removed). |
 | No CI pipeline | M | **Fixed in `e1e8728`**: `.github/workflows/ci.yml`. |
-| No structured logging or error tracking (Sentry) | M | **Open**, backlog P2. |
+| No structured logging or error tracking (Sentry) | M | **Fixed**: structured logs, and Admin → Errors (OPERATIONS.md). |
 
 ## Remediation backlog (prioritised)
 

@@ -9,7 +9,7 @@ The assessment is a judgement per release level, not a percentage score. Every "
 | Level | Ready? | Gates still open |
 |---|---|---|
 | **Local demonstration** (jury, investors, recruiters) | **Yes** | None. Seeded demo data, test payments, every main journey runs in a browser. |
-| **Private beta** (invited users, Chargily **test** mode, no real money) | **No** | <ul><li>A domain with HTTPS.</li><li>SMTP.</li><li>A Chargily test-mode run end to end with real webhooks.</li><li>Error tracking.</li><li>Off-site backups.</li><li>Release approval.</li></ul> |
+| **Private beta** (invited users, Chargily **test** mode, no real money) | **No** | <ul><li>A domain with HTTPS.</li><li>SMTP.</li><li>A Chargily test-mode run end to end with real webhooks.</li><li>Off-site backups.</li><li>Release approval.</li></ul> |
 | **Public beta, no payments** | **No** | <ul><li>Everything for the private beta.</li><li>Privacy notice and terms reviewed.</li><li>Malware scanning of uploads checked against a real ClamAV in staging (done in code, see FILE_STORAGE.md).</li><li>A load test on the staging server (the script exists and runs in CI, see OPERATIONS.md).</li><li>An alert receiver (Alertmanager to email or Telegram) and an external uptime monitor; the rules exist and are tested.</li><li>Native review of the French and Arabic texts.</li></ul> |
 | **Live commercial operation** (real money) | **No** | <ul><li>Everything above.</li><li>Written confirmation that holding funds and paying out is legal (Chargily, lawyer or accountant).</li><li>Live keys tested with small amounts.</li><li>A practised refund procedure.</li><li>Accounting export.</li><li>`LIVE_PAYMENTS_APPROVED` set only after approval.</li></ul> |
 
@@ -52,7 +52,7 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 - **Quality weights** in team formation are set by hand. A sensitivity study exists (`api/eval/team-sensitivity.js`, synthetic), but nothing has been learned from outcomes.
 - **Experience term:** the default quality score includes experience, which disadvantages newcomers (measured on synthetic data, see [TEAM_FORMATION.md](TEAM_FORMATION.md)). The client can choose a ranking without it, and an "Emerging talent" option is offered. The default stays unchanged until real hiring data supports a change.
 - **Matching latency** when the candidate pool is truncated: p95 0.56 s at 20,000 sellers and 1.4 s at 50,000 (synthetic). Faster selection is open work ([AI_EVALUATION.md](AI_EVALUATION.md#still-to-do)).
-- **Translations** cover every screen but are by the developer and not native-reviewed. Emails are still in English.
+- **Translations** cover every screen but are by the developer and not native-reviewed. Emails follow the reader's language.
 
 ## Externally untested
 
@@ -67,8 +67,7 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 
 ## Missing (engineering work still to do)
 
-- A native-speaker review of the French and Arabic; emails in the user's language.
-- The visual redesign, planned last.
+- A native-speaker review of the French and Arabic.
 
 ## Blocked (needs someone outside the code)
 

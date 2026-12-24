@@ -88,4 +88,4 @@ The public demo runs at https://freelyslah.onrender.com as a single Render web s
 
 - No CD pipeline: CI (GitHub Actions) tests every push, deploying is by hand.
 - No staging environment. Use a second VPS or a second compose project name, with Chargily test keys.
-- Monitoring: Prometheus with alert rules is included (`--profile monitoring`, see [OPERATIONS.md](OPERATIONS.md#monitoring)), but alerts aren't sent anywhere until an Alertmanager receiver (email, Telegram…) is set up. No external uptime monitor or error tracking yet.
+- Monitoring: Prometheus with alert rules is included (`--profile monitoring`, see [OPERATIONS.md](OPERATIONS.md#monitoring)), but alerts aren't sent anywhere until an Alertmanager receiver (email, Telegram…) is set up. Page crashes and server errors are listed in Admin → Errors. No external uptime monitor yet.
