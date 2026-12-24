@@ -113,6 +113,14 @@ The metrics (all prefixed `freelyslah_`):
 
 The rules are checked by `promtool` in CI, and `deploy/monitoring/alerts.test.yml` has unit tests for the main ones (a stale job pages after three intervals but not in the first hours after a start; a 5 % error rate pages and 1 % doesn't; a high reconciliation exception pages at once; slow p95). The thresholds are starting points for a small deployment, not tuned on real traffic.
 
+### Is the public site up?
+
+`.github/workflows/uptime.yml` checks the live site from GitHub every hour: the server and its database are ready, no background job has stopped, a page opens and its code loads. It tries for several minutes first, because the free host sleeps and a deployment restarts it. When it fails, GitHub emails the person who last changed the schedule, if "Actions" is on in their [notification settings](https://github.com/settings/notifications).
+
+- By hand: `node .github/scripts/check-site.mjs`, or "Run workflow" on the repository's Actions page.
+- GitHub starts scheduled checks a little late when it is busy, and stops them after 60 days without a commit in a public repository: turn it back on from the Actions page.
+- If the address changes, change `SITE` in the workflow.
+
 ### Runbook
 
 #### API down

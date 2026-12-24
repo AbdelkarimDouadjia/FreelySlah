@@ -17,7 +17,7 @@ nothing here is needed to run the local demo or CI.
 | **Chargily sandbox (test) keys** | The real checkout and its signed webhooks have only been simulated | You: a Chargily Pay account in test mode ([steps](#chargily-test-mode)) | Test payments (`mock`) in development and in the demo |
 | **HTTPS staging endpoint** (domain and server) | Chargily webhooks, secure cookies and any beta need a public HTTPS address | You: a domain and a small VPS ([DEPLOYMENT.md](DEPLOYMENT.md)); Caddy obtains the certificate | Local demo only ([RUN_LOCALLY.md](RUN_LOCALLY.md)) |
 | **SMTP provider** | Email verification, password reset and admin two-factor setup need real mail | You: any SMTP provider ([steps](#smtp)) | Development captures mail; a production start refuses to run without SMTP unless verification is explicitly off |
-| **Alert receiver and uptime monitor** | Prometheus evaluates the alert rules but has nowhere to send them | You: a channel (email, Telegram, SMS) and an external uptime service | Check `127.0.0.1:9090/alerts` by hand ([OPERATIONS.md](OPERATIONS.md#monitoring)) |
+| **Alert receiver and uptime monitor** | Prometheus evaluates the alert rules but has nowhere to send them | You: a channel (email, Telegram, SMS). The public site is already checked from outside every hour by GitHub, which emails you when it is down | Check `127.0.0.1:9090/alerts` by hand ([OPERATIONS.md](OPERATIONS.md#monitoring)) |
 | Stripe eligibility | Algeria isn't a supported Stripe merchant country | A company in a supported country, then Stripe Connect | `STRIPE_SECRET_KEY` empty: the option is hidden |
 | Cloudinary, Firebase (optional) | External file hosting and Google sign-in | You | Files on the server's disk; email login only |
 
