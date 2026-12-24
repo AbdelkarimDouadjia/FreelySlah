@@ -49,6 +49,9 @@ import crypto from "node:crypto";
 import { httpMetrics, renderMetrics, jobStatus, staleJobs } from "./services/metrics.js";
 import { clamdPing, scanningEnabled } from "./services/malwareScan.js";
 
+const apiOrigin = new URL(env.API_PUBLIC_URL).origin;
+const apiSource = apiOrigin === new URL(env.FRONTEND_URL).origin ? "" : ` ${apiOrigin}`; // uploads and calls, when the API has its own address
+
 /**
  * What the web app may load. Pages run only our own scripts (plus Google's sign-in window); pictures
  * may come from any https address because profiles and listings can link to them.
@@ -57,8 +60,8 @@ import { clamdPing, scanningEnabled } from "./services/malwareScan.js";
 const webHeaders = {
   "Content-Security-Policy": [
     "default-src 'self'", "script-src 'self' https://apis.google.com", "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' https: data: blob:", "media-src 'self' https: blob:", "font-src 'self' data:",
-    "connect-src 'self' wss: https://*.googleapis.com https://apis.google.com", "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+    `img-src 'self'${apiSource} https: data: blob:`, `media-src 'self'${apiSource} https: blob:`, "font-src 'self' data:",
+    `connect-src 'self'${apiSource} wss: https://*.googleapis.com https://apis.google.com`, "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
     "worker-src 'self' blob:", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
   ].join("; "),
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",

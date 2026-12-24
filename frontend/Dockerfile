@@ -18,5 +18,12 @@ RUN npm run build
 
 FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+# When the API or the socket server has its own address, the page policy must allow it too
+ARG VITE_API_URL
+ARG VITE_SOCKET_URL
+RUN for url in "$VITE_API_URL" "$VITE_SOCKET_URL"; do \
+      origin=$(printf '%s' "$url" | grep -oE '^https?://[A-Za-z0-9.:-]+' || true); \
+      [ -z "$origin" ] || sed -i -E "s#(connect|img|media)-src 'self'#& $origin#g; s#connect-src 'self'#& ws${origin#http}#" /etc/nginx/conf.d/default.conf; \
+    done
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

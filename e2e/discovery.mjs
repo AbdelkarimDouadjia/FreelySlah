@@ -90,6 +90,18 @@ await step("a visitor's saved service moves into the account at sign-in", async 
   await desk.getByText("Nothing saved here yet").waitFor();
 });
 
+await step("a long saved list still shows the newest item", async () => {
+  const page = await (await browser.newContext({ locale: "en-GB" })).newPage();
+  const [gig] = await (await page.request.get(`${BASE}/api/gigs?limit=1`)).json();
+  // more ids than one request can carry; the others were deleted since
+  const ids = [...Array.from({ length: 150 }, (_, i) => String(i).padStart(24, "0")), gig._id];
+  await page.addInitScript((gigs) => localStorage.setItem("saved", JSON.stringify({ gigs, products: [], users: [] })), ids);
+  await page.goto(`${BASE}/saved`);
+  await page.getByRole("heading", { name: gig.title }).waitFor({ timeout: 15000 });
+  await page.getByText("150 saved items are no longer available.").waitFor({ timeout: 15000 });
+  await page.context().close();
+});
+
 await step("every settings page opens", async () => {
   for (const path of ["contact-info", "profile", "profile-settings", "billing-payments", "get-paid", "password-security"]) {
     await desk.goto(`${BASE}/settings/${path}`);

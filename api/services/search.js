@@ -7,7 +7,7 @@
 import { PRODUCT_TAXONOMY, TAXONOMY } from "../config/taxonomy.js";
 import { slugify } from "../config/catalog.js";
 import { escapeRegex } from "../utils/helpers.js";
-import { findWilaya, matcher, normalize } from "./ai/lexicon.js";
+import { findWilaya, matcher, normalize, withoutWilaya } from "./ai/lexicon.js";
 
 const words = (text) => text.split(/[^\p{L}\p{N}+#.-]+/u).filter(Boolean);
 // Words that say nothing about the need; they are left out of the query and of the vocabulary alike
@@ -98,9 +98,7 @@ export function parseSearch(input) {
   if (!text) return null;
   if (cache.has(text)) return cache.get(text);
   const wilaya = findWilaya(text);
-  const all = words(text).filter((w) => !STOP.has(w));
-  const place = wilaya ? all.filter((w) => findWilaya(w) === wilaya || words(normalize(wilaya)).includes(w)) : [];
-  const meaningful = all.filter((w) => !place.includes(w));
+  const meaningful = words(wilaya ? withoutWilaya(text, wilaya) : text).filter((w) => !STOP.has(w));
   const subject = meaningful.join(" ");
   const trades = subject ? lookup(TRADES, subject, meaningful) : [];
   const families = subject && !trades.length ? lookup(FAMILIES, subject, meaningful) : [];

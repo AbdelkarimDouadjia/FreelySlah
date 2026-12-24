@@ -51,7 +51,14 @@ test("a wilaya in the query puts the nearest first and hides nobody", async () =
   assert.deepEqual(await titles("سباك في الجزائر العاصمة"), ["Repair of leaks at home", "Bathroom pipes replaced"]);
   assert.equal(parseSearch("دروس فيزياء").wilaya, null, "physics is not Illizi");
   for (const [q, w] of [["سباك بوهران", "Oran"], ["نجار في البليدة", "Blida"], ["كهربائي بالعاصمة", "Algiers"], ["بناء إليزي", "Illizi"]]) assert.equal(parseSearch(q).wilaya, w, q);
-  for (const [i, ar] of WILAYAS_AR.entries()) assert.equal(parseSearch(`سباك ${ar}`).wilaya, WILAYAS[i], ar);
+  for (const [i, ar] of WILAYAS_AR.entries()) {
+    for (const name of [ar, WILAYAS[i]]) {
+      const p = parseSearch(`سباك ${name}`);
+      assert.equal(p.wilaya, WILAYAS[i], name);
+      assert.deepEqual(p.words, ["سباك"], `${name} is the place, not a word to look for`);
+    }
+    if (ar !== "الجزائر") assert.equal(parseSearch(ar).whereOnly, true, ar);
+  }
   assert.equal((await titles("سباك الجزائر")).length, 2, "the country's name is not a word to look for");
   assert.deepEqual(await titles("Alger"), ["Repair of leaks at home"]);
 });

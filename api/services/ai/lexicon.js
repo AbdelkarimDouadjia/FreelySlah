@@ -287,6 +287,11 @@ export const findWilaya = (text) => {
   return hit ? hit.name : null;
 };
 
+/** The text without this wilaya, whichever name it was given ("تيزي وزو", "tizi"): the longest name goes first. */
+export const withoutWilaya = (text, name) =>
+  WILAYA_ALIASES.filter((w) => w.name === name).sort((a, b) => b.re.source.length - a.re.source.length)
+    .reduce((t, w) => t.replace(new RegExp(w.re.source, "gu"), " "), normalize(text)).trim();
+
 const NUMBER = "(\\d+(?:[.,]\\d+)?)";
 const UNIT = "(k|000|da|dzd|dinars?|دج|دينار|مليون|ملاين|million|millions|melyoun|malyoun|mlyoun|milliards?|مليار|ملاير)";
 
