@@ -153,7 +153,7 @@ const EditProfile = () => {
     try {
       const { data } = await newRequest.put(`/users/${currentUser._id}`, body);
       updateUser(data);
-      unsent.load(fromUser(data));
+      unsent.savedAs(fromUser(data), f);
       toast.success(t("Your profile is saved."));
     } catch (err) {
       toast.error(getErrorMessage(err));

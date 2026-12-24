@@ -1,9 +1,10 @@
-/* Site assistant: a pine pill with a living lime orb, opening into a chat panel. */
-.fs-assist{position:fixed;inset-block-end:clamp(.9rem,2.4vw,1.6rem);inset-inline-end:clamp(.9rem,2.4vw,1.6rem);z-index:150;display:flex;flex-direction:column;align-items:flex-end;gap:.8rem;pointer-events:none}
+/* Site assistant: a pine pill with a living lime orb, opening into a chat panel.
+   --lift is how high the pill sits; the panel takes only the height left above it, so its close button is never cut off. */
+.fs-assist{--lift:clamp(.9rem,2.4vw,1.6rem);position:fixed;inset-block-end:var(--lift);inset-inline-end:clamp(.9rem,2.4vw,1.6rem);z-index:150;display:flex;flex-direction:column;align-items:flex-end;gap:.8rem;pointer-events:none}
 .fs-assist>*{pointer-events:auto}
 @media (max-width:767px){.fs-assist.on-inbox:not(.is-open){display:none}}
 /* in the inbox the pill shrinks to its orb and rises above the composer, so it never covers send or delete */
-.fs-assist.on-inbox{inset-block-end:6.5rem}
+.fs-assist.on-inbox{--lift:6.5rem}
 .fs-assist.on-inbox:not(.is-open) .fs-assist-launch{padding:.45rem}
 .fs-assist.on-inbox:not(.is-open) .fs-assist-label{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
@@ -27,7 +28,7 @@
   @keyframes orb-breathe{50%{box-shadow:0 0 0 6px rgb(190 242 100 / .18)}}
 }
 
-.fs-assist-panel{inline-size:min(25rem,calc(100vw - 1.8rem));block-size:min(40rem,calc(100dvh - 7rem));display:flex;flex-direction:column;background:var(--paper);border-radius:22px;overflow:hidden;box-shadow:0 40px 90px -30px rgb(2 44 34 / .55),0 0 0 1px rgb(2 44 34 / .08);transform-origin:100% 100%}
+.fs-assist-panel{inline-size:min(25rem,calc(100vw - 1.8rem));block-size:min(40rem,calc(100dvh - var(--lift) - 5rem));display:flex;flex-direction:column;background:var(--paper);border-radius:22px;overflow:hidden;box-shadow:0 40px 90px -30px rgb(2 44 34 / .55),0 0 0 1px rgb(2 44 34 / .08);transform-origin:100% 100%}
 [dir=rtl] .fs-assist-panel{transform-origin:0 100%}
 @media (prefers-reduced-motion:no-preference){.fs-assist-panel{animation:assist-in .45s var(--ease)}@keyframes assist-in{from{opacity:0;transform:translateY(14px) scale(.94)}}}
 

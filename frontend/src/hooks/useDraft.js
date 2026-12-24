@@ -51,6 +51,12 @@ export default function useDraft(name, first, { loading = false, saved = false, 
     setFound(old);
     setValue(old?.value ?? now);
   };
+  /** Saved, and the form stays open: `now` is what the server keeps of `sent`. What was typed while saving stays. */
+  const savedAs = (now, sent) => {
+    setStart(now);
+    setFound(null);
+    setValue((typed) => Object.fromEntries(Object.keys(now).map((k) => [k, text(typed[k]) === text(sent[k]) ? now[k] : typed[k]])));
+  };
   const undo = useCallback(() => {
     setFound(null);
     setValue(start);
@@ -61,5 +67,5 @@ export default function useDraft(name, first, { loading = false, saved = false, 
     dropDraft(userId, name);
   };
 
-  return [value, setValue, { kept: Boolean(found), files: hadFiles, editing: loading || saved, load, undo, sent }];
+  return [value, setValue, { kept: Boolean(found), files: hadFiles, editing: loading || saved, load, savedAs, undo, sent }];
 }

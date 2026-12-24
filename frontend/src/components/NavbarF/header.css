@@ -107,7 +107,9 @@ header.site-mobile { background: var(--paper); border-color: var(--line); }
   body:has(.buy-bar) { --m-bar: calc(76px + env(safe-area-inset-bottom)); padding-block-end: var(--m-bar); }
   body:has(.buy-bar:not([hidden])) .m-tabs { display: none; }
 }
-body:has(.m-tabs, .buy-bar) .fs-assist:not(.on-inbox) { inset-block-end: calc(var(--m-bar, 0px) + 1rem); }
+/* A form's save bar rests above the tabs, and the assistant above the save bar, so neither ever covers the save button */
+body:has(.fx-savebar) { --save-bar: 5rem; }
+body:has(.m-tabs, .buy-bar, .fx-savebar) .fs-assist:not(.on-inbox) { --lift: calc(var(--m-bar, 0px) + var(--save-bar, 0px) + 1rem); }
 
 .palette-list { max-block-size: min(24rem, 44vh); overflow-y: auto; }
 .palette-esc { flex: none; min-inline-size: 40px; min-block-size: 40px; }

@@ -715,9 +715,9 @@ const Documents = ({ ws, refresh }) => {
                 </div>
                 {can && (
                   <div className="flex gap-2 items-center text-sm">
-                    <label className="btn-outline !py-1 cursor-pointer">
+                    <label className="btn-outline !py-1 cursor-pointer relative focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fs-brand">
                       {tr("New version")}
-                      <input type="file" className="hidden" onChange={(e) => e.target.files[0] && newVersion(d, e.target.files[0])} />
+                      <input type="file" className="sr-only" onChange={(e) => e.target.files[0] && newVersion(d, e.target.files[0])} />
                     </label>
                     {(d.createdBy === currentUser._id || ws.role === "client") && (
                       <button className="text-gray-500 underline" onClick={() => act(() => newRequest.post(`/workspace/${pid}/documents/${d._id}/archive`), N_("Archived"))}>

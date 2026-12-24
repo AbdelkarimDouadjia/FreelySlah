@@ -148,6 +148,8 @@ await step("a product survives a reload", async () => {
   await seller.goto(`${BASE}/createproduct`);
   await seller.locator("form input.form-input").first().fill(`Copper tray ${R}`);
   await seller.locator("form textarea").first().fill("Hand-hammered in Constantine, 40 cm.");
+  await seller.locator('form input[type="file"]').focus();
+  expect(await seller.evaluate(() => document.activeElement?.type === "file"), "the photo button can be reached with the keyboard");
   await seller.reload();
   await kept(seller).waitFor();
   expect((await seller.locator("form textarea").first().inputValue()).startsWith("Hand-hammered"), "the description is still there");
@@ -216,6 +218,54 @@ await step("an edited profile survives a session that ends, and is saved once", 
   await about.waitFor();
   expect((await about.inputValue()).endsWith(R), "saved");
   expect(!(await kept(seller).count()), "no notice once saved");
+});
+
+await step("nothing covers the save button, on a laptop or a phone", async () => {
+  const size = seller.viewportSize();
+  await seller.goto(`${BASE}/settings/profile`);
+  const about = seller.getByLabel("About you");
+  const before = await about.inputValue();
+  const save = seller.getByTestId("edit-profile").locator('button[type="submit"]');
+  try {
+    for (const view of [{ width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 360, height: 640 }]) {
+      await seller.setViewportSize(view);
+      await about.fill(`${before} .`);
+      await save.waitFor();
+      await seller.waitForTimeout(800);
+      const free = await save.evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      });
+      expect(free, `the save button can be pressed at ${view.width} px`);
+      await about.fill(before);
+    }
+  } finally {
+    await seller.setViewportSize(size);
+  }
+});
+
+await step("a supervisor profile keeps what is typed after saving it", async () => {
+  await seller.goto(`${BASE}/settings/supervisor`);
+  const headline = seller.locator('input[name="headline"]');
+  await headline.fill(`Site manager ${R}`);
+  // with the keyboard only
+  const field = seller.getByRole("checkbox", { name: "Programming & Tech" });
+  if (!(await field.isChecked())) {
+    await field.focus();
+    await seller.keyboard.press("Space");
+  }
+  expect(await field.isChecked(), "a category chosen with the keyboard");
+  await seller.locator('input[name="years"]').fill("7"); // sent as a number, typed as text
+  await seller.getByRole("button", { name: /^(Save|Publish my supervisor profile)$/ }).click();
+  await seller.getByText(/profile (is published|saved)/i).first().waitFor();
+  await headline.fill(`Site manager in Oran ${R}`);
+  await seller.reload();
+  await kept(seller).waitFor();
+  expect((await headline.inputValue()) === `Site manager in Oran ${R}`, "the later edit");
+  await kept(seller).getByRole("button").click();
+  expect((await headline.inputValue()) === `Site manager ${R}`, "the saved version");
+  await seller.getByRole("button", { name: "Unpublish" }).click(); // the next suites count on the demo supervisors only
+  await seller.getByText("Supervisor profile saved (not listed)").first().waitFor();
 });
 
 shown = client;
@@ -298,6 +348,38 @@ await step("a message still on its way when the page is reloaded is not lost", a
   await box.waitFor();
   await client.waitForTimeout(300);
   expect((await box.inputValue()) === "", "nothing kept once sent");
+});
+await step("two slow messages that both fail both come back", async () => {
+  const box = client.locator("#ms-input");
+  const held = [];
+  await client.route("**/api/messages", (r) => (r.request().method() === "POST" ? void held.push(r) : r.continue()));
+  const url = client.url();
+  const go = (to) => client.evaluate((path) => {
+    window.history.pushState({}, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
+  }, to);
+  await box.fill(`Slow one ${R}`);
+  await box.press("Enter");
+  while (held.length < 1) await client.waitForTimeout(50);
+  await go("/orders"); // away and back: the page is a new one, the request is still on its way
+  await box.waitFor({ state: "detached" });
+  await go(new URL(url).pathname);
+  await box.waitFor();
+  expect((await box.inputValue()) === "", "a message on its way isn't shown as unsent");
+  await box.fill(`Slow two ${R}`);
+  await box.press("Enter");
+  while (held.length < 2) await client.waitForTimeout(50);
+  await held[0].abort();
+  await client.waitForTimeout(300);
+  await held[1].abort();
+  await client.waitForTimeout(500);
+  await client.reload();
+  await client.waitForFunction((r) => {
+    const v = document.querySelector("#ms-input")?.value || "";
+    return v.includes(`Slow one ${r}`) && v.includes(`Slow two ${r}`);
+  }, R);
+  await client.unroute("**/api/messages");
+  await box.fill("");
 });
 await step("signing out, or in as someone else, leaves nothing behind", async () => {
   // a question already asked to the site's assistant

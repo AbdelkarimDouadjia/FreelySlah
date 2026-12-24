@@ -95,7 +95,7 @@ const SupervisorPage = () => {
             <dl className="grid sm:grid-cols-2 gap-3 mt-4 text-sm">
               <div>
                 <dt className="text-gray-500">{t("Categories")}</dt>
-                <dd>{p.categories.join(", ")}</dd>
+                <dd>{p.categories.map((c) => t(c)).join(", ")}</dd>
               </div>
               {p.skills.length > 0 && (
                 <div>

@@ -12,25 +12,27 @@ import { t } from "../../../i18n";
 
 const split = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
+const fromUser = (user) => {
+  const p = user?.supervisorProfile || {};
+  return {
+    enabled: !!p.enabled,
+    headline: p.headline || "",
+    bio: p.bio || "",
+    categories: p.categories || [],
+    skills: (p.skills || []).join(", "),
+    yearsExperience: p.yearsExperience ?? 2,
+    minFeePercent: p.minFeePercent ?? 5,
+    maxFeePercent: p.maxFeePercent ?? 15,
+    languages: (p.languages || []).join(", "),
+    certifications: (p.certifications || []).join(", "),
+    available: p.available ?? true,
+  };
+};
+
 const SupervisorProfile = () => {
   const { currentUser, refreshUser } = useContext(AuthContext);
   // read once: the account refreshed later must not replace what is being typed
-  const [f, setF, unsent] = useDraft("supervisor", () => {
-    const p = currentUser?.supervisorProfile || {};
-    return {
-      enabled: !!p.enabled,
-      headline: p.headline || "",
-      bio: p.bio || "",
-      categories: p.categories || [],
-      skills: (p.skills || []).join(", "),
-      yearsExperience: p.yearsExperience ?? 2,
-      minFeePercent: p.minFeePercent ?? 5,
-      maxFeePercent: p.maxFeePercent ?? 15,
-      languages: (p.languages || []).join(", "),
-      certifications: (p.certifications || []).join(", "),
-      available: p.available ?? true,
-    };
-  }, { saved: true });
+  const [f, setF, unsent] = useDraft("supervisor", () => fromUser(currentUser), { saved: true });
   const [busy, setBusy] = useState(false);
 
   if (!currentUser) return null;
@@ -49,8 +51,9 @@ const SupervisorProfile = () => {
         maxFeePercent: Number(f.maxFeePercent),
       });
       toast.success(enabled ? t("Your supervisor profile is published") : t("Supervisor profile saved (not listed)"));
-      if (refreshUser) await refreshUser();
-      unsent.load({ ...f, enabled });
+      // as the server keeps it (numbers, trimmed lists): what is typed next is compared with that
+      const user = await refreshUser();
+      unsent.savedAs(user ? fromUser(user) : { ...f, enabled }, f);
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -83,21 +86,23 @@ const SupervisorProfile = () => {
       <Field label={t("How you supervise")}>
         <textarea className="input" rows={4} value={f.bio} onChange={set("bio")} />
       </Field>
-      <Field label={t("Categories you can supervise")}>
+      {/* a group, not a <Field>: a label around many boxes ticks the first one when its text is clicked */}
+      <fieldset className="mb-4">
+        <legend className="block text-sm font-medium text-[#222] mb-1.5">{t("Categories you can supervise")}</legend>
         <div className="flex flex-wrap gap-2">
           {Object.keys(CATEGORIES).map((c) => (
-            <label key={c} className={`px-3 py-1.5 rounded-full border text-sm cursor-pointer ${f.categories.includes(c) ? "border-fs-brand bg-green-50" : ""}`}>
+            <label key={c} className={`relative px-3 py-1.5 rounded-full border text-sm cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fs-brand ${f.categories.includes(c) ? "border-fs-brand bg-green-50" : ""}`}>
               <input
                 type="checkbox"
-                className="hidden"
+                className="sr-only"
                 checked={f.categories.includes(c)}
                 onChange={(e) => setF({ ...f, categories: e.target.checked ? [...f.categories, c] : f.categories.filter((x) => x !== c) })}
               />
-              {c}
+              {t(c)}
             </label>
           ))}
         </div>
-      </Field>
+      </fieldset>
       <div className="grid sm:grid-cols-3 gap-3">
         <Field label={t("Years managing projects")} hint={t("At least 2")}>
           <input className="input" type="number" min="0" max="60" value={f.yearsExperience} onChange={set("yearsExperience")} name="years" />
