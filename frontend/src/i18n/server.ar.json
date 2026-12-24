@@ -1045,6 +1045,10 @@
   "This link is invalid or has expired. You can turn these emails off in your settings.": "هذا الرابط غير صالح أو انتهت صلاحيته. يمكنك إيقاف هذه الرسائل من إعداداتك.",
   "You won't get these emails any more.": "لن تصلك هذه الرسائل بعد الآن.",
   "Reminder: appointment on {{1}}": "تذكير: موعد في {{1}}",
-  "Your appointment for \"{{1}}\" with {{2}}.": "موعدك بخصوص «{{1}}» مع {{2}}."
+  "Your appointment for \"{{1}}\" with {{2}}.": "موعدك بخصوص «{{1}}» مع {{2}}.",
+  "This error is no longer listed.": "لم يعد هذا الخطأ في القائمة.",
+  "Something broke on the site": "تعطّل شيء ما في الموقع",
+  "A page crashed for a visitor.": "تعطّلت صفحة عند أحد الزوار.",
+  "The server failed to answer a request.": "لم يستطع الخادم الإجابة عن طلب."
  }
 }

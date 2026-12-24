@@ -23,6 +23,7 @@ import { reconcilePayments } from "../services/reconciliation.js";
 import env from "../config/env.js";
 import { mailEnabled, mailProblem } from "../services/mailer.js";
 import { notify } from "../services/notify.js";
+import Problem from "../models/problem.model.js";
 import QuarantinedFile from "../models/quarantinedFile.model.js";
 import { eraseQuarantined } from "../services/storage.js";
 
@@ -41,6 +42,7 @@ export const getStats = asyncHandler(async (req, res) => {
     pendingWithdrawals,
     newContacts,
     signupsByDay,
+    errors,
   ] = await Promise.all([
     User.countDocuments({ role: "user" }),
     User.countDocuments({ role: "user", isSeller: true }),
@@ -61,6 +63,7 @@ export const getStats = asyncHandler(async (req, res) => {
       { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, count: { $sum: 1 } } },
       { $sort: { _id: 1 } },
     ]),
+    Problem.countDocuments({ fixedAt: null }),
   ]);
   res.json({
     users,
@@ -77,6 +80,7 @@ export const getStats = asyncHandler(async (req, res) => {
     pendingWithdrawals: { amount: roundMoney(pendingWithdrawals[0]?.amount), count: pendingWithdrawals[0]?.count || 0 },
     newContacts,
     signupsByDay,
+    errors,
     mail: mailProblem() ? "refused" : mailEnabled() || !env.isProd ? "ok" : "off",
   });
 });
@@ -352,6 +356,24 @@ export const listAudit = asyncHandler(async (req, res) => {
   const byId = Object.fromEntries(actors.map((a) => [String(a._id), a]));
   res.set("X-Total-Count", String(total));
   res.json(items.map((i) => ({ ...i, actor: byId[i.actorId] || null })));
+});
+
+// ----- What broke for visitors (services/problems.js) -----
+export const listProblems = asyncHandler(async (req, res) => {
+  const { limit, skip } = paginate(req.query, { defLimit: 25 });
+  const filter = { fixedAt: req.query.status === "fixed" ? { $ne: null } : null };
+  const [items, total] = await Promise.all([
+    Problem.find(filter).sort({ lastAt: -1 }).skip(skip).limit(limit).lean(),
+    Problem.countDocuments(filter),
+  ]);
+  res.json({ items, total });
+});
+
+// PUT /admin/errors/:id: marked as fixed. It comes back by itself if it happens again.
+export const fixProblem = asyncHandler(async (req, res) => {
+  const problem = await Problem.findByIdAndUpdate(String(req.params.id), { fixedAt: new Date() }, { returnDocument: "after" });
+  if (!problem) throw createError(404, "This error is no longer listed.");
+  res.json(problem);
 });
 
 // ----- Moderation reports -----

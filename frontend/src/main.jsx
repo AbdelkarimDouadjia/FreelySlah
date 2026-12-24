@@ -2,12 +2,14 @@ import React from "react";
 import { ready } from "./i18n";
 import { loadServerTexts } from "./i18n/serverText";
 import { watchMissingImages } from "./utils/missingImages";
+import { watchProblems } from "./utils/reportProblem";
 import { useTranslation } from "react-i18next";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import App from "./App.jsx";
+import { CrashGuard } from "./pages/Crash/Crash.jsx";
 import DialogHost from "./components/Dialogs/DialogHost.jsx";
 import "./index.css";
 import "./market.css";
@@ -21,6 +23,7 @@ import { CartProvider } from "./context/CartContext.jsx";
 
 loadServerTexts();
 watchMissingImages();
+watchProblems();
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,6 +50,7 @@ const LanguageRoot = () => {
 
 ready.then(() => ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
+    <CrashGuard>
     <QueryClientProvider client={queryClient}>
       <AuthContextProvider>
         <SocketProvider>
@@ -56,5 +60,6 @@ ready.then(() => ReactDOM.createRoot(document.getElementById("root")).render(
         </SocketProvider>
       </AuthContextProvider>
     </QueryClientProvider>
+    </CrashGuard>
   </React.StrictMode>
 ));

@@ -64,9 +64,9 @@ Severity: C = critical, H = high, M = medium. These were the external review's f
 | 11 | MongoDB had no authentication in production compose | H | yes | **Fixed** | Root user and password, keyfile, replica set, no published port. Verified that unauthenticated commands are refused. |
 | 12 | Role budgets weren't enforced individually | H | yes | **Fixed (policy: hard limit)** | A hire above the role budget is refused; the client edits the role split explicitly. |
 | 13 | The supervisor can only recommend | H | n/a | **Fixed** | Supervisor marketplace: profiles, advice, reports, conflict rules, reputation ([SUPERVISION.md](../SUPERVISION.md)). |
-| 14 | AI is one LLM call plus a keyword fallback, with no evaluation | H | n/a | **Open** | [AI_EVALUATION.md](../AI_EVALUATION.md). No evaluation exists yet, and none is claimed. |
-| 15 | Matching is a hand-weighted keyword score | M | n/a | **Open** | Backlog P2. |
-| 16 | Location means a wilaya filter, not distance | M | n/a | **Open** | Backlog P2. |
+| 14 | AI is one LLM call plus a keyword fallback, with no evaluation | H | n/a | **Mostly fixed** | Matching, team formation and the analysis have evaluations that run in CI, on synthetic data ([AI_EVALUATION.md](../AI_EVALUATION.md)). Independent labels are still missing. |
+| 15 | Matching is a hand-weighted keyword score | M | n/a | **Fixed** | Concept-expanded BM25 across the three languages, compared with embeddings and other rankings before it was chosen ([AI_EVALUATION.md](../AI_EVALUATION.md)). |
+| 16 | Location means a wilaya filter, not distance | M | n/a | **Fixed** | Distances between wilaya capitals in search and matching ([GEO_SEARCH.md](../GEO_SEARCH.md)). |
 | 17 | Project completion ignored an unfilled supervisor seat | M | yes | **Fixed** | `maybeCompleteProject` waits for the seat, or for the client to turn the supervisor off. |
 | 18 | Budget could be lowered below what's already committed | H | yes | **Fixed** | Checked under the same per-project lock as hiring. |
 | 19 | Money stored as floats rounded to 0.01 | M | — | **Fixed** | Whole dinars (integers) everywhere; `roundMoney` rounds to integers. Chargily only takes integer DZD. |
@@ -82,7 +82,7 @@ Severity: C = critical, H = high, M = medium. These were the external review's f
 | Backups: none existed | H | **Fixed**: `deploy/backup.sh` (gzip archive, optional GPG encryption, retention). Restore tested. |
 | Seed script could load demo accounts into production | M | **Fixed**: in production only with `DEMO_MODE=true`, which can't be combined with live payments (round 3; the `ALLOW_DEMO_SEED` override was removed). |
 | No CI pipeline | M | **Fixed in `e1e8728`**: `.github/workflows/ci.yml`. |
-| No structured logging or error tracking (Sentry) | M | **Open**, backlog P2. |
+| No structured logging or error tracking (Sentry) | M | **Fixed**: structured logs, and Admin → Errors (OPERATIONS.md). |
 
 ## Remediation backlog (prioritised)
 

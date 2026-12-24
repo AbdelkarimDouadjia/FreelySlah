@@ -64,5 +64,7 @@
  "{{count}} review_one": "{{count}} review",
  "{{count}} review_other": "{{count}} reviews",
  "Share (button)": "Share",
- "Report (button)": "Report"
+ "Report (button)": "Report",
+ "{{count}} error to look at_one": "{{count}} error to look at",
+ "{{count}} error to look at_other": "{{count}} errors to look at"
 }

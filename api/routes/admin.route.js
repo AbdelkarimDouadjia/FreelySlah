@@ -28,6 +28,8 @@ router.put("/projects/:id", auditAdmin, admin.setProjectStatus);
 router.get("/audit", admin.listAudit);
 router.get("/quarantine", admin.listQuarantine);
 router.delete("/quarantine/:id", auditAdmin, admin.eraseQuarantinedFile);
+router.get("/errors", admin.listProblems);
+router.put("/errors/:id", auditAdmin, admin.fixProblem);
 router.get("/reports", admin.listReports);
 router.put("/reports/:id", auditAdmin, admin.handleReport);
 router.get("/credentials", listCredentials);

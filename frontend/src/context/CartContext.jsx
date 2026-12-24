@@ -25,7 +25,9 @@ export const CartProvider = ({ children }) => {
   const setItems = (update) => {
     const next = typeof update === "function" ? update(latest.current) : update;
     latest.current = next;
-    localStorage.setItem("cart", JSON.stringify(next));
+    try {
+      localStorage.setItem("cart", JSON.stringify(next));
+    } catch { /* storage is full or blocked: the cart lasts as long as the tab */ }
     setState(next);
   };
 

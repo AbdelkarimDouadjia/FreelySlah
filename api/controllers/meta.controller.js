@@ -2,7 +2,9 @@ import Gig from "../models/gig.model.js";
 import Product from "../models/product.model.js";
 import Project from "../models/project.model.js";
 import User from "../models/user.model.js";
-import { asyncHandler } from "../utils/helpers.js";
+import { z } from "zod";
+import { placeOf, recordProblem } from "../services/problems.js";
+import { asyncHandler, validate } from "../utils/helpers.js";
 import { priceGuide } from "../services/landing.js";
 import env from "../config/env.js";
 import createError from "../utils/createError.js";
@@ -69,4 +71,13 @@ export const getCategoryCounts = asyncHandler(async (req, res) => {
     { $sort: { count: -1, _id: 1 } },
   ]);
   res.json(rows.map((r) => ({ category: r._id, count: r.count, subs: r.subs.filter((s) => s.name) })));
+});
+
+// POST /meta/problems: a page that crashed says so by itself (frontend/src/utils/reportProblem.js). Open to
+// everyone, so what it says is only shown to administrators, as text. Nothing about the sender is kept.
+const problemSchema = z.object({ path: z.string().max(2000).regex(/^\//), message: z.string().trim().min(1).max(2000), stack: z.string().max(10_000).default("") });
+export const reportProblem = asyncHandler(async (req, res) => {
+  const { path, message, stack } = validate(problemSchema, req.body);
+  await recordProblem({ kind: "page", place: placeOf(path), message, stack, userAgent: req.get("user-agent") });
+  res.status(204).end();
 });

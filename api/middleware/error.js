@@ -1,5 +1,6 @@
 import env from "../config/env.js";
 import { log } from "../services/log.js";
+import { placeOf, recordProblem } from "../services/problems.js";
 import { redactUrl } from "../services/redact.js";
 
 export const notFound = (req, res) =>
@@ -32,6 +33,7 @@ export const errorHandler = (err, req, res, next) => {
 
   if (status >= 500) {
     log.error("request failed", { reqId: req.id, method: req.method, url: redactUrl(req.originalUrl), status, err });
+    recordProblem({ kind: "server", place: `${req.method} ${req.routeTemplate || placeOf(req.originalUrl)}`, message: err.message, stack: err.stack, userAgent: req.get("user-agent") });
     if (env.isProd) message = "Something went wrong! Please try again later.";
   }
 

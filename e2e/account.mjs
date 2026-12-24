@@ -53,6 +53,7 @@ const page = await (await browser.newContext()).newPage();
 page.setDefaultTimeout(15000);
 answerDialogs(page);
 let secret;
+let adminState;
 
 await step("weak passwords are refused at signup", async () => {
   await page.goto(`${BASE}/signup`);
@@ -163,6 +164,25 @@ if (ADMIN.email && ADMIN.password) {
     // Reinstate it afterwards, so the suite can run again on the same database
     const r = await admin.request.put(`${BASE}/api/admin/gigs/${reportedGigId}`, { data: { isActive: true } });
     if (!r.ok()) throw new Error(`reinstating the service failed: ${r.status()}`);
+    adminState = await admin.context().storageState();
+  });
+
+  await step("a page that crashes for a visitor reaches the admin, who marks it as fixed", async () => {
+    const visitor = await (await browser.newContext()).newPage();
+    await visitor.route(/\/api\/news(\?|$)/, (r) => r.fulfill({ json: [null], headers: { "x-total-count": "1" } }));
+    const sent = visitor.waitForResponse((r) => r.url().endsWith("/api/meta/problems"));
+    await visitor.goto(`${BASE}/news`);
+    await visitor.getByTestId("crash").waitFor();
+    if ((await sent).status() !== 204) throw new Error(`the report was refused: ${(await sent).status()}`);
+    const admin = await (await browser.newContext({ storageState: adminState })).newPage();
+    admin.setDefaultTimeout(15000);
+    await admin.goto(`${BASE}/admin?tab=errors`);
+    const row = admin.locator("tr", { hasText: "/news" }).first();
+    await row.getByText("Page crash").waitFor();
+    if (process.env.SHOT_DIR) await admin.screenshot({ path: `${process.env.SHOT_DIR}/admin-errors.png`, fullPage: true });
+    await row.getByTestId("fix-error").click();
+    await admin.getByText("Marked as fixed").waitFor();
+    await admin.locator("tr", { hasText: "/news" }).first().waitFor({ state: "detached" });
   });
 } else {
   results.push("  skip admin moderation (set ADMIN_EMAIL and ADMIN_PASSWORD)");

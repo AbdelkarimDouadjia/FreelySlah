@@ -83,6 +83,7 @@ const Overview = () => {
           data.mail === "off" && { tone: "urgent", text: t("No email leaves the site: no mail service is set up. People can't reset their password.") },
           o.disputed?.count > 0 && { tone: "urgent", text: t("{{count}} order in dispute", { count: o.disputed.count }), to: "/admin?tab=orders&status=disputed", action: t("Open the disputes") },
           data.pendingWithdrawals.count > 0 && { tone: "urgent", text: t("{{count}} withdrawal to pay ({{amount}})", { count: data.pendingWithdrawals.count, amount: formatDZD(data.pendingWithdrawals.amount) }), to: "/admin?tab=withdrawals", action: t("Pay withdrawals") },
+          data.errors > 0 && { text: t("{{count}} error to look at", { count: data.errors }), to: "/admin?tab=errors", action: t("See the errors") },
           data.newContacts > 0 && { text: t("{{count}} new contact message", { count: data.newContacts }), to: "/admin?tab=contacts", action: t("Read the messages") },
         ]}
       />
@@ -581,6 +582,43 @@ const AuditLog = () => {
   );
 };
 
+/** Pages that crashed for a visitor and requests the server failed (api/services/problems.js). */
+const Problems = () => {
+  const qc = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("open");
+  const q = useAdminList("errors", "/admin/errors", { page, status });
+  return (
+    <>
+      <p className="text-sm text-gray-600 mb-3 max-w-prose">{t("Pages that crashed for a visitor and requests the server couldn't answer. We keep the error and the type of browser, never who met it. An error marked as fixed comes back by itself if it happens again.")}</p>
+      <select className="form-input !w-auto mb-4" aria-label={t("Status")} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+        <option value="open">{t("To fix")}</option>
+        <option value="fixed">{t("Fixed")}</option>
+      </select>
+      <Table
+        q={q}
+        page={page}
+        setPage={setPage}
+        cols={[
+          [N_("Last time"), (e) => <span className="text-xs whitespace-nowrap">{formatDateTime(e.lastAt)}</span>],
+          [N_("Error"), (e) => (
+            <span className="block max-w-md">
+              <span className="block text-xs text-gray-500">{e.kind === "page" ? t("Page crash") : t("Server error")} · <bdi dir="ltr" className="break-all">{e.place}</bdi></span>
+              <code dir="ltr" className="block text-xs break-words my-1">{e.message}</code>
+              {e.stack && <details className="text-xs"><summary className="cursor-pointer">{t("Technical details")}</summary><pre dir="ltr" className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all">{e.stack}</pre></details>}
+            </span>
+          )],
+          [N_("Times"), (e) => e.count],
+          [N_("Browser"), (e) => <span className="text-xs"><bdi>{e.browser || "—"}</bdi></span>],
+          ["", (e) => !e.fixedAt && (
+            <button className="text-green-700 hover:underline text-sm whitespace-nowrap" data-testid="fix-error" onClick={() => run(() => newRequest.put(`/admin/errors/${e._id}`), N_("Marked as fixed"), qc)}>{t("Mark as fixed")}</button>
+          )],
+        ]}
+      />
+    </>
+  );
+};
+
 const Quarantine = () => {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
@@ -763,6 +801,7 @@ const SECTIONS = [
   { value: "credentials", label: N_("Credentials"), el: <Credentials /> },
   { value: "audit", label: N_("Audit log"), el: <AuditLog /> },
   { value: "quarantine", label: N_("Quarantine"), el: <Quarantine /> },
+  { value: "errors", label: N_("Errors"), el: <Problems /> },
   { value: "gigs", label: N_("Services"), el: <Listings kind="gigs" /> },
   { value: "products", label: N_("Products"), el: <Listings kind="products" /> },
   { value: "projects", label: N_("Projects"), el: <Listings kind="projects" /> },

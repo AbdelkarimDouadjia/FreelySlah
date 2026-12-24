@@ -3331,5 +3331,22 @@
  "At most one email an hour, with everything new in it.": "Un e-mail par heure au maximum, avec toutes les nouveautés.",
  "Password resets and security messages are always sent.": "Les réinitialisations de mot de passe et les messages de sécurité sont toujours envoyés.",
  "What we email you": "Vos choix d'e-mails",
- "Add to calendar": "Ajouter à mon agenda"
+ "Add to calendar": "Ajouter à mon agenda",
+ "{{count}} error to look at_one": "{{count}} erreur à examiner",
+ "{{count}} error to look at_other": "{{count}} erreurs à examiner",
+ "See the errors": "Voir les erreurs",
+ "Pages that crashed for a visitor and requests the server couldn't answer. We keep the error and the type of browser, never who met it. An error marked as fixed comes back by itself if it happens again.": "Les pages qui ont planté chez un visiteur et les demandes auxquelles le serveur n'a pas pu répondre. Nous gardons l'erreur et le type de navigateur, jamais qui l'a rencontrée. Une erreur marquée comme corrigée revient d'elle-même si elle se reproduit.",
+ "To fix": "À corriger",
+ "Fixed": "Corrigées",
+ "Last time": "Dernière fois",
+ "Error": "Erreur",
+ "Errors": "Erreurs",
+ "Page crash": "Page plantée",
+ "Server error": "Erreur du serveur",
+ "Technical details": "Détails techniques",
+ "Times": "Nombre de fois",
+ "Browser": "Navigateur",
+ "Marked as fixed": "Marquée comme corrigée",
+ "Mark as fixed": "Marquer comme corrigée",
+ "When a page breaks, we record the error, the page and the type of browser, without your name or your account.": "Quand une page plante, nous enregistrons l'erreur, la page et le type de navigateur, sans votre nom ni votre compte."
 }

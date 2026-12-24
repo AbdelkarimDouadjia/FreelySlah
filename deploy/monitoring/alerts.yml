@@ -133,6 +133,14 @@ groups:
           summary: "An upload was quarantined as malware: check who sent it (Admin → Quarantine)"
           runbook: "docs/OPERATIONS.md#people-queues"
 
+      - alert: ErrorsWaiting
+        expr: freelyslah_errors_open > 0
+        for: 24h
+        labels: { severity: ticket }
+        annotations:
+          summary: "A page crash or server error nobody marked as fixed for a day (Admin → Errors)"
+          runbook: "docs/OPERATIONS.md#people-queues"
+
       - alert: MalwareScanOffInProduction
         expr: freelyslah_malware_scan_enabled == 0
         for: 10m

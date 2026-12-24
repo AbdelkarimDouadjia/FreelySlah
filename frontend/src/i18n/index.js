@@ -2,6 +2,7 @@
 // Keys are the English text itself, so a string without a translation shows in English and pages can
 // be translated one at a time (npm run i18n:check lists what is missing). Plurals use i18next's
 // suffixes (_one, _other; Arabic also _zero, _two, _few, _many).
+import "../utils/safeStorage"; // first: the language is the first thing read from storage
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import en from "./en.json"; // plurals only: the keys are the English text

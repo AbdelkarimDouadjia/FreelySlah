@@ -6,6 +6,7 @@
   - Chargily refunds, which always need an admin to send the money and record the reference.
   - Failed Stripe refunds (retry them).
   - Late payments for cancelled orders.
+- **Errors:** Admin → Errors lists the pages that crashed for a visitor and the requests the server failed. Fix the most frequent first, then mark them as fixed; an error that happens again comes back by itself. Administrators get a notice (and an email when they are away) at most every 6 hours.
 - **Payments in review:** an admin is notified when a provider reports an amount, currency or reference that doesn't match. Check the payment in the provider's dashboard before acting.
 - **Withdrawals:** Admin → Withdrawals. Send the transfer, then mark it paid. A rejection returns the amount to the seller's balance through the ledger.
 - **Disputes:** Admin → Orders → Disputed. Choose "Release to seller" or "Refund buyer".
@@ -173,5 +174,7 @@ docker compose logs -f api
 Watch for `[payments]` and `[db]` warnings.
 
 In production the API writes one JSON object per line: every request (`msg: "request"`, with method, URL, status, duration, IP and user agent) and every server error (`msg: "request failed"`, with the error and stack). Each line carries `reqId`, which is also sent back in the `X-Request-Id` header and in the body of 5xx responses: ask a user for it and `grep` the log. nginx passes its own request id to the API, so its access line (`rid=…`) and the API's line match. Set `LOG_FORMAT=json` to get the same format in development.
+
+Server errors and page crashes are also kept in the database for 30 days after the last time, one entry per kind of error, without the person or their address (`api/services/problems.js`; pages report through `POST /api/meta/problems`, limited to 20 per 10 minutes and 200 kinds). The built site is minified: the file and position in "Technical details" are those of the build.
 
 Logs are redacted before they are written (`api/services/redact.js`): signed-link signatures, reset and verification tokens, email addresses in URLs, passwords, cookies, `Authorization` headers, JWTs, API keys and database passwords. The nginx access log keeps no query strings and no referrers. Don't add `console.log(req.body)` style debugging: use `log.info(msg, fields)` from `services/log.js`, which redacts fields too.
