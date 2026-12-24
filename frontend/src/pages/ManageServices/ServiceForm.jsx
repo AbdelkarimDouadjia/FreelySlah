@@ -11,6 +11,7 @@ import TagInput from "../../components/forms/TagInput.jsx";
 import useSiteInfo from "../../hooks/useSiteInfo";
 import { CATEGORIES } from "../../constants/catalog";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { plainText } from "../../utils/plainText";
 import { uploadMany } from "../../utils/upload";
 import { formatDZD } from "../../utils/format";
 import { t, N_ } from "../../i18n";
@@ -30,6 +31,7 @@ const isVideo = (url) => /\.(mp4|webm|mov)(\?|$)/i.test(url);
 const fromGig = (g) => ({
   ...EMPTY,
   ...Object.fromEntries(Object.keys(EMPTY).filter((k) => k !== "where" && g[k] !== undefined && g[k] !== null).map((k) => [k, g[k]])),
+  serviceDescription: plainText(g.serviceDescription || ""),
   pricingTiers: (g.pricingTiers || []).map((x, i) => ({ ...tier(i), ...x })),
   where: { serviceMode: g.serviceMode || "remote", serviceRadiusKm: g.serviceRadiusKm ?? 50, priceOnQuote: !!g.priceOnQuote },
 });

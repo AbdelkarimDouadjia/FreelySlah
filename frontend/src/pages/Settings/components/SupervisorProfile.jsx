@@ -71,7 +71,7 @@ const SupervisorProfile = () => {
         </Card>
       )}
       {f.enabled && (
-        <p className="text-sm text-green-700 mb-4">
+        <p className="text-sm text-green-800 mb-4">
           {t("✓ Listed in the")} <Link to={`/supervisors/${currentUser._id}`} className="underline">{t("supervisor directory")}</Link>.
         </p>
       )}

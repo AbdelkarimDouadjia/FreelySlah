@@ -204,6 +204,7 @@ const OrderDetails = () => {
                 <div className="flex items-center gap-3 mt-4">
                   <input
                     type="range"
+                    aria-label={t("Progress")}
                     min="0"
                     max="100"
                     step="5"

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, Container, Spinner, StatusBadge } from "../../components/ui";
+import PageError from "../../components/PageError.jsx";
 import { useCart } from "../../context/CartContext.jsx";
 import newRequest from "../../utils/newRequest";
 import { paymentLabel, formatDZD } from "../../utils/format";
@@ -15,7 +16,7 @@ const PaymentResult = () => {
   const qc = useQueryClient();
   const { clearCart } = useCart();
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["payment", paymentId],
     queryFn: async () => (await newRequest.get(`/payments/${paymentId}`)).data,
     enabled: !!paymentId,
@@ -36,9 +37,9 @@ const PaymentResult = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ok]);
 
-  if (!paymentId) return <Container className="py-16 text-center">{t("Missing payment reference.")}</Container>;
+  if (!paymentId) return <PageError error={t("Missing payment reference.")} />;
   if (isLoading) return <Spinner full label={t("Checking your payment…")} />;
-  if (error) return <Container className="py-16 text-center text-red-600">{t("We could not load this payment.")}</Container>;
+  if (error) return <PageError error={error} onRetry={refetch} />;
 
   const { payment, orders } = data;
   return (

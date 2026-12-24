@@ -143,6 +143,18 @@ await step("they publish a first service on one page, then change its price", as
   expect(gig.pricingTiers[0].price === 13500 && gig.serviceImages.length === 1, "the new price is saved and the photo kept");
 });
 
+await step("a description from the former rich text editor is edited as plain text", async () => {
+  const id = pro.url().split("/").pop();
+  const old = "<p>I come to your home &amp; give a quote.</p><ul><li><strong>Basic</strong>: one room</li><li>Tools included</li></ul>";
+  const put = await pro.request.put(`${API}/gigs/${id}`, { data: { serviceDescription: old } });
+  expect(put.ok(), `the old description is stored (${put.status()})`);
+  await pro.goto(`${BASE}/updateservice/${id}`);
+  await pro.waitForFunction(() => document.querySelector(".sf input")?.value.startsWith("I will tile"));
+  const shown = await pro.locator(".sf textarea.fx-area").first().inputValue();
+  expect(shown === "I come to your home & give a quote.\n\n- Basic: one room\n- Tools included", `no tags in the box: ${JSON.stringify(shown)}`);
+  await pro.goto(`${BASE}/service/${id}`);
+});
+
 await step("the checklist shows what is left; profile and contact details are saved", async () => {
   await pro.goto(`${BASE}/homefreelancer`);
   await pro.getByText("Get ready for your first order").waitFor();
