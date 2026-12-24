@@ -134,6 +134,18 @@ await step("the requirements go on to the delivery checker", async () => {
   expect(/2 addressed/.test(await text()), "two requirements are covered by this note");
 });
 
+await step("text that would run as a formula is harmless in the spreadsheet, whichever separator it uses", async () => {
+  await page.goto(`${BASE}/agents/delivery-checker`);
+  await form.locator("textarea").nth(0).fill('=1+1\nLogo;=HYPERLINK("http://example.test")\nCards, @SUM(A1)');
+  await form.locator("textarea").nth(1).fill("The logo is ready.");
+  await prepare();
+  await approve();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download for Excel (CSV)" }).click()]);
+  const csv = readFileSync(await download.path(), "utf8");
+  expect(csv.includes("'=1+1") && csv.includes("Logo;'=HYPERLINK") && csv.includes("Cards, '@SUM"), csv.slice(0, 300));
+  expect(!/(^|[,;\t\r\n])\s*"?[=+@-]/.test(csv.replace(/^\uFEFF/, "")), `a cell can still start a formula: ${csv.slice(0, 300)}`);
+});
+
 await step("a file that can't be read is refused in words, and too long a text is stopped before sending", async () => {
   await page.goto(`${BASE}/agents/document-reader`);
   await choose({ name: "plan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7") });

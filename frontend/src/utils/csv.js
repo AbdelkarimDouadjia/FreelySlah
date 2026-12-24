@@ -4,8 +4,9 @@ import i18n from "../i18n";
 const cell = (value, local) => {
   if (value === null || value === undefined) return "";
   if (typeof value === "number") return local ? String(value).replace(".", ",") : String(value);
-  // a text starting with one of these would run as a formula in the reader's spreadsheet
-  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
+  // These signs start a formula in a spreadsheet. The text may come from someone else's file, and a
+  // spreadsheet set to the other separator cuts "a;=b" into two cells: so after any separator too.
+  const text = String(value).replace(/(^|[,;\t\r\n])(\s*)(?=[=+\-@])/g, "$1$2'");
   return /[",;\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
