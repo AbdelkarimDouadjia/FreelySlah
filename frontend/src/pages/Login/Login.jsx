@@ -6,11 +6,12 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest.js";
 import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { homePath, safeNextPath } from "../../utils/format.js";
+import { hasDrafts } from "../../utils/drafts";
 import { t } from "../../i18n";
 import AuthLayout, { AuthField, GoogleButton, PasswordInput } from "../Auth/AuthLayout.jsx";
 
 export const Login = () => {
-  const { updateUser } = useContext(AuthContext);
+  const { updateUser, ended } = useContext(AuthContext);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -112,6 +113,12 @@ export const Login = () => {
           <span className="auth-eyebrow">{t("Sign in")}</span>
           <h1>{t("Welcome back.")}</h1>
           <p className="auth-lede">{t("Pick up your projects, messages and orders where you left them.")}</p>
+          {ended && (
+            <p className="auth-alert is-note" role="status" data-testid="session-ended">
+              <FiAlertCircle aria-hidden="true" style={{ marginBlockStart: 3, flex: "none" }} />
+              <span>{t("Your session ended. Sign in again to carry on.")} {hasDrafts() && t("We kept what you were writing.")}</span>
+            </p>
+          )}
           <GoogleButton onClick={handleGoogleClick}>{t("Continue with Google")}</GoogleButton>
           <form onSubmit={handleSubmit} noValidate>
             {error && <p className="auth-alert" role="alert"><FiAlertCircle aria-hidden="true" style={{ marginBlockStart: 3, flex: "none" }} />{error}</p>}

@@ -10,6 +10,8 @@ import { FORM_QUERY } from "../../utils/formQuery";
 import { Card, Container, Field, PageHeader, Spinner, BackLink } from "../../components/ui";
 import { t as tr, N_ } from "../../i18n";
 import PageError from "../../components/PageError.jsx";
+import useDraft from "../../hooks/useDraft";
+import DraftNotice from "../../components/DraftNotice.jsx";
 
 const LEVELS = { entry: N_("Entry level"), intermediate: N_("Intermediate level"), expert: N_("Expert level") };
 const DURATIONS = [N_("Less than 1 month"), N_("1 to 3 months"), N_("3 to 6 months"), N_("More than 6 months")];
@@ -227,7 +229,8 @@ const ProjectForm = () => {
     ...FORM_QUERY,
   });
 
-  const [f, setF] = useState({
+  const [files, setFiles] = useState([]);
+  const [f, setF, unsent] = useDraft(`project:${id || "new"}`, () => ({
     title: "",
     description: id ? "" : (draft || "").slice(0, 2000),
     category: "Programming & Tech",
@@ -249,9 +252,10 @@ const ProjectForm = () => {
     supervisorEnabled: false,
     feePercent: 10,
     requireVerified: false,
-  });
-  const [files, setFiles] = useState([]);
-  const [keep, setKeep] = useState(null);
+    keep: null, // the saved files that stay
+  }), { loading: editing, strict: Boolean(draft), files: files.length });
+  const { keep } = f;
+  const setKeep = (next) => setF((s) => ({ ...s, keep: next(s.keep) }));
   const [plan, setPlan] = useState(null);
   const [analysed, setAnalysed] = useState(null);
   const [stage, setStage] = useState(0);
@@ -263,7 +267,7 @@ const ProjectForm = () => {
   useEffect(() => {
     const p = existing.data;
     if (!p) return;
-    setF({
+    unsent.load({
       title: p.title,
       description: p.description,
       category: p.category,
@@ -288,9 +292,9 @@ const ProjectForm = () => {
       feePercent: p.supervisor?.feePercent || 10,
       requireVerified: Boolean(p.supervisor?.requireVerified),
       supervisorHired: Boolean(p.supervisor?.userId),
+      keep: (p.attachments || []).map((a) => a._id),
     });
-    setKeep((p.attachments || []).map((a) => a._id));
-  }, [existing.data]);
+  }, [existing.data]); // eslint-disable-line react-hooks/exhaustive-deps -- once per answer
 
   // A fixed price is the budget unless the client sets a different total
   const totalBudget = Number(f.budget) || (f.budgetType === "fixed" ? Number(f.fixedPrice) || 0 : 0);
@@ -428,6 +432,7 @@ const ProjectForm = () => {
     setBusy(true);
     try {
       const { data } = editing ? await newRequest.put(`/projects/${id}`, form) : await newRequest.post("/projects", form);
+      unsent.sent();
       qc.invalidateQueries({ queryKey: ["project", data._id] });
       qc.invalidateQueries({ queryKey: ["my-projects"] });
       toast.success(editing ? tr("Project updated") : tr("Project posted! Matching freelancers have been notified."));
@@ -449,6 +454,7 @@ const ProjectForm = () => {
         title={editing ? tr("Edit project") : tr("Post a project")}
         subtitle={tr("Describe what you need and set your budget. We present it to the freelancers who have the right skills.")}
       />
+      <DraftNotice draft={unsent} />
       <form onSubmit={submit} className="brief-flow">
         <aside className="studio-rail">
           <h2>{tr("Project outline")}</h2>

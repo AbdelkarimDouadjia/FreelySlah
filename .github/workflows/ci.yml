@@ -163,6 +163,11 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
+      - name: Unsent text test (session ends, reload, other conversation, next person on the same computer)
+        run: node e2e/drafts.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
       - name: Collaboration test
         run: node e2e/collaboration.mjs
         env:

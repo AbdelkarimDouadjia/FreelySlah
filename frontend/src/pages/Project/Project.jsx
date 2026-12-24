@@ -1,7 +1,7 @@
 import { FiPaperclip } from "react-icons/fi";
 import ReportButton from "../../components/ReportButton.jsx";
 import ShareButton from "../../components/ShareButton.jsx";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -19,6 +19,8 @@ import { t, N_ } from "../../i18n";
 import { FreelancerDiscovery } from "../../components/TeamDiscovery.jsx";
 import ScheduleAgreement from "../../components/ScheduleAgreement.jsx";
 import PageError from "../../components/PageError.jsx";
+import useDraft from "../../hooks/useDraft";
+import DraftNotice from "../../components/DraftNotice.jsx";
 
 export const PROPOSAL_STATUS = {
   pending: { label: N_("Pending"), color: "bg-yellow-100 text-yellow-800" },
@@ -30,17 +32,26 @@ export const PROPOSAL_STATUS = {
 const ProposalForm = ({ project, seat, onSent }) => {
   const supervisor = seat.kind === "supervisor";
   const fixed = project.budgetType === "fixed" || Boolean(seat.role);
-  const [coverLetter, setCoverLetter] = useState("");
   const defaultPrice = seat.role ? seat.role.budget : fixed ? project.fixedPrice || "" : project.hourlyRateFrom || "";
-  const [price, setPrice] = useState(defaultPrice);
-  const [hours, setHours] = useState(fixed ? 1 : 10);
   // The freelancer's own schedule for this job: each part optional (left empty = not said)
-  const [plan, setPlan] = useState({ startDate: "", durationDays: "", weeklyHours: "" });
-  const planBody = Object.fromEntries(Object.entries(plan).filter(([, v]) => v !== "").map(([k, v]) => [k, k === "startDate" ? v : Number(v)]));
-  useEffect(() => setPrice(defaultPrice), [defaultPrice]);
   const [files, setFiles] = useState([]);
+  const [f, setF, unsent] = useDraft(`proposal:${project._id}:${seat.key}`, () => ({
+    coverLetter: "", price: defaultPrice, hours: fixed ? 1 : 10, declaration: "",
+    plan: { startDate: "", durationDays: "", weeklyHours: "" },
+  }), { files: files.length });
+  const { coverLetter, price, hours, declaration, plan } = f;
+  const put = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
+  const [setCoverLetter, setPrice, setHours, setDeclaration, setPlan] = ["coverLetter", "price", "hours", "declaration", "plan"].map(put);
+  const planBody = Object.fromEntries(Object.entries(plan).filter(([, v]) => v !== "").map(([k, v]) => [k, k === "startDate" ? v : Number(v)]));
+  // The client changed the price meanwhile: follow it, unless the freelancer set their own
+  const offered = useRef(defaultPrice);
+  useEffect(() => {
+    const before = offered.current;
+    if (before === defaultPrice) return;
+    offered.current = defaultPrice;
+    setF((s) => (s.price === before ? { ...s, price: defaultPrice } : s));
+  }, [defaultPrice, setF]);
   const [busy, setBusy] = useState(false);
-  const [declaration, setDeclaration] = useState("");
   const [needsProfile, setNeedsProfile] = useState(false);
   const total = supervisor ? project.supervisorFee : Number(price || 0) * (fixed ? 1 : Number(hours || 0));
 
@@ -59,6 +70,7 @@ const ProposalForm = ({ project, seat, onSent }) => {
         ...(Object.keys(planBody).length && { plan: planBody }),
         attachments,
       });
+      unsent.sent();
       toast.success(t("Proposal sent! The client will be notified."));
       onSent();
     } catch (err) {
@@ -71,6 +83,7 @@ const ProposalForm = ({ project, seat, onSent }) => {
 
   return (
     <form onSubmit={submit}>
+      <DraftNotice draft={unsent} />
       {supervisor && needsProfile && (
         <p className="text-sm bg-yellow-50 rounded-lg p-3 mb-4">
           {t("Clients choose supervisors on their experience.")} <Link to="/settings/supervisor" className="underline">{t("Publish your supervisor profile")}</Link>{t(", then apply.")}

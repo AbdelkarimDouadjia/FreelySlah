@@ -17,6 +17,8 @@ import { uploadMany } from "../../utils/upload";
 import { formatDZD } from "../../utils/format";
 import { t, N_ } from "../../i18n";
 import PageError from "../../components/PageError.jsx";
+import useDraft from "../../hooks/useDraft";
+import DraftNotice from "../../components/DraftNotice.jsx";
 import "../../components/forms/forms.css";
 
 const NAMES = [N_("Basic"), N_("Standard"), N_("Premium")];
@@ -43,11 +45,11 @@ const ServiceForm = () => {
   const qc = useQueryClient();
   const { feePercent } = useSiteInfo();
   const { state } = useLocation(); // category and speciality, when arriving from the welcome steps
-  const [f, setF] = useState(() => {
+  const [f, setF, unsent] = useDraft(`service:${id || "new"}`, () => {
     const category = CATEGORIES[state?.category] ? state.category : "";
     const subCategory = category && CATEGORIES[category].includes(state.subCategory) ? state.subCategory : "";
     return { ...EMPTY, category, subCategory, where: defaultWhere(category) };
-  });
+  }, { loading: Boolean(id) });
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -58,8 +60,8 @@ const ServiceForm = () => {
     ...FORM_QUERY,
   });
   useEffect(() => {
-    if (existing.data) setF(fromGig(existing.data));
-  }, [existing.data]);
+    if (existing.data) unsent.load(fromGig(existing.data));
+  }, [existing.data]); // eslint-disable-line react-hooks/exhaustive-deps -- once per answer
 
   if (id && existing.isLoading) return <Spinner full />;
   if (existing.error) return <PageError error={existing.error} />;
@@ -114,6 +116,7 @@ const ServiceForm = () => {
     };
     try {
       const { data } = id ? await newRequest.put(`/gigs/${id}`, body) : await newRequest.post("/gigs", body);
+      unsent.sent();
       qc.invalidateQueries({ queryKey: ["gigs"] });
       qc.invalidateQueries({ queryKey: ["gig", data._id] });
       toast.success(id ? t("Your changes are live.") : t("Your service is live."));
@@ -130,6 +133,7 @@ const ServiceForm = () => {
       <BackLink to="/manageservices">{t("My services")}</BackLink>
       <h1>{id ? t("Edit your service") : t("Publish a service")}</h1>
       <p className="sf-lead">{t("One page, about three minutes. You can edit or pause it whenever you like.")}</p>
+      <DraftNotice draft={unsent} />
       <form onSubmit={submit}>
         <section className="sf-card">
           <h2>{t("What you offer")}</h2>
