@@ -1,5 +1,5 @@
 // Settings → Supervisor profile: offer to supervise clients' projects as an independent intermediary.
-import { useContext, useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../../context/AuthContext.jsx";
@@ -12,12 +12,10 @@ const split = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 const SupervisorProfile = () => {
   const { currentUser, refreshUser } = useContext(AuthContext);
-  const [f, setF] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
+  // read once: the account refreshed later must not replace what is being typed
+  const [f, setF] = useState(() => {
     const p = currentUser?.supervisorProfile || {};
-    setF({
+    return {
       enabled: !!p.enabled,
       headline: p.headline || "",
       bio: p.bio || "",
@@ -29,10 +27,11 @@ const SupervisorProfile = () => {
       languages: (p.languages || []).join(", "),
       certifications: (p.certifications || []).join(", "),
       available: p.available ?? true,
-    });
-  }, [currentUser]);
+    };
+  });
+  const [busy, setBusy] = useState(false);
 
-  if (!currentUser || !f) return null;
+  if (!currentUser) return null;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
   const save = async (enabled) => {
     setBusy(true);
@@ -49,7 +48,7 @@ const SupervisorProfile = () => {
       });
       toast.success(enabled ? t("Your supervisor profile is published") : t("Supervisor profile saved (not listed)"));
       if (refreshUser) await refreshUser();
-      setF({ ...f, enabled });
+      setF((now) => ({ ...now, enabled }));
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
