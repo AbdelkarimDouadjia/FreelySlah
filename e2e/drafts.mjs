@@ -303,6 +303,26 @@ await step("a tab left open never shows its text to the next person", async () =
   expect(!(await other.evaluate((r) => Object.values(sessionStorage).some((v) => v.includes(`Left open ${r}`)), R)), "nothing of the first person's in the browser");
   await other.close();
 });
+await step("coming back to a tab left open for hours renews the session", async () => {
+  const page = await visit();
+  shown = page;
+  await page.clock.install();
+  await page.goto(`${BASE}/login`);
+  await signIn(page, CLIENT);
+  await page.goto(`${BASE}/createproject`);
+  await projectTitle(page).fill(`All day ${R}`);
+  let asked = 0;
+  page.on("request", (r) => r.url().endsWith("/auth/session") && (asked += 1));
+  const back = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await back();
+  await page.waitForTimeout(300);
+  expect(asked === 0, "nothing asked after a minute");
+  await page.clock.fastForward("07:00:00");
+  const answer = page.waitForResponse((r) => r.url().endsWith("/auth/session"));
+  await back();
+  expect((await answer).ok(), "asked after seven hours");
+  expect((await projectTitle(page).inputValue()) === `All day ${R}`, "the form is untouched");
+});
 
 await browser.close();
 if (errors.length) {

@@ -8,6 +8,8 @@ import i18n, { t } from "../i18n";
 
 export const AuthContext = createContext();
 
+const RENEW_AFTER_MS = 6 * 3600_000;
+
 const read = () => {
   try {
     return JSON.parse(localStorage.getItem("currentUser")) || null;
@@ -128,6 +130,20 @@ export const AuthContextProvider = ({ children }) => {
     const tell = () => newRequest.get("/auth/session", { skipAuthRedirect: true }).catch(() => {});
     i18n.on("languageChanged", tell);
     return () => i18n.off("languageChanged", tell);
+  }, [signedIn]);
+
+  // The session check also renews the session. A tab can stay open for days: it asks again when someone comes back to it
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    let last = Date.now();
+    const onReturn = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < RENEW_AFTER_MS) return;
+      newRequest.get("/auth/session", { skipAuthRedirect: true }).then(() => {
+        last = Date.now();
+      }, () => {}); // offline: next time
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    return () => document.removeEventListener("visibilitychange", onReturn);
   }, [signedIn]);
 
   // Cached queries belong to whoever was signed in (wallet, conversations, payout details…).

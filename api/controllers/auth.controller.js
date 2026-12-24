@@ -6,7 +6,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, validate } from "../utils/helpers.js";
-import { setAuthCookie, clearAuthCookie, readToken } from "../middleware/jwt.js";
+import { setAuthCookie, clearAuthCookie, readToken, renewSession } from "../middleware/jwt.js";
 import { accountMail } from "../services/accountMail.js";
 import { assertPassword, MAX_LENGTH } from "../services/passwordPolicy.js";
 import * as totp from "../services/totp.js";
@@ -177,7 +177,10 @@ export const me = asyncHandler(async (req, res) => {
 /** Who is signed in, for the app's first request: a visitor is a normal answer ({ user: null }), not an error. */
 export const session = asyncHandler(async (req, res) => {
   const user = req.userId ? await User.findById(req.userId) : null;
-  if (user) await rememberLanguage(req, user);
+  if (user) {
+    await rememberLanguage(req, user);
+    renewSession(req, res);
+  }
   res.set("Cache-Control", "no-store").json({ user });
 });
 

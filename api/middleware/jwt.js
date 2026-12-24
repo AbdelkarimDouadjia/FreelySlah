@@ -24,8 +24,33 @@ export const cookieOptions = () => ({
 
 export const setAuthCookie = (res, user, opts) => {
   const token = signToken(user, opts);
-  res.cookie(COOKIE_NAME, token, { ...cookieOptions(), maxAge: 7 * 24 * 60 * 60 * 1000 });
+  sendCookie(res, token);
   return token;
+};
+
+/** The cookie lasts exactly as long as the session inside it. */
+const sendCookie = (res, token) => {
+  const { exp } = jwt.decode(token);
+  res.cookie(COOKIE_NAME, token, { ...cookieOptions(), maxAge: exp * 1000 - Date.now() });
+};
+
+const DAY_S = 24 * 60 * 60;
+const MAX_SESSION_S = 30 * DAY_S;
+
+/**
+ * Someone who keeps using the site is not signed out in the middle of their work: a session older than a
+ * day starts again, up to 30 days after the password was last typed. Administrators sign in every time.
+ * Only the session check calls this: a cookie set by any other answer could arrive after signing out.
+ * The claims are the old ones, so a session ended meanwhile (tokenVersion) stays ended.
+ */
+export const renewSession = (req, res) => {
+  const old = req.auth;
+  if (!old?.iat || !req.cookies?.[COOKIE_NAME] || req.isAdmin || old.role === "admin") return;
+  const now = Math.floor(Date.now() / 1000);
+  const since = old.since || old.iat;
+  const exp = Math.min(now + (old.exp - old.iat), since + MAX_SESSION_S);
+  if (now - old.iat < DAY_S || exp <= old.exp) return;
+  sendCookie(res, jwt.sign({ ...old, since, iat: now, exp }, env.JWT_KEY));
 };
 
 export const clearAuthCookie = (res) => res.clearCookie(COOKIE_NAME, cookieOptions());
