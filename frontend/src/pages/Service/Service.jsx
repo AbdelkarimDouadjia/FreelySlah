@@ -18,12 +18,13 @@ import GigCard from "../../components/cards/GigCard.jsx";
 import { LocalServiceInfo } from "../../components/ServiceBadges.jsx";
 import BookingPanel from "../../components/BookingPanel.jsx";
 import BookingSettings from "../../components/BookingSettings.jsx";
-import { Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
+import { Card, Container, Spinner, Stars } from "../../components/ui";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { formatDZD, rating } from "../../utils/format";
 import { t as tr } from "../../i18n";
+import PageError from "../../components/PageError.jsx";
 
 const Service = () => {
   const { id } = useParams();
@@ -38,7 +39,7 @@ const Service = () => {
   const related = useList("gigs", "/gigs", { category: gig?.category, exclude: id, limit: 4 }, { enabled: !!gig });
 
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} onRetry={refetch} /></Container>;
+  if (error) return <PageError error={error} onRetry={refetch} />;
 
   const seller = gig.seller || gig.user;
   const tiers = gig.pricingTiers || [];

@@ -9,11 +9,12 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import GigCard from "../../components/cards/GigCard.jsx";
 import ProductCard from "../../components/cards/ProductCard.jsx";
 import ReviewsList from "../../components/ReviewsList.jsx";
-import { Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
+import { Card, Container, Spinner, Stars } from "../../components/ui";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { avatar, formatDate, formatDZD, rating, timeAgo, userName, jobTitle } from "../../utils/format";
 import { t } from "../../i18n";
+import PageError from "../../components/PageError.jsx";
 
 const Section = ({ title, children }) => (
   <Card>
@@ -34,7 +35,7 @@ const PublicProfile = () => {
   const products = useList("products", "/products", { userId: id, limit: 6 });
 
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="profile-folio py-10"><ErrorState error={error} /></Container>;
+  if (error) return <PageError error={error} />;
 
   const profile = u.userProfile?.[0] || {};
   const skills = (profile.userSkills || []).map((s) => s.skill).filter(Boolean);

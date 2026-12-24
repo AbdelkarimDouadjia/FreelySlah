@@ -13,13 +13,14 @@ import RichText from "../../components/RichText.jsx";
 import SellerCard from "../../components/SellerCard.jsx";
 import ReviewsList from "../../components/ReviewsList.jsx";
 import ProductCard from "../../components/cards/ProductCard.jsx";
-import { Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
+import { Card, Container, Spinner, Stars } from "../../components/ui";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { formatDZD, rating } from "../../utils/format";
 import { t } from "../../i18n";
+import PageError from "../../components/PageError.jsx";
 
 const CONDITION = { new: "New", used: "Used", handmade: "Handmade" };
 
@@ -38,7 +39,7 @@ const Product = () => {
   const more = useList("products", "/products", { userId: p?.userId, exclude: id, limit: 4 }, { enabled: !!p });
 
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} onRetry={refetch} /></Container>;
+  if (error) return <PageError error={error} onRetry={refetch} />;
 
   const seller = p.seller || p.user;
   const isOwner = currentUser?._id === p.userId;

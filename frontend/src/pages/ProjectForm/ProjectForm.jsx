@@ -6,8 +6,9 @@ import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { CATEGORIES, WILAYAS } from "../../constants/catalog";
 import { formatDZD, formatDate } from "../../utils/format";
-import { Card, Container, Field, PageHeader, Spinner, ErrorState, BackLink } from "../../components/ui";
+import { Card, Container, Field, PageHeader, Spinner, BackLink } from "../../components/ui";
 import { t as tr, N_ } from "../../i18n";
+import PageError from "../../components/PageError.jsx";
 
 const LEVELS = { entry: N_("Entry level"), intermediate: N_("Intermediate level"), expert: N_("Expert level") };
 const DURATIONS = [N_("Less than 1 month"), N_("1 to 3 months"), N_("3 to 6 months"), N_("More than 6 months")];
@@ -437,7 +438,7 @@ const ProjectForm = () => {
   };
 
   if (editing && existing.isLoading) return <Spinner full />;
-  if (editing && existing.error) return <ErrorState error={existing.error} onRetry={existing.refetch} />;
+  if (editing && existing.error) return <PageError error={existing.error} onRetry={existing.refetch} />;
 
   return (
     <Container className="py-10 project-studio">

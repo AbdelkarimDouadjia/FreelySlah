@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import ProductCard from "../../components/cards/ProductCard.jsx";
 import SellerCard from "../../components/SellerCard.jsx";
 import ReviewsList from "../../components/ReviewsList.jsx";
-import { Container, EmptyState, ErrorState, Spinner } from "../../components/ui";
+import { Container, EmptyState, Spinner } from "../../components/ui";
 import newRequest from "../../utils/newRequest";
 import { avatar, userName } from "../../utils/format";
 import { t } from "../../i18n";
+import PageError from "../../components/PageError.jsx";
 
 const Store = () => {
   const { userId } = useParams();
@@ -15,7 +16,7 @@ const Store = () => {
     queryFn: async () => (await newRequest.get(`/products/store/${userId}`)).data,
   });
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+  if (error) return <PageError error={error} />;
 
   const { owner, products, stats } = data;
   const store = owner?.userStore || {};

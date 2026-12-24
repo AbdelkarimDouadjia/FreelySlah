@@ -1,6 +1,8 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Spinner, Wordmark } from "../../../components/ui";
+import PageError from "../../../components/PageError.jsx";
+import useDocumentTitle from "../../../hooks/useDocumentTitle";
 import newRequest from "../../../utils/newRequest";
 import { ORDER_STATUS, paymentLabel, formatDZD, formatDate, userName } from "../../../utils/format";
 import { t } from "../../../i18n";
@@ -8,13 +10,14 @@ import { t } from "../../../i18n";
 /** Printable invoice for an order (buyer, seller or admin). */
 export default function Invoice() {
   const { id } = useParams();
-  const { data: o, isLoading, error } = useQuery({
+  useDocumentTitle();
+  const { data: o, isLoading, error, refetch } = useQuery({
     queryKey: ["order", id],
     queryFn: async () => (await newRequest.get(`/orders/${id}`)).data,
   });
 
   if (isLoading) return <Spinner full />;
-  if (error) return <p className="p-10 text-center text-red-600">{t("Invoice not available.")}</p>;
+  if (error) return <main><PageError error={error} onRetry={refetch} /></main>;
 
   const lines =
     o.type === "product"
@@ -23,7 +26,7 @@ export default function Invoice() {
   if (o.shippingFee) lines.push({ label: t("Shipping"), qty: 1, unit: o.shippingFee });
 
   return (
-    <div className="bg-gray-100 min-h-screen py-10 print:bg-white print:py-0">
+    <main className="bg-gray-100 min-h-screen py-10 print:bg-white print:py-0">
       <div className="max-w-3xl mx-auto px-4">
         <div className="flex justify-end mb-4 print:hidden">
           <button onClick={() => window.print()} className="btn-primary">
@@ -34,7 +37,7 @@ export default function Invoice() {
           <div className="flex flex-wrap justify-between gap-6 mb-10">
             <Wordmark className="wordmark--large" />
             <div className="text-end text-sm">
-              <p className="text-xl font-semibold">{t("Invoice")}</p>
+              <h1 className="text-xl font-semibold">{t("Invoice")}</h1>
               <p className="text-gray-500"><bdi dir="ltr">#{o.invoiceNumber || o._id}</bdi></p>
               <p className="text-gray-500">{t("Date:")} {formatDate(o.paidAt || o.createdAt)}</p>
             </div>
@@ -82,9 +85,9 @@ export default function Invoice() {
           <p className="text-sm text-gray-500 mt-6">
             {t("Payment:")} {paymentLabel(o.paymentMethod)} {t("· Status:")} {t(ORDER_STATUS[o.status]?.label || o.status)}
           </p>
-          <p className="text-xs text-gray-400 mt-10 text-center">{t("FreelySlah · Algeria · Thank you for your business.")}</p>
+          <p className="text-xs text-gray-600 mt-10 text-center">{t("FreelySlah · Algeria · Thank you for your business.")}</p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

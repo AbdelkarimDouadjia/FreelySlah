@@ -11,7 +11,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { FiCheck, FiX } from "react-icons/fi";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { BackLink, ErrorState, Spinner } from "../../components/ui";
+import { BackLink, Spinner } from "../../components/ui";
 import { gsap, useGSAP, MOTION_OK } from "../../motion";
 import { formatDZD, formatDateTime } from "../../utils/format";
 import { t } from "../../i18n";
@@ -19,6 +19,7 @@ import { serverText } from "../../i18n/serverText";
 import { RunState } from "./Agents";
 import { CHECK, EVENTS, INPUT_LABEL, PATH, PERMISSION, STATES } from "./labels";
 import { askConfirm } from "../../components/Dialogs/dialogs";
+import PageError from "../../components/PageError.jsx";
 
 const LIVE = ["queued", "running"];
 
@@ -156,7 +157,7 @@ export default function AgentRun() {
   };
 
   if (q.isLoading) return <Spinner full />;
-  if (q.error) return <div className="ag"><ErrorState error={q.error} /></div>;
+  if (q.error) return <PageError error={q.error} />;
 
   return (
     <div className="ag ag-run">

@@ -1,10 +1,11 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import RichText from "../../components/RichText.jsx";
-import { BackLink, Container, ErrorState, Spinner } from "../../components/ui";
+import { BackLink, Container, Spinner } from "../../components/ui";
 import newRequest from "../../utils/newRequest";
 import { formatDate } from "../../utils/format";
 import { t } from "../../i18n";
+import PageError from "../../components/PageError.jsx";
 
 const NewsDetails = () => {
   const { id } = useParams();
@@ -13,7 +14,7 @@ const NewsDetails = () => {
     queryFn: async () => (await newRequest.get(`/news/${id}`)).data,
   });
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+  if (error) return <PageError error={error} />;
   return (
     <Container className="py-10 max-w-3xl">
       <BackLink to="/news">{t("All news")}</BackLink>
