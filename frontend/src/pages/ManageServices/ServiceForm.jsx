@@ -11,6 +11,7 @@ import TagInput from "../../components/forms/TagInput.jsx";
 import useSiteInfo from "../../hooks/useSiteInfo";
 import { CATEGORIES } from "../../constants/catalog";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { FORM_QUERY } from "../../utils/formQuery";
 import { plainText } from "../../utils/plainText";
 import { uploadMany } from "../../utils/upload";
 import { formatDZD } from "../../utils/format";
@@ -54,8 +55,7 @@ const ServiceForm = () => {
     queryKey: ["gig-edit", id],
     queryFn: async () => (await newRequest.get(`/gigs/single/${id}`)).data,
     enabled: !!id,
-    refetchOnWindowFocus: false, // a refetch would replace what is being typed
-    gcTime: 0,
+    ...FORM_QUERY,
   });
   useEffect(() => {
     if (existing.data) setF(fromGig(existing.data));

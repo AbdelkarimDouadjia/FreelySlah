@@ -158,6 +158,40 @@ await step("a description from the former rich text editor is edited as plain te
   await pro.getByText("I explain <strong> tags").waitFor();
 });
 
+await step("a connection lost for a moment doesn't reset the service being edited", async () => {
+  const page = await pro.context().newPage();
+  await page.clock.install(); // data older than 30 s is read again when the connection comes back
+  await page.goto(`${BASE}/updateservice/${pro.url().split("/").pop()}`);
+  await page.waitForFunction(() => document.querySelector(".sf input")?.value.startsWith("I will tile"));
+  await page.getByLabel("Price (DA)").fill("14250");
+  await page.clock.fastForward(60_000);
+  await page.context().setOffline(true);
+  await page.waitForTimeout(300);
+  await page.context().setOffline(false);
+  await page.waitForTimeout(1500);
+  expect((await page.getByLabel("Price (DA)").inputValue()) === "14250", "the new price typed is still there");
+  await page.close();
+});
+
+await step("on a slow connection, the saved payout method doesn't replace what is being typed", async () => {
+  const back = pro.url();
+  const saved = await pro.request.put(`${API}/wallet/payout-method`, { data: { method: "ccp", accountName: "Old name", accountNumber: "0012345678 90" } });
+  expect(saved.ok(), `a payout method is saved (${saved.status()})`);
+  await pro.route("**/api/wallet", async (route) => {
+    await new Promise((r) => setTimeout(r, 2000));
+    await route.continue();
+  });
+  const arrived = pro.waitForResponse("**/api/wallet");
+  await pro.goto(`${BASE}/settings/get-paid`);
+  const name = pro.getByLabel("Account holder name");
+  await name.fill("New name");
+  await arrived;
+  await pro.waitForTimeout(500);
+  expect((await name.inputValue()) === "New name", `the name typed is still there: ${await name.inputValue()}`);
+  await pro.unroute("**/api/wallet");
+  await pro.goto(back);
+});
+
 await step("the checklist shows what is left; profile and contact details are saved", async () => {
   await pro.goto(`${BASE}/homefreelancer`);
   await pro.getByText("Get ready for your first order").waitFor();

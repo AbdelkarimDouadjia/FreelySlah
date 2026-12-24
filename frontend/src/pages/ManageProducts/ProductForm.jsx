@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { BackLink, Card, Container, Field, Spinner } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { FORM_QUERY } from "../../utils/formQuery";
 import { plainText } from "../../utils/plainText";
 import { uploadMany } from "../../utils/upload";
 import { PRODUCT_CATEGORIES, WILAYAS } from "../../constants/catalog";
@@ -40,9 +41,10 @@ const ProductForm = () => {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const existing = useQuery({
-    queryKey: ["product", id],
+    queryKey: ["product-edit", id],
     queryFn: async () => (await newRequest.get(`/products/single/${id}`)).data,
     enabled: !!id,
+    ...FORM_QUERY,
   });
 
   useEffect(() => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
+import { ErrorState, Spinner } from "../../../components/ui";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { formatDZD } from "../../../utils/format";
 import { PAYOUT_LABELS } from "../../../utils/format";
@@ -15,7 +16,7 @@ const HINTS = {
 
 const GetPaid = () => {
   const qc = useQueryClient();
-  const { data } = useQuery({ queryKey: ["wallet"], queryFn: async () => (await newRequest.get("/wallet")).data });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["wallet"], queryFn: async () => (await newRequest.get("/wallet")).data });
   const [form, setForm] = useState({ method: "ccp", accountName: "", accountNumber: "" });
   const [saving, setSaving] = useState(false);
 
@@ -37,6 +38,10 @@ const GetPaid = () => {
       setSaving(false);
     }
   };
+
+  // the saved method first: arriving later, it would replace what is being typed
+  if (isLoading) return <Spinner />;
+  if (error) return <ErrorState error={error} onRetry={refetch} />;
 
   return (
     <div className="p-6">

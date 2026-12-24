@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { CATEGORIES, WILAYAS } from "../../constants/catalog";
 import { formatDZD, formatDate } from "../../utils/format";
+import { FORM_QUERY } from "../../utils/formQuery";
 import { Card, Container, Field, PageHeader, Spinner, BackLink } from "../../components/ui";
 import { t as tr, N_ } from "../../i18n";
 import PageError from "../../components/PageError.jsx";
@@ -220,9 +221,10 @@ const ProjectForm = () => {
   const qc = useQueryClient();
 
   const existing = useQuery({
-    queryKey: ["project", id],
+    queryKey: ["project-edit", id],
     queryFn: () => newRequest.get(`/projects/single/${id}`).then((r) => r.data),
     enabled: editing,
+    ...FORM_QUERY,
   });
 
   const [f, setF] = useState({
