@@ -168,6 +168,10 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
+      - name: Layout test (no page wider than the screen, no covered controls)
+        run: node e2e/layout.mjs
+        env:
+          BASE_URL: http://localhost:5173
       - name: Collaboration test
         run: node e2e/collaboration.mjs
         env:
