@@ -288,7 +288,7 @@ await step("10–11. she picks a supervisor from the directory; the supervisor a
   const sup = pages.Nadia;
   await sup.goto(`${BASE}/settings/supervisor`);
   await sup.locator('input[name="headline"]').fill(`Cheffe de projet e-commerce ${R}`);
-  const cat = sup.locator("label", { has: sup.locator("> input.hidden"), hasText: /^Programming & Tech$/ });
+  const cat = sup.locator("label", { has: sup.getByRole("checkbox"), hasText: /^Programming & Tech$/ });
   if (!(await cat.locator("input").isChecked())) await cat.click();
   await sup.locator('input[name="years"]').fill("9");
   await sup.getByRole("button", { name: /Publish my supervisor profile|^Save$/ }).click();

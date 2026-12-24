@@ -85,7 +85,7 @@ await step("a freelancer publishes a supervisor profile", async () => {
   supId = (await api(sup, "GET", "/auth/me"))._id;
   await sup.goto(`${BASE}/settings/supervisor`);
   await sup.locator('input[name="headline"]').fill("Delivery manager for web and mobile builds");
-  const cat = sup.locator("label", { has: sup.locator("> input.hidden"), hasText: /^Programming & Tech$/ });
+  const cat = sup.locator("label", { has: sup.getByRole("checkbox"), hasText: /^Programming & Tech$/ });
   if (!(await cat.locator("input").isChecked())) await cat.click();
   await sup.locator('input[name="years"]').fill("7");
   await sup.getByRole("button", { name: /Publish my supervisor profile|^Save$/ }).click();

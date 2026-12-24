@@ -11,6 +11,7 @@ import ReturnPanel, { OPEN_RETURN } from "../../components/ReturnPanel.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { PAYMENT_LABELS, avatar, formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
+import useDraft from "../../hooks/useDraft";
 import { t, N_ } from "../../i18n";
 import { askConfirm } from "../../components/Dialogs/dialogs";
 import { ORDER_TYPES } from "../../components/OrderRow.jsx";
@@ -56,7 +57,11 @@ const OrderDetails = () => {
   const { currentUser } = useContext(AuthContext);
   const qc = useQueryClient();
   const [modal, setModal] = useState(null); // deliver | revision | dispute | cancel
-  const [text, setText] = useState("");
+  // One text for each dialog: what is written to the other person must not turn up in another one
+  const [texts, setTexts] = useDraft(`order:${id}`, {});
+  const box = modal || "advice";
+  const text = texts[box] || "";
+  const setText = (v, of = box) => setTexts((all) => ({ ...all, [of]: v || undefined })); // undefined: not kept
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(null);
@@ -81,13 +86,13 @@ const OrderDetails = () => {
     qc.invalidateQueries({ queryKey: ["order-stats"] });
   };
 
-  const act = async (fn, success) => {
+  const act = async (fn, success, sent = modal) => {
     setBusy(true);
     try {
       await fn();
       toast.success(t(success));
       setModal(null);
-      setText("");
+      if (sent) setText("", sent);
       setFiles([]);
       refresh();
     } catch (err) {
@@ -122,7 +127,7 @@ const OrderDetails = () => {
         : { id: order._id, type: "hire" };
 
   const advise = (recommendation) =>
-    act(() => newRequest.post(`/orders/${id}/advice`, { recommendation, note: text }), N_("Advice sent to the client"));
+    act(() => newRequest.post(`/orders/${id}/advice`, { recommendation, note: text }), N_("Advice sent to the client"), "advice");
   const adviceOptions = { delivered: ["accept", "changes"], disputed: ["release", "refund"] }[order.status] || [];
 
   const canCancel =

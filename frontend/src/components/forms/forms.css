@@ -44,7 +44,7 @@
 .fx-area:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 4px rgb(190 242 100 / .45)}
 .fx-count{font-size:12.5px;color:var(--muted);text-align:end;margin-block-start:.35rem}
 
-.fx-savebar{position:sticky;inset-block-end:1rem;z-index:15;display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-block-start:1.2rem;padding:.6rem .6rem .6rem 1.25rem;border-radius:99px;background:var(--ink);color:#fff;font-size:14px;box-shadow:0 24px 44px -20px rgb(2 44 34 / .7)}
+.fx-savebar{position:sticky;inset-block-end:calc(var(--m-bar,0px) + 1rem);z-index:15;display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-block-start:1.2rem;padding:.6rem .6rem .6rem 1.25rem;border-radius:99px;background:var(--ink);color:#fff;font-size:14px;box-shadow:0 24px 44px -20px rgb(2 44 34 / .7)}
 [dir=rtl] .fx-savebar{padding:.6rem 1.25rem .6rem .6rem}
 .fx-savebar button{min-block-size:44px;padding-inline:1.4rem;border-radius:99px;background:var(--lime);color:var(--ink);font-weight:700}
 .fx-savebar button:disabled{opacity:.6}

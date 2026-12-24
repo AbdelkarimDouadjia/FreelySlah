@@ -46,15 +46,21 @@ const Avatar = ({ conv, size = 44 }) =>
   );
 Avatar.propTypes = { conv: PropTypes.object, size: PropTypes.number };
 
-/** Puts a message that didn't leave back in front of what was typed after it. */
-const bringBack = (userId, conv) => {
-  const unsent = readDraft(userId, `sending:${conv}`);
-  if (!unsent) return;
-  writeDraft(userId, `message:${conv}`, [unsent, readDraft(userId, `message:${conv}`)].filter(Boolean).join("\n"));
-  dropDraft(userId, `sending:${conv}`);
-};
-// Conversations with a message on its way, whichever page is open meanwhile
+// Messages on their way are kept until the server has them: [{ id, body }] for each conversation.
+// This set knows the ones this tab is still sending; any other was cut off by a reload.
 const onTheirWay = new Set();
+const BACK = "message:back";
+const waiting = (userId, conv) => readDraft(userId, `sending:${conv}`) || [];
+const keepWaiting = (userId, conv, list) => (list.length ? writeDraft(userId, `sending:${conv}`, list) : dropDraft(userId, `sending:${conv}`));
+/** Puts messages that didn't leave back in the box, in front of what was typed after them. */
+const bringBack = (userId, conv) => {
+  const all = waiting(userId, conv);
+  const lost = all.filter((m) => !onTheirWay.has(m.id));
+  if (!lost.length) return;
+  writeDraft(userId, `message:${conv}`, [...lost.map((m) => m.body), readDraft(userId, `message:${conv}`)].filter(Boolean).join("\n"));
+  keepWaiting(userId, conv, all.filter((m) => onTheirWay.has(m.id)));
+  window.dispatchEvent(new CustomEvent(BACK, { detail: conv }));
+};
 
 const Message = () => {
   const { id: routeId } = useParams();
@@ -162,11 +168,18 @@ const Message = () => {
   const shown = useRef(active);
   useEffect(() => {
     shown.current = active;
-    if (active && !onTheirWay.has(active)) bringBack(currentUser._id, active); // the page was reloaded while sending
+    if (active) bringBack(currentUser._id, active);
     setText((active && readDraft(currentUser._id, `message:${active}`)) || "");
     setFiles([]);
     setEmoji(false);
     if (active) setTimeout(() => composer.current?.focus(), 50);
+  }, [active, currentUser._id]);
+
+  // it may come back to another page than the one it was sent from
+  useEffect(() => {
+    const onBack = (e) => e.detail === active && setText((now) => readDraft(currentUser._id, `message:${active}`) || now);
+    window.addEventListener(BACK, onBack);
+    return () => window.removeEventListener(BACK, onBack);
   }, [active, currentUser._id]);
 
   const type = (v) => {
@@ -195,10 +208,10 @@ const Message = () => {
     setSending(true);
     // the box is free for the next message at once; the text comes back if it can't be sent
     const conv = active;
-    const own = override === undefined;
-    if (own && body) {
-      writeDraft(currentUser._id, `sending:${conv}`, body);
-      onTheirWay.add(conv);
+    const message = { id: `${Date.now()}-${Math.random()}`, body };
+    if (override === undefined && body) {
+      onTheirWay.add(message.id);
+      keepWaiting(currentUser._id, conv, [...waiting(currentUser._id, conv), message]);
       type("");
     }
     try {
@@ -206,19 +219,17 @@ const Message = () => {
       const res = await newRequest.post("/messages", { conversationId: active, desc: body, attachments });
       qc.setQueryData(["messages", active], (old = []) => (old.some((x) => x._id === res.data._id) ? old : [...old, res.data]));
       qc.invalidateQueries({ queryKey: ["conversations"] });
-      dropDraft(currentUser._id, `sending:${conv}`);
+      keepWaiting(currentUser._id, conv, waiting(currentUser._id, conv).filter((m) => m.id !== message.id));
       if (shown.current === conv) {
         setFiles([]);
         composer.current?.focus();
       }
     } catch (err) {
-      if (own && body) {
-        bringBack(currentUser._id, conv);
-        if (shown.current === conv) setText((now) => readDraft(currentUser._id, `message:${conv}`) || [body, now].filter(Boolean).join("\n"));
-      }
+      onTheirWay.delete(message.id);
+      bringBack(currentUser._id, conv);
       toast.error(getErrorMessage(err));
     } finally {
-      onTheirWay.delete(conv);
+      onTheirWay.delete(message.id);
       setSending(false);
     }
   };

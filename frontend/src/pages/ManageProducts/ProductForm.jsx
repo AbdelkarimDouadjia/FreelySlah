@@ -166,9 +166,9 @@ const ProductForm = () => {
               </div>
             ))}
             {form.images.length < 8 && (
-              <label className="aspect-square rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center text-sm text-gray-500 cursor-pointer hover:border-fs-brand">
+              <label className="relative focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fs-brand aspect-square rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center text-sm text-gray-500 cursor-pointer hover:border-fs-brand">
                 {uploading ? t("Uploading…") : t("+ Add")}
-                <input type="file" accept="image/*" multiple hidden onChange={(e) => addImages(Array.from(e.target.files))} />
+                <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => addImages(Array.from(e.target.files))} />
               </label>
             )}
           </div>

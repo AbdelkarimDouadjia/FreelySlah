@@ -97,7 +97,7 @@ const FindSupervisor = () => {
                     <div className="flex flex-wrap gap-1 mt-2">
                       {s.supervisorProfile.categories.map((c) => (
                         <span key={c} className="text-xs bg-gray-100 rounded-full px-2 py-0.5">
-                          {c}
+                          {t(c)}
                         </span>
                       ))}
                     </div>

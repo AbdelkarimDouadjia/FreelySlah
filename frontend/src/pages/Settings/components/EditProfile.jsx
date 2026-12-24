@@ -10,6 +10,8 @@ import TagInput from "../../../components/forms/TagInput.jsx";
 import { CATEGORIES } from "../../../constants/catalog";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import upload from "../../../utils/upload";
+import useDraft from "../../../hooks/useDraft";
+import DraftNotice from "../../../components/DraftNotice.jsx";
 import { t, N_ } from "../../../i18n";
 
 const HOURS = [N_("More than 30 hrs/week"), N_("Less than 30 hrs/week"), N_("As needed - open to offers"), N_("None")];
@@ -117,7 +119,7 @@ Years.propTypes = { row: PropTypes.object, change: PropTypes.func };
 const EditProfile = () => {
   const { currentUser, updateUser } = useContext(AuthContext);
   const saved = useMemo(() => fromUser(currentUser), [currentUser]);
-  const [f, setF] = useState(saved);
+  const [f, setF, unsent] = useDraft("profile", saved, { saved: true });
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [busyRow, setBusyRow] = useState(-1);
@@ -151,7 +153,7 @@ const EditProfile = () => {
     try {
       const { data } = await newRequest.put(`/users/${currentUser._id}`, body);
       updateUser(data);
-      setF(fromUser(data));
+      unsent.savedAs(fromUser(data), f);
       toast.success(t("Your profile is saved."));
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -180,6 +182,7 @@ const EditProfile = () => {
       <p className="st-lead">
         {t("This is what clients see before they contact you.")} <Link className="underline font-semibold" to={`/profile/${currentUser._id}`}>{t("See my public profile")}</Link>
       </p>
+      <DraftNotice draft={unsent} />
       <form onSubmit={submit}>
         <Section id="ep-main" title={t("Introduction")}>
           <PhotoPicker user={currentUser} value={f.img} onChange={put("img")} onBusy={setPhotoBusy} />
