@@ -117,10 +117,11 @@ export const optionalAuth = async (req, res, next) => {
   try {
     const token = readToken(req);
     if (token) attach(req, await loadUser(token));
-  } catch {
-    /* anonymous */
+  } catch (err) {
+    // An ended session is a visitor. A database that didn't answer says nothing about who is signed in.
+    if (!(err.status < 500)) return next(err);
   }
-  next();
+  return next();
 };
 
 export const requireAdmin = (req, res, next) => {

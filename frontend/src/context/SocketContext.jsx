@@ -62,12 +62,28 @@ export const SocketProvider = ({ children }) => {
       setUnread((u) => u + 1);
       if (n.type !== "message") toast(<NotificationToast n={n} />, { position: "bottom-right", autoClose: 5000, icon: false, className: "nt-toast-wrap" });
     });
+    // The server closes the connection when a session ends (new password, two-factor…). A browser that is
+    // still signed in has its new cookie a moment later; for any other, this attempt is refused.
+    let again;
+    s.on("disconnect", (why) => {
+      if (why === "io server disconnect") again = setTimeout(() => s.connect(), 3000);
+    });
+    // what arrived while the connection was down (the computer slept, the network changed)
+    let before = false;
+    s.on("connect", () => {
+      if (before) {
+        loadNotifications();
+        loadUnreadMessages();
+      }
+      before = true;
+    });
     s.on("message:new", ({ message }) => {
       if (message.userId !== userId) setUnreadMessages((c) => c + 1);
       listeners.current.forEach((fn) => fn(message));
     });
     setSocket(s);
     return () => {
+      clearTimeout(again);
       s.disconnect();
       setSocket(null);
     };

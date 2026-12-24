@@ -109,6 +109,14 @@ test("a renewed cookie that arrives after signing out is worth nothing", async (
   assert.equal((await visit(old)).res.body.user, null);
 });
 
+test("a database that doesn't answer never looks like a signed-out visitor", async (t) => {
+  const { agent } = await newUser();
+  t.mock.method(EndedSession, "exists", () => Promise.reject(new Error("database down")));
+  assert.equal((await agent.get("/api/auth/session")).status, 500);
+  t.mock.restoreAll();
+  assert.ok((await agent.get("/api/auth/session")).body.user);
+});
+
 test("a sign-out the server could not record says so", async (t) => {
   const { agent } = await newUser();
   t.mock.method(EndedSession, "updateOne", () => Promise.reject(new Error("database down")));

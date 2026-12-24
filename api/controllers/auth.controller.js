@@ -7,7 +7,7 @@ import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, validate } from "../utils/helpers.js";
 import { setAuthCookie, clearAuthCookie, readToken, renewSession, endSession, sessionId } from "../middleware/jwt.js";
-import { disconnectRoom } from "../services/socket.js";
+import { closeConnections, closeSession } from "../services/socket.js";
 import { accountMail } from "../services/accountMail.js";
 import { assertPassword, MAX_LENGTH } from "../services/passwordPolicy.js";
 import * as totp from "../services/totp.js";
@@ -166,7 +166,7 @@ export const logout = asyncHandler(async (req, res) => {
     }
     if (session && !session.purpose) {
       await endSession(session);
-      disconnectRoom(`session:${sessionId(session)}`);
+      closeSession(sessionId(session));
       await User.updateOne({ _id: session.id }, { isOnline: false, lastSeenAt: new Date() });
     }
   }
@@ -305,6 +305,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
     }
   );
   if (!done.modifiedCount) throw createError(400, "This reset link is invalid or has expired.");
+  closeConnections(user._id);
   res.json({ message: "Your password has been reset. You can now log in." });
 });
 
@@ -327,6 +328,7 @@ export const changePassword = asyncHandler(async (req, res) => {
   user.hasPassword = true;
   user.tokenVersion = (user.tokenVersion || 0) + 1; // other sessions end; this one is renewed
   await user.save();
+  closeConnections(user._id);
   setAuthCookie(res, user, { mfa: !!req.auth?.mfa });
   res.json({ message: "Password updated successfully. You were logged out on other devices." });
 });
@@ -334,7 +336,7 @@ export const changePassword = asyncHandler(async (req, res) => {
 // POST /auth/logout-all: end every session, this one included
 export const logoutAll = asyncHandler(async (req, res) => {
   await User.updateOne({ _id: req.userId }, { $inc: { tokenVersion: 1 }, isOnline: false });
-  disconnectRoom(`user:${req.userId}`);
+  closeConnections(req.userId);
   clearAuthCookie(res);
   res.json({ message: "You were logged out on every device." });
 });
@@ -412,6 +414,7 @@ export const verifyEmail = asyncHandler(async (req, res) => {
       }
     );
     if (!done.modifiedCount) throw createError(400, "This link was already used.");
+    closeConnections(user._id);
     await accountMail(req, old, "changed", newEmail);
     clearAuthCookie(res);
     return res.json({ message: "Your email address was changed. Please log in again with the new address.", changed: true });
@@ -496,6 +499,7 @@ export const mfaEnable = asyncHandler(async (req, res) => {
   };
   user.tokenVersion = (user.tokenVersion || 0) + 1; // other sessions must log in again with a code
   await user.save();
+  closeConnections(user._id);
   setAuthCookie(res, user, { mfa: true });
   res.json({ message: "Two-factor authentication is on.", recoveryCodes: codes });
 });
@@ -508,6 +512,7 @@ export const mfaDisable = asyncHandler(async (req, res) => {
   if (!bcrypt.compareSync(password, user.password)) throw createError(400, "Your password is incorrect.");
   if (!(await consumeMfaCode(user, code))) throw createError(400, "That code is not valid.");
   await User.updateOne({ _id: user._id }, { $set: { mfa: { enabled: false } }, $inc: { tokenVersion: 1 } });
+  closeConnections(user._id);
   const fresh = await User.findById(user._id);
   setAuthCookie(res, fresh);
   res.json({ message: "Two-factor authentication is off." });

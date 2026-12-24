@@ -22,6 +22,7 @@ import createError from "../utils/createError.js";
 import { deletePrivate, erasePhotosOf } from "./storage.js";
 import { withTransaction } from "./db.js";
 import { sellerChanged } from "./sellerIndex.js";
+import { closeConnections } from "./socket.js";
 
 const OPEN_ORDER_STATUSES = ["pending_payment", "active", "delivered", "disputed"];
 
@@ -116,6 +117,7 @@ export const deleteAccount = async (userId, { by = "self" } = {}) => {
     await Proposal.updateMany({ sellerId: id, status: "pending" }, { status: "withdrawn" }, { session });
     await Notification.deleteMany({ userId: id }, { session });
   });
+  closeConnections(id);
   await sellerChanged(id); // out of matching at once
 
   // Private files that only served this account (credential documents, uploads never attached)

@@ -31,6 +31,8 @@ export const initSocket = (httpServer) => {
       const { payload } = await loadUser(token);
       socket.userId = String(payload.id);
       socket.sessionId = sessionId(payload);
+      socket.data.token = token;
+      socket.data.expiresIn = payload.exp * 1000 - Date.now();
       return next();
     } catch {
       return next(new Error("unauthorized"));
@@ -40,10 +42,20 @@ export const initSocket = (httpServer) => {
   io.on("connection", async (socket) => {
     const uid = socket.userId;
     socket.join([`user:${uid}`, `session:${socket.sessionId}`]);
+    // The session may have ended between the first check and joining: from here on, closing the room reaches it too
+    try {
+      await loadUser(socket.data.token);
+    } catch {
+      return socket.disconnect(true);
+    }
+    if (!socket.connected) return undefined;
+    const expiry = setTimeout(() => socket.disconnect(true), Math.min(socket.data.expiresIn, 2 ** 31 - 1));
+    expiry.unref();
     const count = (online.get(uid) || 0) + 1;
     online.set(uid, count);
     if (count === 1) {
-      await User.updateOne({ _id: uid }, { isOnline: true }).catch(() => {});
+      // not awaited: "disconnect" must be listened to before anything else can happen
+      User.updateOne({ _id: uid }, { isOnline: true }).catch(() => {});
       io.emit("presence", { userId: uid, online: true });
     }
 
@@ -56,6 +68,7 @@ export const initSocket = (httpServer) => {
     });
 
     socket.on("disconnect", async () => {
+      clearTimeout(expiry);
       const left = (online.get(uid) || 1) - 1;
       if (left <= 0) {
         online.delete(uid);
@@ -70,8 +83,12 @@ export const initSocket = (httpServer) => {
 
 export const isOnline = (userId) => online.has(String(userId));
 
-/** Closes live connections whose session was ended: "user:<id>" or "session:<id>". */
-export const disconnectRoom = (room) => io?.in(room).disconnectSockets(true);
+/**
+ * Closes the live connections of one session, or of everything an account has open: call it after whatever
+ * ends them (sign-out, new password, suspension…). A browser that is still signed in connects again by itself.
+ */
+export const closeSession = (id) => io?.in(`session:${id}`).disconnectSockets(true);
+export const closeConnections = (userId) => io?.in(`user:${userId}`).disconnectSockets(true);
 
 /** Emit an event to every socket of the given user. Safe to call when sockets are disabled. */
 export const emitToUser = (userId, event, payload) => {
