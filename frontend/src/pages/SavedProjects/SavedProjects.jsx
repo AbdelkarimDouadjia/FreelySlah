@@ -2,14 +2,14 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { BsBookmarkFill } from "react-icons/bs";
 import ProjectCard from "../../components/cards/ProjectCard.jsx";
-import { Container, EmptyState, PageHeader, Spinner } from "../../components/ui";
+import { Container, EmptyState, ErrorState, PageHeader, Spinner } from "../../components/ui";
 import { useSavedProjects } from "../FindJob/FindJob.jsx";
 import newRequest from "../../utils/newRequest";
 import { t } from "../../i18n";
 
 const SavedProjects = () => {
   const saved = useSavedProjects();
-  const { data = [], isLoading } = useQuery({
+  const { data = [], isLoading, isLoadingError, error, refetch } = useQuery({
     queryKey: ["saved-projects"],
     queryFn: async () => (await newRequest.get("/users/me/saved-projects")).data,
   });
@@ -19,6 +19,8 @@ const SavedProjects = () => {
       <PageHeader title={t("Saved projects")} subtitle={t("Projects you bookmarked to apply later.")} />
       {isLoading ? (
         <Spinner />
+      ) : isLoadingError ? (
+        <ErrorState error={error} onRetry={refetch} />
       ) : data.length === 0 ? (
         <EmptyState
           title={t("No saved projects")}

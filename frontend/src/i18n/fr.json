@@ -3348,5 +3348,7 @@
  "Browser": "Navigateur",
  "Marked as fixed": "Marquée comme corrigée",
  "Mark as fixed": "Marquer comme corrigée",
- "When a page breaks, we record the error, the page and the type of browser, without your name or your account.": "Quand une page plante, nous enregistrons l'erreur, la page et le type de navigateur, sans votre nom ni votre compte."
+ "When a page breaks, we record the error, the page and the type of browser, without your name or your account.": "Quand une page plante, nous enregistrons l'erreur, la page et le type de navigateur, sans votre nom ni votre compte.",
+ "Couldn't load. Close and open this form again.": "Chargement impossible. Fermez ce formulaire et rouvrez-le.",
+ "You're still signed in: we couldn't reach the server. Try again.": "Vous êtes toujours connecté : le serveur est injoignable. Réessayez."
 }

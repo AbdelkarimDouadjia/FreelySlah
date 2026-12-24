@@ -18,6 +18,7 @@ export const SocketProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
   const [unread, setUnread] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [failed, setFailed] = useState(null); // why the first notifications could not be loaded
   const [hasMore, setHasMore] = useState(false);
   const page = useRef(1);
   const userId = currentUser?._id;
@@ -30,8 +31,9 @@ export const SocketProvider = ({ children }) => {
       setNotifications(res.data.items);
       setHasMore(res.data.items.length === PAGE);
       setUnread(res.data.unread);
-    } catch {
-      /* not logged in */
+      setFailed(null);
+    } catch (err) {
+      if (err?.response?.status !== 401) setFailed(err);
     }
   }, []);
 
@@ -47,6 +49,7 @@ export const SocketProvider = ({ children }) => {
   useEffect(() => {
     if (!userId) {
       setNotifications([]);
+      setFailed(null);
       setUnread(0);
       setUnreadMessages(0);
       return undefined;
@@ -125,6 +128,7 @@ export const SocketProvider = ({ children }) => {
         unreadMessages,
         refreshUnreadMessages: loadUnreadMessages,
         reloadNotifications: loadNotifications,
+        notificationsError: failed,
         markAllRead,
         markRead,
         clearAll,

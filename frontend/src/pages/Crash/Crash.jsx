@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { useRouteError } from "react-router-dom";
 import { FiRefreshCw } from "react-icons/fi";
 import { t } from "../../i18n";
+import { lasts } from "../../utils/safeStorage";
 import { reportProblem } from "../../utils/reportProblem";
 
 // A tab opened before a new version went online asks for page files that no longer exist
@@ -13,6 +14,7 @@ function CrashMessage({ error }) {
   const stale = STALE.test(error?.message || "");
   useEffect(() => {
     if (!stale) return reportProblem(error);
+    if (!lasts.sessionStorage) return; // nothing would remember this reload: it could go on for ever
     try {
       // once: if the file is still missing after a reload, show the message instead of looping
       if (Date.now() - Number(sessionStorage.getItem(KEY)) < 30_000) return;

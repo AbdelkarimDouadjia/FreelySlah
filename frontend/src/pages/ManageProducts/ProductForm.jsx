@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { BackLink, Card, Container, Field, Spinner } from "../../components/ui";
+import PageError from "../../components/PageError.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { FORM_QUERY } from "../../utils/formQuery";
 import { plainText } from "../../utils/plainText";
@@ -52,6 +53,7 @@ const ProductForm = () => {
   }, [existing.data]);
 
   if (id && existing.isLoading) return <Spinner full />;
+  if (existing.isLoadingError) return <PageError error={existing.error} onRetry={existing.refetch} />; // never an empty form over a real product
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const variants = form.variants || [];

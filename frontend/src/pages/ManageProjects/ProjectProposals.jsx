@@ -166,6 +166,7 @@ const ProjectProposals = () => {
   const isOwner = String(p.userId) === currentUser._id;
   const isSupervisor = p.supervisor?.userId === currentUser._id;
   if (!isOwner && !isSupervisor) return <PageError error={tr("Only the client and the project supervisor can see its proposals.")} />;
+  if (proposals.isLoadingError) return <PageError error={proposals.error} onRetry={proposals.refetch} />;
 
   const seats = [
     ...(p.isTeam ? p.roles.map((r) => ({ key: r._id, label: r.title, filled: Boolean(r.freelancerId) })) : [{ key: "work", label: tr("Freelancer"), filled: Boolean(p.hiredFreelancerId) }]),

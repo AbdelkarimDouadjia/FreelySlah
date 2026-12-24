@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import PropTypes from "prop-types";
 import { useQuery } from "@tanstack/react-query";
 import newRequest from "../utils/newRequest";
+import { ErrorState } from "./ui";
 import { t, N_ } from "../i18n";
 
 const INFO = {
@@ -17,7 +18,7 @@ const Icon = ({ of: Glyph = FiCreditCard }) => <Glyph aria-hidden="true" />;
 Icon.propTypes = { of: PropTypes.elementType };
 
 const PaymentMethods = ({ kind = "services", value, onChange }) => {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isLoadingError, error, refetch } = useQuery({
     queryKey: ["payment-providers"],
     queryFn: async () => (await newRequest.get("/payments/providers")).data,
     staleTime: 5 * 60_000,
@@ -29,6 +30,7 @@ const PaymentMethods = ({ kind = "services", value, onChange }) => {
   }, [list, value, onChange]);
 
   if (isLoading) return <p className="text-sm text-gray-500">{t("Loading payment methods…")}</p>;
+  if (isLoadingError) return <ErrorState error={error} onRetry={refetch} />;
   if (!list.length) return <p className="text-sm text-red-600">{t("No payment method is available right now. Please contact support.")}</p>;
 
   return (

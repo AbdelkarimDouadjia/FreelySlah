@@ -56,7 +56,7 @@ export default function QuoteForm({ booking, revising = null, offerTo = null, on
         <label className="block">
           {t("Service")}
           <select className="input" value={gigId || gigs[0]?._id || ""} onChange={(e) => setGigId(e.target.value)}>
-            {gigs.length === 0 && <option value="">{t("You have no active service")}</option>}
+            {gigs.length === 0 && <option value="">{myGigs.isLoading ? t("Loading…") : myGigs.isLoadingError ? t("Couldn't load. Close and open this form again.") : t("You have no active service")}</option>}
             {gigs.map((g) => (
               <option key={g._id} value={g._id}>{g.title}</option>
             ))}

@@ -7,10 +7,11 @@ import { useSocket } from "../../context/SocketContext.jsx";
 import { NotificationRow, FILTERS, groupByDay } from "../../components/Notifications/NotificationList.jsx";
 import { askConfirm } from "../../components/Dialogs/dialogs";
 import { getErrorMessage } from "../../utils/newRequest";
+import { ErrorState } from "../../components/ui";
 import { t } from "../../i18n";
 
 const Notifications = () => {
-  const { notifications, unread, markAllRead, markRead, clearAll, removeOne, loadOlder, hasMore } = useSocket();
+  const { notifications, unread, markAllRead, markRead, clearAll, removeOne, loadOlder, hasMore, notificationsError, reloadNotifications } = useSocket();
   const navigate = useNavigate();
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(false);
@@ -43,7 +44,7 @@ const Notifications = () => {
       <header className="ntp-hero">
         <div>
           <h1>{t("Notifications")}</h1>
-          <p aria-live="polite">{unread ? t("{{count}} unread", { count: unread }) : t("You're all caught up.")}</p>
+          <p aria-live="polite">{unread ? t("{{count}} unread", { count: unread }) : !notificationsError && t("You're all caught up.")}</p>
         </div>
         {notifications.length > 0 && (
           <div className="ntp-actions">
@@ -64,7 +65,9 @@ const Notifications = () => {
       )}
 
       <div className="ntp-card">
-        {shown.length === 0 ? (
+        {notificationsError && !notifications.length ? (
+          <ErrorState error={notificationsError} onRetry={reloadNotifications} />
+        ) : shown.length === 0 ? (
           <div className="nt-empty">
             <span className="nt-empty-art" aria-hidden="true"><FiBell /></span>
             <b>{notifications.length ? t("Nothing in this filter.") : t("No notifications")}</b>
