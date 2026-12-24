@@ -109,7 +109,7 @@ const HomeClient = () => {
         </div>
       </Container>
 
-      <TabSection />
+      <Container><TabSection /></Container>
       <PopularServices title={t("Services you might need")} />
       {talent.items.length > 0 && (
         <Container className="py-12">

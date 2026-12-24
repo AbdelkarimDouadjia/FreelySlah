@@ -1,3 +1,4 @@
+import { FiCheckCircle, FiHome, FiMonitor } from "react-icons/fi";
 import PropTypes from "prop-types";
 import { CREDENTIAL_ADVISED } from "../constants/catalog";
 import { t } from "../i18n";
@@ -5,12 +6,12 @@ import { t } from "../i18n";
 /** "Online" / "Comes to you · up to 60 km" / "Workshop or at your place". */
 export const ModeBadge = ({ gig }) => {
   const mode = gig.serviceMode || "remote";
-  if (mode === "remote") return <span className="text-xs text-gray-500">{t("💻 Online")}</span>;
+  if (mode === "remote") return <span className="text-xs text-gray-500"><FiMonitor aria-hidden="true" className="inline me-1" />{t("Online")}</span>;
   const r = gig.serviceRadiusKm ?? 50;
   const reach = r === 0 ? t("in {{wilaya}}", { wilaya: t(gig.location || "") }) : t("up to {{km}} km", { km: r });
   return (
     <span className="text-xs text-fs-ink bg-green-50 rounded-full px-2 py-0.5" data-testid="mode-badge">
-      {mode === "onsite" ? t("🏠 Comes to you") : t("🏠 Workshop or at your place")} · {reach}
+      <FiHome aria-hidden="true" className="inline me-1" />{mode === "onsite" ? t("Comes to you") : t("Workshop or at your place")} · {reach}
     </span>
   );
 };
@@ -21,7 +22,7 @@ export const CredentialBadge = ({ seller, trade }) => {
   if (!trade || !seller?.verifiedTrades?.includes(trade)) return null;
   return (
     <span className="text-xs text-[#0E6F4E] bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5" data-testid="credential-badge" title={t("A FreelySlah admin checked a licence or certificate for this trade.")}>
-      {t("✔ Verified credential")}
+      <FiCheckCircle aria-hidden="true" className="inline me-1" />{t("Verified credential")}
     </span>
   );
 };

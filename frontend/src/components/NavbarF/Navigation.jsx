@@ -2,15 +2,16 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { FiChevronDown } from "react-icons/fi";
 import PropTypes from "prop-types";
+import CategoryMenu from "./CategoryMenu.jsx";
 import { t } from "../../i18n";
 
 
 export const getNavigation = (user) => {
   if (!user) {
     return [
+      { id: "categories", name: t("Categories"), path: "/services", mega: true },
       { id: 1, name: t("Find talent"), path: "/findtalent" },
       { id: 2, name: t("AI agents"), path: "/agents" },
-      { id: 3, name: t("How it works"), path: "/#how" },
       {
         id: 4,
         name: t("Explore"),
@@ -20,6 +21,7 @@ export const getNavigation = (user) => {
           { name: t("Find a supervisor"), path: "/supervisors" },
           { name: t("Find projects"), path: "/findjob" },
           { name: t("Shop products"), path: "/findproduct" },
+          { name: t("How it works"), path: "/#how" },
         ],
       },
     ];
@@ -49,11 +51,12 @@ export const getNavigation = (user) => {
       },
       { id: 3, name: t("Orders"), path: "/orders" },
       { id: 4, name: t("Earnings"), path: "/wallet" },
-      { id: 5, name: t("Messages"), path: "/message" },
+      { id: 5, name: t("Messages"), path: "/message", inHeader: false },
       ...admin,
     ];
   }
   return [
+    { id: "categories", name: t("Categories"), path: "/services", mega: true },
     {
       id: 1,
       name: t("Projects"),
@@ -72,10 +75,12 @@ export const getNavigation = (user) => {
       children: [
         { name: t("Browse products"), path: "/findproduct" },
         { name: t("My cart"), path: "/shopcart" },
+        { name: t("Saved"), path: "/saved" },
       ],
     },
     { id: 3, name: t("Orders"), path: "/orders" },
-    { id: 4, name: t("Messages"), path: "/message" },
+    // the header already shows messages as an icon with its unread count
+    { id: 4, name: t("Messages"), path: "/message", inHeader: false },
     ...admin,
   ];
 };
@@ -107,15 +112,16 @@ const Navigation = ({ user }) => {
         setOpen(null);
       }
     }}>
-      {getNavigation(user).map(item => (
-        <li key={item.id} onMouseEnter={item.children ? () => enter(item.id) : undefined} onMouseLeave={item.children ? leave : undefined}>
-          {item.children ? (
+      {getNavigation(user).filter(item => item.inHeader !== false).map(item => (
+        <li key={item.id} className={item.mega ? "has-mega" : undefined} onMouseEnter={item.children || item.mega ? () => enter(item.id) : undefined} onMouseLeave={item.children || item.mega ? leave : undefined}>
+          {item.children || item.mega ? (
             <>
               <button type="button" aria-expanded={open === item.id}
                 onClick={() => setOpen(open === item.id ? null : item.id)}>
                 {item.name} <FiChevronDown aria-hidden="true" />
               </button>
-              {open === item.id && (
+              {open === item.id && item.mega && <CategoryMenu onNavigate={() => setOpen(null)} />}
+              {open === item.id && item.children && (
                 <ul className="nav-pop">
                   {item.children.map(child => (
                     <li key={child.path}>

@@ -1,3 +1,4 @@
+import { FiCheckCircle } from "react-icons/fi";
 import "../../components/cards/commerce.css";
 import ReportButton from "../../components/ReportButton.jsx";
 import ShareButton from "../../components/ShareButton.jsx";
@@ -118,7 +119,7 @@ const PublicProfile = () => {
               <ul className="space-y-2 text-sm" data-testid="profile-credentials">
                 {u.credentials.map((c) => (
                   <li key={c._id}>
-                    <span className="text-[#0E6F4E]">✔</span> <b>{c.title}</b>
+                    <span className="text-[#0E6F4E]"><FiCheckCircle className="inline" aria-hidden="true" /></span> <b>{c.title}</b>
                     <span className="block text-xs text-gray-500">
                       {c.issuer}
                       {c.year ? ` · ${c.year}` : ""}

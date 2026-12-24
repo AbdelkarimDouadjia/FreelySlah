@@ -1,3 +1,4 @@
+import { FiPaperclip } from "react-icons/fi";
 import ReportButton from "../../components/ReportButton.jsx";
 import ShareButton from "../../components/ShareButton.jsx";
 import { useContext, useEffect, useState } from "react";
@@ -247,7 +248,7 @@ const Project = () => {
                   {project.attachments.map((a) => (
                     <li key={a.url || a.fileName}>
                       <a href={a.url} target="_blank" rel="noreferrer" className="text-sm text-fs-brand underline">
-                        📎 {a.fileName}
+                        <FiPaperclip aria-hidden="true" className="inline me-1" />{a.fileName}
                       </a>
                     </li>
                   ))}

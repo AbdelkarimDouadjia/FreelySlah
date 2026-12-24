@@ -8,6 +8,7 @@ import { useSocket } from "../context/SocketContext.jsx";
 import { safeNextPath } from "../utils/format";
 import NavbarF from "../components/NavbarF/NavbarF";
 import Footer from "../components/section/Footer.jsx";
+import VersionNote from "../components/VersionNote.jsx";
 import { Spinner } from "../components/ui";
 import { t } from "../i18n";
 import { usePageEnter } from "../motion";
@@ -100,7 +101,7 @@ export function SiteLayout({ footer = true }) {
           <Outlet />
         </Suspense>
       </main>
-      {footer && <Footer />}
+      {footer && <Footer note={<VersionNote />} />}
       <Assistant />
     </>
   );
@@ -108,6 +109,7 @@ export function SiteLayout({ footer = true }) {
 SiteLayout.propTypes = {};
 
 export function BareLayout() {
+  useDocumentTitle();
   return (
     <>
       <ScrollTop />

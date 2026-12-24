@@ -1,13 +1,38 @@
 import "./cards/directory.css";
 import { NavLink, useSearchParams } from "react-router-dom";
-import { FiSliders } from "react-icons/fi";
+import { FiMapPin, FiSliders, FiX } from "react-icons/fi";
 import PropTypes from "prop-types";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { GoSearch } from "react-icons/go";
-import { Container, EmptyState, ErrorState, Pagination } from "./ui";
+import SearchField from "./Search/SearchField.jsx";
+import AppliedFilters, { appliedFilters } from "./AppliedFilters.jsx";
+import NoResults from "./NoResults.jsx";
+import { Container, ErrorState, Pagination } from "./ui";
+import useMedia from "../hooks/useMedia";
 import { useAuth } from "../context/AuthContext.jsx";
 import { WILAYAS } from "../constants/catalog";
 import { t, N_ } from "../i18n";
+
+/** The filters on a phone or tablet: a full-height sheet whose button says how many results wait behind it. */
+function FilterSheet({ clear, action, onClose, children }) {
+  const sheet = useRef(null);
+  useEffect(() => sheet.current?.showModal(), []);
+  const close = () => sheet.current?.close();
+  return (
+    <dialog ref={sheet} className="filter-sheet catalogue-body" aria-labelledby="filter-sheet-title" onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && close()}>
+      <div className="filter-sheet-in">
+        <header>
+          <h2 id="filter-sheet-title">{t("Filters")}</h2>
+          {clear}
+          <button type="button" className="site-action" onClick={close} aria-label={t("Close")}><FiX aria-hidden="true" /></button>
+        </header>
+        <aside className="space-y-5">{children}</aside>
+        <footer><button type="button" className="btn-primary w-full" onClick={close}>{action}</button></footer>
+      </div>
+    </dialog>
+  );
+}
+FilterSheet.propTypes = { clear: PropTypes.node, action: PropTypes.node, onClose: PropTypes.func.isRequired, children: PropTypes.node };
 
 /** Shared page shell for searchable listings: title, search box, filters sidebar, results grid, pagination. */
 const ListingLayout = ({
@@ -24,20 +49,22 @@ const ListingLayout = ({
   pages,
   onPage,
   empty,
+  strip,
+  suggest = false,
   grid = "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3",
   children,
 }) => {
-  const [text, setText] = useState(search || "");
-  useEffect(() => setText(search || ""), [search]);
   const [showFilters, setShowFilters] = useState(false);
   const [params, setParams] = useSearchParams();
   const results = useRef(null);
-  const applied = [...params.keys()].filter(k => !["search", "page", "view", "sort"].includes(k));
+  const wide = useMedia("(min-width: 1024px)");
+  const applied = appliedFilters(params);
   const clearFilters = () => {
     const next = new URLSearchParams();
     if (search) next.set("search", search);
     setParams(next, { replace: true });
   };
+  const clear = applied.length > 0 && <button type="button" className="underline text-sm" onClick={clearFilters}>{t("Clear filters")}</button>;
   const directories = [
     ["/findservice", t("Services")],
     ["/findtalent", t("Freelancers")],
@@ -52,24 +79,7 @@ const ListingLayout = ({
             <h1 className="catalogue-title">{title}</h1>
             {subtitle && <p className="text-gray-500 mt-2">{subtitle}</p>}
           </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              onSearch(text.trim());
-            }}
-            className="catalogue-search" role="search"
-          >
-            <div className="flex items-center flex-1 bg-white border border-[#E9E9E9] rounded-lg px-3">
-              <GoSearch aria-hidden="true" className="shrink-0" />
-              <input
-                type="search" aria-label={t(searchPlaceholder)} value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={t(searchPlaceholder)}
-                className="w-full outline-none px-2 py-2.5 bg-transparent"
-              />
-            </div>
-            <button className="btn-primary">{t("Search")}</button>
-          </form>
+          <SearchField value={search || ""} onSearch={onSearch} placeholder={t(searchPlaceholder)} live={suggest} />
         </div>
         <nav className="catalogue-nav" aria-label={t("Search in")}>
           {directories.map(([path, label]) => (
@@ -78,23 +88,15 @@ const ListingLayout = ({
             </NavLink>
           ))}
         </nav>
-        {filters && (
-          <button type="button" aria-expanded={showFilters} aria-controls="catalogue-filters" className="btn-outline mt-4 lg:hidden" onClick={() => setShowFilters(v => !v)}>
-            <FiSliders aria-hidden="true" /> {t("Filters")} {applied.length > 0 && <span>({applied.length})</span>}
-          </button>
-        )}
+        {strip}
         <div className="catalogue-body">
-          {filters && (
-            <aside id="catalogue-filters" className={showFilters ? "" : "hidden lg:block"}>
+          {filters && wide && (
+            <aside id="catalogue-filters">
               <div className="catalogue-toolbar">
                 <h2>{t("Filters")}</h2>
-                {applied.length > 0 && <button className="underline text-sm" onClick={clearFilters}>{t("Clear filters")}</button>}
+                {clear}
               </div>
               <div className="space-y-5">{filters}</div>
-              <button type="button" className="btn-primary mt-5 w-full lg:hidden" onClick={() => {
-                setShowFilters(false);
-                results.current?.focus();
-              }}>{t("View results")}</button>
             </aside>
           )}
           {/* data-status/data-query say which request the list shows and whether it is final, so
@@ -110,14 +112,22 @@ const ListingLayout = ({
               <p role="status" className="text-sm text-gray-500">
                 {query.isFetching ? t("Searching…") : t("{{count}} result", { count: total })}
               </p>
-              {sort}
+              <div className="catalogue-tools">
+                {filters && !wide && (
+                  <button type="button" aria-haspopup="dialog" className="btn-outline" onClick={() => setShowFilters(true)}>
+                    <FiSliders aria-hidden="true" /> {t("Filters")} {applied.length > 0 && <span>({applied.length})</span>}
+                  </button>
+                )}
+                {sort}
+              </div>
             </div>
+            <AppliedFilters params={params} onChange={(next) => setParams(next, { replace: true })} />
             {query.isLoading ? (
               <div className={`grid catalogue-grid ${grid}`} aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <div key={i} className="catalogue-placeholder" />)}</div>
             ) : query.isError ? (
               <ErrorState error={query.error} onRetry={query.refetch} />
             ) : total === 0 ? (
-              empty || <EmptyState title={t("Nothing found")} text={t("Try other keywords or remove some filters.")} />
+              empty || <NoResults search={search} filtered={applied.length > 0} onClear={clearFilters} />
             ) : (
               <div className={`grid catalogue-grid ${grid}`}>{children}</div>
             )}
@@ -125,6 +135,12 @@ const ListingLayout = ({
           </section>
         </div>
       </Container>
+      {filters && !wide && showFilters && (
+        <FilterSheet clear={clear} onClose={() => setShowFilters(false)}
+          action={query.isFetching ? t("Searching…") : t("Show {{count}} result", { count: total || 0 })}>
+          {filters}
+        </FilterSheet>
+      )}
     </div>
   );
 };
@@ -143,6 +159,8 @@ ListingLayout.propTypes = {
   pages: PropTypes.number,
   onPage: PropTypes.func,
   empty: PropTypes.node,
+  strip: PropTypes.node,
+  suggest: PropTypes.bool,
   grid: PropTypes.string,
   children: PropTypes.node,
 };
@@ -236,7 +254,7 @@ export const LocationFilter = ({ q, setQ, field = "location", defaultSort = "" }
           }
           className={`w-full text-start text-sm px-3 py-2 rounded-lg border ${nearMeOn ? "border-fs-brand bg-green-50 text-fs-ink" : ""}`}
         >
-          {t("📍 Near me ({{wilaya}})", { wilaya: t(mine) })}
+          <FiMapPin aria-hidden="true" className="inline me-1.5" />{t("Near me ({{wilaya}})", { wilaya: t(mine) })}
         </button>
       )}
       <select className="form-input" aria-label={t("Wilaya")} data-testid="wilaya" value={wilaya} onChange={(e) => setWilaya(e.target.value)}>

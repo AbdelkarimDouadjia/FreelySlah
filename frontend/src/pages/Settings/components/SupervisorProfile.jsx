@@ -47,7 +47,7 @@ const SupervisorProfile = () => {
         minFeePercent: Number(f.minFeePercent),
         maxFeePercent: Number(f.maxFeePercent),
       });
-      toast.success(enabled ? "Your supervisor profile is published" : "Supervisor profile saved (not listed)");
+      toast.success(enabled ? t("Your supervisor profile is published") : t("Supervisor profile saved (not listed)"));
       if (refreshUser) await refreshUser();
       setF({ ...f, enabled });
     } catch (err) {

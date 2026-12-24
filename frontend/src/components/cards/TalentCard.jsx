@@ -5,21 +5,20 @@ import ReviewMark from "./ReviewMark";
 import { avatar, formatDZD, userName } from "../../utils/format";
 import { t } from "../../i18n";
 import Distance from "../Distance.jsx";
+import SaveButton from "../SaveButton.jsx";
 
-const TalentCard = ({ user }) => {
+const TalentCard = ({ user, heading: Heading = "h3" }) => {
   const skills = (user.userProfile?.[0]?.userSkills || []).map((s) => s.skill).filter(Boolean);
   return (
-    <Link
-      to={`/profile/${user._id}`}
-      className="talent-entry"
-    >
+    <article className="talent-entry">
+      <SaveButton kind="users" id={user._id} name={userName(user)} />
       <div className="talent-identity">
         <div className="relative shrink-0">
           <img loading="lazy" src={avatar(user)} alt="" className="talent-picture" />
           {user.isOnline && <span className="talent-online"><span className="sr-only">{t("Online")}</span></span>}
         </div>
         <div className="min-w-0">
-          <h3 dir="auto" className="sample-title">{userName(user)}</h3>
+          <Heading dir="auto" className="sample-title"><Link to={`/profile/${user._id}`} className="card-link">{userName(user)}</Link></Heading>
           <p className="text-sm text-gray-500">{user.profileTitle || user.userOccupation || user.freelancerType || t("Freelancer")}</p>
           <ReviewMark total={user.ratingSum} count={user.ratingCount} />
         </div>
@@ -38,8 +37,8 @@ const TalentCard = ({ user }) => {
         {user.distanceKm > 0 && <Distance km={user.distanceKm} />}
         {user.hourlyRateFrom ? <b className="text-[#222]">{formatDZD(user.hourlyRateFrom)}{t("/hr")}</b> : null}
       </div>
-    </Link>
+    </article>
   );
 };
-TalentCard.propTypes = { user: PropTypes.object.isRequired };
+TalentCard.propTypes = { user: PropTypes.object.isRequired, heading: PropTypes.string };
 export default TalentCard;

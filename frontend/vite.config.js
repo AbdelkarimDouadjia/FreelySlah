@@ -18,14 +18,16 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      chunkSizeWarningLimit: 1500,
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks: {
-            react: ["react", "react-dom", "react-router-dom"],
-            antd: ["antd", "@ant-design/icons"],
-            firebase: ["firebase/app", "firebase/auth"],
-            editor: ["react-quill-new"],
+          // libraries change less often than the app: kept apart, they stay in the visitor's cache
+          codeSplitting: {
+            groups: [
+              { name: "react", test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+              { name: "firebase", test: /node_modules[\\/]@?firebase[\\/]/ },
+              { name: "motion", test: /node_modules[\\/](gsap|@gsap)[\\/]/ },
+              { name: "i18n", test: /node_modules[\\/](i18next|react-i18next)[\\/]/ },
+            ],
           },
         },
       },

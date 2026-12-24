@@ -6,26 +6,26 @@ import ReviewMark from "./ReviewMark";
 import { avatar, formatDZD, userName } from "../../utils/format";
 import { t } from "../../i18n";
 import Distance from "../Distance.jsx";
+import Place from "../Place.jsx";
+import SaveButton from "../SaveButton.jsx";
 import { CredentialBadge, ModeBadge } from "../ServiceBadges.jsx";
 
-const GigCard = ({ gig }) => {
+const GigCard = ({ gig, heading: Heading = "h3" }) => {
   const img = gig.serviceImages?.[gig.coverImage || 0] || gig.serviceImages?.[0] || "/scenes/deal.webp";
   const seller = gig.seller || gig.user;
   return (
-    <Link
-      to={`/service/${gig._id}`}
-      className="work-sample"
-    >
+    <article className="work-sample">
+      <SaveButton kind="gigs" id={gig._id} name={gig.title} />
       <div className="sample-art aspect-[4/3]">
         <img loading="lazy" src={serviceArt(gig, img)} alt="" className="w-full h-full object-cover" />
       </div>
       <div className="sample-copy">
         <p className="sample-meta">
           {t(gig.subCategory || gig.category)}
-          {gig.location && <> · 📍 {t(gig.location)}</>}
+          {gig.location && <> · <Place name={gig.location} /></>}
           {gig.distanceKm > 0 && <> · <Distance km={gig.distanceKm} /></>}
         </p>
-        <h3 dir="auto" className="sample-title line-clamp-2">{gig.title}</h3>
+        <Heading dir="auto" className="sample-title line-clamp-2"><Link to={`/service/${gig._id}`} className="card-link">{gig.title}</Link></Heading>
         <div className="mt-2 flex items-center gap-1 text-sm">
           <ReviewMark total={gig.totalStars} count={gig.starNumber} />
         </div>
@@ -50,8 +50,8 @@ const GigCard = ({ gig }) => {
           </span>
         </div>
       </div>
-    </Link>
+    </article>
   );
 };
-GigCard.propTypes = { gig: PropTypes.object.isRequired };
+GigCard.propTypes = { gig: PropTypes.object.isRequired, heading: PropTypes.string };
 export default GigCard;

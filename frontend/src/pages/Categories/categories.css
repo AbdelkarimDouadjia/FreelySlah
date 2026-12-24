@@ -1,0 +1,56 @@
+@import "../../components/cards/directory.css";
+/* Category index (/services) and trade pages (/services/plumbing/oran). */
+.cat-index, .cat-page { padding-block: clamp(2rem, 4vw, 4rem) 5rem; color: var(--ink); }
+.cat-index-head { display: grid; gap: 1.5rem; max-inline-size: 46rem; }
+.cat-index h1, .cat-page h1 { font-size: clamp(2rem, 4.4vw, 3.8rem); font-weight: 650; letter-spacing: -.035em; line-height: 1.05; }
+:lang(ar):is(.cat-index h1, .cat-page h1) { letter-spacing: normal; line-height: 1.4; }
+.cat-jump { display: flex; gap: .5rem; overflow-x: auto; margin-block: 2rem 1rem; padding-block: .3rem; scrollbar-width: thin; }
+.cat-jump a, .cat-chips a { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 44px; padding-inline: 1rem; border: 1px solid var(--line); border-radius: 99px; background: #fff; font-weight: 550; white-space: nowrap; }
+.cat-jump a:hover, .cat-chips a:hover { border-color: var(--ink); background: var(--lime); }
+.cat-list { columns: 3 20rem; column-gap: clamp(1.5rem, 4vw, 4rem); }
+.cat-list section { break-inside: avoid; padding-block: 1.6rem .8rem; border-block-start: 1.5px solid var(--ink); scroll-margin-block-start: 6rem; }
+.cat-list h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: 1.3rem; font-weight: 650; letter-spacing: -.02em; }
+.cat-list h2 a { display: inline-flex; align-items: center; gap: .65rem; }
+.cat-list h2 a:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 4px; }
+.cat-list h2 small { font-family: var(--latin); font-size: .8125rem; font-weight: 500; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+.cat-list ul { margin-block-start: .6rem; }
+.cat-list li a { display: flex; align-items: center; justify-content: space-between; min-block-size: 40px; padding-inline: .5rem; margin-inline: -.5rem; border-radius: 8px; }
+.cat-list li a:hover { background: var(--wash); }
+.cat-count { min-inline-size: 1.6rem; padding: .05rem .45rem; border-radius: 99px; background: var(--lime); font-size: .78rem; font-weight: 700; text-align: center; }
+
+.cat-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.2rem; align-items: center; margin-block: 1.2rem 2rem; }
+.cat-head-icon { display: grid; place-items: center; inline-size: clamp(56px, 6vw, 84px); aspect-ratio: 1; border-radius: 24%; background: var(--lime); font-size: clamp(1.5rem, 2.6vw, 2.3rem); }
+.cat-head p { margin-block-start: .5rem; color: var(--muted); max-inline-size: 60ch; }
+.cat-where { position: relative; display: flex; align-items: center; }
+.cat-where svg { position: absolute; inset-inline-start: 1rem; pointer-events: none; }
+.cat-where select { min-block-size: 48px; padding-inline: 2.6rem 2.2rem; border: 1.5px solid var(--ink); border-radius: 99px; background-color: #fff; font: inherit; font-weight: 600; max-inline-size: 15rem; }
+.cat-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-end: 2rem; }
+.cat-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.cat-body aside { display: grid; gap: 1.5rem; }
+.cat-body aside h2, .cat-people h2, .cat-near h2 { font-size: 1.3rem; font-weight: 650; letter-spacing: -.02em; }
+.cat-people, .cat-near { margin-block-start: 3.5rem; }
+.cat-near h2 { margin-block-end: 1rem; }
+.cat-more { display: inline-flex; align-items: center; gap: .5rem; min-block-size: 44px; margin-block-start: 1.5rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.price-guide, .cat-post { padding: 1.4rem; border-radius: 18px; background: #fff; border: 1px solid var(--line); }
+.price-guide > p { margin-block-start: .9rem; font-size: .8125rem; color: var(--muted); line-height: 1.5; }
+.price-scale { position: relative; block-size: 8px; margin-block: 1.4rem 1rem; border-radius: 9px; background: linear-gradient(90deg, var(--wash), var(--lime), var(--brand)); }
+[dir=rtl] .price-scale { background: linear-gradient(270deg, var(--wash), var(--lime), var(--brand)); }
+.price-scale i { position: absolute; inset-block-start: 50%; inline-size: 18px; block-size: 18px; margin: -9px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); }
+.price-guide dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.price-guide dl > div:nth-child(2) { text-align: center; } .price-guide dl > div:nth-child(3) { text-align: end; }
+.price-guide dt { font-size: .8rem; color: var(--muted); } .price-guide dd { font-weight: 700; }
+.cat-post { background: var(--ink); color: #fff; border: 0; }
+.cat-body .cat-post h2 { color: #fff; }
+.cat-post p { margin-block: .5rem 1.1rem; color: rgb(255 255 255 / .8); line-height: 1.5; }
+.cat-post .btn-primary { background: var(--lime); color: var(--ink); }
+.cat-post .btn-primary:hover { background: #fff; }
+.cat-promises { display: grid; gap: .7rem; font-size: .93rem; }
+.cat-promises li { display: flex; gap: .6rem; align-items: start; } .cat-promises svg { flex: none; margin-block-start: .25rem; color: var(--brand); }
+.cat-advice { padding: .9rem 1rem; border-radius: 12px; background: var(--amber-wash); color: var(--amber-ink); font-size: .9rem; line-height: 1.5; }
+@media (min-width: 1024px) { .cat-body { grid-template-columns: minmax(0, 1fr) 20rem; } .cat-body aside { position: sticky; inset-block-start: 6rem; } }
+@media (max-width: 767px) {
+  .cat-head { grid-template-columns: auto minmax(0, 1fr); }
+  .cat-where { grid-column: 1 / -1; } .cat-where select { max-inline-size: none; inline-size: 100%; }
+  .cat-page .cat-chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; }
+}
+:lang(ar) .cat-list h2 small { font-family: var(--arabic); }

@@ -117,7 +117,7 @@ export default function Approaches({ showcase = false, chooseMode }) {
                     <span>{t(w.title)}</span><FiPlus aria-hidden="true" />
                   </button>
                 </h3>
-                <div className="fold-body" id={"way-"+w.id} inert={active ? undefined : ""} aria-hidden={!active}>
+                <div className="fold-body" id={"way-"+w.id} inert={!active} aria-hidden={!active}>
                   <div>
                     <p>{t(w.text)}</p>
                     <div className="way-links">

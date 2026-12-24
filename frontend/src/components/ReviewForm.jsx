@@ -36,7 +36,7 @@ const ReviewForm = ({ itemId, itemType = "gig", onDone }) => {
             onMouseEnter={() => setHover(n)}
             onClick={() => setStar(n)}
             className={(hover || star) >= n ? "text-[#E1C03F]" : "text-gray-300"}
-            aria-label={`${n} stars`}
+            aria-label={t("{{count}} star", { count: n })}
           >
             <FaStar />
           </button>

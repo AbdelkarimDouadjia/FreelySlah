@@ -68,7 +68,7 @@ const AiPanel = ({ plan, answers, setAnswer, busy, onRefine, onAddToDescription,
     <Card className="studio-analysis mb-6" data-testid="ai-panel">
       <div className="flex items-start justify-between gap-4 mb-3">
         <div>
-          <h3 className="font-semibold text-[#222]">{tr("✨ Analysis of your project")}</h3>
+          <h3 className="font-semibold text-[#222]">{tr("Analysis of your project")}</h3>
           <p className="my-2 text-sm">{tr("Suggestions only. You choose what to apply. Publishing does not hire anyone or release funds.")}</p>
           <p className="text-xs text-gray-500">
             {plan.source === "ai" ? tr("Written by AI from your brief") : tr("From the words in your brief (built-in rules, no AI)")} ·{" "}
@@ -473,7 +473,7 @@ const ProjectForm = () => {
             <textarea dir="auto" className="form-input min-h-[160px]" required minLength={30} value={f.description} onChange={set("description")} />
           </Field>
           <button type="button" className="btn-primary studio-analyse" aria-busy={planning} onClick={() => askAi(false)} disabled={planning}>
-            {planning && !plan ? tr("Analysing your project…") : tr("✨ Analyse my project")}
+            {planning && !plan ? tr("Analysing your project…") : tr("Analyse my project")}
           </button>
           <p className="text-xs text-gray-500 mt-2">{tr("Write in English, French, Arabic or Darija. We suggest skills, a team and the questions freelancers will ask.")}</p>
         </Card>

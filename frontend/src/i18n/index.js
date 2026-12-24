@@ -4,9 +4,10 @@
 // suffixes (_one, _other; Arabic also _zero, _two, _few, _many).
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import fr from "./fr.json";
-import ar from "./ar.json";
-import en from "./en.json";
+import en from "./en.json"; // plurals only: the keys are the English text
+
+// Only the language in use is downloaded
+const TEXTS = { fr: () => import("./fr.json"), ar: () => import("./ar.json") };
 
 export const LANGUAGES = [
   { code: "en", label: "English", dir: "ltr", intl: "en-GB" },
@@ -14,8 +15,21 @@ export const LANGUAGES = [
   { code: "ar", label: "العربية", dir: "rtl", intl: "ar-DZ" },
 ];
 const STORAGE_KEY = "lang";
+const remember = (code) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, code);
+  } catch {
+    /* private mode */
+  }
+};
 
 const initial = () => {
+  // ?lang=fr comes from search results, which list each language's version of a page
+  const asked = typeof location !== "undefined" && new URLSearchParams(location.search).get("lang");
+  if (LANGUAGES.some((l) => l.code === asked)) {
+    remember(asked);
+    return asked;
+  }
   const saved = typeof localStorage !== "undefined" && localStorage.getItem(STORAGE_KEY);
   if (LANGUAGES.some((l) => l.code === saved)) return saved;
   const nav = (typeof navigator !== "undefined" && navigator.language) || "en";
@@ -32,7 +46,8 @@ const applyToDocument = (code) => {
 };
 
 i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, fr: { translation: fr }, ar: { translation: ar } },
+  resources: { en: { translation: en } },
+  partialBundledLanguages: true,
   lng: initial(),
   fallbackLng: "en",
   keySeparator: false,
@@ -44,14 +59,20 @@ i18n.use(initReactI18next).init({
 applyToDocument(i18n.language);
 i18n.on("languageChanged", (code) => {
   applyToDocument(code);
-  try {
-    localStorage.setItem(STORAGE_KEY, code);
-  } catch {
-    /* private mode */
-  }
+  remember(code);
 });
 
-export const setLanguage = (code) => i18n.changeLanguage(code);
+const loadTexts = async (code) => {
+  if (!TEXTS[code] || i18n.hasResourceBundle(code, "translation")) return;
+  i18n.addResourceBundle(code, "translation", (await TEXTS[code]()).default);
+};
+/** Resolves when the first language's texts are there; the app renders after it (main.jsx). */
+export const ready = loadTexts(i18n.language).catch(() => {}); // offline: the English keys still show
+
+export const setLanguage = async (code) => {
+  await loadTexts(code);
+  return i18n.changeLanguage(code);
+};
 export const t = (...args) => i18n.t(...args);
 /** Marks a string for translation where it is defined (module-level maps); translate it where it renders. */
 export const N_ = (s) => s;

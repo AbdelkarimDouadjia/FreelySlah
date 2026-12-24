@@ -39,9 +39,9 @@ export const AuthContextProvider = ({ children }) => {
 
   const refreshUser = useCallback(async () => {
     try {
-      const res = await newRequest.get("/auth/me", { skipAuthRedirect: true });
-      setCurrentUser(res.data);
-      return res.data;
+      const res = await newRequest.get("/auth/session", { skipAuthRedirect: true });
+      setCurrentUser(res.data.user);
+      return res.data.user;
     } catch (err) {
       if ([401, 403].includes(err?.response?.status)) setCurrentUser(null);
       return null;

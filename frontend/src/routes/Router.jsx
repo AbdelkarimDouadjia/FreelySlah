@@ -1,8 +1,9 @@
 import { lazy } from "react";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import { SiteLayout, BareLayout, RequireAuth, GuestOnly } from "../layout/Layout.jsx";
+import Crash from "../pages/Crash/Crash.jsx";
 
-const Home = lazy(() => import("../pages/Home/Home.jsx"));
+const Home = lazy(() => import("../pages/Home/HomePage.jsx"));
 const Login = lazy(() => import("../pages/Login/Login.jsx"));
 const Signup = lazy(() => import("../pages/Signup/Signup.jsx"));
 const ForgotPassword = lazy(() => import("../pages/Auth/ForgotPassword.jsx"));
@@ -12,6 +13,9 @@ const Welcome = lazy(() => import("../pages/Welcome/Welcome.jsx"));
 const HomeClient = lazy(() => import("../pages/HomeClient/HomeClient.jsx"));
 const HomeFreelancer = lazy(() => import("../pages/HomeFreelancer/HomeFreelancer.jsx"));
 
+const Categories = lazy(() => import("../pages/Categories/Categories.jsx"));
+const Category = lazy(() => import("../pages/Categories/Category.jsx"));
+const Saved = lazy(() => import("../pages/Saved/Saved.jsx"));
 const FindService = lazy(() => import("../pages/FindService/FindService.jsx"));
 const FindJob = lazy(() => import("../pages/FindJob/FindJob.jsx"));
 const FindTalent = lazy(() => import("../pages/FindTalent/FindTalent.jsx"));
@@ -69,113 +73,112 @@ const PasswordSecurity = lazy(() => import("../pages/Settings/components/Passwor
 const EditProfile = lazy(() => import("../pages/Settings/components/EditProfile.jsx"));
 const Admin = lazy(() => import("../pages/Admin/Admin.jsx"));
 
+// A page that breaks shows Crash inside its layout; a layout that breaks shows it alone
+const guarded = (element, children) => ({ element, errorElement: <Crash />, children: [{ errorElement: <Crash />, children }] });
+
 const router = createBrowserRouter([
-  {
-    element: <SiteLayout />,
-    children: [
-      { path: "/", element: <Home /> },
-      { path: "/home", element: <Home /> },
-      { path: "/findservice", element: <FindService /> },
-      { path: "/findjob", element: <FindJob /> },
-      { path: "/findtalent", element: <FindTalent /> },
-      { path: "/agents", element: <Agents /> },
-      { path: "/agents/:code", element: <AgentDetail /> },
-      { path: "/supervisors", element: <FindSupervisor /> },
-      { path: "/supervisors/:id", element: <SupervisorPage /> },
-      { path: "/findproduct", element: <FindProduct /> },
-      { path: "/service/:id", element: <Service /> },
-      { path: "/project/:id", element: <Project /> },
-      { path: "/product/:id", element: <Product /> },
-      { path: "/store/:userId", element: <Store /> },
-      { path: "/profile/:id", element: <PublicProfile /> },
-      { path: "/contactus", element: <ContactUs /> },
-      { path: "/contact", element: <Navigate to="/contactus" replace /> },
-      { path: "/about", element: <Navigate to="/aboutus" replace /> },
-      { path: "/help", element: <Help /> },
-      { path: "/terms", element: <Legal doc="terms" key="terms" /> },
-      { path: "/legal", element: <Navigate to="/terms" replace /> },
-      { path: "/privacy", element: <Legal doc="privacy" key="privacy" /> },
-      { path: "/aboutus", element: <AboutUS /> },
-      { path: "/become-seller", element: <BecomeSeller /> },
-      { path: "/news", element: <News /> },
-      { path: "/news/:id", element: <NewsDetails /> },
-      { path: "/shopcart", element: <ShopCart /> },
-      {
-        element: <RequireAuth />,
-        children: [
-          { path: "/homeclient", element: <HomeClient /> },
-          { path: "/agents/runs/:id", element: <AgentRun /> },
-          { path: "/homefreelancer", element: <HomeFreelancer /> },
-          { path: "/createproject", element: <ProjectForm /> },
-          { path: "/updateproject/:id", element: <ProjectForm /> },
-          { path: "/manageprojects", element: <ManageProjects /> },
-          { path: "/manageprojects/:id", element: <ProjectProposals /> },
-          { path: "/project/:id/workspace", element: <Workspace /> },
-          { path: "/shopcheckout", element: <ShopCheckOut /> },
-          { path: "/checkout/service/:id", element: <GigCheckout /> },
-          { path: "/payment/result", element: <PaymentResult /> },
-          { path: "/payment/mock", element: <MockPayment /> },
-          { path: "/orders", element: <Orders /> },
-          { path: "/orders/:id", element: <OrderDetails /> },
-          { path: "/appointments", element: <Appointments /> },
-          { path: "/notifications", element: <Notifications /> },
-          { path: "/editmyprofile", element: <Navigate to="/settings/profile" replace /> },
-          {
-            path: "/settings",
-            element: <Settings />,
-            children: [
-              { index: true, element: <Navigate to="contact-info" replace /> },
-              { path: "contact-info", element: <ContactInfo /> },
-              { path: "profile", element: <EditProfile /> },
-              { path: "profile-settings", element: <ProfileSettings /> },
-              { path: "billing-payments", element: <BillingPayments /> },
-              { path: "get-paid", element: <GetPaid /> },
-              { path: "password-security", element: <PasswordSecurity /> },
-              { path: "supervisor", element: <SupervisorSettings /> },
-              { path: "credentials", element: <CredentialSettings /> },
-              { path: "availability", element: <AvailabilitySettings /> },
-            ],
-          },
-          {
-            element: <RequireAuth seller />,
-            children: [
-              { path: "/createservice", element: <ServiceForm key="new" /> },
-              { path: "/updateservice/:id", element: <ServiceForm key="edit" /> },
-              { path: "/manageservices", element: <ManageServices /> },
-              { path: "/manageproducts", element: <ManageProducts /> },
-              { path: "/createproduct", element: <ProductForm /> },
-              { path: "/updateproduct/:id", element: <ProductForm /> },
-              { path: "/savedprojects", element: <SavedProjects /> },
-              { path: "/proposals", element: <Proposals /> },
-              { path: "/wallet", element: <Wallet /> },
-            ],
-          },
-          { element: <RequireAuth role="admin" />, children: [{ path: "/admin/*", element: <Admin /> }] },
-        ],
-      },
-      { path: "*", element: <NotFound /> },
-    ],
-  },
-  {
-    element: <SiteLayout footer={false} />,
-    children: [{ element: <RequireAuth />, children: [{ path: "/message", element: <Message /> }, { path: "/message/:id", element: <Message /> }] }],
-  },
-  {
-    element: <BareLayout />,
-    children: [
-      {
-        element: <GuestOnly />,
-        children: [
-          { path: "/login", element: <Login /> },
-          { path: "/signup", element: <Signup /> },
-          { path: "/forgot-password", element: <ForgotPassword /> },
-        ],
-      },
-      { path: "/reset-password", element: <ResetPassword /> },
-      { path: "/verify-email", element: <VerifyEmail /> },
-      { element: <RequireAuth />, children: [{ path: "/welcome", element: <Welcome /> }, { path: "/invoice/:id", element: <Invoice /> }] },
-    ],
-  },
+  guarded(<SiteLayout />, [
+    { path: "/", element: <Home /> },
+    { path: "/home", element: <Home /> },
+    { path: "/services", element: <Categories /> },
+    { path: "/services/:slug/:wilaya?", element: <Category /> },
+    { path: "/saved", element: <Saved /> },
+    { path: "/findservice", element: <FindService /> },
+    { path: "/findjob", element: <FindJob /> },
+    { path: "/findtalent", element: <FindTalent /> },
+    { path: "/agents", element: <Agents /> },
+    { path: "/agents/:code", element: <AgentDetail /> },
+    { path: "/supervisors", element: <FindSupervisor /> },
+    { path: "/supervisors/:id", element: <SupervisorPage /> },
+    { path: "/findproduct", element: <FindProduct /> },
+    { path: "/service/:id", element: <Service /> },
+    { path: "/project/:id", element: <Project /> },
+    { path: "/product/:id", element: <Product /> },
+    { path: "/store/:userId", element: <Store /> },
+    { path: "/profile/:id", element: <PublicProfile /> },
+    { path: "/contactus", element: <ContactUs /> },
+    { path: "/contact", element: <Navigate to="/contactus" replace /> },
+    { path: "/about", element: <Navigate to="/aboutus" replace /> },
+    { path: "/help", element: <Help /> },
+    { path: "/terms", element: <Legal doc="terms" key="terms" /> },
+    { path: "/legal", element: <Navigate to="/terms" replace /> },
+    { path: "/privacy", element: <Legal doc="privacy" key="privacy" /> },
+    { path: "/aboutus", element: <AboutUS /> },
+    { path: "/become-seller", element: <BecomeSeller /> },
+    { path: "/news", element: <News /> },
+    { path: "/news/:id", element: <NewsDetails /> },
+    { path: "/shopcart", element: <ShopCart /> },
+    {
+      element: <RequireAuth />,
+      children: [
+        { path: "/homeclient", element: <HomeClient /> },
+        { path: "/agents/runs/:id", element: <AgentRun /> },
+        { path: "/homefreelancer", element: <HomeFreelancer /> },
+        { path: "/createproject", element: <ProjectForm /> },
+        { path: "/updateproject/:id", element: <ProjectForm /> },
+        { path: "/manageprojects", element: <ManageProjects /> },
+        { path: "/manageprojects/:id", element: <ProjectProposals /> },
+        { path: "/project/:id/workspace", element: <Workspace /> },
+        { path: "/shopcheckout", element: <ShopCheckOut /> },
+        { path: "/checkout/service/:id", element: <GigCheckout /> },
+        { path: "/payment/result", element: <PaymentResult /> },
+        { path: "/payment/mock", element: <MockPayment /> },
+        { path: "/orders", element: <Orders /> },
+        { path: "/orders/:id", element: <OrderDetails /> },
+        { path: "/appointments", element: <Appointments /> },
+        { path: "/notifications", element: <Notifications /> },
+        { path: "/editmyprofile", element: <Navigate to="/settings/profile" replace /> },
+        {
+          path: "/settings",
+          element: <Settings />,
+          children: [
+            { index: true, element: <Navigate to="contact-info" replace /> },
+            { path: "contact-info", element: <ContactInfo /> },
+            { path: "profile", element: <EditProfile /> },
+            { path: "profile-settings", element: <ProfileSettings /> },
+            { path: "billing-payments", element: <BillingPayments /> },
+            { path: "get-paid", element: <GetPaid /> },
+            { path: "password-security", element: <PasswordSecurity /> },
+            { path: "supervisor", element: <SupervisorSettings /> },
+            { path: "credentials", element: <CredentialSettings /> },
+            { path: "availability", element: <AvailabilitySettings /> },
+          ],
+        },
+        {
+          element: <RequireAuth seller />,
+          children: [
+            { path: "/createservice", element: <ServiceForm key="new" /> },
+            { path: "/updateservice/:id", element: <ServiceForm key="edit" /> },
+            { path: "/manageservices", element: <ManageServices /> },
+            { path: "/manageproducts", element: <ManageProducts /> },
+            { path: "/createproduct", element: <ProductForm /> },
+            { path: "/updateproduct/:id", element: <ProductForm /> },
+            { path: "/savedprojects", element: <SavedProjects /> },
+            { path: "/proposals", element: <Proposals /> },
+            { path: "/wallet", element: <Wallet /> },
+          ],
+        },
+        { element: <RequireAuth role="admin" />, children: [{ path: "/admin/*", element: <Admin /> }] },
+      ],
+    },
+    { path: "*", element: <NotFound /> },
+  ]),
+  guarded(<SiteLayout footer={false} />, [
+    { element: <RequireAuth />, children: [{ path: "/message", element: <Message /> }, { path: "/message/:id", element: <Message /> }] },
+  ]),
+  guarded(<BareLayout />, [
+    {
+      element: <GuestOnly />,
+      children: [
+        { path: "/login", element: <Login /> },
+        { path: "/signup", element: <Signup /> },
+        { path: "/forgot-password", element: <ForgotPassword /> },
+      ],
+    },
+    { path: "/reset-password", element: <ResetPassword /> },
+    { path: "/verify-email", element: <VerifyEmail /> },
+    { element: <RequireAuth />, children: [{ path: "/welcome", element: <Welcome /> }, { path: "/invoice/:id", element: <Invoice /> }] },
+  ]),
 ]);
 
 const Router = () => <RouterProvider router={router} />;

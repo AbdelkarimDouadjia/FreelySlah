@@ -44,7 +44,7 @@ export const MilestoneEditor = ({ value, onChange, total }) => {
         <div key={i} className="grid grid-cols-12 gap-2 items-center">
           <input
             className="input col-span-5"
-            placeholder={`Milestone ${i + 1} title`}
+            placeholder={t("Title of milestone {{n}}", { n: i + 1 })}
             value={m.title}
             onChange={(e) => set(i, "title", e.target.value)}
             data-testid="milestone-title"
@@ -375,7 +375,7 @@ const Contracts = ({ projectId, title = "Milestone contracts" }) => {
   };
   return (
     <section className="space-y-4" id="contracts">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-lg font-semibold">{t(title)}</h2>
       {list.map((c) => (
         <div key={c._id} data-testid="contract">
           <ContractCard contract={c} refresh={refresh} />

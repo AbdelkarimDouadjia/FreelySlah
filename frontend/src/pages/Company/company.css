@@ -78,6 +78,7 @@
 .ab-value .ico{display:grid;place-items:center;inline-size:54px;block-size:54px;border-radius:16px;background:var(--wash);font-size:24px;color:var(--ink);margin-block-end:1.4rem;transition:background .3s,transform .5s var(--ease)}
 .ab-value:hover .ico{background:var(--lime);transform:rotate(-8deg) scale(1.06)}
 .ab-value p{color:var(--muted);line-height:1.6;margin-block-start:.6rem}
+.ab-value .num::before{content:attr(data-n)}
 .ab-value .num{position:absolute;inset-block-start:1.2rem;inset-inline-end:1.4rem;font-family:var(--display);font-size:3.2rem;line-height:1;color:rgb(var(--ink-rgb) / .07);font-weight:700}
 
 .ab-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line)}

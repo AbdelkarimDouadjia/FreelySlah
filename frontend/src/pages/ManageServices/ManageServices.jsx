@@ -20,7 +20,7 @@ const ManageServices = () => {
   const toggle = async (g) => {
     try {
       await newRequest.put(`/gigs/${g._id}`, { isActive: !g.isActive });
-      toast.success(g.isActive ? "Service paused" : "Service is live again");
+      toast.success(g.isActive ? t("Service paused") : t("Service is live again"));
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -40,7 +40,7 @@ const ManageServices = () => {
   return (
     <Container className="py-10">
       <PageHeader title={t("My services")} actions={<Link to="/createservice" className="btn-primary">{t("+ Create a service")}</Link>} />
-      <ManageTable
+      <ManageTable stacked
         query={list}
         rows={list.items}
         empty={

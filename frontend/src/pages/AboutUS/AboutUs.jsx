@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FiArrowRight, FiCompass, FiEye, FiMapPin } from "react-icons/fi";
 import newRequest from "../../utils/newRequest";
 import { t, N_ } from "../../i18n";
+import { formatCount } from "../../utils/format";
 import { gsap, useGSAP, ScrollTrigger, MOTION_OK } from "../../motion";
 import "../Company/company.css";
 
@@ -41,7 +42,7 @@ function CountUp({ value }) {
     });
     return () => st.kill();
   }, [value]);
-  return <b ref={el}>{value == null ? "—" : shown.toLocaleString()}</b>;
+  return <b ref={el}>{value == null ? "—" : formatCount(shown)}</b>;
 }
 CountUp.propTypes = {};
 
@@ -112,7 +113,7 @@ const AboutUs = () => {
         <div className="ab-values">
           {VALUES.map((v, i) => (
             <article key={v.title} className="ab-value">
-              <span className="num" aria-hidden="true">0{i + 1}</span>
+              <span className="num" data-n={`0${i + 1}`} aria-hidden="true" />
               <span className="ico" aria-hidden="true">{v.icon}</span>
               <h3>{t(v.title)}</h3>
               <p>{t(v.text)}</p>

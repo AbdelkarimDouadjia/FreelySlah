@@ -1,3 +1,4 @@
+import { FiLink, FiPaperclip } from "react-icons/fi";
 // Shared project workspace: board of tasks with dependencies and reviews, documents,
 // scope changes, risks and the activity log.
 import "./workspace.css";
@@ -437,9 +438,9 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
                   #{i + 1} {tr("by")} {userName(member(s.by)) || tr("former member")} · {formatDateTime(s.at)}
                 </p>
                 {s.note && <p className="whitespace-pre-line">{s.note}</p>}
-                {[...s.files.map((f) => [f.url, `📎 ${f.fileName}`]), ...s.links.map((l) => [l, `🔗 ${l}`])].map(([url, label]) => (
+                {[...s.files.map((f) => [f.url, f.fileName, FiPaperclip]), ...s.links.map((l) => [l, l, FiLink])].map(([url, label, Icon]) => (
                   <a key={url} href={url} target="_blank" rel="noreferrer" className="block text-fs-brand underline truncate">
-                    {label}
+                    <Icon aria-hidden="true" className="inline me-1" />{label}
                   </a>
                 ))}
                 {s.review?.decision && (
@@ -704,7 +705,7 @@ const Documents = ({ ws, refresh }) => {
                     {d.title} <span className="text-xs text-gray-500">· {tr(DOC_KINDS[d.kind] || d.kind)} · v{d.versions.length}</span>
                   </p>
                   <a href={latest.file.url} target="_blank" rel="noreferrer" className="text-sm text-fs-brand underline">
-                    📎 {latest.file.fileName}
+                    <FiPaperclip aria-hidden="true" className="inline me-1" />{latest.file.fileName}
                   </a>
                 </div>
                 {can && (

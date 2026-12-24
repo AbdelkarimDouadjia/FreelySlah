@@ -9,10 +9,6 @@
 header.site-mobile { background: var(--paper); border-color: var(--line); }
 .mobile-drawer summary { cursor: pointer; padding-block: .8rem; font-weight: 600; }
 .mobile-drawer details[open] { padding-block-end: 1rem; }
-.mobile-drawer form[role=search] { grid-template-columns: minmax(0, 1fr) 44px; }
-.mobile-drawer form[role=search] select { grid-column: 1 / -1; }
-.mobile-drawer form[role=search] button { display: grid; place-items: center; padding: 0; }
-.mobile-drawer form[role=search] input { min-block-size: 44px; }
 .mobile-drawer nav a { min-block-size: 44px; }
 @media (prefers-reduced-motion:no-preference) {
   .site-action { transition: background-color .18s ease; }
@@ -71,3 +67,49 @@ header.site-mobile { background: var(--paper); border-color: var(--line); }
   .market-header .border-s:has(.market-nav) { margin-inline-start: 1rem !important; }
 }
 @container hd (max-width: 1200px) { .market-header .hd-user-name { display: none; } }
+
+/* Categories panel: every trade of the site, two clicks from any page */
+.market-header .market-nav .has-mega { position: static; }
+.mega { position: absolute; inset-block-start: 100%; inset-inline-start: 1rem; z-index: 5; display: grid; grid-template-columns: 19rem minmax(0, 1fr); inline-size: min(66rem, 100vw - 2rem); background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--lift); overflow: hidden; line-height: 1.35; color: var(--ink); }
+.mega-side { padding: .6rem; background: var(--paper); }
+.mega-side a { display: flex; align-items: center; gap: .75rem; min-block-size: 37px; padding-inline: .8rem; border-radius: 10px; font-weight: 550; white-space: normal; }
+.mega-side a > span { flex: 1; min-inline-size: 0; }
+.mega-side a > svg:last-child { opacity: 0; }
+.mega-side a[data-on] { background: var(--lime); } .mega-side a[data-on] > svg:last-child { opacity: 1; }
+.mega-main { padding: 1.5rem 1.8rem; }
+.mega-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-block-end: .9rem; margin-block-end: .7rem; border-block-end: 1px solid var(--line); }
+.mega-head b { font: 600 1.6rem/1.2 var(--display); } :lang(ar) .mega-head b { font-family: var(--display-ar); }
+.mega-head a { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.mega-trades { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1rem; align-content: start; white-space: normal; }
+.mega-trades a { display: flex; align-items: center; min-block-size: 40px; padding: .2rem .6rem; margin-inline-start: -.6rem; border-radius: 8px; }
+.mega-trades a:hover { background: var(--wash); }
+@media (prefers-reduced-motion: no-preference) { .mega { animation: search-drop .26s var(--ease); } @keyframes search-drop { from { opacity: 0; transform: translateY(-8px); } } }
+
+/* Phone: bottom bar. Pages leave room for it, and the assistant sits above it. */
+.m-tabs { display: none; }
+@media (max-width: 1279px) {
+  .m-tabs { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 90; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: .3rem .4rem calc(.3rem + env(safe-area-inset-bottom)); background: rgb(255 255 255 / .96); border-block-start: 1px solid var(--line); backdrop-filter: blur(12px); }
+  .m-tabs > * { position: relative; display: grid; justify-items: center; align-content: center; gap: .15rem; min-block-size: 52px; font-size: 11.5px; font-weight: 600; color: var(--muted); text-align: center; }
+  .m-tabs > * > span:nth-child(2) { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-tab-icon { display: grid; place-items: center; inline-size: 46px; block-size: 28px; border-radius: 99px; font-size: 1.25rem; transition: background .2s; }
+  .m-tabs .active { color: var(--ink); } .m-tabs .active .m-tab-icon { background: var(--lime); }
+  .m-tabs .is-main .m-tab-icon { background: var(--ink); color: var(--lime); }
+  .m-tabs .nt-badge { inset-block-start: 1px; inset-inline-end: calc(50% - 25px); }
+  body:has(.m-tabs) { --m-bar: calc(62px + env(safe-area-inset-bottom)); padding-block-end: var(--m-bar); }
+}
+/* Price and action at the bottom of a service or product; it takes the place of the tabs */
+.buy-bar { display: none; }
+@media (max-width: 1023px) {
+  .buy-bar[hidden] { display: none; }
+  .buy-bar:not([hidden]) { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 91; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); background: #fff; border-block-start: 1px solid var(--line); box-shadow: 0 -14px 30px -20px rgb(2 44 34 / .4); }
+  .buy-bar p { min-inline-size: 0; display: grid; } .buy-bar small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .buy-bar b { font-size: 1.2rem; }
+  .buy-bar .btn-primary { flex: none; min-inline-size: 44%; min-block-size: 50px; }
+  body:has(.buy-bar) { --m-bar: calc(76px + env(safe-area-inset-bottom)); padding-block-end: var(--m-bar); }
+  body:has(.buy-bar:not([hidden])) .m-tabs { display: none; }
+}
+body:has(.m-tabs, .buy-bar) .fs-assist:not(.on-inbox) { inset-block-end: calc(var(--m-bar, 0px) + 1rem); }
+
+.palette-list { max-block-size: min(24rem, 44vh); overflow-y: auto; }
+.palette-esc { flex: none; min-inline-size: 40px; min-block-size: 40px; }
+.palette-label button { margin-inline-start: .5rem; text-transform: none; letter-spacing: 0; text-decoration: underline; }
+.palette-quick button > span { display: inline-flex; align-items: center; gap: .6rem; } .palette-quick small { color: var(--muted); font-weight: 500; }

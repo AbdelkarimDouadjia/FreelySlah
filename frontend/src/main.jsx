@@ -1,9 +1,6 @@
 import React from "react";
-import "./i18n";
+import { ready } from "./i18n";
 import { useTranslation } from "react-i18next";
-import "@fontsource/noto-sans-arabic/400.css";
-import "@fontsource/noto-sans-arabic/600.css";
-import "@fontsource/noto-sans-arabic/700.css";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastContainer, Slide } from "react-toastify";
@@ -17,6 +14,7 @@ import "./global.css";
 import "./motion.css";
 import { AuthContextProvider } from "./context/AuthContext.jsx";
 import { SocketProvider } from "./context/SocketContext.jsx";
+import { SavedProvider } from "./context/SavedContext.jsx";
 import { CartProvider } from "./context/CartContext.jsx";
 
 const queryClient = new QueryClient({
@@ -42,16 +40,16 @@ const LanguageRoot = () => {
   );
 };
 
-ReactDOM.createRoot(document.getElementById("root")).render(
+ready.then(() => ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthContextProvider>
         <SocketProvider>
           <CartProvider>
-            <LanguageRoot />
+            <SavedProvider><LanguageRoot /></SavedProvider>
           </CartProvider>
         </SocketProvider>
       </AuthContextProvider>
     </QueryClientProvider>
   </React.StrictMode>
-);
+));

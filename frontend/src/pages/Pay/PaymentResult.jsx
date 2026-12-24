@@ -1,3 +1,4 @@
+import { FiCheckCircle, FiClock, FiXCircle } from "react-icons/fi";
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ const PaymentResult = () => {
   return (
     <Container className="py-16 max-w-2xl">
       <Card className="text-center">
-        <div className="text-6xl mb-4">{ok ? "✅" : status === "pending" ? "⏳" : "❌"}</div>
+        <div className={`text-6xl mb-4 flex justify-center ${ok ? "text-fs-brand" : status === "pending" ? "text-fs-amber-ink" : "text-fs-late"}`} aria-hidden="true">{ok ? <FiCheckCircle /> : status === "pending" ? <FiClock /> : <FiXCircle />}</div>
         <h1 className="text-2xl font-semibold">
           {ok
             ? payment.provider === "cod"

@@ -50,7 +50,7 @@ const ShareButton = ({ title, className = "" }) => {
   return (
     <span className={`share ${className}`} ref={box}>
       <button type="button" className="share-btn" onClick={start} aria-expanded={open}>
-        <FiShare2 aria-hidden="true" />{t("Share")}
+        <FiShare2 aria-hidden="true" />{t("Share (button)")}
       </button>
       {open && (
         <span className="share-menu">

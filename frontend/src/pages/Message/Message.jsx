@@ -17,7 +17,7 @@ import i18n, { langInfo, t as tr, N_ } from "../../i18n";
 import "./message.css";
 
 const convName = (c) => (c?.isGroup ? c.title : userName(c?.otherUser));
-const time = (d) => new Date(d).toLocaleTimeString(langInfo(i18n.language).intl, { hour: "2-digit", minute: "2-digit" });
+const time = (d) => new Date(d).toLocaleTimeString(langInfo(i18n.language).intl, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const dayKey = (d) => new Date(d).toDateString();
 const dayLabel = (d) => {
   const day = new Date(d);
@@ -297,7 +297,7 @@ const Message = () => {
                       <span className="ms-preview">
                         {c.isGroup && <FiUsers aria-hidden="true" />}
                         {mineLast && <span className="ms-you">{tr("You:")}</span>}
-                        <span className="ms-preview-text">{c.lastMessage || tr("Say hello 👋")}</span>
+                        <span className="ms-preview-text">{c.lastMessage || tr("Say hello")}</span>
                       </span>
                       {c.unreadCount > 0 && <span className="ms-badge">{c.unreadCount}</span>}
                     </span>
@@ -460,7 +460,7 @@ const Message = () => {
             {!conversation.isGroup && other && (
               <>
                 {other.userOccupation && <p>{other.userOccupation}</p>}
-                {(other.city || other.country) && <p className="muted">{[other.city, other.country].filter(Boolean).join(", ")}</p>}
+                {(other.city || other.country) && <p className="muted">{[other.city, other.country].filter(Boolean).map((x) => tr(x)).join(", ")}</p>}
                 {other.ratingCount > 0 && <Stars value={other.ratingSum / other.ratingCount} count={other.ratingCount} />}
               </>
             )}

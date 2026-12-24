@@ -2,27 +2,27 @@
 import { useContext, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { Country } from "country-state-city";
-import PhoneInput from "react-phone-input-2";
-import "react-phone-input-2/lib/style.css";
 import { AuthContext } from "../../../context/AuthContext";
 import { WILAYAS } from "../../../constants/catalog";
+import { countryOptions } from "../../../constants/countries";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { t } from "../../../i18n";
 
 const KEYS = ["fname", "lname", "phone", "country", "state", "city", "address", "zipCode"];
 // older profiles saved the text "N/A" for a missing value
 const clean = (v) => (!v || v === "N/A" ? "" : String(v));
+// older profiles saved an international number without its "+" (213550123456)
+const withPlus = (v) => (/^[1-9]\d{9,14}$/.test(v) ? `+${v}` : v);
 
 const ContactInfo = () => {
   const { currentUser, updateUser } = useContext(AuthContext);
   const saved = useMemo(
-    () => Object.fromEntries(KEYS.map((k) => [k, clean(currentUser[k]) || (k === "country" ? "Algeria" : "")])),
+    () => Object.fromEntries(KEYS.map((k) => [k, withPlus(clean(currentUser[k])) || (k === "country" ? "Algeria" : "")])),
     [currentUser]
   );
   const [form, setForm] = useState(saved);
   const [saving, setSaving] = useState(false);
-  const countries = useMemo(() => Country.getAllCountries(), []);
+  const countries = useMemo(() => countryOptions(document.documentElement.lang || "en"), []);
   const algeria = form.country === "Algeria";
   const changed = KEYS.some((k) => form[k] !== saved[k]);
   const set = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
@@ -69,16 +69,11 @@ const ContactInfo = () => {
             </div>
           </div>
           <div className="st-form">
-            <div className="st-field">
-              <label htmlFor="ci-phone">{t("Phone")}</label>
-              <div dir="ltr">
-                <PhoneInput country="dz" value={form.phone} onChange={(phone) => setForm((p) => ({ ...p, phone }))} inputProps={{ id: "ci-phone", autoComplete: "tel" }} inputStyle={{ inlineSize: "100%", blockSize: 44 }} />
-              </div>
-            </div>
+            {field("phone", t("Phone"), { type: "tel", dir: "ltr", autoComplete: "tel", placeholder: "0550 12 34 56", maxLength: 20, pattern: "[+]?[0-9 .\\-]{9,19}", title: t("Please enter a valid phone number.") })}
             <label className="st-field">
               {t("Country")}
               <select value={form.country} onChange={(e) => setForm((p) => ({ ...p, country: e.target.value, state: "" }))} autoComplete="country-name">
-                {countries.map((c) => <option key={c.isoCode} value={c.name}>{c.name}</option>)}
+                {countries.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </label>
             {algeria ? (

@@ -2,7 +2,7 @@ import { useRef, useContext, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   FiSearch, FiBell, FiChevronDown, FiShoppingCart, FiUser, FiMenu, FiX, FiBriefcase,
-  FiShoppingBag, FiCalendar, FiMessageCircle, FiSettings, FiLogOut, FiCreditCard, FiRepeat, FiShield,
+  FiShoppingBag, FiHeart, FiCalendar, FiMessageCircle, FiSettings, FiLogOut, FiCreditCard, FiRepeat, FiShield,
 } from "react-icons/fi";
 import "./header.css";
 import { toast } from "react-toastify";
@@ -10,6 +10,7 @@ import PropTypes from "prop-types";
 import Navigation, { getNavigation } from "./Navigation.jsx";
 import useStickyMenu from "./useStickyMenu.js";
 import SearchPalette from "./SearchPalette.jsx";
+import MobileTabs from "./MobileTabs.jsx";
 import PreferencesMenu, { PreferenceFields } from "../Preferences.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useSocket } from "../../context/SocketContext.jsx";
@@ -21,15 +22,8 @@ import { Wordmark } from "../ui";
 import { NotificationRow, groupByDay } from "../Notifications/NotificationList.jsx";
 import { askConfirm } from "../Dialogs/dialogs";
 
-const SEARCH_TARGETS = {
-  Services: "/findservice",
-  Talent: "/findtalent",
-  Projects: "/findjob",
-  Products: "/findproduct",
-};
-
 const Logo = ({ to }) => (
-  <Link className="studio-brand" to={to} aria-label={"FreelySlah"}><Wordmark animate /></Link>
+  <Link className="studio-brand" to={to} aria-label={tr("FreelySlah")}><Wordmark animate /></Link>
 );
 Logo.propTypes = { to: PropTypes.string };
 
@@ -60,8 +54,6 @@ function NavbarF() {
   }, [mobileOpen]);
   const sticky = useStickyMenu(50);
   const [openDropdown, setOpenDropdown] = useState(null);
-  const [search, setSearch] = useState("");
-  const [searchTarget, setSearchTarget] = useState("Services");
   const [palette, setPalette] = useState(false);
 
   // "/" or Ctrl/⌘+K opens search from anywhere, except while typing in a field
@@ -105,12 +97,6 @@ function NavbarF() {
 
   const toggle = (name) => setOpenDropdown((d) => (d === name ? null : name));
 
-  const submitSearch = (e) => {
-    e.preventDefault();
-    const q = search.trim();
-    navigate(`${SEARCH_TARGETS[searchTarget]}${q ? `?search=${encodeURIComponent(q)}` : ""}`);
-  };
-
   const handleLogout = async () => {
     await logout();
     setOpenDropdown(null);
@@ -146,6 +132,7 @@ function NavbarF() {
           ? { to: "/manageservices", icon: <FiBriefcase className="me-4 text-lg" />, label: tr("Manage services") }
           : { to: "/manageprojects", icon: <FiBriefcase className="me-4 text-lg" />, label: tr("Manage projects") },
         { to: "/orders", icon: <FiShoppingBag className="me-4 text-lg" />, label: tr("Orders") },
+        { to: "/saved", icon: <FiHeart className="me-4 text-lg" />, label: tr("Saved") },
         { to: "/appointments", icon: <FiCalendar className="me-4 text-lg" />, label: tr("Appointments") },
         { to: "/message", icon: <FiMessageCircle className="me-4 text-lg" />, label: tr("Messages") },
         currentUser.isSeller && { to: "/wallet", icon: <FiCreditCard className="me-4 text-lg" />, label: tr("Earnings") },
@@ -348,6 +335,7 @@ function NavbarF() {
           </button>
         </div>
       </header>
+      <MobileTabs user={currentUser} unread={unreadMessages} onSearch={() => setPalette(true)} />
       <SearchPalette open={palette} onClose={() => setPalette(false)} />
       {mobileOpen && (
         <dialog ref={drawer} aria-label={tr("Menu")} onClose={() => setMobileOpen(false)} className="mobile-drawer">
@@ -370,18 +358,6 @@ function NavbarF() {
               <summary>{tr("Region and language")}</summary>
               <PreferenceFields compact />
             </details>
-            <form onSubmit={(e) => { submitSearch(e); drawer.current?.close(); }} className="p-4 grid gap-2" role="search">
-              <select aria-label={tr("Search in")} className="form-input" value={searchTarget} onChange={e => setSearchTarget(e.target.value)}>
-                {Object.keys(SEARCH_TARGETS).map(name => <option key={name} value={name}>{tr(name)}</option>)}
-              </select>
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                type="search" aria-label={tr("Search")} placeholder={tr("Search")}
-                className="border rounded px-3 py-2 w-full"
-              />
-              <button className="btn-primary" aria-label={tr("Search")}><FiSearch aria-hidden="true" /></button>
-            </form>
             <nav className="px-2 pb-6" onClick={(e) => e.target.closest("a") && drawer.current?.close()}>
               {getNavigation(currentUser).map((item) =>
                 item.children ? (
