@@ -106,7 +106,7 @@ function BookingRow({ b, onChange, hasOpenQuote }) {
           {b.fee > 0 && FEE[b.payment] && (
             <p className="text-xs text-gray-600 mt-1" data-testid="visit-fee-state">{t(FEE[b.payment], { fee: formatDZD(b.fee) })}</p>
           )}
-          {b.note && <p className="text-sm mt-1">{b.note}</p>}
+          {b.note && <p dir="auto" className="text-sm mt-1">{b.note}</p>}
           {b.status === "cancelled" && (
             <p className="text-xs text-gray-500 mt-1">
               {b.cancelledBy === b.myRole ? t("Cancelled by you") : t("Cancelled by the other side")}

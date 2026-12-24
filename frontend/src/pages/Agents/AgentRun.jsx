@@ -15,6 +15,7 @@ import { BackLink, ErrorState, Spinner } from "../../components/ui";
 import { gsap, useGSAP, MOTION_OK } from "../../motion";
 import { formatDZD, formatDateTime } from "../../utils/format";
 import { t } from "../../i18n";
+import { serverText } from "../../i18n/serverText";
 import { RunState } from "./Agents";
 import { CHECK, EVENTS, INPUT_LABEL, PATH, PERMISSION, STATES } from "./labels";
 import { askConfirm } from "../../components/Dialogs/dialogs";
@@ -69,7 +70,7 @@ const BriefOutput = ({ o }) => (
           <tbody>
             {o.roles.map((r) => (
               <tr key={r.title}>
-                <td>{r.title}</td>
+                <td dir="auto">{r.title}</td>
                 <td>{r.skills.join(", ")}</td>
                 <td><bdi>{r.budgetShare}%</bdi>{r.budget ? <small> · <bdi>{formatDZD(r.budget)}</bdi></small> : null}</td>
               </tr>
@@ -203,7 +204,7 @@ export default function AgentRun() {
           {run.status === "failed" && (
             <section className="ag-failed" role="alert">
               <h2>{t("The run stopped")}</h2>
-              <p>{t(run.error || "The agent could not finish this run.")}</p>
+              <p>{run.error ? serverText(run.error) : t("The agent could not finish this run.")}</p>
               {run.canRetry && <button className="btn-ink" disabled={busy} onClick={() => act("retry")}>{t("Try again")}</button>}
             </section>
           )}

@@ -6,18 +6,19 @@ import { toast } from "react-toastify";
 import { AuthContext } from "../context/AuthContext";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { Field, Modal } from "./ui";
-import { t } from "../i18n";
+import { t, N_ } from "../i18n";
+import { serverText } from "../i18n/serverText";
 
 const REASONS = [
-  ["scam_or_fraud", "Scam or fraud"],
-  ["off_platform_payment", "Asks to pay outside FreelySlah"],
-  ["spam", "Spam"],
-  ["inappropriate", "Inappropriate content"],
-  ["harassment", "Harassment or abuse"],
-  ["prohibited_item", "Prohibited item or service"],
-  ["intellectual_property", "Copies someone else's work"],
-  ["fake_review", "Fake review"],
-  ["other", "Something else"],
+  ["scam_or_fraud", N_("Scam or fraud")],
+  ["off_platform_payment", N_("Asks to pay outside FreelySlah")],
+  ["spam", N_("Spam")],
+  ["inappropriate", N_("Inappropriate content")],
+  ["harassment", N_("Harassment or abuse")],
+  ["prohibited_item", N_("Prohibited item or service")],
+  ["intellectual_property", N_("Copies someone else's work")],
+  ["fake_review", N_("Fake review")],
+  ["other", N_("Something else")],
 ];
 
 /** "Report" link that opens a small form; moderators see it in Admin → Reports. */
@@ -41,7 +42,7 @@ const ReportButton = ({ targetType, targetId, ownerId, className = "" }) => {
     setBusy(true);
     try {
       const { data } = await newRequest.post("/reports", { targetType, targetId, reason, details });
-      toast.success(data.message);
+      toast.success(serverText(data.message));
       setOpen(false);
       setReason("");
       setDetails("");
@@ -66,7 +67,7 @@ const ReportButton = ({ targetType, targetId, ownerId, className = "" }) => {
               <option value="">{t("Choose…")}</option>
               {REASONS.filter(([v]) => v !== "fake_review" || targetType === "review").map(([v, label]) => (
                 <option key={v} value={v}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>

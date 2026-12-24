@@ -6,8 +6,7 @@ import { DeskHeader, DeskQueue, DeskSection, DeskStats } from "../HomeClient/Des
 import { Card, Container, EmptyState, ErrorState, Modal, Pagination, Spinner, StatusBadge } from "../../components/ui";
 import useQueryParams from "../../hooks/useQueryParams";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { formatDZD, formatDate, formatDateTime, userName } from "../../utils/format";
-import { PAYOUT_LABELS } from "../Wallet/Wallet.jsx";
+import { codeLabel, formatDate, formatDateTime, formatDZD, paymentLabel, payoutLabel, userName } from "../../utils/format";
 import { t, N_ } from "../../i18n";
 import { askConfirm, askText } from "../../components/Dialogs/dialogs";
 
@@ -160,7 +159,7 @@ const Users = () => {
         cols={[
           [N_("User"), (u) => (
             <Link to={`/profile/${u._id}`} className="hover:text-fs-brand">
-              <span className="font-medium">{userName(u)}</span>
+              <span className="font-medium"><bdi>{userName(u)}</bdi></span>
               <span className="block text-xs text-gray-500">{u.email}</span>
             </Link>
           )],
@@ -209,7 +208,7 @@ const Orders = () => {
   const settle = (action) =>
     run(
       () => newRequest.post(`/admin/orders/${refunding._id}/refund`, { action, reference, note, ...(refunding.part && { partialId: refunding.part._id }) }),
-      action === "confirm" ? "Refund recorded" : action === "check" ? "Refund status checked" : "Refund retried",
+      action === "confirm" ? N_("Refund recorded") : action === "check" ? N_("Refund status checked") : N_("Refund retried"),
       qc
     ).then(() => {
       setRefunding(null);
@@ -240,13 +239,13 @@ const Orders = () => {
           [N_("Order"), (o) => (
             <Link to={`/orders/${o._id}`} className="hover:text-fs-brand">
               <span className="font-medium line-clamp-1">{o.title}</span>
-              <span className="block text-xs text-gray-500">#{o.invoiceNumber || o._id.slice(-8)} · {o.type} · {formatDate(o.createdAt)}</span>
+              <span className="block text-xs text-gray-500">#{o.invoiceNumber || o._id.slice(-8)} · {codeLabel(o.type)} · {formatDate(o.createdAt)}</span>
             </Link>
           )],
           [N_("Buyer → Seller"), (o) => `${userName(o.buyer)} → ${userName(o.seller)}`],
           [N_("Amount"), (o) => formatDZD(o.price)],
           [N_("Payment"), (o) =>
-            `${o.paymentMethod} · ${o.paymentStatus}${o.refund?.status ? ` · ${t("refund")} ${o.refund.status}` : ""}${o.refundedAmount ? ` · ${t("{{amount}} returned", { amount: formatDZD(o.refundedAmount) })}` : ""}`],
+            `${paymentLabel(o.paymentMethod)} · ${codeLabel(o.paymentStatus)}${o.refund?.status ? ` · ${t("refund")} ${codeLabel(o.refund.status)}` : ""}${o.refundedAmount ? ` · ${t("{{amount}} returned", { amount: formatDZD(o.refundedAmount) })}` : ""}`],
           [N_("Status"), (o) => <StatusBadge status={o.status} />],
           ["", (o) => {
             // a refund for returned items that a person has to send or check
@@ -271,10 +270,10 @@ const Orders = () => {
         {resolving && (
           <>
             <p className="font-medium">{resolving.title}</p>
-            <p className="text-sm text-gray-500 mb-3">{formatDZD(resolving.price)} · {resolving.paymentMethod}</p>
+            <p className="text-sm text-gray-500 mb-3">{formatDZD(resolving.price)} · {paymentLabel(resolving.paymentMethod)}</p>
             {resolving.dispute?.reason && (
               <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm mb-4">
-                <p className="font-medium">{t("Dispute by the")} {resolving.dispute.openedBy}</p>
+                <p className="font-medium">{t("Dispute by the")} {codeLabel(resolving.dispute.openedBy)}</p>
                 <p className="whitespace-pre-line">{resolving.dispute.reason}</p>
               </div>
             )}
@@ -291,7 +290,7 @@ const Orders = () => {
           <>
             <p className="font-medium">{refunding.title}</p>
             <p className="text-sm text-gray-500 mb-3">
-              {formatDZD(rf(refunding).amount ?? refunding.price)} · {refunding.paymentMethod} {refunding.part ? t("· returned items") : ""} {t("· refund")} {rf(refunding).status || t("requested")}
+              {formatDZD(rf(refunding).amount ?? refunding.price)} · {paymentLabel(refunding.paymentMethod)} {refunding.part ? t("· returned items") : ""} {t("· refund")} {codeLabel(rf(refunding).status || "requested")}
             </p>
             {rf(refunding).reason && <p className="text-sm mb-2">{t("Reason:")} {rf(refunding).reason}</p>}
             {rf(refunding).error && <p className="text-sm text-red-700 mb-2">{t("Last error:")} {rf(refunding).error}</p>}
@@ -368,8 +367,8 @@ const Reconciliation = () => {
             <tbody>
               {data.exceptions.map((e, i) => (
                 <tr key={i} className="border-t">
-                  <td className="py-2 pe-3"><span className={`px-2 py-0.5 rounded text-xs ${SEVERITY[e.severity] || ""}`}>{e.severity}</span></td>
-                  <td className="pe-3">{e.kind.replaceAll("_", " ")}</td>
+                  <td className="py-2 pe-3"><span className={`px-2 py-0.5 rounded text-xs ${SEVERITY[e.severity] || ""}`}>{codeLabel(e.severity)}</span></td>
+                  <td className="pe-3">{codeLabel(e.kind)}</td>
                   <td className="pe-3 font-mono text-xs">{e.ref}</td>
                   <td>{e.detail}</td>
                 </tr>
@@ -407,11 +406,11 @@ const Withdrawals = () => {
         page={page}
         setPage={setPage}
         cols={[
-          [N_("User"), (w) => <span>{userName(w.user)}<span className="block text-xs text-gray-500">{w.user?.email}</span></span>],
+          [N_("User"), (w) => <span><bdi>{userName(w.user)}</bdi><span className="block text-xs text-gray-500">{w.user?.email}</span></span>],
           [N_("Amount"), (w) => <b>{formatDZD(w.amount)}</b>],
           [N_("Send to"), (w) => (
             <span className="text-xs">
-              {PAYOUT_LABELS[w.method] || w.method}
+              {payoutLabel(w.method)}
               <br />
               {w.accountName} · {w.accountNumber}
             </span>
@@ -465,20 +464,20 @@ const Reports = () => {
             const link = TARGET_LINKS[r.targetType]?.(r.targetId);
             return (
               <span>
-                {link ? <Link to={link} className="text-fs-brand hover:underline">{r.targetType}</Link> : r.targetType}
+                {link ? <Link to={link} className="text-fs-brand hover:underline">{codeLabel(r.targetType)}</Link> : codeLabel(r.targetType)}
                 {r.openReports > 1 && <span className="ms-2 text-xs bg-red-50 text-red-700 rounded px-1.5">{r.openReports} {t("open reports")}</span>}
-                <span className="block text-xs text-gray-500">{t("Owner:")} {userName(r.owner)} {r.owner?.isSuspended ? t("(suspended)") : ""}</span>
+                <span className="block text-xs text-gray-500">{t("Owner:")} <bdi>{userName(r.owner)}</bdi> {r.owner?.isSuspended ? t("(suspended)") : ""}</span>
               </span>
             );
           }],
           [N_("Reason"), (r) => (
             <span>
-              {r.reason.replace(/_/g, " ")}
+              {codeLabel(r.reason)}
               {r.details && <span className="block text-xs text-gray-500 max-w-xs whitespace-pre-wrap">{r.details}</span>}
             </span>
           )],
-          [N_("By"), (r) => <span className="text-xs">{userName(r.reporter)}<br />{formatDateTime(r.createdAt)}</span>],
-          [N_("Status"), (r) => <span className="text-xs">{r.status}{r.action && r.action !== "none" ? ` · ${r.action.replace(/_/g, " ")}` : ""}{r.resolution ? <span className="block text-gray-500">{r.resolution}</span> : null}</span>],
+          [N_("By"), (r) => <span className="text-xs"><bdi>{userName(r.reporter)}</bdi><br />{formatDateTime(r.createdAt)}</span>],
+          [N_("Status"), (r) => <span className="text-xs">{codeLabel(r.status)}{r.action && r.action !== "none" ? ` · ${codeLabel(r.action)}` : ""}{r.resolution ? <span className="block text-gray-500">{r.resolution}</span> : null}</span>],
           ["", (r) =>
             r.status === "open" ? (
               <span className="flex flex-col gap-1 whitespace-nowrap text-sm">
@@ -523,13 +522,13 @@ const Credentials = () => {
         cols={[
           [N_("Professional"), (r) => (
             <span>
-              <Link to={`/profile/${r.userId}`} className="text-fs-brand hover:underline">{userName(r.user)}</Link>
+              <Link to={`/profile/${r.userId}`} className="text-fs-brand hover:underline"><bdi>{userName(r.user)}</bdi></Link>
               <span className="block text-xs text-gray-500">{r.user.email} · {r.user.state || "—"} {r.user.isIdVerified ? `· ${t("ID verified")}` : ""}</span>
             </span>
           )],
           [N_("Credential"), (r) => (
             <span>
-              <b>{r.credential.title}</b> <span className="text-xs text-gray-500">({r.credential.kind})</span>
+              <b>{r.credential.title}</b> <span className="text-xs text-gray-500">({codeLabel(r.credential.kind)})</span>
               <span className="block text-xs">{r.credential.issuer}{r.credential.year ? ` · ${r.credential.year}` : ""}{r.credential.number ? ` · ${t("No.")} ${r.credential.number}` : ""}</span>
               {r.credential.documentUrl && <a href={r.credential.documentUrl} target="_blank" rel="noreferrer" className="text-xs text-fs-brand underline">{t("Open document")}</a>}
             </span>
@@ -571,8 +570,8 @@ const AuditLog = () => {
           [N_("When"), (e) => <span className="text-xs whitespace-nowrap">{formatDateTime(e.createdAt)}</span>],
           [N_("Admin"), (e) => <span className="text-xs">{e.actor?.email || e.actorId}{e.mfa ? t(" · 2FA") : ""}</span>],
           [N_("Action"), (e) => <code className="text-xs">{e.action}</code>],
-          [N_("Target"), (e) => <span className="text-xs">{e.targetType} {e.targetId}</span>],
-          [N_("Result"), (e) => <span className={`text-xs ${e.status >= 400 ? "text-red-600" : "text-green-700"}`}>{e.status}</span>],
+          [N_("Target"), (e) => <span className="text-xs">{codeLabel(e.targetType)} {e.targetId}</span>],
+          [N_("Result"), (e) => <span className={`text-xs ${e.status >= 400 ? "text-red-600" : "text-green-700"}`}>{String(e.status)}</span>],
           [N_("Details"), (e) => <code className="text-xs block max-w-sm whitespace-pre-wrap break-all">{JSON.stringify(e.body)}</code>],
         ]}
       />

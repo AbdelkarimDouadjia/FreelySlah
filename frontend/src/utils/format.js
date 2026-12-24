@@ -50,7 +50,13 @@ const initialsImage = (name) => {
   )}`;
 };
 
-export const avatar = (u) => (u?.img && u.img !== "null" && u.img !== "undefined" ? u.img : initialsImage(userName(u)));
+const photoOf = new Map(); // photo → whose it is, for the photos that turn out to be missing
+export const avatar = (u) => {
+  if (!u?.img || u.img === "null" || u.img === "undefined") return initialsImage(userName(u));
+  photoOf.set(u.img, userName(u));
+  return u.img;
+};
+export const initialsOfPhoto = (src) => (photoOf.has(src) ? initialsImage(photoOf.get(src)) : null);
 
 export const rating = (totalStars, starNumber) =>
   starNumber ? Math.round((totalStars / starNumber) * 10) / 10 : 0;
@@ -96,6 +102,28 @@ export const PAYMENT_LABELS = {
   cod: N_("Cash on delivery"),
   mock: N_("Test payment (demo)"),
 };
+
+/** Someone's trade as they wrote it ("Shop owner", filled in at sign-up, is translated). */
+export const jobTitle = (u) => i18n.t(u?.profileTitle || u?.userOccupation || "");
+
+/** The words for the codes the API keeps, for places that show one as it is. */
+const CODES = {
+  gig: N_("Service"), project: N_("Project"), product: N_("Product"), user: N_("Account"), review: N_("Review"), message: N_("Message"), file: N_("File"),
+  open: N_("Open"), actioned: N_("Action taken"), dismissed: N_("Dismissed"), hide_content: N_("content hidden"), suspend_user: N_("account suspended"),
+  unpaid: N_("Unpaid"), held: N_("Held in escrow"), released: N_("Released"), refund_pending: N_("Refund pending"), refunded: N_("Refunded"),
+  cod_pending: N_("Cash, not collected yet"), cod_collected: N_("Cash collected"),
+  pending: N_("Pending"), requested: N_("Requested"), processing: N_("Processing"), succeeded: N_("Succeeded"), failed: N_("Failed"), manual_required: N_("To be done by hand"),
+  high: N_("High"), medium: N_("Medium"), low: N_("Low"),
+  client: N_("client"), supervisor: N_("supervisor"), member: N_("freelancer"), admin: N_("administrator"), buyer: N_("buyer"), seller: N_("seller"),
+  licence: N_("Licence"), approval: N_("Approval (agrément)"), certificate: N_("Certificate"), diploma: N_("Diploma"), registration: N_("Trade registration"),
+  earning: N_("Earning"), withdrawal: N_("Withdrawal"), withdrawal_reversal: N_("Withdrawal returned"), refund: N_("Refund"), adjustment: N_("Adjustment"), cod_fee: N_("Platform fee on a cash order"),
+  spam: N_("Spam"), scam_or_fraud: N_("Scam or fraud"), inappropriate: N_("Inappropriate content"), harassment: N_("Harassment or abuse"), fake_review: N_("Fake review"),
+  prohibited_item: N_("Prohibited item or service"), intellectual_property: N_("Copies someone else's work"), off_platform_payment: N_("Asks to pay outside FreelySlah"), other: N_("Something else"),
+};
+export const codeLabel = (code) => i18n.t(CODES[code] || String(code ?? "").replaceAll("_", " "));
+export const paymentLabel = (method) => i18n.t(PAYMENT_LABELS[method] || method || "");
+export const PAYOUT_LABELS = { ccp: N_("CCP (Algérie Poste)"), baridimob: N_("BaridiMob / RIP"), bank: N_("Bank transfer (RIB)") };
+export const payoutLabel = (method) => i18n.t(PAYOUT_LABELS[method] || method || "");
 
 export const homePath = (u) => (!u ? "/" : u.role === "admin" ? "/admin" : u.isSeller ? "/homefreelancer" : "/homeclient");
 

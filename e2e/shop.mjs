@@ -69,7 +69,7 @@ let codOrderId = "";
 // the product's own buy box (the seller's other products have cart buttons too)
 const buyBox = () => page.locator("aside").filter({ has: page.locator("h1") });
 const pickVariant = async (label) => {
-  const select = page.getByLabel("Variant");
+  const select = page.getByLabel("Variant", { exact: true }); // other products have a "Choose a variant" button
   await select.locator("option", { hasText: label }).first().waitFor({ state: "attached" });
   await select.selectOption(await select.locator("option", { hasText: label }).first().getAttribute("value"));
 };

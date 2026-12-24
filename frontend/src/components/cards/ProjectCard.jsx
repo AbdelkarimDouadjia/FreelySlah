@@ -11,7 +11,7 @@ const ProjectCard = ({ project, actions }) => (
       <div className="min-w-0">
         <p className="text-xs text-gray-500">
           {t("Posted")} {timeAgo(project.createdAt)}
-          {project.client && <> {t("· by")} {userName(project.client)}</>}
+          {project.client && <> {t("· by")} <bdi>{userName(project.client)}</bdi></>}
           {project.location && <> · {t(project.location)}</>}
         </p>
         <Link to={`/project/${project._id}`} dir="auto" className="block sample-title mt-1">
@@ -48,7 +48,7 @@ const ProjectCard = ({ project, actions }) => (
       {project.scopeLevel && <> · {t(project.scopeLevel)}</>}
       {project.scopeDuration && <> · {t(project.scopeDuration)}</>}
     </p>
-    <p className="text-sm text-[#444] mt-3 line-clamp-3 whitespace-pre-line">{project.description}</p>
+    <p dir="auto" className="text-sm text-[#444] mt-3 line-clamp-3 whitespace-pre-line">{project.description}</p>
     {project.skills?.length > 0 && (
       <div className="flex flex-wrap gap-2 mt-3">
         {[...new Set([...project.skills, ...(project.roles || []).flatMap((r) => r.skills || [])])].slice(0, 8).map((s) => (

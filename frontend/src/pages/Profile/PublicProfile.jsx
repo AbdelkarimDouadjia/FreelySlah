@@ -12,7 +12,7 @@ import ReviewsList from "../../components/ReviewsList.jsx";
 import { Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
-import { avatar, formatDate, formatDZD, rating, timeAgo, userName } from "../../utils/format";
+import { avatar, formatDate, formatDZD, rating, timeAgo, userName, jobTitle } from "../../utils/format";
 import { t } from "../../i18n";
 
 const Section = ({ title, children }) => (
@@ -52,7 +52,7 @@ const PublicProfile = () => {
             <h1 dir="auto" className="text-2xl font-semibold mt-4">{userName(u)}</h1>
             <ShareButton title={userName(u)} className="mt-2 me-3" />
             <ReportButton targetType="user" targetId={id} ownerId={id} className="mt-1" />
-            <p className="text-gray-500">{u.profileTitle || u.userOccupation || (u.isSeller ? t("Freelancer") : t("Client"))}</p>
+            <p className="text-gray-500"><bdi>{jobTitle(u) || (u.isSeller ? t("Freelancer") : t("Client"))}</bdi></p>
             <div className="mt-2">
               {u.ratingCount ? <Stars value={rating(u.ratingSum, u.ratingCount)} count={u.ratingCount} /> : <span className="text-sm text-gray-500">{t("No reviews yet")}</span>}
             </div>
@@ -119,7 +119,7 @@ const PublicProfile = () => {
               <ul className="space-y-2 text-sm" data-testid="profile-credentials">
                 {u.credentials.map((c) => (
                   <li key={c._id}>
-                    <span className="text-[#0E6F4E]"><FiCheckCircle className="inline" aria-hidden="true" /></span> <b>{c.title}</b>
+                    <span className="text-[#0E6F4E]"><FiCheckCircle className="inline" aria-hidden="true" /></span> <b dir="auto">{c.title}</b>
                     <span className="block text-xs text-gray-500">
                       {c.issuer}
                       {c.year ? ` · ${c.year}` : ""}
@@ -144,7 +144,7 @@ const PublicProfile = () => {
         <div className="lg:col-span-2 space-y-6">
           {u.desc && (
             <Section title={t("About")}>
-              <p className="text-sm text-[#444] whitespace-pre-line leading-relaxed">{u.desc}</p>
+              <p dir="auto" className="text-sm text-[#444] whitespace-pre-line leading-relaxed">{u.desc}</p>
             </Section>
           )}
           {gigs.items.length > 0 && (
@@ -187,7 +187,7 @@ const PublicProfile = () => {
                   <li key={i}>
                     <p className="font-medium">{w.title} {w.company && <span className="text-gray-500">· {w.company}</span>}</p>
                     <p className="text-xs text-gray-500">{[w.startYear, w.endYear].filter(Boolean).join(" – ")}</p>
-                    {w.description && <p className="text-sm text-[#444] mt-1">{w.description}</p>}
+                    {w.description && <p dir="auto" className="text-sm text-[#444] mt-1">{w.description}</p>}
                   </li>
                 ))}
               </ul>

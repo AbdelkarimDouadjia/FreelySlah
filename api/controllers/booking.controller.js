@@ -17,13 +17,18 @@ import {
   bookingRules,
   claimSlot,
   expireBookings,
+  TZ_OFFSET_MIN,
   freeSlots,
   roleIn,
 } from "../services/booking.js";
 
 const LINK = "/appointments";
 const other = (role) => (role === "seller" ? "buyer" : "seller");
-const fmt = (d) => new Date(d).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+/** "27/12/2026 14:00", in Algerian time: the text is read there, whatever the server's clock. */
+const fmt = (d) => {
+  const [date, time] = new Date(+new Date(d) + TZ_OFFSET_MIN * 60_000).toISOString().split("T");
+  return `${date.split("-").reverse().join("/")} ${time.slice(0, 5)}`;
+};
 
 const loadGig = async (id, session = null) => {
   assertId(id, "Gig");

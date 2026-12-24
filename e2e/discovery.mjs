@@ -102,6 +102,32 @@ await step("a long saved list still shows the newest item", async () => {
   await page.context().close();
 });
 
+await step("a language chosen on a slow connection is kept on the next page", async () => {
+  const page = await (await browser.newContext({ locale: "en-GB" })).newPage();
+  let slow = true;
+  await page.route(/\/(assets\/|src\/i18n\/)fr[-.]/, async (route) => {
+    if (slow) await new Promise((r) => setTimeout(r, 4000));
+    await route.continue().catch(() => {}); // the page may have gone
+  });
+  await page.goto(`${BASE}/services`);
+  await page.getByTestId("language").first().selectOption("fr");
+  slow = false;
+  await page.goto(`${BASE}/findservice`);
+  await page.getByRole("heading", { name: "Trouver un service" }).waitFor({ timeout: 15000 });
+  await page.context().close();
+});
+
+await step("the server's errors and form messages are in the visitor's language", async () => {
+  const page = await (await browser.newContext({ locale: "ar" })).newPage();
+  await page.goto(`${BASE}/login`);
+  await page.locator('html[lang="ar"]').waitFor({ state: "attached" });
+  await page.locator('input[name="email"]').fill("nobody@example.com");
+  await page.locator('input[name="password"]').fill("not-the-password");
+  await page.locator('button[type="submit"]').click();
+  await page.getByText("البريد الإلكتروني أو كلمة المرور غير صحيحة").first().waitFor({ timeout: 15000 });
+  await page.context().close();
+});
+
 await step("every settings page opens", async () => {
   for (const path of ["contact-info", "profile", "profile-settings", "billing-payments", "get-paid", "password-security"]) {
     await desk.goto(`${BASE}/settings/${path}`);

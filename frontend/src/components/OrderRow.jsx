@@ -19,7 +19,7 @@ const OrderRow = ({ order, viewerId }) => {
     <Link to={`/orders/${order._id}`} className={`or-row is-${order.status}`}>
       <img loading="lazy" src={order.img || "/scenes/deal.webp"} alt="" className="or-img" />
       <div className="or-main">
-        <p className="or-title">{order.title}</p>
+        <p dir="auto" className="or-title">{order.title}</p>
         <p className="or-meta">
           <span className="or-type">{t(ORDER_TYPES[order.type] || order.type)}</span>
           <span>#{order.invoiceNumber || order._id.slice(-8)}</span>
@@ -28,7 +28,7 @@ const OrderRow = ({ order, viewerId }) => {
         {other && (
           <p className="or-who">
             <img src={avatar(other)} alt="" />
-            {isSeller ? t("Buyer") : t("Seller")}: <b>{userName(other)}</b>
+            {isSeller ? t("Buyer") : t("Seller")}: <b><bdi>{userName(other)}</bdi></b>
           </p>
         )}
       </div>

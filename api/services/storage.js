@@ -16,9 +16,13 @@ import { v2 as cloudinary } from "cloudinary";
 import env from "../config/env.js";
 import createError from "../utils/createError.js";
 import StoredFile from "../models/storedFile.model.js";
+import PublicFile from "../models/publicFile.model.js";
+import User from "../models/user.model.js";
+import { log } from "./log.js";
 import { inspectContent, matchesSignature } from "./fileSignature.js";
 import QuarantinedFile from "../models/quarantinedFile.model.js";
 import { scanBuffer } from "./malwareScan.js";
+import { drop, keep, restore, vaultKey } from "./fileVault.js";
 
 // "projects" (a client's brief attachments: specs, plans, contracts) moved to private storage;
 // files written to the public folder before that are refused by app.js and moved by
@@ -94,16 +98,33 @@ const cloudUpload = (buffer, options) =>
     stream.end(buffer);
   });
 
-const storePublic = async (file, folder, meta) => {
+const storePublic = async (file, folder, meta, ownerId) => {
+  const kept = async (rec, url) => {
+    // The account can be closed while its photo is on the way: its photos were already erased, so
+    // this one goes too. (Closed after this line, it is found through its record.)
+    if (rec && (await User.exists({ _id: rec.ownerId, deletedAt: { $ne: null } }))) {
+      await eraseOne(rec);
+      throw createError(401, "You are not authenticated!");
+    }
+    return { ...meta, url };
+  };
+  const record = (rec) => (ownerId ? PublicFile.create({ ownerId: String(ownerId), folder, ...rec }) : null);
   if (useCloudinary()) {
     const result = await cloudUpload(file.buffer, { folder: `freelyslah/${folder}`, resource_type: "auto", use_filename: true });
-    return { ...meta, url: result.secure_url };
+    return kept(await record({ backend: "cloudinary", key: result.public_id, resourceType: result.resource_type }), result.secure_url);
   }
   const dir = path.join(uploadRoot(), folder);
   await fs.mkdir(dir, { recursive: true });
   const name = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}-${safeName(file.originalname)}`;
-  await fs.writeFile(path.join(dir, name), file.buffer);
-  return { ...meta, url: `${env.API_PUBLIC_URL}/uploads/${folder}/${name}` };
+  const rec = await record({ backend: "disk", key: `${folder}/${name}` }); // first: no bytes without an owner
+  try {
+    await keep(vaultKey("public", `${folder}/${name}`), file.buffer, ownerId);
+    await fs.writeFile(path.join(dir, name), file.buffer);
+  } catch (err) {
+    if (rec) await eraseOne(rec);
+    throw err;
+  }
+  return kept(rec, `${env.API_PUBLIC_URL}/uploads/${folder}/${name}`);
 };
 
 /** Write private bytes and create their record. */
@@ -120,6 +141,7 @@ export const storePrivateBuffer = async ({ buffer, fileName, fileType, ownerId, 
     return StoredFile.create({ ...base, backend: "cloudinary", key: result.public_id, resourceType: result.resource_type, format: result.format || "" });
   }
   const rel = path.join(folder, `${crypto.randomBytes(16).toString("hex")}`);
+  await keep(vaultKey("private", rel), buffer, ownerId);
   await fs.mkdir(path.join(privateRoot(), folder), { recursive: true, mode: 0o700 });
   await fs.writeFile(path.join(privateRoot(), rel), buffer, { mode: 0o600 });
   return StoredFile.create({ ...base, backend: "disk", key: rel });
@@ -140,7 +162,7 @@ export const storeFile = async (file, folder = "misc", { ownerId } = {}) => {
   }
   const scannedAt = scan.skipped ? null : new Date();
   const meta = { fileName: safeName(file.originalname), fileType: file.mimetype, size: file.size };
-  if (!isPrivateFolder(folder)) return storePublic(file, folder, meta);
+  if (!isPrivateFolder(folder)) return storePublic(file, folder, meta, ownerId);
   if (!ownerId) throw createError(401, "You are not authenticated!");
   const rec = await storePrivateBuffer({ buffer: file.buffer, fileName: meta.fileName, fileType: file.mimetype, ownerId, folder, scannedAt });
   return { ...meta, id: String(rec._id), url: privateUrl(rec._id) };
@@ -183,9 +205,7 @@ export const openPrivate = async (rec, ttlSec = env.FILE_LINK_TTL_SEC) => {
   }
   const full = path.resolve(privateRoot(), rec.key);
   if (!full.startsWith(privateRoot() + path.sep)) throw createError(404, "File not found.");
-  await fs.access(full).catch(() => {
-    throw createError(404, "File not found.");
-  });
+  if (!(await restore(vaultKey("private", rec.key), full))) throw createError(404, "File not found.");
   return { stream: createReadStream(full) };
 };
 
@@ -208,8 +228,47 @@ const eraseBytes = async (rec) => {
     await cloudinary.uploader.destroy(rec.key, { type: "authenticated", resource_type: rec.resourceType }).catch(() => {});
   } else {
     const full = path.resolve(privateRoot(), rec.key);
+    await drop(vaultKey("private", rec.key));
     if (full.startsWith(privateRoot() + path.sep)) await fs.rm(full, { force: true });
   }
+};
+
+/** Bring a public file back if the disk lost it; its address is /uploads/<folder>/<name>. */
+export const restorePublic = async (folder, name) => {
+  if (PUBLIC_FOLDERS.has(folder) && /^\d+-[\w.-]+$/.test(name)) await restore(vaultKey("public", `${folder}/${name}`), path.join(uploadRoot(), folder, name));
+};
+
+const erasePublic = async (rec) => {
+  if (rec.backend === "cloudinary") {
+    ensureCloudinary();
+    await cloudinary.uploader.destroy(rec.key, { resource_type: rec.resourceType, invalidate: true });
+  } else {
+    const full = path.resolve(uploadRoot(), rec.key);
+    await drop(vaultKey("public", rec.key));
+    if (full.startsWith(uploadRoot() + path.sep)) await fs.rm(full, { force: true });
+  }
+  await rec.deleteOne();
+};
+
+/** Erase the public photos whose owner is gone. One that fails keeps its record for the next sweep. */
+const eraseMarkedPhotos = async (filter = {}) => {
+  if (await backupInProgress()) return;
+  for (const rec of await PublicFile.find({ ...filter, pendingErase: true }).limit(500)) {
+    await erasePublic(rec).catch((err) => log.error("public_file_erase_failed", { file: String(rec._id), error: err.message }));
+  }
+};
+
+/** Erase one public file now, or at the next sweep if that fails: the intent is written down first. */
+const eraseOne = async ({ _id, ownerId, folder, backend, key, resourceType }) => {
+  await PublicFile.updateOne({ _id }, { $set: { ownerId, folder, backend, key, resourceType, pendingErase: true } }, { upsert: true });
+  await eraseMarkedPhotos({ _id });
+};
+
+/** Erase the public photos that show a person: their portrait, their portfolio and their shop's. */
+export const erasePhotosOf = async (ownerId) => {
+  const theirs = { ownerId: String(ownerId), folder: { $in: ["avatars", "portfolio", "stores"] } };
+  await PublicFile.updateMany(theirs, { $set: { pendingErase: true } });
+  await eraseMarkedPhotos(theirs);
 };
 
 /** Remove a private file's bytes (later, if a backup is running) and mark its record deleted. */
@@ -224,6 +283,7 @@ export const deletePrivate = async (rec) => {
 /** Delete private uploads that were never attached to anything within `olderThanHours`. */
 export const purgeOrphanFiles = async ({ olderThanHours = 24 } = {}) => {
   if (await backupInProgress()) return 0;
+  await eraseMarkedPhotos();
   // bytes whose erasure was put off by a backup
   for (const rec of await StoredFile.find({ pendingErase: true }).limit(500)) {
     await eraseBytes(rec).catch(() => {});

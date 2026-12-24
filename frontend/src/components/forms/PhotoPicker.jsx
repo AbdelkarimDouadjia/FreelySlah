@@ -3,8 +3,9 @@ import PropTypes from "prop-types";
 import { toast } from "react-toastify";
 import { FiCamera } from "react-icons/fi";
 import upload from "../../utils/upload";
+import { getErrorMessage } from "../../utils/newRequest";
 import { avatar } from "../../utils/format";
-import { t } from "../../i18n";
+import { t, N_ } from "../../i18n";
 import "./forms.css";
 
 /** Profile photo: shows the initials until a picture is chosen, uploads it at once.
@@ -21,11 +22,13 @@ export default function PhotoPicker({ user, value, onChange, onBusy }) {
     }
     setBusy(true);
     onBusy?.(true);
-    const url = await upload(file, "avatars");
+    try {
+      onChange(await upload(file, "avatars"));
+    } catch (err) {
+      toast.error(getErrorMessage(err, N_("The photo could not be uploaded. Please try again.")));
+    }
     setBusy(false);
     onBusy?.(false);
-    if (url) onChange(url);
-    else toast.error(t("The photo could not be uploaded. Please try again."));
   };
   return (
     <div className="fx-photo">

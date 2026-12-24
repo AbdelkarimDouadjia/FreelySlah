@@ -17,7 +17,7 @@ const VerifyEmail = () => {
     if (sent.current) return; // StrictMode runs effects twice; the token is single use
     sent.current = true;
     if (!token) {
-      setState({ status: "error", message: "This link is incomplete." });
+      setState({ status: "error", message: t("This link is incomplete.") });
       return;
     }
     newRequest

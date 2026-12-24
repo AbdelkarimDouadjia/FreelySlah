@@ -145,7 +145,7 @@ const Member = ({ user }) =>
   user ? (
     <Link to={`/profile/${user._id}`} className="flex items-center gap-2 text-sm">
       <img src={avatar(user)} alt="" className="w-7 h-7 rounded-full object-cover" />
-      <span className="font-medium">{userName(user)}</span>
+      <span className="font-medium"><bdi>{userName(user)}</bdi></span>
     </Link>
   ) : null;
 
@@ -206,7 +206,7 @@ const Project = () => {
                   {t(project.category)}
                   {project.subCategory && ` · ${t(project.subCategory)}`} · {t("posted {{when}}", { when: timeAgo(project.createdAt) })}
                 </p>
-                <h1 className="text-2xl md:text-3xl font-semibold mt-1">{project.title}</h1>
+                <h1 dir="auto" className="text-2xl md:text-3xl font-semibold mt-1">{project.title}</h1>
 <ShareButton title={project.title} className="mt-2 me-3" />
 <ReportButton targetType="project" targetId={id} ownerId={String(project.userId)} />
               </div>
@@ -228,7 +228,7 @@ const Project = () => {
           </Card>
           <Card>
             <h2 className="font-semibold mb-3">{t("Project description")}</h2>
-            <p className="text-[#444] whitespace-pre-line leading-relaxed text-sm">{project.description}</p>
+            <p dir="auto" className="text-[#444] whitespace-pre-line leading-relaxed text-sm">{project.description}</p>
             {project.skills?.length > 0 && (
               <>
                 <h3 className="font-semibold mt-6 mb-2">{t("Skills required")}</h3>
@@ -269,7 +269,7 @@ const Project = () => {
                 {(project.roles || []).map((r) => (
                   <li key={r._id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="font-medium">{r.title}</p>
+                      <p dir="auto" className="font-medium">{r.title}</p>
                       <p className="text-xs text-gray-500">
                         {r.skills?.join(" · ") || "—"} · {formatDZD(r.budget)}
                       </p>
@@ -366,7 +366,7 @@ const Project = () => {
                   </p>
                   {p.recommendation?.by && <p className="text-sm text-green-700 mt-2">{t("★ Recommended by the project supervisor")}</p>}
                   <ScheduleAgreement proposal={p} canAnswer onAnswered={() => mine.refetch()} />
-                  <p className="text-sm whitespace-pre-line mt-3">{p.coverLetter}</p>
+                  <p dir="auto" className="text-sm whitespace-pre-line mt-3">{p.coverLetter}</p>
                   <Link to="/proposals" className="text-sm text-fs-brand underline mt-3 inline-block">
                     {t("Manage my proposals")}
                   </Link>

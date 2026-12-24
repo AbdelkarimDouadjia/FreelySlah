@@ -111,7 +111,7 @@ export const ClientDiscovery = ({ project, isOwner }) => {
           <ul className="text-sm mt-2 space-y-1">
             {best.picks.map((x) => (
               <li key={x.candidateId}>
-                {roleTitle(x.roleId)}: <Link className="font-medium hover:underline" to={`/profile/${x.freelancerId}`}>{userName(byId.get(x.candidateId)?.freelancer)}</Link> · {formatDZD(x.price)}
+                {roleTitle(x.roleId)}: <Link className="font-medium hover:underline" to={`/profile/${x.freelancerId}`}><bdi>{userName(byId.get(x.candidateId)?.freelancer)}</bdi></Link> · {formatDZD(x.price)}
                 {x.startDate && ` · ${t("{{from}} → {{to}}", { from: formatDate(x.startDate), to: formatDate(x.finishDate) })}`}
               </li>
             ))}
@@ -143,7 +143,7 @@ export const ClientDiscovery = ({ project, isOwner }) => {
               {list.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-2" data-testid={`discovery-${c.status}`}>
                   <Badge status={c.status} />
-                  <Link className="font-medium hover:underline" to={`/profile/${c.freelancerId}`}>{userName(c.freelancer)}</Link>
+                  <Link className="font-medium hover:underline" to={`/profile/${c.freelancerId}`}><bdi>{userName(c.freelancer)}</bdi></Link>
                   <span className="text-gray-500">
                     {c.priceEstimated ? t("no price yet") : formatDZD(c.price)} · {c.quality}/100
                     {c.timing?.blocked && ` · ${t("fully booked")}`}

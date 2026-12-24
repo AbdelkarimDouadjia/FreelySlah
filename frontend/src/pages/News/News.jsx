@@ -36,7 +36,7 @@ const News = () => {
                 <div className="pic"><img src={n.image || still(n._id)} alt="" loading={i ? "lazy" : "eager"} /></div>
                 <div className="body">
                   <time dateTime={n.createdAt}>{formatDate(n.createdAt)}</time>
-                  <h2>{n.title}</h2>
+                  <h2 dir="auto">{n.title}</h2>
                   <p>{strip(n.content)}</p>
                 </div>
               </Link>

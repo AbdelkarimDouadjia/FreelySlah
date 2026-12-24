@@ -1,5 +1,7 @@
 import React from "react";
 import { ready } from "./i18n";
+import { loadServerTexts } from "./i18n/serverText";
+import { watchMissingImages } from "./utils/missingImages";
 import { useTranslation } from "react-i18next";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -16,6 +18,9 @@ import { AuthContextProvider } from "./context/AuthContext.jsx";
 import { SocketProvider } from "./context/SocketContext.jsx";
 import { SavedProvider } from "./context/SavedContext.jsx";
 import { CartProvider } from "./context/CartContext.jsx";
+
+loadServerTexts();
+watchMissingImages();
 
 const queryClient = new QueryClient({
   defaultOptions: {

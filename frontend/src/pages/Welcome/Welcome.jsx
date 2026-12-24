@@ -73,7 +73,7 @@ const Welcome = () => {
       if (f.img) body.img = f.img;
       if (f.place) Object.assign(body, { state: f.place, city: f.place });
       if (work) {
-        const title = f.kind === "product" ? "Shop owner" : f.title.trim();
+        const title = f.kind === "product" ? N_("Shop owner") : f.title.trim();
         Object.assign(body, { profileTitle: title, userOccupation: title });
         if (f.desc.trim()) body.desc = f.desc.trim();
         if (f.kind === "product") body.userStore = { ...(currentUser.userStore || {}), storeName: f.shop.trim(), storeCat: f.shopCategory, storeLocation: f.place };

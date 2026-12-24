@@ -79,8 +79,8 @@ const SupervisorPage = () => {
             <div className="flex gap-4">
               <img src={avatar(s)} alt="" className="w-20 h-20 rounded-full object-cover" />
               <div>
-                <h1 className="text-2xl font-semibold">{userName(s)}</h1>
-                <p className="text-[#222]">{p.headline}</p>
+                <h1 className="text-2xl font-semibold"><bdi>{userName(s)}</bdi></h1>
+                <p dir="auto" className="text-[#222]">{p.headline}</p>
                 <p className="text-sm text-gray-500 mt-1">
                   {p.yearsExperience} {t("years managing projects · fee")} {p.minFeePercent}–{p.maxFeePercent}{t("% of the budget ·")}{" "}
                   {([s.city, s.state].filter(Boolean).length ? [s.city, s.state] : [s.country]).filter(Boolean).map((x) => t(x)).join(", ")}
@@ -149,10 +149,10 @@ const SupervisorPage = () => {
                     <div className="flex items-center gap-2">
                       <Stars value={r.star} />
                       <span className="text-xs text-gray-500">
-                        {userName(r.client)} · {formatDate(r.createdAt)}
+                        <bdi>{userName(r.client)}</bdi> · {formatDate(r.createdAt)}
                       </span>
                     </div>
-                    <p className="text-sm mt-1">{r.desc}</p>
+                    <p dir="auto" className="text-sm mt-1">{r.desc}</p>
                   </li>
                 ))}
               </ul>

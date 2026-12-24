@@ -5,7 +5,7 @@ import { Fragment, useContext, useEffect, useId, useRef, useState } from "react"
 import { Link, useLocation } from "react-router-dom";
 import { FiArrowUp, FiRotateCcw, FiSquare, FiX } from "react-icons/fi";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import i18n, { t } from "../../i18n";
+import i18n, { t, N_ } from "../../i18n";
 import "./assistant.css";
 
 // The only paths a link in an answer may open: the same list the server keeps in
@@ -19,10 +19,10 @@ const STORE = "fs-assistant";
 const MAX_TURNS = 12;
 
 const suggestionsFor = (user, path) => {
-  if (path.startsWith("/message")) return ["How do I send a custom offer?", "How do payments work?"];
-  if (user?.isSeller) return ["How do I get my first client?", "When do I get paid?", "How do I publish a service?"];
-  if (user) return ["How do I post a project?", "How do I choose between people and AI agents?", "How do payments work?"];
-  return ["What is FreelySlah?", "How do I post a project?", "How do I start selling?", "Find a plumber near me"];
+  if (path.startsWith("/message")) return [N_("How do I send a custom offer?"), N_("How do payments work?")];
+  if (user?.isSeller) return [N_("How do I get my first client?"), N_("When do I get paid?"), N_("How do I publish a service?")];
+  if (user) return [N_("How do I post a project?"), N_("How do I choose between people and AI agents?"), N_("How do payments work?")];
+  return [N_("What is FreelySlah?"), N_("How do I post a project?"), N_("How do I start selling?"), N_("Find a plumber near me")];
 };
 
 // ---------- safe markdown subset ----------

@@ -5,7 +5,7 @@ import { toast } from "react-toastify";
 import { Card, Container, EmptyState, Modal, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import { PROPOSAL_STATUS } from "../Project/Project.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { formatDZD, timeAgo } from "../../utils/format";
+import { formatDZD, PROJECT_STATUS, timeAgo } from "../../utils/format";
 import { t } from "../../i18n";
 import { askConfirm } from "../../components/Dialogs/dialogs";
 
@@ -82,16 +82,16 @@ const Proposals = () => {
                     {p.kind === "supervisor"
                       ? t("As supervisor · ")
                       : p.roleId
-                        ? `Role: ${p.project?.roles?.find((r) => r._id === p.roleId)?.title || "team member"} · `
+                        ? `${t("Role")}: ${p.project?.roles?.find((r) => r._id === p.roleId)?.title || t("team member")} · `
                         : ""}
                     {p.recommendation?.by && t("★ Recommended · ")}
                     {t("Sent")} {timeAgo(p.createdAt)} · {formatDZD(p.totalPrice)}
-                    {p.project?.status && p.project.status !== "open" && ` · project ${p.project.status.replace("_", " ")}`}
+                    {p.project?.status && p.project.status !== "open" && ` · ${t("Project")}: ${t(PROJECT_STATUS[p.project.status] || p.project.status)}`}
                   </p>
                 </div>
                 <StatusBadge status={p.status} map={PROPOSAL_STATUS} />
               </div>
-              <p className="text-sm text-[#444] mt-3 line-clamp-2">{p.coverLetter}</p>
+              <p dir="auto" className="text-sm text-[#444] mt-3 line-clamp-2">{p.coverLetter}</p>
               {p.status === "pending" && (
                 <div className="flex gap-3 mt-3 text-sm">
                   <button className="text-fs-brand hover:underline" onClick={() => setEditing({ ...p })}>{t("Edit")}</button>

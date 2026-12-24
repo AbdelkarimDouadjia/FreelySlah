@@ -4,17 +4,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { formatDZD, formatDateTime } from "../../utils/format";
+import { codeLabel, formatDateTime, formatDZD, payoutLabel } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
+import { useServerText } from "../../i18n/serverText";
 
 const W_STATUS = {
   pending: { label: N_("Pending"), color: "bg-yellow-100 text-yellow-800" },
   paid: { label: N_("Paid"), color: "bg-green-100 text-green-800" },
   rejected: { label: N_("Rejected"), color: "bg-red-100 text-red-800" },
 };
-export const PAYOUT_LABELS = { ccp: "CCP (Algérie Poste)", baridimob: "BaridiMob / RIP", bank: "Bank transfer (RIB)" };
 
 const Wallet = () => {
+  const say = useServerText();
   const qc = useQueryClient();
   const [tab, setTab] = useState("transactions");
   const [amount, setAmount] = useState("");
@@ -80,7 +81,7 @@ const Wallet = () => {
                 {data.transactions.map((t) => (
                   <li key={t._id} className="flex items-center justify-between gap-4 p-4">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{t.description || t.type}</p>
+                      <p className="text-sm font-medium truncate">{t.description ? say(t.description) : codeLabel(t.type)}</p>
                       <p className="text-xs text-gray-500">{formatDateTime(t.createdAt)}</p>
                     </div>
                     <span className={`font-semibold whitespace-nowrap ${t.amount >= 0 ? "text-fs-brand" : "text-red-600"}`}>
@@ -97,7 +98,7 @@ const Wallet = () => {
               {data.withdrawals.map((w) => (
                 <li key={w._id} className="flex items-center justify-between gap-4 p-4">
                   <div>
-                    <p className="text-sm font-medium">{formatDZD(w.amount)} → {PAYOUT_LABELS[w.method] || w.method}</p>
+                    <p className="text-sm font-medium">{formatDZD(w.amount)} → {payoutLabel(w.method)}</p>
                     <p className="text-xs text-gray-500">{formatDateTime(w.createdAt)}{w.adminNote && ` · ${w.adminNote}`}</p>
                   </div>
                   <StatusBadge status={w.status} map={W_STATUS} />
@@ -126,7 +127,7 @@ const Wallet = () => {
                   {tr("Request withdrawal")}
                 </button>
                 <p className="text-xs text-gray-500 mt-3">
-                  {tr("To:")} {PAYOUT_LABELS[data.payoutMethod.method]} · {data.payoutMethod.accountName} · ****
+                  {tr("To:")} {payoutLabel(data.payoutMethod.method)} · {data.payoutMethod.accountName} · ****
                   {String(data.payoutMethod.accountNumber || "").slice(-4)}
                 </p>
               </form>

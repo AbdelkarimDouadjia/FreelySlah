@@ -11,7 +11,7 @@ import env from "./config/env.js";
 import { capturedMail } from "./services/mailer.js";
 import { sanitize, apiLimiter } from "./middleware/security.js";
 import { notFound, errorHandler } from "./middleware/error.js";
-import { PUBLIC_FOLDERS, uploadRoot } from "./services/storage.js";
+import { PUBLIC_FOLDERS, restorePublic, uploadRoot } from "./services/storage.js";
 import { renderPage, robots, sitemap } from "./services/pageMeta.js";
 import { asyncHandler } from "./utils/helpers.js";
 import fileRoute from "./routes/file.route.js";
@@ -108,6 +108,10 @@ export const createApp = () => {
   // files written there before private storage existed) is refused; private files go through
   // /api/files/:id. Served files can't run scripts or be sniffed into HTML.
   app.use("/uploads/:folder", (req, res, next) => (PUBLIC_FOLDERS.has(req.params.folder) ? next() : res.status(404).end()));
+  app.get("/uploads/:folder/:name", asyncHandler(async (req, res, next) => {
+    await restorePublic(req.params.folder, req.params.name);
+    next();
+  }));
   app.use(
     "/uploads",
     express.static(uploadRoot(), {

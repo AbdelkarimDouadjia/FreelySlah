@@ -60,11 +60,13 @@ const refused = async (res, statuses, code) => {
   if (code) expect(body.code === code || JSON.stringify(body).includes(code), `expected ${code}: ${JSON.stringify(body).slice(0, 160)}`);
 };
 
+const SPOT = `Bab Ezzouar ${Date.now() % 100000}`; // told apart from the visits of earlier runs
+const PROBLEM = `Water heater leaks (${SPOT.split(" ").at(-1)})`;
 let gigId = "";
 let plumberId = "";
 let firstTime = "";
 let movedTime = "";
-const WHERE = { mode: "onsite", wilaya: "Algiers", note: "Bab Ezzouar, building 12" };
+const WHERE = { mode: "onsite", wilaya: "Algiers", note: `${SPOT}, building 12` };
 
 await as(PLUMBER);
 await step("the plumber sets 90-minute appointments on their on-site service", async () => {
@@ -109,19 +111,19 @@ await step("the client pays the visit fee into escrow and requests an on-site vi
   expect(fee > 0 && feeText.replace(/[^\d]/g, "").includes(String(fee)), `the visit fee ${fee} is shown (${feeText})`);
   await panel.getByTestId("slot").filter({ hasText: /^08:00$/ }).first().click();
   await panel.locator("select").first().selectOption("Algiers");
-  await panel.locator('input[placeholder^="Address"]').fill("Bab Ezzouar, building 12");
-  await panel.locator("textarea").fill("Water heater leaks");
+  await panel.locator('input[placeholder^="Address"]').fill(`${SPOT}, building 12`);
+  await panel.locator("textarea").fill(PROBLEM);
   await panel.getByText("Test payment", { exact: true }).click();
   await panel.getByRole("button", { name: /^Pay .* and request / }).click();
   await page.waitForURL(/\/payment\/mock/);
   await page.getByRole("button", { name: "Simulate successful payment" }).click();
   await page.getByText("Payment successful!").waitFor();
   await page.goto(`${BASE}/appointments`);
-  const row = page.getByTestId("booking-row").filter({ hasText: "Water heater leaks" }).first();
+  const row = page.getByTestId("booking-row").filter({ hasText: PROBLEM }).first();
   await row.getByText("Waiting for the seller").waitFor();
   await row.getByTestId("visit-fee-state").getByText(/held in escrow/).waitFor();
   const mine = await api("/bookings");
-  const b = mine.find((x) => x.gigId === gigId && x.status === "requested");
+  const b = mine.find((x) => x.gigId === gigId && x.status === "requested" && x.where?.note?.includes(SPOT));
   firstTime = b?.start;
   expect(b?.payment === "paid" && b.fee === fee, `paid visit stored (${b?.payment}, ${b?.fee})`);
 });
@@ -129,7 +131,7 @@ await step("the client pays the visit fee into escrow and requests an on-site vi
 await as(PLUMBER);
 await step("the plumber sees the address and confirms", async () => {
   await page.goto(`${BASE}/appointments`);
-  const row = page.getByTestId("booking-row").filter({ hasText: "Bab Ezzouar" }).first();
+  const row = page.getByTestId("booking-row").filter({ hasText: SPOT }).first();
   await row.waitFor();
   await row.getByRole("button", { name: "Confirm" }).click();
   await row.getByText("Confirmed").waitFor();
@@ -138,7 +140,7 @@ await step("the plumber sees the address and confirms", async () => {
 await as(CLIENT);
 await step("the client proposes another time; the old one stays until it is accepted", async () => {
   await page.goto(`${BASE}/appointments`);
-  const row = page.getByTestId("booking-row").filter({ hasText: "Water heater leaks" }).first();
+  const row = page.getByTestId("booking-row").filter({ hasText: PROBLEM }).first();
   await row.getByRole("button", { name: "Propose another time" }).click();
   const select = row.getByLabel("New time");
   await select.waitFor();
@@ -154,12 +156,12 @@ await step("the client proposes another time; the old one stays until it is acce
 await as(PLUMBER);
 await step("the plumber accepts the new time; the client sees it confirmed", async () => {
   await page.goto(`${BASE}/appointments`);
-  const row = page.getByTestId("booking-row").filter({ hasText: "Bab Ezzouar" }).first();
+  const row = page.getByTestId("booking-row").filter({ hasText: SPOT }).first();
   await row.getByText(/New time proposed:/).waitFor();
   await row.getByRole("button", { name: "Accept" }).click();
   await row.getByText(/New time proposed:/).waitFor({ state: "detached" });
   const list = await api("/bookings?as=seller");
-  const b = list.find((x) => x.gigId === gigId && x.where?.note?.includes("Bab Ezzouar"));
+  const b = list.find((x) => x.gigId === gigId && x.where?.note?.includes(SPOT));
   expect(b.status === "confirmed" && b.start !== firstTime, "moved and still confirmed");
   movedTime = b.start;
   const slots = await (await page.request.get(`${BASE}/api/bookings/slots?gigId=${gigId}&days=14`)).json();
@@ -174,7 +176,7 @@ const LINES = [
 ];
 await step("the plumber sends a quote that deducts the visit fee", async () => {
   await page.goto(`${BASE}/appointments`);
-  const row = page.getByTestId("booking-row").filter({ hasText: "Bab Ezzouar" }).first();
+  const row = page.getByTestId("booking-row").filter({ hasText: SPOT }).first();
   await row.getByRole("button", { name: "Send a quote" }).click();
   const form = row.getByTestId("quote-form");
   await form.getByRole("button", { name: "+ Add a line" }).click();

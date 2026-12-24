@@ -9,6 +9,7 @@ import path from "node:path";
 import env from "../config/env.js";
 import StoredFile from "../models/storedFile.model.js";
 import { clamdScan } from "./malwareScan.js";
+import { drop, publicKeys, restore, vaultKey } from "./fileVault.js";
 import { deletePrivate, privateRoot, quarantineBuffer, uploadRoot } from "./storage.js";
 
 export const rescanFiles = async ({ log = () => {} } = {}) => {
@@ -21,7 +22,9 @@ export const rescanFiles = async ({ log = () => {} } = {}) => {
       report.notOnDisk += 1; // Cloudinary: scanned at upload only
       continue;
     }
-    const buffer = await fs.readFile(path.resolve(privateRoot(), rec.key)).catch(() => null);
+    const at = path.resolve(privateRoot(), rec.key);
+    await restore(vaultKey("private", rec.key), at).catch(() => {}); // the disk may have been wiped
+    const buffer = await fs.readFile(at).catch(() => null);
     if (!buffer) {
       report.missing += 1;
       continue;
@@ -40,6 +43,7 @@ export const rescanFiles = async ({ log = () => {} } = {}) => {
   }
 
   const root = uploadRoot();
+  for (const key of await publicKeys()) await restore(vaultKey("public", key), path.join(root, key)).catch(() => { report.missing += 1; });
   const entries = await fs.readdir(root, { recursive: true, withFileTypes: true }).catch(() => []);
   for (const e of entries) {
     if (!e.isFile()) continue;
@@ -53,6 +57,7 @@ export const rescanFiles = async ({ log = () => {} } = {}) => {
     report.infected += 1;
     const rel = path.relative(root, full);
     await quarantineBuffer({ buffer, fileName: path.basename(rel), folder: rel.split(path.sep)[0] || "public", signature: scan.signature, source: "rescan", publicPath: rel });
+    await drop(vaultKey("public", rel)); // or the next visit would bring it back
     await fs.rm(full, { force: true });
     log(`infected: public ${rel}: ${scan.signature}`);
   }

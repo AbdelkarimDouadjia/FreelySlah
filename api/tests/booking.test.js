@@ -5,6 +5,7 @@ import { app, setupDb, teardownDb, newUser, gigPayload } from "./helpers.js";
 import User from "../models/user.model.js";
 import Booking from "../models/booking.model.js";
 import Gig from "../models/gig.model.js";
+import Notification from "../models/notification.model.js";
 import { freeSlots } from "../services/booking.js";
 
 before(setupDb);
@@ -227,4 +228,15 @@ test("where: remote-only and on-site-only services, and the travel radius", asyn
   const near = await book(a.agent, s.gig._id, free[0].start, { where: { mode: "onsite", wilaya: "alger", note: "Bab Ezzouar" } });
   assert.equal(near.status, 201, JSON.stringify(near.body));
   assert.deepEqual([near.body.where.mode, near.body.where.wilaya], ["onsite", "Algiers"]);
+});
+
+test("notifications give the time of an appointment as it is in Algeria", async () => {
+  const s = await seller();
+  const c = await newUser();
+  const start = (await slots(s.gig._id)).slots[0].start;
+  assert.equal((await book(c.agent, s.gig._id, start)).status, 201);
+  const [y, m, d] = new Date(+new Date(start) + HOUR).toISOString().slice(0, 10).split("-");
+  const time = new Date(+new Date(start) + HOUR).toISOString().slice(11, 16);
+  const n = await Notification.findOne({ userId: String(s.user._id), title: "New appointment request" });
+  assert.ok(n.message.includes(`${d}/${m}/${y} ${time}.`), n.message);
 });

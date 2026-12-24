@@ -22,7 +22,7 @@ const Settings = () => {
           <p className="st-eyebrow">{t("Account settings")}</p>
           <h1>{t("Settings")}</h1>
           <p className="st-sub">
-            <span>{userName(currentUser)}</span>
+            <span><bdi>{userName(currentUser)}</bdi></span>
             {currentUser?.email && <span>{currentUser.email}</span>}
             {currentUser?.isIdVerified && (
               <span className="st-verified"><FiShield aria-hidden="true" />{t("Identity verified")}</span>

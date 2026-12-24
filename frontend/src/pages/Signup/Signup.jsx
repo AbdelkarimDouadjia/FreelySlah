@@ -7,7 +7,7 @@ import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { safeNextPath } from "../../utils/format.js";
 import { countryOptions } from "../../constants/countries";
-import { t } from "../../i18n";
+import { t, N_ } from "../../i18n";
 import AuthLayout, { AuthField, GoogleButton, PasswordInput } from "../Auth/AuthLayout.jsx";
 import RoleCards, { ROLES, saveIntent, savedIntent } from "../Auth/RoleCards.jsx";
 
@@ -20,7 +20,7 @@ export const passwordScore = (p) => {
   if (/[A-Z]/.test(p) + /[0-9]/.test(p) + /[^A-Za-z0-9]/.test(p) + /\s/.test(p) >= 2) s += 1;
   return Math.min(s, 4);
 };
-const SCORE_LABEL = ["", "Too short", "Good", "Strong", "Very strong"];
+const SCORE_LABEL = ["", N_("Too short"), N_("Good"), N_("Strong"), N_("Very strong")];
 
 const Signup = () => {
   const { updateUser } = useContext(AuthContext);

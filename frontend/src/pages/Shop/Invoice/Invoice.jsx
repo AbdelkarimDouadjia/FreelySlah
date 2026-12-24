@@ -2,7 +2,7 @@ import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Spinner, Wordmark } from "../../../components/ui";
 import newRequest from "../../../utils/newRequest";
-import { PAYMENT_LABELS, formatDZD, formatDate, userName } from "../../../utils/format";
+import { ORDER_STATUS, paymentLabel, formatDZD, formatDate, userName } from "../../../utils/format";
 import { t } from "../../../i18n";
 
 /** Printable invoice for an order (buyer, seller or admin). */
@@ -35,52 +35,52 @@ export default function Invoice() {
             <Wordmark className="wordmark--large" />
             <div className="text-end text-sm">
               <p className="text-xl font-semibold">{t("Invoice")}</p>
-              <p className="text-gray-500">#{o.invoiceNumber || o._id}</p>
+              <p className="text-gray-500"><bdi dir="ltr">#{o.invoiceNumber || o._id}</bdi></p>
               <p className="text-gray-500">{t("Date:")} {formatDate(o.paidAt || o.createdAt)}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-6 text-sm mb-10">
             <div>
               <p className="text-gray-500 mb-1">{t("Billed to")}</p>
-              <p className="font-medium">{o.shippingAddress?.fullName || userName(o.buyer)}</p>
+              <p className="font-medium"><bdi>{o.shippingAddress?.fullName || userName(o.buyer)}</bdi></p>
               {o.shippingAddress?.address && <p>{o.shippingAddress.address}</p>}
               {o.shippingAddress?.city && <p>{[o.shippingAddress.city, o.shippingAddress.state].filter(Boolean).join(", ")}</p>}
               {o.shippingAddress?.phone && <p>{o.shippingAddress.phone}</p>}
             </div>
             <div className="text-end">
               <p className="text-gray-500 mb-1">{t("Seller")}</p>
-              <p className="font-medium">{o.seller?.userStore?.storeName || userName(o.seller)}</p>
+              <p className="font-medium"><bdi>{o.seller?.userStore?.storeName || userName(o.seller)}</bdi></p>
               <p>{[o.seller?.city, o.seller?.country].filter(Boolean).map((x) => t(x)).join(", ")}</p>
             </div>
           </div>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-start text-gray-500">
-                <th className="py-2">{t("Description")}</th>
-                <th className="py-2 text-end">{t("Qty")}</th>
-                <th className="py-2 text-end">{t("Unit price")}</th>
-                <th className="py-2 text-end">{t("Amount")}</th>
+                <th className="py-2 text-start">{t("Description")}</th>
+                <th className="py-2 ps-4 text-end">{t("Qty")}</th>
+                <th className="py-2 ps-4 text-end">{t("Unit price")}</th>
+                <th className="py-2 ps-4 text-end">{t("Amount")}</th>
               </tr>
             </thead>
             <tbody>
               {lines.map((l, i) => (
                 <tr key={i} className="border-b">
-                  <td className="py-3">{l.label}</td>
-                  <td className="py-3 text-end">{l.qty}</td>
-                  <td className="py-3 text-end">{formatDZD(l.unit)}</td>
-                  <td className="py-3 text-end">{formatDZD(l.unit * l.qty)}</td>
+                  <td dir="auto" className="py-3">{l.label}</td>
+                  <td className="py-3 ps-4 text-end">{l.qty}</td>
+                  <td className="py-3 ps-4 text-end">{formatDZD(l.unit)}</td>
+                  <td className="py-3 ps-4 text-end">{formatDZD(l.unit * l.qty)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
                 <td colSpan={3} className="py-4 text-end font-semibold">{t("Total (DZD)")}</td>
-                <td className="py-4 text-end font-semibold">{formatDZD(o.price)}</td>
+                <td className="py-4 ps-4 text-end font-semibold">{formatDZD(o.price)}</td>
               </tr>
             </tfoot>
           </table>
           <p className="text-sm text-gray-500 mt-6">
-            {t("Payment:")} {PAYMENT_LABELS[o.paymentMethod] || o.paymentMethod} {t("· Status:")} {o.status.replace("_", " ")}
+            {t("Payment:")} {paymentLabel(o.paymentMethod)} {t("· Status:")} {t(ORDER_STATUS[o.status]?.label || o.status)}
           </p>
           <p className="text-xs text-gray-400 mt-10 text-center">{t("FreelySlah · Algeria · Thank you for your business.")}</p>
         </div>

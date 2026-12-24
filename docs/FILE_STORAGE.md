@@ -23,10 +23,14 @@ The uploader can always read their own file, and admins can read every private f
 
 **Project brief attachments used to be public** (anyone with the URL). They are private since Phase 3B: anonymous visitors and accounts that aren't freelancers can't open them, and once the project is staffed only the team can. The listing still shows the file names. Older brief files in the public `projects` folder are refused at once (step 6) and moved by the migration below.
 
+Closing an account erases the portrait, portfolio and shop photos it uploaded (each public upload records its owner in `PublicFile`; the hourly sweep retries what failed). Photos of its listings stay for the orders that show them, and photos uploaded before the record existed have no known owner.
+
 ## How it works
 
 1. **Upload.** `POST /api/uploads?folder=…` checks the file's bytes against the declared type (`services/fileSignature.js`). It refuses executables (PE, ELF, Mach-O, `#!` scripts), SVG, and anything whose bytes don't match its label. Folders also restrict types, so an avatar must be a picture and a credential a PDF or a picture. Then it looks inside (see *Risky file types* below).
 2. **Private storage.** A private file is written under `PRIVATE_UPLOAD_DIR` (default `private_uploads`, mode 600 and never served), or to Cloudinary as an `authenticated` asset. It gets a `StoredFile` record: owner, type, size, SHA-256, backend and key. Its URL is `/api/files/<id>`.
+   - **Hosts without a lasting disk.** With `FILES_IN_DB=true` (`services/fileVault.js`) every upload, public or private, is also written to MongoDB (GridFS bucket `filevault`). The disk is then a cache: a missing file is brought back before it is read, after the same access checks. `FILES_DB_USER_MB` and `FILES_DB_MAX_MB` limit what one account and everyone together can keep. It is ignored when Cloudinary is set.
+   - **Public photos** are resized in the browser before they are sent (`frontend/src/utils/shrinkPhoto.js`). The new copy has no camera data, so a photo doesn't reveal where it was taken.
 3. **Attaching.** When a message, delivery, proposal, workspace submission or document, project brief or credential references files, the server checks that each one is a private upload **of the same user** (`claimFiles`). It then records a binding such as `{ kind: "workspace", id: <projectId> }`. These are refused:
    - someone else's file id;
    - a public `/uploads` URL;
@@ -117,7 +121,7 @@ Every upload, public or private, is scanned by ClamAV before anything is written
 - **Infected:** refused with 422 (*“notes.txt” looks like malware (Eicar-Test-Signature) and was not accepted*). The bytes are kept in `PRIVATE_UPLOAD_DIR/_quarantine/malware/` with a `QuarantinedFile` record (owner, folder, name, size, SHA-256, signature). That folder is never served: not by `/uploads`, not by `/api/files`.
 - **Scanner unreachable, timed out or answering with an error:** the upload is refused with 503 and nothing is stored. A scanner outage pauses uploads; it never lets an unscanned file in.
 - **Admin → Quarantine** lists the flagged files: owner, signature, and whether the file was refused at upload or found by a rescan. It never offers the bytes for download. Erasing is audited.
-- **Files stored before scanning was on:** `node scripts/scanFiles.js` scans private files without `scannedAt` and every public upload. An infected private file is copied to the quarantine and unlinked (its links stop working); an infected public file is moved out of the served folder. Run it once after enabling scanning, and again after a signature update if you want old files rechecked. Files on Cloudinary are only scanned at upload.
+- **Files stored before scanning was on:** `node scripts/scanFiles.js` scans private files without `scannedAt` and every public upload, including those only kept in the database. An infected private file is copied to the quarantine and unlinked (its links stop working); an infected public file is moved out of the served folder. Run it once after enabling scanning, and again after a signature update if you want old files rechecked. Files on Cloudinary are only scanned at upload.
 
 **Configuration:**
 - `MALWARE_SCAN=clamav`, `CLAMAV_HOST`, `CLAMAV_PORT`, `CLAMAV_TIMEOUT_MS`.

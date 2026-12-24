@@ -1,5 +1,6 @@
 import axios from "axios";
 import i18n from "../i18n";
+import { serverText } from "../i18n/serverText";
 
 // In development Vite proxies /api to the backend (see vite.config.js), so the
 // frontend and API share one origin and the auth cookie just works.
@@ -13,12 +14,11 @@ const newRequest = axios.create({
 });
 
 /** Human readable message for any axios error. */
-// API messages are English; the ones with a translation (same text as the key) are shown translated.
 export const getErrorMessage = (err, fallback = "Something went wrong. Please try again.") => {
   const data = err?.response?.data;
   const tr = (m) => i18n.t(m);
-  if (typeof data === "string" && data) return tr(data);
-  if (data?.message) return tr(data.message);
+  if (typeof data === "string" && data) return serverText(data);
+  if (data?.message) return serverText(data.message);
   if (err?.code === "ECONNABORTED") return tr("The server took too long to respond.");
   if (err?.message === "Network Error") return tr("Cannot reach the server. Check your connection.");
   return tr(fallback);

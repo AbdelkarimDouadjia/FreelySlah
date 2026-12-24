@@ -12,7 +12,7 @@ import { Modal, Stars } from "../../components/ui";
 import CustomOfferButton from "../../components/CustomOfferButton.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
-import { avatar, formatDate, timeAgo, userName } from "../../utils/format";
+import { avatar, formatDate, timeAgo, userName, jobTitle } from "../../utils/format";
 import i18n, { langInfo, t as tr, N_ } from "../../i18n";
 import "./message.css";
 
@@ -290,14 +290,14 @@ const Message = () => {
                   <Avatar conv={c} />
                   <span className="ms-item-main">
                     <span className="ms-item-top">
-                      <b>{convName(c)}</b>
+                      <b dir="auto">{convName(c)}</b>
                       <time>{timeAgo(c.lastMessageAt || c.updatedAt)}</time>
                     </span>
                     <span className="ms-item-bottom">
                       <span className="ms-preview">
                         {c.isGroup && <FiUsers aria-hidden="true" />}
                         {mineLast && <span className="ms-you">{tr("You:")}</span>}
-                        <span className="ms-preview-text">{c.lastMessage || tr("Say hello")}</span>
+                        <span dir="auto" className="ms-preview-text">{c.lastMessage || tr("Say hello")}</span>
                       </span>
                       {c.unreadCount > 0 && <span className="ms-badge">{c.unreadCount}</span>}
                     </span>
@@ -340,7 +340,7 @@ const Message = () => {
               <button type="button" className="ms-who" onClick={() => setDetails((d) => !d)} aria-expanded={details}>
                 <Avatar conv={conversation} size={42} />
                 <span>
-                  <b>{convName(conversation)}</b>
+                  <b dir="auto">{convName(conversation)}</b>
                   <small className={typing ? "is-typing" : other?.isOnline ? "is-online" : ""}>{status}</small>
                 </span>
               </button>
@@ -369,9 +369,9 @@ const Message = () => {
                     <div key={row.key} className={`ms-row ${mine ? "is-mine" : ""} ${row.grouped ? "is-grouped" : ""} ${row.tail ? "is-tail" : ""}`}>
                       {!mine && <span className="ms-row-av">{row.tail && <img src={avatar(author)} alt="" />}</span>}
                       <div className="ms-bubble-wrap">
-                        {conversation.isGroup && !mine && !row.grouped && <span className="ms-author">{userName(author)}</span>}
+                        {conversation.isGroup && !mine && !row.grouped && <span className="ms-author"><bdi>{userName(author)}</bdi></span>}
                         <div className="ms-bubble">
-                          {m.desc && <p>{m.desc}</p>}
+                          {m.desc && <p dir="auto">{m.desc}</p>}
                           {m.attachments?.length > 0 && (
                             <div className="ms-files">
                               {m.attachments.map((a) => isImage(a) ? (
@@ -459,7 +459,7 @@ const Message = () => {
             <h3>{convName(conversation)}</h3>
             {!conversation.isGroup && other && (
               <>
-                {other.userOccupation && <p>{other.userOccupation}</p>}
+                {jobTitle(other) && <p><bdi>{jobTitle(other)}</bdi></p>}
                 {(other.city || other.country) && <p className="muted">{[other.city, other.country].filter(Boolean).map((x) => tr(x)).join(", ")}</p>}
                 {other.ratingCount > 0 && <Stars value={other.ratingSum / other.ratingCount} count={other.ratingCount} />}
               </>

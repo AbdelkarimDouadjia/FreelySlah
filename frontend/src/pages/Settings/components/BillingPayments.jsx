@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { FiCreditCard, FiFileText, FiLock, FiTruck } from "react-icons/fi";
 import newRequest from "../../../utils/newRequest";
-import { PAYMENT_LABELS } from "../../../utils/format";
+import { paymentLabel } from "../../../utils/format";
 import { t } from "../../../i18n";
 
 const ICONS = { cod: FiTruck };
@@ -31,7 +31,7 @@ const BillingPayments = () => {
           <ul className="st-pay" style={{ listStyle: "none", padding: 0 }}>
             {methods.map((m) => {
               const Icon = ICONS[m] || FiCreditCard;
-              return <li key={m}><Icon aria-hidden="true" />{PAYMENT_LABELS[m] || m}</li>;
+              return <li key={m}><Icon aria-hidden="true" />{paymentLabel(m)}</li>;
             })}
           </ul>
         )}

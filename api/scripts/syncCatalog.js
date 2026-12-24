@@ -55,7 +55,7 @@ export const missing = (lang) => {
   return { file, dict, add: wanted.filter(([en, tr]) => !(en in dict) && (tr !== en || lang === "fr")) };
 };
 
-export const upToDate = () => fs.readFileSync(FILE, "utf8").replace(/\r\n/g, "\n") === source() && !missing("fr").add.length && !missing("ar").add.length;
+export const upToDate = () => fs.readFileSync(FILE, "utf8").replace(/\r\n/g, "\n") === source().replace(/\r\n/g, "\n") && !missing("fr").add.length && !missing("ar").add.length;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes("--check")) {
