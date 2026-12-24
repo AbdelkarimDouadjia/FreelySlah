@@ -25,6 +25,7 @@
 body,body .market-home,main#content{background:var(--paper)}
 body{color:var(--ink)}
 :where(main) :where(h1,h2){font-family:var(--display);font-weight:600;letter-spacing:-.015em;color:var(--ink)}
+:where(main) :where(.text-white) :where(h1,h2){color:inherit} /* on a dark band the heading takes the band's own colour */
 :lang(ar) :where(main) :where(h1,h2){font-family:var(--display-ar);font-weight:700;letter-spacing:normal;line-height:1.45}
 ::selection{background:var(--lime);color:var(--ink)}
 

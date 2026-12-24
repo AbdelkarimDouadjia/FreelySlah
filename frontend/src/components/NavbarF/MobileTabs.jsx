@@ -25,7 +25,7 @@ export default function MobileTabs({ user, unread, onSearch }) {
         return search ? (
           <button key={label} type="button" onClick={onSearch}>{body}</button>
         ) : (
-          <NavLink key={label} to={to} end={end} className={main ? "is-main" : ""} aria-label={count > 0 ? `${label} ${count}` : name}>
+          <NavLink key={label} to={to} end={end} className={main ? "is-main" : ""} aria-label={count > 0 ? `${label} ${count}` : name && `${label}: ${name}`}>
             {body}{count > 0 && <span className="nt-badge" aria-hidden="true">{count > 99 ? "99+" : count}</span>}
           </NavLink>
         );

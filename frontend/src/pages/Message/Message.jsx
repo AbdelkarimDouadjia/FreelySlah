@@ -17,7 +17,7 @@ import { avatar, formatDate, timeAgo, userName, jobTitle } from "../../utils/for
 import i18n, { langInfo, t as tr, N_ } from "../../i18n";
 import "./message.css";
 
-const convName = (c) => (c?.isGroup ? c.title : userName(c?.otherUser));
+const convName = (c) => (c?.isGroup ? String(c.title || "").replace(/^Team ·/, tr("Team ·")) : userName(c?.otherUser));
 const time = (d) => new Date(d).toLocaleTimeString(langInfo(i18n.language).intl, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const dayKey = (d) => new Date(d).toDateString();
 const dayLabel = (d) => {

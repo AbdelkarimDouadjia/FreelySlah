@@ -73,6 +73,8 @@
 .role-desk :is(th,td) > a {display:inline-flex;align-items:center}
 .role-desk th {background:var(--desk-cream);color:var(--desk-subtle)}
 .role-desk :is(td,th) {overflow-wrap:anywhere}
+/* only names and emails may break anywhere: a price, a status or a button stays whole */
+.desk-admin-table :is(td,th):nth-child(n+3),.desk-admin-table td:nth-child(n+3) :is(p,a,button) {overflow-wrap:normal}
 .role-desk table {min-width:40rem}
 .role-desk .desk-rail {display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr);gap:2rem}
 .desk-rail > div {min-width:0}

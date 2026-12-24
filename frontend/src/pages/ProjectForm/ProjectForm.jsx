@@ -626,10 +626,10 @@ const ProjectForm = () => {
                       {f.roles
                         .filter((x) => x.key !== r.key)
                         .map((x) => (
-                          <label key={x.key} className="flex items-center gap-1 cursor-pointer">
+                          <label key={x.key} className="flex items-center gap-1.5 min-h-7 cursor-pointer">
                             <input
                               type="checkbox"
-                              className="accent-fs-brand"
+                              className="w-6 h-6 accent-fs-brand"
                               checked={(r.dependsOn || []).includes(x.key)}
                               onChange={(e) =>
                                 updateRole(r.key, "dependsOn", e.target.checked ? [...(r.dependsOn || []), x.key] : (r.dependsOn || []).filter((k) => k !== x.key))
@@ -721,7 +721,7 @@ const ProjectForm = () => {
             <ul className="text-sm space-y-1">
               {existing.data.attachments.map((a) => (
                 <li key={a._id} className="flex items-center gap-2">
-                  <input type="checkbox" className="accent-fs-brand" checked={keep?.includes(a._id)} onChange={(e) => setKeep((k) => (e.target.checked ? [...k, a._id] : k.filter((x) => x !== a._id)))} />
+                  <input type="checkbox" aria-label={a.fileName} className="w-6 h-6 accent-fs-brand" checked={keep?.includes(a._id)} onChange={(e) => setKeep((k) => (e.target.checked ? [...k, a._id] : k.filter((x) => x !== a._id)))} />
                   <a href={a.url} target="_blank" rel="noreferrer" className="underline">
                     {a.fileName}
                   </a>
