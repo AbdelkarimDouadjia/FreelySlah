@@ -6,7 +6,7 @@ import { DeskHeader, DeskQueue, DeskSection, DeskStats } from "../HomeClient/Des
 import { Card, Container, EmptyState, ErrorState, Modal, Pagination, Spinner, StatusBadge } from "../../components/ui";
 import useQueryParams from "../../hooks/useQueryParams";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { codeLabel, formatDate, formatDateTime, formatDZD, paymentLabel, payoutLabel, userName } from "../../utils/format";
+import { PROJECT_STATUS, codeLabel, formatDate, formatDateTime, formatDZD, paymentLabel, payoutLabel, userName } from "../../utils/format";
 import { t, N_ } from "../../i18n";
 import { askConfirm, askText } from "../../components/Dialogs/dialogs";
 
@@ -630,7 +630,7 @@ const Listings = ({ kind }) => {
           [N_("Category"), (x) => x.category],
           [N_("Price"), (x) => formatDZD(x.startingPrice ?? x.price ?? x.fixedPrice ?? x.hourlyRateFrom)],
           [N_("Created"), (x) => formatDate(x.createdAt)],
-          [N_("Status"), (x) => (kind === "projects" ? x.status : x.isActive ? t("Live") : t("Hidden"))],
+          [N_("Status"), (x) => (kind === "projects" ? t(PROJECT_STATUS[x.status] || x.status) : x.isActive ? t("Live") : t("Hidden"))],
           ["", (x) =>
             kind === "projects" ? (
               ["open", "closed"].includes(x.status) && (

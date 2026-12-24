@@ -9,13 +9,15 @@ const books = {};
 const waiting = new Set();
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Sentences whose value is a category or a wilaya, not something a person wrote
+const LISTED = /^(offers|based in|in the category|in the wilaya of) /;
 const compile = ({ texts, values }) => ({
   texts, values,
   // the sentence with the most words of its own is tried first
   patterns: Object.keys(texts).filter((k) => k.includes("{{")).map((k) => ({ key: k, own: k.replace(/\{\{\d\}\}/g, "").length }))
     .sort((a, b) => b.own - a.own)
     // a value at the end can be empty ("… was cancelled. {{2}}", with no reason given)
-    .map(({ key }) => ({ to: texts[key], rx: new RegExp(`^${escape(key).replace(/\\\{\\\{\d\\\}\\\}/g, "(.+?)").replace(/([.:]) \(\.\+\?\)$/, "$1(?: (.+?))?")}$`, "s") })),
+    .map(({ key }) => ({ to: texts[key], inList: LISTED.test(key), rx: new RegExp(`^${escape(key).replace(/\\\{\\\{\d\\\}\\\}/g, "(.+?)").replace(/([.:]) \(\.\+\?\)$/, "$1(?: (.+?))?")}$`, "s") })),
 });
 
 /** Loads the sentences of the language in use; called at start and at each change of language. */
@@ -35,10 +37,14 @@ const isIn = (o, k) => Object.hasOwn(o, k);
 const fromBook = (book, message) => {
   if (isIn(book.texts, message)) return book.texts[message];
   if (i18n.exists(message, { lng: i18n.language, fallbackLng: [] })) return i18n.t(message);
-  const value = (v = "") => (isIn(book.values, v) ? book.values[v] : isIn(book.texts, v) ? book.texts[v] : v);
-  for (const { rx, to } of book.patterns) {
+  const value = (v = "", inList = false) => {
+    if (isIn(book.values, v)) return book.values[v];
+    if (isIn(book.texts, v)) return book.texts[v];
+    return inList && i18n.exists(v, { lng: i18n.language, fallbackLng: [] }) ? i18n.t(v) : v;
+  };
+  for (const { rx, to, inList } of book.patterns) {
     const m = rx.exec(message);
-    if (m) return to.replace(/\{\{(\d)\}\}/g, (_, n) => value(m[n])).trim();
+    if (m) return to.replace(/\{\{(\d)\}\}/g, (_, n) => value(m[n], inList)).trim();
   }
   return null;
 };

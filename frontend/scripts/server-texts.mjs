@@ -74,7 +74,7 @@ function reader() {
     if (n.type === "StringLiteral") return [n.value];
     if (n.type === "ConditionalExpression") return [...same(n.consequent), ...same(n.alternate)];
     if (n.type === "LogicalExpression") return [...(n.operator === "&&" ? [] : same(n.left)), ...same(n.right)];
-    if (n.type === "ArrayExpression") return n.elements.flatMap(same);
+    if (n.type === "ArrayExpression") return n.elements.flatMap((x) => same(x?.type === "SpreadElement" ? x.argument : x));
     if (n.type === "BinaryExpression" && n.operator === "+") {
       const [a, b] = [n.left, n.right].map((x) => (same(x).length ? same(x) : [SLOT]));
       return a.flatMap((x) => b.map((y) => x + y));
@@ -105,6 +105,7 @@ function reader() {
     if (n.type === "AwaitExpression") return same(n.argument);
     if (n.type === "CallExpression") {
       if (["trim", "slice", "join"].includes(n.callee.property?.name)) return go(n.callee.object);
+      if (n.callee.property?.name === "map" && isFn(n.arguments[0])) return go(n.arguments[0]);
       const to = n.callee.type === "Identifier" ? behind(n.callee.name, ctx) : null;
       return to && isFn(to.node) ? returned(to.node).flatMap((x) => go(x, to.ctx)) : [];
     }
@@ -166,6 +167,14 @@ export function readServer() {
           if (of("message")) add(of("message"), scope);
           if (of("description") && of("type") && file !== "services/pageMeta.js") add(of("description"), scope); // a line of the wallet
           if (of("error") && of("status")) add(of("error"), scope); // a run that stopped
+        },
+        // why someone is suggested, and what two people did together before
+        VariableDeclarator(path) {
+          if (["reasons", "relationships"].includes(path.node.id.name) && path.node.init) {
+            const pushed = path.scope.getBinding(path.node.id.name).referencePaths
+              .filter((r) => r.parent.property?.name === "push").flatMap((r) => r.parentPath.parent.arguments);
+            [path.node.init, ...pushed].forEach((x) => add(x, path.get("init").scope));
+          }
         },
         AssignmentExpression({ node, scope }) {
           if (node.left.name === "message") add(node.right, scope);
