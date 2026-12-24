@@ -33,7 +33,7 @@ export default function Invoice() {
             {t("Print / save as PDF")}
           </button>
         </div>
-        <div className="bg-white rounded-xl shadow p-8 md:p-12 print:shadow-none">
+        <div className="bg-white rounded-xl shadow p-5 sm:p-8 md:p-12 print:shadow-none">
           <div className="flex flex-wrap justify-between gap-6 mb-10">
             <Wordmark className="wordmark--large" />
             <div className="text-end text-sm">
@@ -60,25 +60,29 @@ export default function Invoice() {
             <thead>
               <tr className="border-b text-start text-gray-500">
                 <th className="py-2 text-start">{t("Description")}</th>
-                <th className="py-2 ps-4 text-end">{t("Qty")}</th>
-                <th className="py-2 ps-4 text-end">{t("Unit price")}</th>
+                <th className="py-2 ps-4 text-end max-sm:hidden">{t("Qty")}</th>
+                <th className="py-2 ps-4 text-end max-sm:hidden">{t("Unit price")}</th>
                 <th className="py-2 ps-4 text-end">{t("Amount")}</th>
               </tr>
             </thead>
             <tbody>
               {lines.map((l, i) => (
                 <tr key={i} className="border-b">
-                  <td dir="auto" className="py-3">{l.label}</td>
-                  <td className="py-3 ps-4 text-end">{l.qty}</td>
-                  <td className="py-3 ps-4 text-end">{formatDZD(l.unit)}</td>
-                  <td className="py-3 ps-4 text-end">{formatDZD(l.unit * l.qty)}</td>
+                  <td className="py-3">
+                    <bdi className="block">{l.label}</bdi>
+                    <span className="block text-gray-500 sm:hidden">{l.qty} × {formatDZD(l.unit)}</span>
+                  </td>
+                  <td className="py-3 ps-4 text-end max-sm:hidden">{l.qty}</td>
+                  <td className="py-3 ps-4 text-end max-sm:hidden">{formatDZD(l.unit)}</td>
+                  <td className="py-3 ps-4 text-end whitespace-nowrap">{formatDZD(l.unit * l.qty)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={3} className="py-4 text-end font-semibold">{t("Total (DZD)")}</td>
-                <td className="py-4 ps-4 text-end font-semibold">{formatDZD(o.price)}</td>
+                <td colSpan={2} className="max-sm:hidden" />
+                <td className="py-4 text-end font-semibold">{t("Total (DZD)")}</td>
+                <td className="py-4 ps-4 text-end font-semibold whitespace-nowrap">{formatDZD(o.price)}</td>
               </tr>
             </tfoot>
           </table>
