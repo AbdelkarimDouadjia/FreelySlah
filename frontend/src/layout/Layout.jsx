@@ -1,7 +1,7 @@
 import useDocumentTitle from "../hooks/useDocumentTitle";
 import useSiteInfo from "../hooks/useSiteInfo";
 import { Suspense, useContext, useEffect, useRef } from "react";
-import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { AuthContext } from "../context/AuthContext";
 import { useSocket } from "../context/SocketContext.jsx";
@@ -158,6 +158,13 @@ export function RequireAuth({ role, seller }) {
   return <Outlet />;
 }
 RequireAuth.propTypes = {};
+
+/** A form of its own for each thing edited: "new" never opens with what was being edited. */
+export function FormOf({ form: Form }) {
+  const { id } = useParams();
+  return <Form key={id || "new"} />;
+}
+FormOf.propTypes = {};
 
 /** Only for visitors (login/signup). */
 export function GuestOnly() {

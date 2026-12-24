@@ -12,6 +12,7 @@ import { ErrorState, Modal, Stars } from "../../components/ui";
 import CustomOfferButton from "../../components/CustomOfferButton.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
+import { dropDraft, readDraft, writeDraft } from "../../utils/drafts";
 import { avatar, formatDate, timeAgo, userName, jobTitle } from "../../utils/format";
 import i18n, { langInfo, t as tr, N_ } from "../../i18n";
 import "./message.css";
@@ -147,12 +148,21 @@ const Message = () => {
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: msgs.isFetched ? "smooth" : "auto" });
   }, [msgs.data, typing, msgs.isFetched]);
 
+  // each conversation keeps the message that wasn't sent yet
+  const shown = useRef(active);
   useEffect(() => {
-    setText("");
+    shown.current = active;
+    setText((active && readDraft(currentUser._id, `message:${active}`)) || "");
     setFiles([]);
     setEmoji(false);
     if (active) setTimeout(() => composer.current?.focus(), 50);
-  }, [active]);
+  }, [active, currentUser._id]);
+
+  const type = (v) => {
+    setText(v);
+    keepText(active, v);
+  };
+  const keepText = (conv, v) => (v ? writeDraft(currentUser._id, `message:${conv}`, v) : dropDraft(currentUser._id, `message:${conv}`));
 
   const open = (id) => {
     setActive(id);
@@ -160,7 +170,7 @@ const Message = () => {
   };
 
   const onType = (v) => {
-    setText(v);
+    type(v);
     if (socket && active && Date.now() - lastTyping.current > 1500) {
       lastTyping.current = Date.now();
       socket.emit("typing", { conversationId: active });
@@ -172,15 +182,25 @@ const Message = () => {
     const body = (override ?? text).trim();
     if ((!body && !files.length) || sending) return;
     setSending(true);
+    // the box is free for the next message at once; the text comes back if it can't be sent
+    const conv = active;
+    const own = override === undefined;
+    if (own) type("");
     try {
       const attachments = await uploadMany(files, "messages");
       const res = await newRequest.post("/messages", { conversationId: active, desc: body, attachments });
       qc.setQueryData(["messages", active], (old = []) => (old.some((x) => x._id === res.data._id) ? old : [...old, res.data]));
       qc.invalidateQueries({ queryKey: ["conversations"] });
-      setText("");
-      setFiles([]);
-      composer.current?.focus();
+      if (shown.current === conv) {
+        setFiles([]);
+        composer.current?.focus();
+      }
     } catch (err) {
+      if (own && body) {
+        const back = [body, readDraft(currentUser._id, `message:${conv}`)].filter(Boolean).join("\n");
+        keepText(conv, back);
+        if (shown.current === conv) setText(back);
+      }
       toast.error(getErrorMessage(err));
     } finally {
       setSending(false);
@@ -200,6 +220,7 @@ const Message = () => {
       toast.error(getErrorMessage(err));
       return;
     }
+    keepText(active, "");
     setActive(null);
     setDetails(false);
     navigate("/message", { replace: true });
@@ -436,7 +457,7 @@ const Message = () => {
                   <button type="button" className="ms-icon" onClick={() => setEmoji((v) => !v)} aria-expanded={emoji} aria-label={tr("Emoji")}><FiSmile /></button>
                   {emoji && (
                     <div className="ms-emoji" role="menu">
-                      {EMOJI.map((e) => <button type="button" role="menuitem" key={e} onClick={() => { setText((x) => x + e); setEmoji(false); composer.current?.focus(); }}>{e}</button>)}
+                      {EMOJI.map((e) => <button type="button" role="menuitem" key={e} onClick={() => { type(text + e); setEmoji(false); composer.current?.focus(); }}>{e}</button>)}
                     </div>
                   )}
                 </div>

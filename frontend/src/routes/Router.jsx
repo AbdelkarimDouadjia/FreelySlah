@@ -1,6 +1,6 @@
 import { lazy } from "react";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
-import { SiteLayout, BareLayout, RequireAuth, GuestOnly } from "../layout/Layout.jsx";
+import { SiteLayout, BareLayout, RequireAuth, GuestOnly, FormOf } from "../layout/Layout.jsx";
 import Crash from "../pages/Crash/Crash.jsx";
 
 const Home = lazy(() => import("../pages/Home/HomePage.jsx"));
@@ -116,8 +116,8 @@ const router = createBrowserRouter([
         { path: "/homeclient", element: <HomeClient /> },
         { path: "/agents/runs/:id", element: <AgentRun /> },
         { path: "/homefreelancer", element: <HomeFreelancer /> },
-        { path: "/createproject", element: <ProjectForm /> },
-        { path: "/updateproject/:id", element: <ProjectForm /> },
+        { path: "/createproject", element: <FormOf form={ProjectForm} /> },
+        { path: "/updateproject/:id", element: <FormOf form={ProjectForm} /> },
         { path: "/manageprojects", element: <ManageProjects /> },
         { path: "/manageprojects/:id", element: <ProjectProposals /> },
         { path: "/project/:id/workspace", element: <Workspace /> },
@@ -150,12 +150,12 @@ const router = createBrowserRouter([
         {
           element: <RequireAuth seller />,
           children: [
-            { path: "/createservice", element: <ServiceForm key="new" /> },
-            { path: "/updateservice/:id", element: <ServiceForm key="edit" /> },
+            { path: "/createservice", element: <FormOf form={ServiceForm} /> },
+            { path: "/updateservice/:id", element: <FormOf form={ServiceForm} /> },
             { path: "/manageservices", element: <ManageServices /> },
             { path: "/manageproducts", element: <ManageProducts /> },
-            { path: "/createproduct", element: <ProductForm /> },
-            { path: "/updateproduct/:id", element: <ProductForm /> },
+            { path: "/createproduct", element: <FormOf form={ProductForm} /> },
+            { path: "/updateproduct/:id", element: <FormOf form={ProductForm} /> },
             { path: "/savedprojects", element: <SavedProjects /> },
             { path: "/proposals", element: <Proposals /> },
             { path: "/wallet", element: <Wallet /> },

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import PropTypes from "prop-types";
 import { useQueryClient } from "@tanstack/react-query";
 import newRequest from "../utils/newRequest";
+import { announce, leftElsewhere, personIs } from "../utils/drafts";
 import { toast } from "react-toastify";
 import i18n, { t } from "../i18n";
 
@@ -19,6 +20,13 @@ export const AuthContextProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(read);
   // true until the session cookie has been checked against the server once
   const [checking, setChecking] = useState(true);
+  // the session ended by itself: the sign-in page says so
+  const [ended, setEnded] = useState(false);
+
+  const shownId = useRef(null);
+  useEffect(() => {
+    shownId.current = currentUser?._id || null;
+  }, [currentUser]);
 
   const [currentProject, setCurrentProject] = useState({
     _id: "",
@@ -36,21 +44,33 @@ export const AuthContextProvider = ({ children }) => {
     tierPrice: null,
   });
 
-  const updateUser = useCallback((data) => setCurrentUser(data || null), []);
+  /** Nobody asked to leave: what was being written waits for the same person (see utils/drafts.js). */
+  const sessionEnded = useCallback(() => {
+    if (read()) setEnded(true);
+    setCurrentUser(null);
+  }, []);
+  /** Someone signed in, or chose to leave (null). */
+  const updateUser = useCallback((data) => {
+    personIs(data?._id || null);
+    announce(data?._id, read()?._id);
+    setEnded(false);
+    setCurrentUser(data || null);
+  }, []);
   const updateProject = (data) => setCurrentProject(data);
 
   const refreshUser = useCallback(async () => {
     try {
       const res = await newRequest.get("/auth/session", { skipAuthRedirect: true });
-      setCurrentUser(res.data.user);
+      if (res.data.user) updateUser(res.data.user);
+      else sessionEnded(); // a visitor, or someone whose session is over
       return res.data.user;
     } catch (err) {
-      if ([401, 403].includes(err?.response?.status)) setCurrentUser(null);
+      if ([401, 403].includes(err?.response?.status)) sessionEnded();
       return null;
     } finally {
       setChecking(false);
     }
-  }, []);
+  }, [updateUser, sessionEnded]);
 
   const logout = useCallback(async () => {
     try {
@@ -62,21 +82,43 @@ export const AuthContextProvider = ({ children }) => {
         return false;
       }
     }
-    setCurrentUser(null);
+    updateUser(null);
     return true;
-  }, []);
+  }, [updateUser]);
 
   // The httpOnly cookie is the source of truth: validate the session once on load
   useEffect(() => {
+    // a tab opened again later: what it kept is only for the person still signed in
+    const known = read()?._id;
+    if (known) personIs(known);
+    else if (leftElsewhere()) personIs(null);
     refreshUser();
   }, [refreshUser]);
 
+  // The cookie is shared by every tab: signing out, or in as someone else, in one of them counts in all
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (leftElsewhere()) {
+        personIs(null);
+        setEnded(false);
+        setCurrentUser(null);
+      } else if (e.key === "currentUser") {
+        const now = read();
+        if (!now?._id || now._id === shownId.current) return;
+        // someone else: nothing the previous person had open may stay on the page
+        if (shownId.current) window.location.reload();
+        else updateUser(now);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [updateUser]);
+
   // Any 401 from the API means the cookie expired: drop the local session
   useEffect(() => {
-    const onExpired = () => setCurrentUser(null);
-    window.addEventListener("auth:expired", onExpired);
-    return () => window.removeEventListener("auth:expired", onExpired);
-  }, []);
+    window.addEventListener("auth:expired", sessionEnded);
+    return () => window.removeEventListener("auth:expired", sessionEnded);
+  }, [sessionEnded]);
 
   // The server keeps the language for the emails it sends. The answer isn't used: forms on the page
   // hold what the person is typing.
@@ -108,7 +150,7 @@ export const AuthContextProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ currentUser, updateUser, refreshUser, logout, checking, currentProject, updateProject }}
+      value={{ currentUser, updateUser, refreshUser, logout, checking, ended, currentProject, updateProject }}
     >
       {children}
     </AuthContext.Provider>

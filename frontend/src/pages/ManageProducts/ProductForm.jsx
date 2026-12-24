@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { BackLink, Card, Container, Field, Spinner } from "../../components/ui";
 import PageError from "../../components/PageError.jsx";
+import useDraft from "../../hooks/useDraft";
+import DraftNotice from "../../components/DraftNotice.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { FORM_QUERY } from "../../utils/formQuery";
 import { plainText } from "../../utils/plainText";
@@ -34,11 +36,11 @@ const ProductForm = () => {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { currentUser } = useAuth();
-  const [form, setForm] = useState(() => ({
+  const [form, setForm, unsent] = useDraft(`product:${id || "new"}`, () => ({
     ...EMPTY, // a new product starts from the shop's own category and wilaya
     category: PRODUCT_CATEGORIES.includes(currentUser?.userStore?.storeCat) ? currentUser.userStore.storeCat : "",
     location: WILAYAS.includes(currentUser?.state) ? currentUser.state : "",
-  }));
+  }), { loading: Boolean(id) });
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const existing = useQuery({
@@ -49,8 +51,10 @@ const ProductForm = () => {
   });
 
   useEffect(() => {
-    if (existing.data) setForm({ ...EMPTY, ...existing.data, description: plainText(existing.data.description) });
-  }, [existing.data]);
+    if (!existing.data) return;
+    const saved = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, existing.data[k] ?? EMPTY[k]]));
+    unsent.load({ ...saved, description: plainText(saved.description) });
+  }, [existing.data]); // eslint-disable-line react-hooks/exhaustive-deps -- once per answer
 
   if (id && existing.isLoading) return <Spinner full />;
   if (existing.isLoadingError) return <PageError error={existing.error} onRetry={existing.refetch} />; // never an empty form over a real product
@@ -101,6 +105,7 @@ const ProductForm = () => {
     };
     try {
       const res = id ? await newRequest.put(`/products/${id}`, body) : await newRequest.post("/products", body);
+      unsent.sent();
       qc.invalidateQueries({ queryKey: ["products"] });
       qc.invalidateQueries({ queryKey: ["product", id] });
       toast.success(id ? t("Product updated") : t("Product published"));
@@ -116,6 +121,7 @@ const ProductForm = () => {
     <Container className="py-10 max-w-3xl">
       <BackLink to="/manageproducts">{t("My products")}</BackLink>
       <h1 className="text-3xl font-semibold mb-6">{id ? t("Edit product") : t("Add a product")}</h1>
+      <DraftNotice draft={unsent} />
       <form onSubmit={submit} className="space-y-6">
         <Card>
           <Field label={t("Title")}>

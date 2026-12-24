@@ -2594,7 +2594,7 @@
  "Who sees it": "Qui y a accès",
  "The people you work with see your public profile and what you send them. Payment providers receive what they need to process a payment. Hosting, email and AI providers process data on our behalf. We share data with authorities only when the law requires it.": "Les personnes avec qui vous travaillez voient votre profil public et ce que vous leur envoyez. Les prestataires de paiement reçoivent ce dont ils ont besoin pour traiter un paiement. Les prestataires d'hébergement, d'e-mail et d'IA traitent des données pour notre compte. Nous ne partageons des données avec les autorités que lorsque la loi l'exige.",
  "Cookies": "Cookies",
- "We use one essential cookie to keep you signed in, and your browser stores your language, region and cart. There are no advertising or cross-site tracking cookies.": "Nous utilisons un seul cookie essentiel pour vous garder connecté, et votre navigateur enregistre votre langue, votre région et votre panier. Il n'y a aucun cookie publicitaire ni de suivi intersites.",
+ "We use one essential cookie to keep you signed in, and your browser stores your language, region and cart, and what you haven't sent yet until you close the tab or sign out. There are no advertising or cross-site tracking cookies.": "Nous utilisons un seul cookie essentiel pour vous garder connecté, et votre navigateur enregistre votre langue, votre région et votre panier, ainsi que ce que vous n'avez pas encore envoyé, jusqu'à la fermeture de l'onglet ou la déconnexion. Il n'y a aucun cookie publicitaire ni de suivi intersites.",
  "How long we keep it": "Durée de conservation",
  "While your account is open, then only what the law requires us to keep (for example payment records). Deleted messages and files are removed from backups on their normal rotation.": "Tant que votre compte est ouvert, puis uniquement ce que la loi nous oblige à conserver (par exemple les historiques de paiement). Les messages et fichiers supprimés disparaissent des sauvegardes lors de leur rotation normale.",
  "Your rights": "Vos droits",
@@ -3351,5 +3351,10 @@
  "When a page breaks, we record the error, the page and the type of browser, without your name or your account.": "Quand une page plante, nous enregistrons l'erreur, la page et le type de navigateur, sans votre nom ni votre compte.",
  "Wait for the last action to finish.": "Attendez la fin de l'action précédente.",
  "Couldn't load. Close and open this form again.": "Chargement impossible. Fermez ce formulaire et rouvrez-le.",
- "You're still signed in: we couldn't reach the server. Try again.": "Vous êtes toujours connecté : le serveur est injoignable. Réessayez."
+ "You're still signed in: we couldn't reach the server. Try again.": "Vous êtes toujours connecté : le serveur est injoignable. Réessayez.",
+ "We kept what you were writing.": "Nous avons gardé ce que vous écriviez.",
+ "Please choose your files again.": "Choisissez à nouveau vos fichiers.",
+ "Back to the saved version": "Revenir à la version enregistrée",
+ "Start over": "Recommencer",
+ "Your session ended. Sign in again to carry on.": "Votre session a pris fin. Reconnectez-vous pour continuer."
 }

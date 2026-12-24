@@ -6,6 +6,7 @@ import { Link, useLocation } from "react-router-dom";
 import { FiArrowUp, FiRotateCcw, FiSquare, FiX } from "react-icons/fi";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import i18n, { t, N_ } from "../../i18n";
+import { CHAT, PERSON_LEFT } from "../../utils/drafts";
 import "./assistant.css";
 
 // The only paths a link in an answer may open: the same list the server keeps in
@@ -15,7 +16,6 @@ const SITE_PAGES = new Set([
   "/createproject", "/findtalent", "/services", "/saved", "/findservice", "/findservice?mode=onsite", "/agents", "/supervisors", "/findjob", "/findproduct", "/become-seller", "/createservice", "/manageprojects", "/manageservices", "/orders", "/appointments", "/message", "/notifications", "/wallet", "/settings", "/settings/password-security", "/settings/billing-payments", "/shopcart", "/signup", "/login", "/forgot-password", "/help", "/contactus", "/aboutus", "/terms", "/privacy",
 ]);
 
-const STORE = "fs-assistant";
 const MAX_TURNS = 12;
 
 const suggestionsFor = (user, path) => {
@@ -72,7 +72,7 @@ export function Markdown({ text }) {
 
 const load = () => {
   try {
-    return JSON.parse(sessionStorage.getItem(STORE)) || [];
+    return JSON.parse(sessionStorage.getItem(CHAT)) || [];
   } catch {
     return [];
   }
@@ -94,11 +94,25 @@ export default function Assistant() {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(STORE, JSON.stringify(messages.slice(-MAX_TURNS * 2)));
+      sessionStorage.setItem(CHAT, JSON.stringify(messages.slice(-MAX_TURNS * 2)));
     } catch {
       /* private mode */
     }
   }, [messages]);
+
+  // someone else uses this browser now: the conversation isn't theirs to read
+  useEffect(() => {
+    const forget = () => {
+      abort.current?.abort();
+      abort.current = null;
+      setBusy(false);
+      setMessages([]);
+      setDraft("");
+      setOpen(false);
+    };
+    window.addEventListener(PERSON_LEFT, forget);
+    return () => window.removeEventListener(PERSON_LEFT, forget);
+  }, []);
 
   useEffect(() => {
     if (!open || live !== null) return;
@@ -140,8 +154,9 @@ export default function Assistant() {
     const ctrl = new AbortController();
     abort.current = ctrl;
     let text = "";
+    // an answer still arriving after "start over" has no conversation to go to
     const update = (content, done) =>
-      setMessages((old) => [...old.slice(0, -1), { role: "assistant", content, pending: !done }]);
+      abort.current === ctrl && setMessages((old) => [...old.slice(0, -1), { role: "assistant", content, pending: !done }]);
     try {
       const res = await fetch("/api/assistant/chat", {
         method: "POST",
@@ -184,8 +199,10 @@ export default function Assistant() {
       if (ctrl.signal.aborted) update(text || t("Stopped."), true);
       else update(err.message || t("The assistant is unavailable right now."), true);
     } finally {
-      setBusy(false);
-      abort.current = null;
+      if (abort.current === ctrl) {
+        setBusy(false);
+        abort.current = null;
+      }
     }
   }
 
@@ -196,6 +213,8 @@ export default function Assistant() {
 
   const reset = () => {
     stop();
+    abort.current = null;
+    setBusy(false);
     setMessages([]);
     input.current?.focus();
   };

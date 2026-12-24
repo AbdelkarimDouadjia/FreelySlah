@@ -140,3 +140,7 @@ body:has(.gx) .market-header form[role=search]{display:none}
 @media (max-width:480px){
  .ps-modes button{font-size:12px;padding:.65rem .5rem}
 }
+
+/* unsent text that was brought back */
+.draft-notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;margin-block:0 1.25rem;padding:.7rem 1rem;border:1px solid var(--line);border-radius:14px;background:var(--wash);color:var(--ink);font-size:14px;line-height:1.5}
+.draft-notice button{display:inline-flex;align-items:center;gap:.4rem;min-block-size:44px;font-weight:650;text-decoration:underline;text-underline-offset:4px}

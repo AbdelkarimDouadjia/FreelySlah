@@ -5,7 +5,7 @@ import { t, N_ } from "../../i18n";
 import { formatDate } from "../../utils/format";
 import "./company.css";
 
-const UPDATED = "2026-12-21";
+const UPDATED = "2026-12-24";
 
 const DOCS = {
   terms: {
@@ -44,7 +44,7 @@ const DOCS = {
       { id: "why", title: N_("Why we use it"), body: [N_("To run your account, match projects with people and agents, process orders and payments, send the emails you need (verification, receipts, password resets), prevent fraud and abuse, and improve the service with aggregate statistics.")] },
       { id: "assistant", title: N_("The assistant and AI features"), body: [N_("When you use the assistant, your questions, the page you are on, your interface language and whether you are buying or selling are sent to an AI provider to write the answer. It does not receive your email, orders, messages or payment details. Don't type personal or payment information into it."), N_("Project analysis sends the brief you write to an AI provider when one is configured, otherwise it runs on built-in rules.")] },
       { id: "share", title: N_("Who sees it"), body: [N_("The people you work with see your public profile and what you send them. Payment providers receive what they need to process a payment. Hosting, email and AI providers process data on our behalf. We share data with authorities only when the law requires it.")] },
-      { id: "cookies", title: N_("Cookies"), body: [N_("We use one essential cookie to keep you signed in, and your browser stores your language, region and cart. There are no advertising or cross-site tracking cookies.")] },
+      { id: "cookies", title: N_("Cookies"), body: [N_("We use one essential cookie to keep you signed in, and your browser stores your language, region and cart, and what you haven't sent yet until you close the tab or sign out. There are no advertising or cross-site tracking cookies.")] },
       { id: "keep", title: N_("How long we keep it"), body: [N_("While your account is open, then only what the law requires us to keep (for example payment records). Deleted messages and files are removed from backups on their normal rotation.")] },
       { id: "rights", title: N_("Your rights"), body: [N_("You can access, correct, export or delete your data, and object to some uses. Most details can be changed in Settings; for anything else, write to us from the contact page and we'll answer within 30 days.")] },
       { id: "security", title: N_("Security"), body: [N_("Passwords are hashed, connections are encrypted, uploads are checked, and administrators use two-step sign-in. No system is perfect: if a breach affects you, we'll tell you without undue delay.")] },

@@ -2730,7 +2730,7 @@
  "Who sees it": "من يطّلع عليها",
  "The people you work with see your public profile and what you send them. Payment providers receive what they need to process a payment. Hosting, email and AI providers process data on our behalf. We share data with authorities only when the law requires it.": "يرى من تعمل معهم ملفك العام وما ترسله إليهم. ويتلقى مزوّدو الدفع ما يحتاجونه لمعالجة الدفعة. ويعالج مزوّدو الاستضافة والبريد والذكاء الاصطناعي البيانات نيابةً عنا. ولا نشارك البيانات مع السلطات إلا حين يفرض القانون ذلك.",
  "Cookies": "ملفات تعريف الارتباط",
- "We use one essential cookie to keep you signed in, and your browser stores your language, region and cart. There are no advertising or cross-site tracking cookies.": "نستخدم ملف تعريف ارتباط أساسيًا واحدًا لإبقائك مسجّل الدخول، ويحفظ متصفحك لغتك ومنطقتك وسلتك. لا توجد ملفات تعريف ارتباط إعلانية أو للتتبع بين المواقع.",
+ "We use one essential cookie to keep you signed in, and your browser stores your language, region and cart, and what you haven't sent yet until you close the tab or sign out. There are no advertising or cross-site tracking cookies.": "نستخدم ملف تعريف ارتباط أساسيًا واحدًا لإبقائك مسجّل الدخول، ويحفظ متصفحك لغتك ومنطقتك وسلتك، وما لم ترسله بعد إلى أن تغلق علامة التبويب أو تسجّل الخروج. لا توجد ملفات تعريف ارتباط إعلانية أو للتتبع بين المواقع.",
  "How long we keep it": "مدة الاحتفاظ",
  "While your account is open, then only what the law requires us to keep (for example payment records). Deleted messages and files are removed from backups on their normal rotation.": "طوال فترة فتح حسابك، ثم ما يُلزمنا القانون بالاحتفاظ به فقط (مثل سجلات الدفع). وتُزال الرسائل والملفات المحذوفة من النسخ الاحتياطية وفق دورتها المعتادة.",
  "Your rights": "حقوقك",
@@ -3558,5 +3558,10 @@
  "When a page breaks, we record the error, the page and the type of browser, without your name or your account.": "عندما تتعطل صفحة، نسجّل الخطأ والصفحة ونوع المتصفح، دون اسمك أو حسابك.",
  "Wait for the last action to finish.": "انتظر حتى تنتهي العملية السابقة.",
  "Couldn't load. Close and open this form again.": "تعذّر التحميل. أغلق هذا النموذج وافتحه من جديد.",
- "You're still signed in: we couldn't reach the server. Try again.": "ما زلت مسجّل الدخول: تعذّر الوصول إلى الخادم. حاول من جديد."
+ "You're still signed in: we couldn't reach the server. Try again.": "ما زلت مسجّل الدخول: تعذّر الوصول إلى الخادم. حاول من جديد.",
+ "We kept what you were writing.": "احتفظنا بما كنت تكتبه.",
+ "Please choose your files again.": "يرجى اختيار ملفاتك من جديد.",
+ "Back to the saved version": "العودة إلى النسخة المحفوظة",
+ "Start over": "البدء من جديد",
+ "Your session ended. Sign in again to carry on.": "انتهت جلستك. سجّل الدخول من جديد للمتابعة."
 }
