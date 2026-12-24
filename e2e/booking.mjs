@@ -169,6 +169,16 @@ await step("the plumber accepts the new time; the client sees it confirmed", asy
   expect(slots.slots.some((s) => s.start === firstTime), "the old time is free again");
 });
 
+await step("the confirmed appointment can be added to the phone's calendar", async () => {
+  const row = page.getByTestId("booking-row").filter({ hasText: SPOT }).first();
+  const file = page.waitForEvent("download");
+  await row.getByRole("link", { name: "Add to calendar" }).click();
+  const chunks = [];
+  for await (const part of await (await file).createReadStream()) chunks.push(part);
+  const text = Buffer.concat(chunks).toString("utf8").replaceAll("\r\n ", "");
+  expect(text.startsWith("BEGIN:VCALENDAR") && text.includes(`DTSTART:${movedTime.replace(/[-:]/g, "").slice(0, 15)}Z`), "the file holds the new time");
+});
+
 await as(PLUMBER);
 const LINES = [
   ["New water heater (80 L)", 32000],

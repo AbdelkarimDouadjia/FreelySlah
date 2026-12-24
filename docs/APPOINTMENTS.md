@@ -214,9 +214,13 @@ things:
   - the client pays the agreed price.
 - The CI reconciliation step runs after the browser tests and checks the ledger.
 
+## Reminders
+
+- Both sides are reminded once, in the last 24 hours before a confirmed appointment, on the site and by email when they are away (`remindBookings`, every 10 minutes). A new agreed time gets its own reminder. A server that was asleep catches up until the start.
+- "Add to calendar" gives an `.ics` file with its own alarms one day and two hours before, so the phone reminds its owner even when the server sleeps. The address is only in the seller's file.
+
 ## Not done
 
-- No calendar export (ICS) and no reminders before an appointment; its notifications are also emailed to people who are away (see DEPLOYMENT.md).
 - No per-day exceptions besides declared absences, and no buffer time between appointments.
 - The fee policy (24 h, whole fee) is fixed, not set by each seller.
 - Real payment providers have not been exercised for visits: the tests and the browser run use the

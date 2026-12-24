@@ -11,7 +11,7 @@ import User from "./models/user.model.js";
 import Gig from "./models/gig.model.js";
 import { supportsTransactions } from "./services/db.js";
 import { paymentMaintenance } from "./services/orders.js";
-import { expireBookings } from "./services/booking.js";
+import { expireBookings, remindBookings } from "./services/booking.js";
 import { settleVisits } from "./services/visits.js";
 import { pruneSellerIndex, syncSellerIndex } from "./services/sellerIndex.js";
 import { migrateTeamDrafts } from "./services/teamDiscovery.js";
@@ -57,6 +57,8 @@ const start = async () => {
     await expireBookings();
     await settleVisits();
   });
+  // Every 10 minutes: remind both sides of the next day's appointments
+  scheduleJob("booking_reminders", 10 * 60000, () => remindBookings());
   // Hourly: erase private uploads that were never attached to anything within a day
   scheduleJob("orphan_file_purge", 60 * 60000, purgeOrphanFiles);
   // Matching index: built (or rebuilt for a new INDEX_VERSION) in the background at start, pruned hourly

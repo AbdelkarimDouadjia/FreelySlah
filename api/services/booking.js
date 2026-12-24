@@ -3,7 +3,9 @@
 // Time zone: Algeria is UTC+1 all year (no daylight saving), so a seller's "09:00" is 08:00 UTC
 // every day. Slots are computed in that local time and stored in UTC.
 import Booking from "../models/booking.model.js";
+import Gig from "../models/gig.model.js";
 import User from "../models/user.model.js";
+import { notify } from "./notify.js";
 import createError from "../utils/createError.js";
 
 export const TZ_OFFSET_MIN = 60; // Africa/Algiers
@@ -162,6 +164,41 @@ export const expireBookings = async (filter = {}, now = new Date()) => {
     { $set: { pendingChange: null }, $push: { history: { at: now, by: "system", action: "change_dropped" } } }
   );
   return r.modifiedCount;
+};
+
+/** "27/12/2026 14:00", in Algerian time: the text is read there, whatever the server's clock. */
+export const localTime = (d) => {
+  const [date, time] = new Date(+new Date(d) + TZ_OFFSET_MIN * MIN).toISOString().split("T");
+  return `${date.split("-").reverse().join("/")} ${time.slice(0, 5)}`;
+};
+
+export const REMIND_BEFORE_HOURS = 24;
+const JUST_AGREED_MS = 2 * 3600_000;
+const nameOf = (u) => u?.displayName || u?.fname || "";
+
+/**
+ * Remind both sides of a confirmed appointment in its last 24 hours, once per agreed time. A time agreed in the
+ * last two hours needs no reminder yet. Late runs (the server was asleep) catch up until the start.
+ * Returns how many appointments were reminded.
+ */
+export const remindBookings = async (now = new Date()) => {
+  const due = { status: "confirmed", remindedAt: null, start: { $gt: now, $lte: new Date(+now + REMIND_BEFORE_HOURS * 3600_000) }, updatedAt: { $lte: new Date(+now - JUST_AGREED_MS) } };
+  let done = 0;
+  for (const { _id } of await Booking.find(due).select("_id").sort({ start: 1 }).lean()) {
+    // taken in one step, checked again: it may have been cancelled, moved or reminded by another server meanwhile
+    const b = await Booking.findOneAndUpdate({ ...due, _id }, { $set: { remindedAt: now } }, { returnDocument: "after", timestamps: false }).lean();
+    if (!b) continue;
+    const [gig, buyer, seller] = await Promise.all([
+      Gig.findById(b.gigId).select("title").lean(),
+      User.findById(b.buyerId).select("fname displayName").lean(),
+      User.findById(b.sellerId).select("fname displayName").lean(),
+    ]);
+    for (const [to, person] of [[b.buyerId, seller], [b.sellerId, buyer]]) {
+      await notify(to, { type: "order", title: `Reminder: appointment on ${localTime(b.start)}`, message: `Your appointment for "${gig?.title || ""}" with ${nameOf(person)}.`, link: "/appointments" });
+    }
+    done += 1;
+  }
+  return done;
 };
 
 export const roleIn = (booking, userId) =>

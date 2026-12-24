@@ -2,10 +2,11 @@ import "../../components/cards/commerce.css";
 import { useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useSearchParams } from "react-router-dom";
+import { FiCalendar } from "react-icons/fi";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
-import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import newRequest, { API_URL, getErrorMessage } from "../../utils/newRequest";
 import { BOOKING_STATUS, formatDZD, userName } from "../../utils/format";
 import QuoteForm from "../../components/QuoteForm.jsx";
 import QuoteCard from "../../components/QuoteCard.jsx";
@@ -159,6 +160,11 @@ function BookingRow({ b, onChange, hasOpenQuote }) {
                 {t("Decline")}
               </button>
             </>
+          )}
+          {!started && b.status === "confirmed" && (
+            <a className="btn-outline !py-1.5 gap-2" href={`${API_URL}/bookings/${b._id}/calendar.ics`}>
+              <FiCalendar aria-hidden="true" />{t("Add to calendar")}
+            </a>
           )}
           {!started && !pc?.start && (
             <button className="btn-outline !py-1.5" onClick={() => setMoving(!moving)}>
