@@ -3,12 +3,15 @@ import PropTypes from "prop-types";
 import { FaStar } from "react-icons/fa";
 import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
+import useDraft from "../hooks/useDraft";
+import DraftNotice from "./DraftNotice.jsx";
 import { t } from "../i18n";
 
 const ReviewForm = ({ itemId, itemType = "gig", onDone }) => {
-  const [star, setStar] = useState(5);
   const [hover, setHover] = useState(0);
-  const [desc, setDesc] = useState("");
+  const [{ star, desc }, setF, unsent] = useDraft(`review:${itemType}:${itemId}`, { star: 5, desc: "" });
+  const setStar = (n) => setF((f) => ({ ...f, star: n }));
+  const setDesc = (v) => setF((f) => ({ ...f, desc: v }));
   const [saving, setSaving] = useState(false);
 
   const submit = async (e) => {
@@ -17,6 +20,7 @@ const ReviewForm = ({ itemId, itemType = "gig", onDone }) => {
     try {
       await newRequest.post("/reviews", { gigId: itemId, itemType, star, desc });
       toast.success(t("Thanks for your review!"));
+      unsent.sent();
       setDesc("");
       onDone?.();
     } catch (err) {
@@ -28,6 +32,7 @@ const ReviewForm = ({ itemId, itemType = "gig", onDone }) => {
 
   return (
     <form onSubmit={submit}>
+      <DraftNotice draft={unsent} />
       <div className="flex gap-1 text-2xl mb-3" onMouseLeave={() => setHover(0)}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button

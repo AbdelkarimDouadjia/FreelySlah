@@ -6,6 +6,8 @@ import { AuthContext } from "../../../context/AuthContext.jsx";
 import { Card, Field } from "../../../components/ui";
 import { CATEGORIES } from "../../../constants/catalog";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
+import useDraft from "../../../hooks/useDraft";
+import DraftNotice from "../../../components/DraftNotice.jsx";
 import { t } from "../../../i18n";
 
 const split = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
@@ -13,7 +15,7 @@ const split = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
 const SupervisorProfile = () => {
   const { currentUser, refreshUser } = useContext(AuthContext);
   // read once: the account refreshed later must not replace what is being typed
-  const [f, setF] = useState(() => {
+  const [f, setF, unsent] = useDraft("supervisor", () => {
     const p = currentUser?.supervisorProfile || {};
     return {
       enabled: !!p.enabled,
@@ -28,7 +30,7 @@ const SupervisorProfile = () => {
       certifications: (p.certifications || []).join(", "),
       available: p.available ?? true,
     };
-  });
+  }, { saved: true });
   const [busy, setBusy] = useState(false);
 
   if (!currentUser) return null;
@@ -48,7 +50,7 @@ const SupervisorProfile = () => {
       });
       toast.success(enabled ? t("Your supervisor profile is published") : t("Supervisor profile saved (not listed)"));
       if (refreshUser) await refreshUser();
-      setF((now) => ({ ...now, enabled }));
+      unsent.load({ ...f, enabled });
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -74,6 +76,7 @@ const SupervisorProfile = () => {
           {t("✓ Listed in the")} <Link to={`/supervisors/${currentUser._id}`} className="underline">{t("supervisor directory")}</Link>.
         </p>
       )}
+      <DraftNotice draft={unsent} />
       <Field label={t("Headline")} hint={t("One line clients see first, e.g. “PMP-certified manager for e-commerce builds”.")}>
         <input className="input" value={f.headline} onChange={set("headline")} name="headline" />
       </Field>

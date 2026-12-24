@@ -193,7 +193,57 @@ await step("each project keeps its own proposal when going from one page to the 
   await seller.waitForFunction((v) => document.querySelector('textarea[name="coverLetter"]')?.value === v, `For the first project ${R}`);
 });
 
+await step("an edited profile survives a session that ends, and is saved once", async () => {
+  await seller.goto(`${BASE}/settings/profile`);
+  const about = seller.getByLabel("About you");
+  const before = await about.inputValue();
+  await about.fill(`${before} Twelve years in Algiers. ${R}`);
+  await seller.getByRole("button", { name: "Add a job" }).click();
+  await seller.locator('section[aria-labelledby="ep-xp"] input').first().fill(`Workshop ${R}`);
+  await endSession(seller);
+  await seller.evaluate(() => window.dispatchEvent(new CustomEvent("auth:expired")));
+  await ended(seller);
+  await signIn(seller, SELLER);
+  await kept(seller).waitFor();
+  expect((await about.inputValue()).endsWith(R), "the text is still there");
+  expect((await seller.locator('section[aria-labelledby="ep-xp"] input').evaluateAll((all, r) => all.some((x) => x.value === `Workshop ${r}`), R)), "the new job is still there");
+  await kept(seller).getByRole("button", { name: "Back to the saved version" }).click();
+  expect((await about.inputValue()) === before, "the saved profile again");
+  await about.fill(`${before} ${R}`);
+  await seller.getByTestId("edit-profile").locator('button[type="submit"]').click();
+  await seller.getByText("Your profile is saved.").first().waitFor();
+  await seller.reload();
+  await about.waitFor();
+  expect((await about.inputValue()).endsWith(R), "saved");
+  expect(!(await kept(seller).count()), "no notice once saved");
+});
+
 shown = client;
+await step("an order keeps what was written in each of its dialogs apart", async () => {
+  // a cash order of the client's, placed through the API
+  const order = await client.evaluate(async () => {
+    const list = await fetch("/api/products?limit=50").then((r) => r.json());
+    const product = (list.items || list.products || list).find((p) => p.stock > 0 && !p.variants?.length);
+    const res = await fetch("/api/orders/checkout", {
+      method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "product", items: [{ productId: product._id, qty: 1 }], provider: "cod", shippingAddress: { fullName: "Test Client", phone: "0550123456", address: "1 rue des Tests", city: "Alger", state: "Alger" } }),
+    });
+    const body = await res.json();
+    return { status: res.status, body, id: body.orderIds?.[0] || body.orders?.[0]?._id || body.order?._id };
+  });
+  expect(order.id, `an order (${JSON.stringify(order.body).slice(0, 160)})`);
+  await client.goto(`${BASE}/orders/${order.id}`);
+  const box = client.locator("dialog[open] textarea, [role=dialog] textarea").first();
+  const open = (name) => client.getByRole("button", { name, exact: true }).first().click();
+  await open("Report a problem (open a dispute)");
+  await box.fill(`The parcel is empty ${R}`);
+  await client.keyboard.press("Escape");
+  await open("Cancel order");
+  expect((await box.inputValue()) === "", "the reason for cancelling starts empty");
+  await client.reload();
+  await open("Report a problem (open a dispute)");
+  expect((await box.inputValue()) === `The parcel is empty ${R}`, "the dispute is still there");
+});
 await step("each conversation keeps its own unsent message", async () => {
   // two people to write to
   await client.evaluate(async () => {
