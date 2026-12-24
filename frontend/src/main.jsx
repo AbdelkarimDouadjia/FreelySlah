@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import App from "./App.jsx";
+import { CrashGuard } from "./pages/Crash/Crash.jsx";
 import DialogHost from "./components/Dialogs/DialogHost.jsx";
 import "./index.css";
 import "./market.css";
@@ -49,6 +50,7 @@ const LanguageRoot = () => {
 
 ready.then(() => ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
+    <CrashGuard>
     <QueryClientProvider client={queryClient}>
       <AuthContextProvider>
         <SocketProvider>
@@ -58,5 +60,6 @@ ready.then(() => ReactDOM.createRoot(document.getElementById("root")).render(
         </SocketProvider>
       </AuthContextProvider>
     </QueryClientProvider>
+    </CrashGuard>
   </React.StrictMode>
 ));

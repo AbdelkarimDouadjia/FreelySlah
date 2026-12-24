@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { Component, useEffect } from "react";
+import PropTypes from "prop-types";
 import { useRouteError } from "react-router-dom";
 import { FiRefreshCw } from "react-icons/fi";
 import { t } from "../../i18n";
@@ -8,9 +9,7 @@ import { reportProblem } from "../../utils/reportProblem";
 const STALE = /dynamically imported module|importing a module script|Failed to fetch dynamically|Unable to preload CSS/i;
 const KEY = "reloaded-at";
 
-/** What a page shows when it breaks. The header and footer stay, so the visitor is never stuck. */
-export default function Crash() {
-  const error = useRouteError();
+function CrashMessage({ error }) {
   const stale = STALE.test(error?.message || "");
   useEffect(() => {
     if (!stale) return reportProblem(error);
@@ -31,4 +30,23 @@ export default function Crash() {
       </div>
     </div>
   );
+}
+
+CrashMessage.propTypes = { error: PropTypes.any };
+
+/** What a page shows when it breaks. The header and footer stay, so the visitor is never stuck. */
+export default function Crash() {
+  return <CrashMessage error={useRouteError()} />;
+}
+
+/** Around everything: what breaks outside a page (the cart, the chat, a dialog) would leave a blank screen. */
+export class CrashGuard extends Component {
+  static propTypes = { children: PropTypes.node };
+  state = { failed: false, error: null };
+  static getDerivedStateFromError(error) {
+    return { failed: true, error };
+  }
+  render() {
+    return this.state.failed ? <CrashMessage error={this.state.error} /> : this.props.children;
+  }
 }
