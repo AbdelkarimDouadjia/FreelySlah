@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import PropTypes from "prop-types";
 import { useQueryClient } from "@tanstack/react-query";
 import newRequest from "../utils/newRequest";
+import i18n from "../i18n";
 
 export const AuthContext = createContext();
 
@@ -70,6 +71,16 @@ export const AuthContextProvider = ({ children }) => {
     window.addEventListener("auth:expired", onExpired);
     return () => window.removeEventListener("auth:expired", onExpired);
   }, []);
+
+  // The server keeps the language for the emails it sends. The answer isn't used: forms on the page
+  // hold what the person is typing.
+  const signedIn = !!currentUser?._id;
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    const tell = () => newRequest.get("/auth/session", { skipAuthRedirect: true }).catch(() => {});
+    i18n.on("languageChanged", tell);
+    return () => i18n.off("languageChanged", tell);
+  }, [signedIn]);
 
   // Cached queries belong to whoever was signed in (wallet, conversations, payout details…).
   // When the identity changes (log out, log in as someone else, session expired) none of it may

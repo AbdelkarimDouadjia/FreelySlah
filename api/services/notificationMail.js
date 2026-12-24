@@ -82,8 +82,11 @@ export const stopTokenUser = (token) => {
  */
 const LONGEST = 120;
 export const tame = (s) => {
-  const flat = String(s ?? "").normalize("NFKC").replace(/[\p{Cc}\p{Cf}\s]+/gu, " ")
-    .replace(/[a-z][a-z\d+.-]*:\/+/gi, "").replace(/([\p{L}\p{N}-])[.。．｡](?=[\p{L}-])/gu, "$1 ").replace(/@/g, " ").trim();
+  const flat = String(s ?? "").normalize("NFKC").replace(/\p{Default_Ignorable_Code_Point}+/gu, "").replace(/[\p{Cc}\p{Cf}\s]+/gu, " ")
+    .replace(/[a-z][a-z\d+.-]*:\/+/gi, "").replace(/@/g, " ")
+    // a dot stays at the end of a word ("Amina B.") and in one decimal number ("4.5★"), nowhere else
+    .replace(/[.。](?=\S)/gu, (dot, at, all) => (/(^|[^\d.])\d+$/.test(all.slice(0, at)) && /^\d+(?![\d.]*[.。]|\d)/.test(all.slice(at + 1)) ? dot : " "))
+    .replace(/ +/g, " ").trim();
   return flat.length > LONGEST ? `${flat.slice(0, LONGEST - 1).trimEnd()}…` : flat;
 };
 
@@ -149,7 +152,8 @@ export const sendNotificationMail = async (now = new Date()) => {
     const prefs = mailPrefs(user);
     const types = Object.keys(GROUP_OF).filter((type) => prefs[GROUP_OF[type]]);
     const items = reachable(user.email) ? await Notification.find({ ...due, userId: String(id), type: { $in: types } }).sort({ createdAt: -1 }).lean() : [];
-    if (!items.length) {
+    // something they want by email has to have waited; what is newer then travels with it
+    if (!items.some((n) => n.createdAt <= new Date(now - WAIT))) {
       await giveBack();
       continue;
     }

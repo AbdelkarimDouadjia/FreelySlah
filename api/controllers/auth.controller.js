@@ -30,6 +30,13 @@ const uniqueUsername = async (base) => {
 
 /** The language the site is shown in: the web app sends it with every request. */
 const siteLanguage = (req) => (req.get("accept-language") && req.acceptsLanguages("en", "fr", "ar")) || undefined;
+/** Kept for the emails nobody asks for on the spot (services/notificationMail.js). */
+const rememberLanguage = async (req, user) => {
+  const lang = siteLanguage(req);
+  if (!lang || user.lang === lang) return;
+  user.lang = lang;
+  await User.updateOne({ _id: user._id }, { $set: { lang } }, { timestamps: false });
+};
 
 const registerSchema = z.object({
   fname: z.string().trim().min(1, "First name is required").max(60),
@@ -72,10 +79,11 @@ const signMfaToken = (user) =>
   });
 
 /** Finish a login: MFA users get a challenge instead of a session. */
-const completeLogin = async (res, user, status = 200) => {
+const completeLogin = async (req, res, user, status = 200) => {
   if (user.mfa?.enabled) {
     return res.status(200).json({ mfaRequired: true, mfaToken: signMfaToken(user) });
   }
+  await rememberLanguage(req, user);
   user.isOnline = true;
   await user.save();
   setAuthCookie(res, user);
@@ -107,7 +115,7 @@ export const login = asyncHandler(async (req, res) => {
   if (user.failedLogins || user.lockedUntil) {
     await User.updateOne({ _id: user._id }, { $set: { failedLogins: 0 }, $unset: { lockedUntil: 1 } });
   }
-  return completeLogin(res, user);
+  return completeLogin(req, res, user);
 });
 
 // POST /auth/mfa/login { mfaToken, code }  (code = 6-digit TOTP or a recovery code)
@@ -139,6 +147,7 @@ export const mfaLogin = asyncHandler(async (req, res) => {
     throw createError(400, "That code is not valid. Check your authenticator app.");
   }
   await User.updateOne({ _id: user._id }, { $set: { failedLogins: 0 }, $unset: { lockedUntil: 1 } });
+  await rememberLanguage(req, user);
   user.isOnline = true;
   await user.save();
   setAuthCookie(res, user, { mfa: true });
@@ -168,12 +177,7 @@ export const me = asyncHandler(async (req, res) => {
 /** Who is signed in, for the app's first request: a visitor is a normal answer ({ user: null }), not an error. */
 export const session = asyncHandler(async (req, res) => {
   const user = req.userId ? await User.findById(req.userId) : null;
-  const lang = siteLanguage(req);
-  // kept for the emails nobody asks for on the spot (services/notificationMail.js)
-  if (user && lang && user.lang !== lang) {
-    user.lang = lang;
-    await User.updateOne({ _id: user._id }, { $set: { lang } }, { timestamps: false });
-  }
+  if (user) await rememberLanguage(req, user);
   res.set("Cache-Control", "no-store").json({ user });
 });
 
@@ -216,7 +220,7 @@ export const google = asyncHandler(async (req, res) => {
       user.emailVerified = true;
       user.emailVerifiedAt = new Date();
     }
-    return completeLogin(res, user);
+    return completeLogin(req, res, user);
   }
 
   const name = String(claims.name || email.split("@")[0]).trim();

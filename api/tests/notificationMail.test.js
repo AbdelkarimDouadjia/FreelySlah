@@ -110,6 +110,8 @@ test("a name can't bring a link, a hidden character or a long message into an em
   assert.doesNotMatch(mail.html, /evil\.com|\u202E/);
   assert.ok(mail.subject.length <= 120 && !mail.subject.includes("\n"));
   assert.equal(tame("New 4.5★ review"), "New 4.5★ review");
+  assert.equal(tame("New message from Amina B."), "New message from Amina B.");
+  for (const x of ["evil\uFE0F.com", "evil.\uFE0Fcom", "हिन्दी.com", "http://203.0.113.7/login", "1.2.3", "evil.com.", "a..com", "evil\u3002com", "x.1a.io", "evil.7up"]) assert.doesNotMatch(tame(x), /[.。]\S/, x);
   assert.equal(tame("رسالة جديدة من أمينة"), "رسالة جديدة من أمينة");
 });
 
@@ -140,6 +142,23 @@ test("the link in the email stops them without signing in, and does nothing else
   if (cookie) await request(app).post(`/api/notifications/stop-emails?token=${cookie}`).expect(400);
   await request(app).post(`/api/notifications/stop-emails?token=${token}`).type("form").send("List-Unsubscribe=One-Click").expect(200);
   assert.deepEqual((await agent.get("/api/notifications/mail-prefs")).body, { orders: false, projects: false, messages: false, account: false });
+});
+
+test("a kind switched off doesn't shorten the wait of the others", async () => {
+  const { agent, user } = await newUser();
+  await agent.put("/api/notifications/mail-prefs").send({ messages: false }).expect(200);
+  sent = [];
+  await notify(user._id, { type: "message", title: "New message from Amina" });
+  await Notification.updateMany({ userId: user._id }, { createdAt: later(-10) }, { timestamps: false, overwriteImmutable: true });
+  await notify(user._id, { type: "order", title: "New paid order" });
+  assert.equal(await sendNotificationMail(), 0);
+  assert.equal(await sendNotificationMail(later(6)), 1);
+});
+
+test("signing in keeps the language of the site", async () => {
+  const { user, email, password } = await newUser();
+  await request(app).post("/api/auth/login").set("Accept-Language", "fr").send({ email, password }).expect(200);
+  assert.equal((await User.findById(user._id)).lang, "fr");
 });
 
 test("the email speaks the language last used on the site", async () => {
