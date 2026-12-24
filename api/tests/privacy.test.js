@@ -8,6 +8,7 @@ import Gig from "../models/gig.model.js";
 import Order from "../models/order.model.js";
 import Report from "../models/report.model.js";
 import AdminAudit from "../models/adminAudit.model.js";
+import AgentRun from "../models/agentRun.model.js";
 import Notification from "../models/notification.model.js";
 
 before(setupDb);
@@ -119,6 +120,19 @@ test("users can download their data, without secrets", async () => {
   assert.equal(r.body.profile.emailToken, undefined);
   for (const k of ["orders", "messagesSent", "ledger", "withdrawals", "proposals"]) assert.ok(Array.isArray(r.body[k]), k);
   assert.equal((await request(app).get("/api/users/me/export")).status, 401);
+});
+
+test("what was given to an AI agent is in the download, and goes with the account", async () => {
+  const [leaving, staying] = [await newUser(), await newUser()];
+  for (const who of [leaving, staying]) {
+    const r = await who.agent.post("/api/agents/data-analyst/runs").send({ input: { data: `city,sales\n${who.user._id},100` } });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+  }
+  const mine = (await leaving.agent.get("/api/users/me/export")).body.agentRuns;
+  assert.deepEqual(mine.map((r) => r.input.data), [`city,sales\n${leaving.user._id},100`]);
+  assert.equal((await leaving.agent.delete("/api/users/me").send({ password: PASSWORD })).status, 200);
+  assert.equal(await AgentRun.countDocuments({ owner: leaving.user._id }), 0);
+  assert.equal(await AgentRun.countDocuments({ owner: staying.user._id }), 1);
 });
 
 test("reports reach moderators, who can hide content and close every report on it", async () => {

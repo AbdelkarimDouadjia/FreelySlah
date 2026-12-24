@@ -1050,6 +1050,11 @@
   "Something broke on the site": "تعطّل شيء ما في الموقع",
   "A page crashed for a visitor.": "تعطّلت صفحة عند أحد الزوار.",
   "The server failed to answer a request.": "لم يستطع الخادم الإجابة عن طلب.",
-  "Three of your runs are already in progress. Wait for one to finish, or cancel it.": "لديك ثلاث عمليات تشغيل جارية. انتظر انتهاء إحداها أو ألغها."
+  "Three of your runs are already in progress. Wait for one to finish, or cancel it.": "لديك ثلاث عمليات تشغيل جارية. انتظر انتهاء إحداها أو ألغها.",
+  "Add the table to analyse": "أضف الجدول المراد تحليله",
+  "This table is too long. Send at most 200,000 characters.": "هذا الجدول طويل جدًا. أرسل 200000 حرف على الأكثر.",
+  "The table needs a first line with the column names and at least one row": "يجب أن يحتوي الجدول على أسماء الأعمدة في السطر الأول وصف واحد على الأقل",
+  "Add the document to read (at least 20 characters)": "أضف المستند المراد قراءته (20 حرفًا على الأقل)",
+  "This document is too long. Send at most 100,000 characters.": "هذا المستند طويل جدًا. أرسل 100000 حرف على الأكثر."
  }
 }

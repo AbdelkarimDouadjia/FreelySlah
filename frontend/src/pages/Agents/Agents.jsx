@@ -55,7 +55,7 @@ export default function Agents() {
       <header className="ag-hero">
         <h1>{t("AI agents")}</h1>
         <p>{t("Digital teammates for bounded tasks. Each agent is built and checked by FreelySlah, reads only what you give it, starts only when you approve, and hands its work back for your review.")}</p>
-        {agents.data?.length === 2 && <p className="ag-preview"><span aria-hidden="true" />{t("Preview: two agents today, more as each one is proven.")}</p>}
+        <p className="ag-preview"><span aria-hidden="true" />{t("Preview: free to use, more agents as each one is proven.")}</p>
       </header>
 
       {agents.isLoading && <Spinner />}

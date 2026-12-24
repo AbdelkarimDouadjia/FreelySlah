@@ -2,73 +2,17 @@
 // next screen shows exactly what the agent will read and asks for approval.
 import "./agents.css";
 import AgentMark from "./AgentMark";
-import PropTypes from "prop-types";
-import { useContext, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import RunForm from "./RunForm";
+import { useContext } from "react";
+import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "react-toastify";
 import { FiCheck, FiX } from "react-icons/fi";
-import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import newRequest from "../../utils/newRequest";
 import { AuthContext } from "../../context/AuthContext";
-import useList from "../../hooks/useList";
 import { BackLink, Spinner } from "../../components/ui";
 import { t } from "../../i18n";
 import { CANNOT, LANGS, PERMISSION } from "./labels";
 import PageError from "../../components/PageError.jsx";
-
-const RunForm = ({ agent }) => {
-  const { currentUser } = useContext(AuthContext);
-  const navigate = useNavigate();
-  const projects = useList("my-projects", "/projects", { userId: currentUser._id, limit: 100 });
-  const [values, setValues] = useState({});
-  const [projectId, setProjectId] = useState("");
-  const [busy, setBusy] = useState(false);
-  // one key per prepared form: a double click or a retried request can't create two runs
-  const idempotencyKey = useMemo(() => `${agent.code}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`, [agent.code]);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      const input = Object.fromEntries(Object.entries(values).filter(([, v]) => String(v).trim() !== ""));
-      const r = await newRequest.post(`/agents/${agent.code}/runs`, { input, idempotencyKey, ...(projectId && { projectId }) });
-      navigate(`/agents/runs/${r.data._id}`);
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-      setBusy(false);
-    }
-  };
-
-  const fromProject = agent.acceptsProject && projectId;
-  return (
-    <form className="ag-form" onSubmit={submit}>
-      <h2>{t("Prepare a run")}</h2>
-      {agent.acceptsProject && (projects.items || []).length > 0 && (
-        <label className="ag-field">
-          <span>{t("Read one of your projects")}</span>
-          <select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-            <option value="">{t("No, I'll type the brief")}</option>
-            {projects.items.map((p) => <option key={p._id} value={p._id}>{p.title}</option>)}
-          </select>
-        </label>
-      )}
-      {!fromProject &&
-        agent.inputs.map((i) => (
-          <label className="ag-field" key={i.name}>
-            <span>{t(i.label)}{!i.required && <small> · {t("optional")}</small>}</span>
-            {i.type === "longtext" ? (
-              <textarea rows={6} maxLength={i.max} required={i.required} value={values[i.name] || ""} onChange={(e) => setValues((v) => ({ ...v, [i.name]: e.target.value }))} />
-            ) : (
-              <input type={i.type === "number" ? "number" : "text"} min={i.type === "number" ? 1 : undefined} maxLength={i.max} required={i.required} value={values[i.name] || ""} onChange={(e) => setValues((v) => ({ ...v, [i.name]: e.target.value }))} />
-            )}
-          </label>
-        ))}
-      <button className="btn-ink" disabled={busy}>{busy ? t("Preparing…") : t("Prepare the run")}</button>
-      <p className="ag-fine">{t("Nothing runs yet. You will see what the agent reads and approve it first.")}</p>
-    </form>
-  );
-};
-RunForm.propTypes = { agent: PropTypes.object.isRequired };
 
 export default function AgentDetail() {
   const { code } = useParams();
@@ -125,7 +69,7 @@ export default function AgentDetail() {
         </div>
         <aside className="ag-side">
           {currentUser ? (
-            <RunForm agent={a} />
+            <RunForm key={a.code} agent={a} />
           ) : (
             <div className="ag-form">
               <h2>{t("Use this agent")}</h2>
