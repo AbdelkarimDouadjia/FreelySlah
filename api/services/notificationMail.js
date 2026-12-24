@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import jwt from "jsonwebtoken";
 import env from "../config/env.js";
+import MailCount from "../models/mailCount.model.js";
 import Notification from "../models/notification.model.js";
 import User from "../models/user.model.js";
 import { log } from "./log.js";
@@ -74,22 +75,34 @@ export const stopTokenUser = (token) => {
   }
 };
 
+/**
+ * Titles and greetings hold names people chose. The email comes from the site's own address, so what
+ * they wrote must not bring a link of its own (mail apps make "evil.com" clickable), hidden
+ * characters that reorder the line, or a whole message.
+ */
+const LONGEST = 120;
+export const tame = (s) => {
+  const flat = String(s ?? "").normalize("NFKC").replace(/[\p{Cc}\p{Cf}\s]+/gu, " ")
+    .replace(/[a-z][a-z\d+.-]*:\/+/gi, "").replace(/([\p{L}\p{N}-])[.。．｡](?=[\p{L}-])/gu, "$1 ").replace(/@/g, " ").trim();
+  return flat.length > LONGEST ? `${flat.slice(0, LONGEST - 1).trimEnd()}…` : flat;
+};
+
 // links are written by the API as paths; anything else leads to the list
 const address = (link) => `${env.FRONTEND_URL}${/^\/(?!\/)/.test(link || "") ? link : "/notifications"}`;
 
 export const renderNotificationMail = (user, items) => {
   const lang = COPY[user.lang] ? user.lang : "en";
   const c = COPY[lang];
-  const said = items.slice(0, LINES).map((n) => ({ title: titleIn(lang, n.title), url: address(n.link) }));
+  const said = items.slice(0, LINES).map((n) => ({ title: tame(titleIn(lang, n.title)), url: address(n.link) }));
   const rest = items.length - said.length;
   const token = stopToken(user._id);
   const stop = `${env.FRONTEND_URL}/stop-emails?token=${token}`;
   const choose = `${env.FRONTEND_URL}/settings/notifications`;
-  const hello = c.hello(user.displayName || user.fname);
+  const hello = c.hello(tame(user.displayName || user.fname));
   const line = "padding:12px 0;border-bottom:1px solid #e3ebe7";
   return {
     to: user.email,
-    subject: (items.length === 1 ? said[0].title : c.many(items.length)).replace(/\s+/g, " ").slice(0, 150),
+    subject: (items.length === 1 ? said[0].title : c.many(items.length)),
     text: [hello, c.intro, said.map((x) => `- ${x.title}\n  ${x.url}`).join("\n"), rest > 0 ? c.more(rest) : "", `${c.why}\n${c.choose}: ${choose}\n${c.stop}: ${stop}`].filter(Boolean).join("\n\n"),
     html: `<div lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}" style="font:16px/1.7 Arial,sans-serif;color:#14352c;max-width:560px;margin:auto;padding:24px">
 <p>${escapeHtml(hello)}<br>${c.intro}</p>
@@ -101,14 +114,20 @@ export const renderNotificationMail = (user, items) => {
   };
 };
 
-const sentSince = async (since) =>
-  (await Notification.aggregate([{ $match: { emailedAt: { $gte: since } } }, { $group: { _id: { user: "$userId", at: "$emailedAt" } } }, { $count: "n" }]))[0]?.n || 0;
+/** Takes one email from the day's allowance, in one step; null when none is left. */
+const takeOne = async (now) => {
+  const _id = now.toISOString().slice(0, 10);
+  if (env.NOTIFICATION_MAIL_DAILY_LIMIT <= 0) return null;
+  await MailCount.updateOne({ _id }, { $setOnInsert: { day: now, sent: 0 } }, { upsert: true }).catch((e) => {
+    if (e.code !== 11000) throw e; // another server made the day's count at the same moment
+  });
+  const { modifiedCount } = await MailCount.updateOne({ _id, sent: { $lt: env.NOTIFICATION_MAIL_DAILY_LIMIT } }, { $inc: { sent: 1 } });
+  return modifiedCount ? { putBack: () => MailCount.updateOne({ _id }, { $inc: { sent: -1 } }) } : null;
+};
 
 /** Sends what is due and returns how many emails left. Run by a background job (server.js). */
 export const sendNotificationMail = async (now = new Date()) => {
   if (!mailWorks() && !env.MAIL_CAPTURE) return 0;
-  let left = env.NOTIFICATION_MAIL_DAILY_LIMIT - (await sentSince(new Date(now - 24 * HOUR)));
-  if (left <= 0) return 0;
   const due = { read: false, emailedAt: null, type: { $in: Object.keys(GROUP_OF) }, createdAt: { $gte: new Date(now - TOO_OLD) } };
   // the person who has waited longest first, in case the day's limit is reached
   const waiting = await Notification.aggregate([
@@ -118,7 +137,6 @@ export const sendNotificationMail = async (now = new Date()) => {
   ]);
   let sent = 0;
   for (const { _id: id } of waiting) {
-    if (left <= 0) break;
     if (isOnline(id)) continue;
     // Taken in one step: two servers running side by side during a deployment send one email
     const user = await User.findOneAndUpdate(
@@ -135,16 +153,20 @@ export const sendNotificationMail = async (now = new Date()) => {
       await giveBack();
       continue;
     }
+    const taken = await takeOne(now);
+    if (!taken) {
+      await giveBack();
+      break; // tomorrow
+    }
     const { delivered, error } = await sendMail(renderNotificationMail(user, items));
     if (!delivered && !(env.MAIL_CAPTURE && !error)) {
-      await giveBack(); // tried again at the next run
+      await Promise.all([giveBack(), taken.putBack()]); // tried again at the next run
       log.warn("notification email not sent", { error });
       if (!mailWorks()) break;
       continue;
     }
     await Notification.updateMany({ _id: { $in: items.map((n) => n._id) } }, { $set: { emailedAt: now } }, { timestamps: false });
     sent += 1;
-    left -= 1;
   }
   return sent;
 };

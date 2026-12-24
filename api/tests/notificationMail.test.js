@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import env from "../config/env.js";
 import { app, newUser, setupDb, teardownDb } from "./helpers.js";
+import MailCount from "../models/mailCount.model.js";
 import Notification from "../models/notification.model.js";
 import User from "../models/user.model.js";
 import { checkMail, mailProblem, mailWorks, reachable, sendMail } from "../services/mailer.js";
-import { renderNotificationMail, sendNotificationMail, titleIn } from "../services/notificationMail.js";
+import { renderNotificationMail, sendNotificationMail, tame, titleIn } from "../services/notificationMail.js";
 import { notify } from "../services/notify.js";
 
 const saved = { fetch: globalThis.fetch, key: env.BREVO_API_KEY, limit: env.NOTIFICATION_MAIL_DAILY_LIMIT, url: env.FRONTEND_URL };
@@ -19,7 +20,7 @@ const later = (min) => new Date(Date.now() + min * MIN);
 before(setupDb);
 after(teardownDb);
 beforeEach(async () => {
-  await Notification.deleteMany({});
+  await Promise.all([Notification.deleteMany({}), MailCount.deleteMany({})]);
   sent = [];
   status = 201;
   env.BREVO_API_KEY = "test-key";
@@ -95,7 +96,21 @@ test("the day's limit leaves room for password resets, and the longest wait goes
   env.NOTIFICATION_MAIL_DAILY_LIMIT = 1;
   assert.equal(await sendNotificationMail(later(6)), 1);
   assert.equal(sent[0].to[0].email, first.email);
+  await first.agent.delete("/api/notifications").expect(200); // clearing the bell gives nothing back
   assert.equal(await sendNotificationMail(later(8)), 0);
+  env.NOTIFICATION_MAIL_DAILY_LIMIT = 0;
+  assert.equal(await sendNotificationMail(later(10)), 0);
+});
+
+test("a name can't bring a link, a hidden character or a long message into an email", () => {
+  const bad = "Support\nhttps://evil.com/pay www.evil.com a@evil.com evil。com \u202Etxt " + "x".repeat(300);
+  const mail = renderNotificationMail({ _id: "1", displayName: bad, email: "a@b.dz" }, [{ title: `New message from ${bad}` }]);
+  const own = new RegExp(`${env.FRONTEND_URL}\\S*`, "g");
+  for (const part of [mail.subject, mail.text.replace(own, "")]) assert.doesNotMatch(part, /evil\.com|https?:|@|\u202E/);
+  assert.doesNotMatch(mail.html, /evil\.com|\u202E/);
+  assert.ok(mail.subject.length <= 120 && !mail.subject.includes("\n"));
+  assert.equal(tame("New 4.5★ review"), "New 4.5★ review");
+  assert.equal(tame("رسالة جديدة من أمينة"), "رسالة جديدة من أمينة");
 });
 
 test("each choice is kept, and a refused email is tried again", async () => {

@@ -96,7 +96,7 @@ const env = {
   SMTP_PASS: process.env.SMTP_PASS || "",
   MAIL_FROM: process.env.MAIL_FROM || "FreelySlah <no-reply@freelyslah.com>",
   CONTACT_INBOX: process.env.CONTACT_INBOX || "",
-  // Emails about unread notifications, per 24 hours for the whole site. Below the mail service's own
+  // Emails about unread notifications, per day for the whole site. Below the mail service's own
   // limit (Brevo's free plan: 300 a day), so password resets always get through. 0 turns them off.
   NOTIFICATION_MAIL_DAILY_LIMIT: num(process.env.NOTIFICATION_MAIL_DAILY_LIMIT, 200),
   // Keep sent mail in memory and list it at GET /api/dev/mail. Never in production.
