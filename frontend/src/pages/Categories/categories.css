@@ -1,7 +1,7 @@
 @import "../../components/cards/directory.css";
 /* Category index (/services) and trade pages (/services/plumbing/oran). */
 .cat-index, .cat-page { padding-block: clamp(2rem, 4vw, 4rem) 5rem; color: var(--ink); }
-.cat-index-head { display: grid; gap: 1.5rem; max-inline-size: 46rem; }
+.cat-index-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; max-inline-size: 46rem; }
 .cat-index h1, .cat-page h1 { font-size: clamp(2rem, 4.4vw, 3.8rem); font-weight: 650; letter-spacing: -.035em; line-height: 1.05; }
 :lang(ar):is(.cat-index h1, .cat-page h1) { letter-spacing: normal; line-height: 1.4; }
 .cat-jump { display: flex; gap: .5rem; overflow-x: auto; margin-block: 2rem 1rem; padding-block: .3rem; scrollbar-width: thin; }

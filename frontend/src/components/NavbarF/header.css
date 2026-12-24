@@ -91,6 +91,7 @@ header.site-mobile { background: var(--paper); border-color: var(--line); }
   .m-tabs { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 90; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: .3rem .4rem calc(.3rem + env(safe-area-inset-bottom)); background: rgb(255 255 255 / .96); border-block-start: 1px solid var(--line); backdrop-filter: blur(12px); }
   .m-tabs > * { position: relative; display: grid; justify-items: center; align-content: center; gap: .15rem; min-block-size: 52px; font-size: 11.5px; font-weight: 600; color: var(--muted); text-align: center; }
   .m-tabs > * > span:nth-child(2) { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 400px) { .m-tabs { padding-inline: .1rem; } .m-tabs > * { font-size: 11px; } html:not([dir=rtl]) .m-tabs > * { letter-spacing: -.02em; } }
   .m-tab-icon { display: grid; place-items: center; inline-size: 46px; block-size: 28px; border-radius: 99px; font-size: 1.25rem; transition: background .2s; }
   .m-tabs .active { color: var(--ink); } .m-tabs .active .m-tab-icon { background: var(--lime); }
   .m-tabs .is-main .m-tab-icon { background: var(--ink); color: var(--lime); }
