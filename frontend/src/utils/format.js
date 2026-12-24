@@ -50,7 +50,13 @@ const initialsImage = (name) => {
   )}`;
 };
 
-export const avatar = (u) => (u?.img && u.img !== "null" && u.img !== "undefined" ? u.img : initialsImage(userName(u)));
+const photoOf = new Map(); // photo → whose it is, for the photos that turn out to be missing
+export const avatar = (u) => {
+  if (!u?.img || u.img === "null" || u.img === "undefined") return initialsImage(userName(u));
+  photoOf.set(u.img, userName(u));
+  return u.img;
+};
+export const initialsOfPhoto = (src) => (photoOf.has(src) ? initialsImage(photoOf.get(src)) : null);
 
 export const rating = (totalStars, starNumber) =>
   starNumber ? Math.round((totalStars / starNumber) * 10) / 10 : 0;

@@ -290,7 +290,7 @@ const Message = () => {
                   <Avatar conv={c} />
                   <span className="ms-item-main">
                     <span className="ms-item-top">
-                      <b>{convName(c)}</b>
+                      <b dir="auto">{convName(c)}</b>
                       <time>{timeAgo(c.lastMessageAt || c.updatedAt)}</time>
                     </span>
                     <span className="ms-item-bottom">
@@ -340,7 +340,7 @@ const Message = () => {
               <button type="button" className="ms-who" onClick={() => setDetails((d) => !d)} aria-expanded={details}>
                 <Avatar conv={conversation} size={42} />
                 <span>
-                  <b>{convName(conversation)}</b>
+                  <b dir="auto">{convName(conversation)}</b>
                   <small className={typing ? "is-typing" : other?.isOnline ? "is-online" : ""}>{status}</small>
                 </span>
               </button>
