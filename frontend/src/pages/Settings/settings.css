@@ -2,14 +2,16 @@
 .st-page{max-inline-size:84rem;margin-inline:auto;padding:clamp(1.5rem,4vw,3rem) var(--gutter) 4rem}
 
 .st-hero{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1.1rem 1.4rem;padding:1.4rem 1.6rem;border-radius:28px;background:
-  linear-gradient(90deg,var(--ink) 35%,rgb(var(--ink-rgb) / .72) 62%,rgb(var(--ink-rgb) / .3)),url("/scenes/potter.webp") right center / 55% auto no-repeat,var(--ink);color:#fff;position:relative;overflow:hidden;margin-block-end:1.8rem;animation:st-rise .6s var(--ease) both}
+  linear-gradient(90deg,var(--ink) 46%,rgb(var(--ink-rgb) / .72) 70%,rgb(var(--ink-rgb) / .3)),url("/scenes/potter.webp") right center / 55% auto no-repeat,var(--ink);color:#fff;position:relative;overflow:hidden;margin-block-end:1.8rem;animation:st-rise .6s var(--ease) both}
 .st-hero::after{content:"";position:absolute;inset-inline-end:-3rem;inset-block-start:-3rem;inline-size:12rem;aspect-ratio:1;border-radius:50%;border:1.5px dashed rgb(255 255 255 / .22);animation:st-spin 40s linear infinite;pointer-events:none}
 .st-avatar{inline-size:64px;block-size:64px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px var(--lime);background:var(--wash)}
 .st-eyebrow{margin:0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
 .st-who h1{margin:.1rem 0 .2rem;font-family:var(--display);font-size:clamp(2rem,4vw,2.8rem);font-weight:600;line-height:1;letter-spacing:-.02em;color:#fff}
 [dir=rtl] .st-who h1{font-family:var(--display-ar)}
 [dir=rtl] .st-group h2{font-family:var(--arabic)}
-[dir=rtl] .st-hero{background:linear-gradient(270deg,var(--ink) 35%,rgb(var(--ink-rgb) / .72) 62%,rgb(var(--ink-rgb) / .3)),url("/scenes/potter.webp") left center / 55% auto no-repeat,var(--ink)}
+[dir=rtl] .st-hero{background:linear-gradient(270deg,var(--ink) 46%,rgb(var(--ink-rgb) / .72) 70%,rgb(var(--ink-rgb) / .3)),url("/scenes/potter.webp") left center / 55% auto no-repeat,var(--ink)}
+/* a tall card on a phone: the photo fills it instead of crossing it as a band */
+@media (max-width:48rem){.st-hero,[dir=rtl] .st-hero{background:linear-gradient(rgb(var(--ink-rgb) / .84),rgb(var(--ink-rgb) / .84)),url("/scenes/potter.webp") center / cover no-repeat,var(--ink)}}
 .st-sub{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin:0;font-size:14px;color:rgb(255 255 255 / .78)}
 .st-sub span+span::before{content:"·";margin-inline-end:.9rem;opacity:.6}
 .st-verified{display:inline-flex;align-items:center;gap:.3rem;color:var(--lime)}
@@ -92,6 +94,18 @@
 .st-level .st-bars i.on{background:var(--brand)}
 .st-level[aria-checked=true] .st-bars i.on{background:var(--ink)}
 .st-tick{position:absolute;inset-block-start:.8rem;inset-inline-end:.8rem;display:grid;place-items:center;inline-size:22px;block-size:22px;border-radius:50%;background:var(--lime);color:var(--ink);font-size:13px}
+.st-note{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem;margin:0 0 1.1rem;padding:.85rem 1.1rem;border-radius:16px;background:var(--amber-wash);color:var(--amber-ink);font-size:14.5px}
+.st-switches{display:grid;margin:0;padding:0;list-style:none}
+.st-switches li+li{border-block-start:1px solid var(--line)}
+.st-switches label{display:flex;align-items:center;gap:.9rem;padding-block:.9rem;cursor:pointer}
+.st-switch-text{flex:1;display:grid;min-inline-size:0}
+.st-switch-text small{color:var(--muted);font-size:13.5px}
+.st-switches input{appearance:none;position:relative;flex:none;inline-size:48px;block-size:28px;margin:0;border-radius:99px;background:#7d8b85;cursor:pointer;transition:background .2s}
+.st-switches input::after{content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;inline-size:22px;block-size:22px;border-radius:50%;background:#fff;transition:inset-inline-start .2s var(--ease)}
+.st-switches input:checked{background:var(--brand)}
+.st-switches input:checked::after{inset-inline-start:23px}
+.st-switches input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.st-switches input,.st-switches input::after{transition:none}}
 .st-links{display:grid;gap:.6rem}
 .st-linkrow{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:.8rem}
 .st-linkrow .st-net{display:grid;place-items:center;inline-size:40px;block-size:40px;border-radius:12px;background:var(--paper);font-size:18px}

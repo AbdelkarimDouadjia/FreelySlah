@@ -83,6 +83,27 @@ const NotificationOpener = () => {
   return null;
 };
 
+/** Opening the page a notification is about reads it: no badge and no email about something already seen. */
+const NotificationReader = () => {
+  const { pathname, search } = useLocation();
+  const { notifications, markRead } = useSocket();
+  const asked = useRef(new Set()); // one request each, however often this renders meanwhile
+  useEffect(() => {
+    const read = () => {
+      if (document.visibilityState !== "visible") return;
+      for (const n of notifications) {
+        if (n.read || asked.current.has(n._id) || ![pathname, pathname + search].includes(n.link)) continue;
+        asked.current.add(n._id);
+        markRead(n._id).catch(() => {});
+      }
+    };
+    read();
+    document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
+  }, [pathname, search, notifications, markRead]);
+  return null;
+};
+
 export function SiteLayout({ footer = true }) {
   const main = useRef(null);
   const { pathname } = useLocation();
@@ -93,6 +114,7 @@ export function SiteLayout({ footer = true }) {
       <ScrollTop />
       <RouteSweep />
       <NotificationOpener />
+      <NotificationReader />
       <a className="skip" href="#content">{t("Skip to content")}</a>
       <NavbarF />
       <VerifyBanner />

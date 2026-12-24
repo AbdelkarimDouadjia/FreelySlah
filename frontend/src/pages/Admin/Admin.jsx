@@ -79,6 +79,8 @@ const Overview = () => {
     <div className="space-y-8">
       <DeskQueue
         items={[
+          data.mail === "refused" && { tone: "urgent", text: t("No email leaves the site: the mail service refuses its key. Create a new key there and put it in the server's settings (BREVO_API_KEY).") },
+          data.mail === "off" && { tone: "urgent", text: t("No email leaves the site: no mail service is set up. People can't reset their password.") },
           o.disputed?.count > 0 && { tone: "urgent", text: t("{{count}} order in dispute", { count: o.disputed.count }), to: "/admin?tab=orders&status=disputed", action: t("Open the disputes") },
           data.pendingWithdrawals.count > 0 && { tone: "urgent", text: t("{{count}} withdrawal to pay ({{amount}})", { count: data.pendingWithdrawals.count, amount: formatDZD(data.pendingWithdrawals.amount) }), to: "/admin?tab=withdrawals", action: t("Pay withdrawals") },
           data.newContacts > 0 && { text: t("{{count}} new contact message", { count: data.newContacts }), to: "/admin?tab=contacts", action: t("Read the messages") },

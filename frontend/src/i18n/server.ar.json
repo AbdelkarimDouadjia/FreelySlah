@@ -1041,6 +1041,8 @@
   "“{{1}}” needs at least {{2}} items.": "«{{1}}»: {{2}} عناصر على الأقل.",
   "“{{1}}” was filled meanwhile.": "شُغل «{{1}}» في الأثناء.",
   "“{{1}}”. Extra cost ({{2}} DZD) is agreed through a contract change or a new hire.": "«{{1}}». يُتفق على التكلفة الإضافية ({{2}} دج) عبر تغيير في العقد أو توظيف جديد.",
-  "📎 {{1}} attachment(s)": "📎 مرفقات ({{1}})"
+  "📎 {{1}} attachment(s)": "📎 مرفقات ({{1}})",
+  "This link is invalid or has expired. You can turn these emails off in your settings.": "هذا الرابط غير صالح أو انتهت صلاحيته. يمكنك إيقاف هذه الرسائل من إعداداتك.",
+  "You won't get these emails any more.": "لن تصلك هذه الرسائل بعد الآن."
  }
 }

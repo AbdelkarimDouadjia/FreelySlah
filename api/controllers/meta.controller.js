@@ -6,7 +6,7 @@ import { asyncHandler } from "../utils/helpers.js";
 import { priceGuide } from "../services/landing.js";
 import env from "../config/env.js";
 import createError from "../utils/createError.js";
-import { mailEnabled } from "../services/mailer.js";
+import { mailWorks } from "../services/mailer.js";
 import { CATEGORIES, PRODUCT_CATEGORIES, WILAYAS } from "../config/catalog.js";
 import { parseSearch, rankedPage, searchFilter, suggestTrades } from "../services/search.js";
 
@@ -28,7 +28,7 @@ export const getPublicStats = asyncHandler(async (req, res) => {
 // What this server can do. Pages use it to avoid promising an email that will never be sent.
 export const getSiteInfo = (req, res) =>
   res.json({
-    emailEnabled: mailEnabled() || !env.isProd, // development captures mail at /api/dev/mail
+    emailEnabled: mailWorks() || !env.isProd, // development captures mail at /api/dev/mail
     emailVerificationRequired: env.EMAIL_VERIFICATION_REQUIRED,
     demo: env.DEMO_MODE,
     feePercent: env.PLATFORM_FEE_PERCENT,

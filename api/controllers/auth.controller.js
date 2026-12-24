@@ -28,6 +28,9 @@ const uniqueUsername = async (base) => {
   return `${root}${Date.now().toString(36)}`;
 };
 
+/** The language the site is shown in: the web app sends it with every request. */
+const siteLanguage = (req) => (req.get("accept-language") && req.acceptsLanguages("en", "fr", "ar")) || undefined;
+
 const registerSchema = z.object({
   fname: z.string().trim().min(1, "First name is required").max(60),
   lname: z.string().trim().min(1, "Last name is required").max(60),
@@ -48,6 +51,7 @@ export const register = asyncHandler(async (req, res) => {
     country: data.country && data.country !== "N/A" ? data.country : "Algeria",
     username: await uniqueUsername(data.username || `${data.fname}${data.lname}`),
     password: bcrypt.hashSync(data.password, 10),
+    lang: siteLanguage(req),
   });
   await sendEmailToken(req, user, "verify");
 
@@ -163,7 +167,14 @@ export const me = asyncHandler(async (req, res) => {
 
 /** Who is signed in, for the app's first request: a visitor is a normal answer ({ user: null }), not an error. */
 export const session = asyncHandler(async (req, res) => {
-  res.set("Cache-Control", "no-store").json({ user: req.userId ? await User.findById(req.userId) : null });
+  const user = req.userId ? await User.findById(req.userId) : null;
+  const lang = siteLanguage(req);
+  // kept for the emails nobody asks for on the spot (services/notificationMail.js)
+  if (user && lang && user.lang !== lang) {
+    user.lang = lang;
+    await User.updateOne({ _id: user._id }, { $set: { lang } }, { timestamps: false });
+  }
+  res.set("Cache-Control", "no-store").json({ user });
 });
 
 // ---------- Google sign-in (Firebase Auth ID token) ----------

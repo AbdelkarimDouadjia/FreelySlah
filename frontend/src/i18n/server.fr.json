@@ -1041,6 +1041,8 @@
   "“{{1}}” needs at least {{2}} items.": "« {{1}} » : au moins {{2}} éléments.",
   "“{{1}}” was filled meanwhile.": "« {{1}} » a été pourvu entre-temps.",
   "“{{1}}”. Extra cost ({{2}} DZD) is agreed through a contract change or a new hire.": "« {{1}} ». Le coût supplémentaire ({{2}} DA) se règle par un changement de contrat ou un nouveau recrutement.",
-  "📎 {{1}} attachment(s)": "📎 {{1}} pièce(s) jointe(s)"
+  "📎 {{1}} attachment(s)": "📎 {{1}} pièce(s) jointe(s)",
+  "This link is invalid or has expired. You can turn these emails off in your settings.": "Ce lien n'est pas valide ou a expiré. Vous pouvez désactiver ces e-mails dans vos paramètres.",
+  "You won't get these emails any more.": "Vous ne recevrez plus ces e-mails."
  }
 }

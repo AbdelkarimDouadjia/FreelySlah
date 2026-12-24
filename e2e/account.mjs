@@ -84,6 +84,25 @@ await step("open the emailed link and become verified", async () => {
   if (await page.getByText(/Please verify your email address/).count()) throw new Error("banner still shown");
 });
 
+await step("choose which news comes by email, and the choice is kept", async () => {
+  await page.goto(`${BASE}/settings/notifications`);
+  const messages = page.getByRole("switch", { name: "Messages and reviews" });
+  if (!(await messages.isChecked())) throw new Error("emails should start switched on");
+  const saved = page.waitForResponse((r) => r.url().endsWith("/notifications/mail-prefs") && r.request().method() === "PUT");
+  await messages.click();
+  if (!(await saved).ok()) throw new Error("not saved");
+  await page.reload();
+  await messages.waitFor();
+  if (await messages.isChecked()) throw new Error("the choice was lost");
+  if (!(await page.getByRole("switch", { name: "Orders and payments" }).isChecked())) throw new Error("another choice changed");
+});
+
+await step("a broken stop-emails link asks first, then says so", async () => {
+  await page.goto(`${BASE}/stop-emails?token=nothing`);
+  await page.getByRole("button", { name: "Stop these emails" }).click();
+  await page.getByText(/invalid or has expired/).waitFor();
+});
+
 await step("turn on two-factor authentication", async () => {
   await page.goto(`${BASE}/settings/password-security`);
   await page.getByRole("button", { name: "Set up" }).click();

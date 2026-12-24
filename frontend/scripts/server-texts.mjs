@@ -5,7 +5,7 @@
 // A sentence is followed to where it is written: through a constant (also one imported from another
 // file), a list of messages by state, a function that returns it, or a helper that is given it
 // (`must(ok, "This time has passed.")`). What can't be followed is listed by `unread`.
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
@@ -114,10 +114,11 @@ function reader() {
   return { texts, shared, helpers };
 }
 
-/** { found: Map sentence → the files that say it, unread: places whose text can't be followed }. Empty where api/ is not there (the Docker build). */
+/** { found: Map sentence → the files that say it, titles: the notification titles among them, unread: places whose text can't be followed }. Empty where api/ is not there (the Docker build). */
 export function readServer() {
   const found = new Map();
   const unread = new Set();
+  const titles = new Set();
   const { texts, shared, helpers } = reader();
   const files = FOLDERS.filter((d) => existsSync(join(API, d))).flatMap((folder) =>
     readdirSync(join(API, folder), { recursive: true }).filter((x) => String(x).endsWith(".js")).map((f) => {
@@ -138,10 +139,13 @@ export function readServer() {
   }
   const read = () => {
     for (const { file, ast } of files) {
-      const add = (node, scope, must = false) => {
+      const add = (node, scope, must = false, kept = null) => {
         const all = texts(node, { scope, file });
         if (must && node && !all.length) unread.add(`${file}:${node.loc.start.line}`);
-        all.filter(isWords).map(numbered).forEach((s) => found.set(s, [...new Set([...(found.get(s) || []), file])]));
+        all.filter(isWords).map(numbered).forEach((s) => {
+          found.set(s, [...new Set([...(found.get(s) || []), file])]);
+          kept?.add(s);
+        });
       };
       traverse(ast, {
         CallExpression({ node, scope }) {
@@ -156,14 +160,14 @@ export function readServer() {
           if (name === "log" && node.arguments.length > 3) add(node.arguments[3], scope); // the workspace's activity log
           if (/^notify/.test(name || "")) {
             for (const a of node.arguments.filter((x) => x.type === "ObjectExpression")) {
-              for (const p of a.properties) if (["title", "message"].includes(p.key?.name)) add(p.value, scope, true);
+              for (const p of a.properties) if (["title", "message"].includes(p.key?.name)) add(p.value, scope, true, p.key.name === "title" ? titles : null);
             }
           }
         },
         // a notice made first and sent later has a title and a message too
         ObjectExpression({ node, scope }) {
           const of = (k) => node.properties.find((p) => p.key?.name === k)?.value;
-          if (of("title") && of("message") && of("link")) add(of("title"), scope);
+          if (of("title") && of("message") && of("link")) add(of("title"), scope, false, titles);
           if (of("message")) add(of("message"), scope);
           if (of("description") && of("type") && file !== "services/pageMeta.js") add(of("description"), scope); // a line of the wallet
           if (of("error") && of("status")) add(of("error"), scope); // a run that stopped
@@ -185,12 +189,33 @@ export function readServer() {
   read(); // finds the helpers
   unread.clear();
   read(); // and what they are given
-  return { found, unread: [...unread] };
+  return { found, titles, unread: [...unread] };
 }
-export const serverTexts = () => readServer().found;
+
+// the states a title ends with ("Contract change accepted", "Status report: at risk")
+const STATES = ["accepted", "approved", "cancelled", "declined", "expired", "rejected", "withdrawn", "on track", "at risk", "off track"];
+const BOOK = join(API, "i18n/notifications.json");
+/**
+ * The notification titles with their translations, for the emails the API sends (api/services/notificationMail.js):
+ * the few sentences of src/i18n/server.<lang>.json it needs, as api/ ships without the web app.
+ */
+export const titleBook = (titles, langs) => {
+  const pick = (from, keys) => Object.fromEntries(keys.filter((k) => from[k]).map((k) => [k, from[k]]));
+  const book = Object.fromEntries(langs.map((l) => {
+    const { texts, values } = JSON.parse(readFileSync(fileURLToPath(new URL(`../src/i18n/server.${l}.json`, import.meta.url)), "utf8"));
+    return [l, { values: pick(values, STATES), texts: pick(texts, [...titles].sort()) }];
+  }));
+  return `${JSON.stringify(book, null, 1)}\n`;
+};
+export const titleBookIsCurrent = (titles, langs) =>
+  existsSync(BOOK) && readFileSync(BOOK, "utf8").replaceAll("\r\n", "\n") === titleBook(titles, langs);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { found, unread } = readServer();
-  if (process.argv.includes("--unread")) console.log(unread.join("\n"));
+  const { found, titles, unread } = readServer();
+  if (process.argv.includes("--titles")) {
+    mkdirSync(join(API, "i18n"), { recursive: true });
+    writeFileSync(BOOK, titleBook(titles, ["fr", "ar"]));
+    console.log(`${titles.size} notification titles written`);
+  } else if (process.argv.includes("--unread")) console.log(unread.join("\n"));
   else for (const [s, where] of [...found].sort()) console.log(process.argv.includes("--files") ? `${s}\t${where.join(", ")}` : s);
 }

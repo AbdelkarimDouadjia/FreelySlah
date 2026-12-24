@@ -225,6 +225,11 @@ const userSchema = new Schema(
       recoveryHashes: { type: [String], select: false, default: undefined },
       enabledAt: Date,
     },
+    // The language last used on the site, for emails that no request of theirs starts
+    lang: { type: String, enum: ["en", "fr", "ar"], default: "en" },
+    // Emails about unread notifications (services/notificationMail.js); a missing choice is on
+    mailPrefs: { orders: opt(Boolean), projects: opt(Boolean), messages: opt(Boolean), account: opt(Boolean) },
+    notificationMailAt: { type: Date, select: false },
     // Account deletion keeps financial records but removes personal data
     deletedAt: Date,
     deletedBy: String, // "self" or the admin's id
