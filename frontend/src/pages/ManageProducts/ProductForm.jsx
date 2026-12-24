@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { BackLink, Card, Container, Field, Spinner } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
+import { plainText } from "../../utils/plainText";
 import { uploadMany } from "../../utils/upload";
 import { PRODUCT_CATEGORIES, WILAYAS } from "../../constants/catalog";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -45,7 +46,7 @@ const ProductForm = () => {
   });
 
   useEffect(() => {
-    if (existing.data) setForm({ ...EMPTY, ...existing.data });
+    if (existing.data) setForm({ ...EMPTY, ...existing.data, description: plainText(existing.data.description) });
   }, [existing.data]);
 
   if (id && existing.isLoading) return <Spinner full />;

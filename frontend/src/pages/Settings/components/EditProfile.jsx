@@ -211,7 +211,7 @@ const EditProfile = () => {
         )}
 
         <Section id="ep-skills" title={t("Skills")} text={t("Up to 15. We use them to suggest projects that fit you.")}>
-          <TagInput id="ep-skill" value={f.skills} onChange={put("skills")} max={15} suggestions={related(f.skills)} placeholder={t("e.g. React, Tiling, Sewing")} />
+          <TagInput id="ep-skill" label={t("Skills")} value={f.skills} onChange={put("skills")} max={15} suggestions={related(f.skills)} placeholder={t("e.g. React, Tiling, Sewing")} />
         </Section>
 
         <Section id="ep-work" title={t("Portfolio")} text={t("Show finished work. One good photo says more than a page of text.")}>

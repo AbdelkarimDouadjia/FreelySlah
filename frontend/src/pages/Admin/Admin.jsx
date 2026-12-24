@@ -46,7 +46,7 @@ const Table = ({ q, cols, page, setPage }) => {
           <thead>
             <tr className="text-start text-gray-500 border-b">
               {cols.map(([label]) => (
-                <th key={label} className="px-4 py-3 font-medium whitespace-nowrap">{label ? t(label) : ""}</th>
+                <th key={label} className="px-4 py-3 font-medium whitespace-nowrap">{label ? t(label) : <span className="sr-only">{t("Actions")}</span>}</th>
               ))}
             </tr>
           </thead>

@@ -4,7 +4,7 @@ import { t } from "../../i18n";
 import "./forms.css";
 
 /** Short labels (skills, search words). Enter or a comma adds one; suggestions add with a click. */
-export default function TagInput({ id, value, onChange, max = 10, suggestions = [], placeholder }) {
+export default function TagInput({ id, value, onChange, max = 10, suggestions = [], placeholder, label }) {
   const [text, setText] = useState("");
   const input = useRef(null);
   const has = (list, x) => list.some((v) => v.toLowerCase() === x.toLowerCase());
@@ -30,7 +30,7 @@ export default function TagInput({ id, value, onChange, max = 10, suggestions = 
         ))}
         {value.length < max && (
           <input
-            ref={input} id={id} value={text} placeholder={value.length ? "" : placeholder} enterKeyHint="done" autoComplete="off"
+            ref={input} id={id} aria-label={label} value={text} placeholder={value.length ? "" : placeholder} enterKeyHint="done" autoComplete="off"
             onChange={(e) => (/[,،]/.test(e.target.value) ? add(e.target.value) : setText(e.target.value))}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -53,5 +53,5 @@ export default function TagInput({ id, value, onChange, max = 10, suggestions = 
 }
 TagInput.propTypes = {
   id: PropTypes.string, value: PropTypes.arrayOf(PropTypes.string).isRequired, onChange: PropTypes.func.isRequired,
-  max: PropTypes.number, suggestions: PropTypes.arrayOf(PropTypes.string), placeholder: PropTypes.string,
+  max: PropTypes.number, suggestions: PropTypes.arrayOf(PropTypes.string), placeholder: PropTypes.string, label: PropTypes.string,
 };
