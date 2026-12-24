@@ -3,10 +3,11 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import PaymentMethods, { goToPayment } from "../../components/PaymentMethods.jsx";
-import { BackLink, Card, Container, ErrorState, Spinner } from "../../components/ui";
+import { BackLink, Card, Container, Spinner } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD } from "../../utils/format";
 import { t as tr } from "../../i18n";
+import PageError from "../../components/PageError.jsx";
 
 /** Checkout for a service (gig) package: requirements + payment method. */
 const Pay = () => {
@@ -24,7 +25,7 @@ const Pay = () => {
   });
 
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+  if (error) return <PageError error={error} />;
 
   const tiers = gig.pricingTiers || [];
   const tier = tiers[tierIndex] || tiers[0];

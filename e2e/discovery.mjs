@@ -173,6 +173,13 @@ await step("an unknown trade says so", async () => {
   await desk.getByRole("heading", { name: "Page not found" }).waitFor();
 });
 
+await step("a removed service says so and offers a way on", async () => {
+  await desk.goto(`${BASE}/service/64b000000000000000000000`);
+  await desk.getByRole("heading", { level: 1, name: "This page isn't available" }).waitFor();
+  await desk.locator("main").getByRole("link", { name: "Browse all categories" }).click();
+  await desk.waitForURL(/\/services$/);
+});
+
 await browser.close();
 console.log(`Discovery test against ${BASE}\n${results.join("\n")}`);
 if (errors.length) {

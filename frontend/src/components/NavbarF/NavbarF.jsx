@@ -23,7 +23,7 @@ import { NotificationRow, groupByDay } from "../Notifications/NotificationList.j
 import { askConfirm } from "../Dialogs/dialogs";
 
 const Logo = ({ to }) => (
-  <Link className="studio-brand" to={to} aria-label={tr("FreelySlah")}><Wordmark animate /></Link>
+  <Link className="studio-brand" to={to} aria-label={tr("freely Slah home")}><Wordmark animate /></Link>
 );
 Logo.propTypes = { to: PropTypes.string };
 

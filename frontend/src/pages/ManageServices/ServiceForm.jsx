@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
-import { BackLink, Container, ErrorState, Spinner } from "../../components/ui";
+import { BackLink, Spinner } from "../../components/ui";
 import ServiceWhere, { defaultWhere } from "../../components/ServiceWhere.jsx";
 import TagInput from "../../components/forms/TagInput.jsx";
 import useSiteInfo from "../../hooks/useSiteInfo";
@@ -14,6 +14,7 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { formatDZD } from "../../utils/format";
 import { t, N_ } from "../../i18n";
+import PageError from "../../components/PageError.jsx";
 import "../../components/forms/forms.css";
 
 const NAMES = [N_("Basic"), N_("Standard"), N_("Premium")];
@@ -59,7 +60,7 @@ const ServiceForm = () => {
   }, [existing.data]);
 
   if (id && existing.isLoading) return <Spinner full />;
-  if (existing.error) return <Container className="py-10"><ErrorState error={existing.error} /></Container>;
+  if (existing.error) return <PageError error={existing.error} />;
 
   const put = (patch) => setF((p) => ({ ...p, ...patch }));
   const input = (k) => (e) => put({ [k]: e.target.value });

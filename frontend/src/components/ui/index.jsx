@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { FaStar, FaRegStar, FaStarHalfAlt } from "react-icons/fa";
 import { ORDER_STATUS } from "../../utils/format";
+import { getErrorMessage } from "../../utils/newRequest";
 import { t as tr } from "../../i18n";
 
 // The original FreelySlah logo, exactly as first designed: "freely" in Playfair Display
@@ -64,7 +65,7 @@ EmptyState.propTypes = { title: PropTypes.node, text: PropTypes.node, action: Pr
 export const ErrorState = ({ error, onRetry }) => (
   <div role="alert" className="text-center py-12 px-4 border border-red-200 rounded-2xl bg-red-50 text-red-700">
     <p className="font-semibold">{tr("Something went wrong")}</p>
-    <p className="text-sm mt-1">{typeof error === "string" ? error : error?.response?.data || error?.message}</p>
+    <p className="text-sm mt-1">{typeof error === "string" ? error : getErrorMessage(error)}</p>
     {onRetry && (
       <button onClick={onRetry} className="mt-4 btn-outline">
         {tr("Try again")}

@@ -10,13 +10,14 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import { BackLink, Card, Container, EmptyState, ErrorState, Field, Modal, Spinner, StatusBadge, Tabs } from "../../components/ui";
+import { BackLink, Card, Container, EmptyState, Field, Modal, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, codeLabel, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
 import { useServerText } from "../../i18n/serverText";
 import { askText } from "../../components/Dialogs/dialogs";
+import PageError from "../../components/PageError.jsx";
 
 // What stops the client from accepting the project, and what stays open after (from the API's
 // lifecycle: work sign-off and money are separate, and acceptance never moves money).
@@ -1144,7 +1145,7 @@ const Workspace = () => {
   };
   const [busy, act] = useAct(refresh);
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+  if (error) return <PageError error={error} />;
 
   const p = ws.progress;
   const canAccept = ws.permissions.includes("accept") && !!ws.lifecycle?.canAccept;

@@ -279,7 +279,7 @@ export default function Assistant() {
       )}
 
       <button ref={launcher} type="button" className="fs-assist-launch" aria-expanded={open}
-        aria-label={open ? t("Close the assistant") : t("Open the assistant")} onClick={() => (open ? close() : setOpen(true))}>
+        aria-label={open ? t("Close the assistant") : t("Ask FreelySlah")} onClick={() => (open ? close() : setOpen(true))}>
         <span className="fs-assist-orb" aria-hidden="true"><i /><i /><i /></span>
         <span className="fs-assist-label">{open ? t("Close") : t("Ask FreelySlah")}</span>
       </button>

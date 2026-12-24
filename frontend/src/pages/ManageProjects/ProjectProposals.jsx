@@ -18,6 +18,7 @@ import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, rating, timeAgo, userNa
 import { t as tr, N_ } from "../../i18n";
 import { useServerText } from "../../i18n/serverText";
 import { askConfirm, askText } from "../../components/Dialogs/dialogs";
+import PageError from "../../components/PageError.jsx";
 
 const seatOf = (proposal) => (proposal.kind === "supervisor" ? "supervisor" : proposal.roleId || "work");
 
@@ -160,11 +161,11 @@ const ProjectProposals = () => {
   });
 
   if (project.isLoading || proposals.isLoading) return <Spinner full />;
-  if (project.error) return <Container className="py-10 project-plans"><ErrorState error={project.error} /></Container>;
+  if (project.error) return <PageError error={project.error} />;
   const p = project.data;
   const isOwner = String(p.userId) === currentUser._id;
   const isSupervisor = p.supervisor?.userId === currentUser._id;
-  if (!isOwner && !isSupervisor) return <Container className="py-10"><ErrorState error={tr("Only the client and the project supervisor can see its proposals.")} /></Container>;
+  if (!isOwner && !isSupervisor) return <PageError error={tr("Only the client and the project supervisor can see its proposals.")} />;
 
   const seats = [
     ...(p.isTeam ? p.roles.map((r) => ({ key: r._id, label: r.title, filled: Boolean(r.freelancerId) })) : [{ key: "work", label: tr("Freelancer"), filled: Boolean(p.hiredFreelancerId) }]),

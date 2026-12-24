@@ -4,11 +4,12 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import { BackLink, Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
+import { BackLink, Card, Container, Spinner, Stars } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { avatar, formatDate, userName } from "../../utils/format";
 import { TrackRecord, VerifiedQualification } from "./FindSupervisor.jsx";
 import { t } from "../../i18n";
+import PageError from "../../components/PageError.jsx";
 
 const Invite = ({ supervisorId }) => {
   const { currentUser } = useContext(AuthContext);
@@ -68,7 +69,7 @@ const SupervisorPage = () => {
     queryFn: async () => (await newRequest.get(`/supervisors/${id}`)).data,
   });
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+  if (error) return <PageError error={error} />;
   const p = s.supervisorProfile;
   return (
     <Container className="py-10">

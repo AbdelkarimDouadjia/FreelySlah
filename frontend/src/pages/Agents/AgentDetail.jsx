@@ -11,9 +11,10 @@ import { FiCheck, FiX } from "react-icons/fi";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { AuthContext } from "../../context/AuthContext";
 import useList from "../../hooks/useList";
-import { BackLink, ErrorState, Spinner } from "../../components/ui";
+import { BackLink, Spinner } from "../../components/ui";
 import { t } from "../../i18n";
 import { CANNOT, LANGS, PERMISSION } from "./labels";
+import PageError from "../../components/PageError.jsx";
 
 const RunForm = ({ agent }) => {
   const { currentUser } = useContext(AuthContext);
@@ -74,7 +75,7 @@ export default function AgentDetail() {
   const { currentUser } = useContext(AuthContext);
   const q = useQuery({ queryKey: ["agent", code], queryFn: () => newRequest.get(`/agents/${code}`).then((r) => r.data) });
   if (q.isLoading) return <Spinner full />;
-  if (q.error) return <div className="ag"><ErrorState error={q.error} /></div>;
+  if (q.error) return <PageError error={q.error} />;
   const a = q.data;
 
   return (

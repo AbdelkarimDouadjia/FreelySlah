@@ -15,7 +15,7 @@ const ManageTable = ({ query, rows, columns, empty, stacked = false }) => {
           <tr className="text-start text-gray-500 border-b">
             {columns.map((c) => (
               <th key={c.key} className={`px-4 py-3 text-start font-medium whitespace-nowrap ${c.className || ""}`}>
-                {c.label}
+                {c.label || <span className="sr-only">{t("Actions")}</span>}
               </th>
             ))}
           </tr>

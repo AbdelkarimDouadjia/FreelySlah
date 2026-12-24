@@ -86,7 +86,7 @@ export default function AuthLayout({ children, aside, switchText, switchLink, sw
     <main className="auth" id="content">
       <section className="auth-side">
         <header className="auth-top">
-          <Link to="/" className="studio-brand" aria-label={t("FreelySlah home")}>
+          <Link to="/" className="studio-brand" aria-label={t("freely Slah home")}>
             <Wordmark animate />
           </Link>
           {switchLink && (

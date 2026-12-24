@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import { BackLink, Card, Container, ErrorState, Modal, Spinner, StatusBadge } from "../../components/ui";
+import { BackLink, Card, Container, Modal, Spinner, StatusBadge } from "../../components/ui";
 import ReviewForm from "../../components/ReviewForm.jsx";
 import ShipmentPanel from "../../components/ShipmentPanel.jsx";
 import ReturnPanel, { OPEN_RETURN } from "../../components/ReturnPanel.jsx";
@@ -14,6 +14,7 @@ import { PAYMENT_LABELS, avatar, formatDZD, formatDate, formatDateTime, userName
 import { t, N_ } from "../../i18n";
 import { askConfirm } from "../../components/Dialogs/dialogs";
 import { ORDER_TYPES } from "../../components/OrderRow.jsx";
+import PageError from "../../components/PageError.jsx";
 import "./orders.css";
 
 const PAYMENT_STATUS = {
@@ -66,7 +67,7 @@ const OrderDetails = () => {
   });
 
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} onRetry={refetch} /></Container>;
+  if (error) return <PageError error={error} onRetry={refetch} />;
 
   const role =
     order.myRole ||

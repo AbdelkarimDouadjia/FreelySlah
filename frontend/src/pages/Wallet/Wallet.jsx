@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
+import { Card, Container, EmptyState, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { codeLabel, formatDateTime, formatDZD, payoutLabel } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
 import { useServerText } from "../../i18n/serverText";
+import PageError from "../../components/PageError.jsx";
 
 const W_STATUS = {
   pending: { label: N_("Pending"), color: "bg-yellow-100 text-yellow-800" },
@@ -23,7 +24,7 @@ const Wallet = () => {
   const { data, isLoading, error } = useQuery({ queryKey: ["wallet"], queryFn: async () => (await newRequest.get("/wallet")).data });
 
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+  if (error) return <PageError error={error} />;
 
   const hasPayout = !!data.payoutMethod?.method;
   const withdraw = async (e) => {

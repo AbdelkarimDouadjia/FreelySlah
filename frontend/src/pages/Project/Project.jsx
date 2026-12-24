@@ -8,7 +8,7 @@ import { toast } from "react-toastify";
 import { BsBookmark, BsBookmarkFill } from "react-icons/bs";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import SellerCard from "../../components/SellerCard.jsx";
-import { Card, Container, ErrorState, Field, Spinner, StatusBadge } from "../../components/ui";
+import { Card, Container, Field, Spinner, StatusBadge } from "../../components/ui";
 import { useSavedProjects } from "../FindJob/FindJob.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import Contracts from "../../components/Contracts.jsx";
@@ -18,6 +18,7 @@ import { Trans } from "react-i18next";
 import { t, N_ } from "../../i18n";
 import { FreelancerDiscovery } from "../../components/TeamDiscovery.jsx";
 import ScheduleAgreement from "../../components/ScheduleAgreement.jsx";
+import PageError from "../../components/PageError.jsx";
 
 export const PROPOSAL_STATUS = {
   pending: { label: N_("Pending"), color: "bg-yellow-100 text-yellow-800" },
@@ -182,7 +183,7 @@ const Project = () => {
   });
 
   if (isLoading) return <Spinner full />;
-  if (error) return <Container className="py-10"><ErrorState error={error} /></Container>;
+  if (error) return <PageError error={error} />;
 
   const myProposals = mine.data || [];
   const seats = openSeats(project);
