@@ -15,7 +15,7 @@ import News from "../models/news.model.js";
 import Product from "../models/product.model.js";
 import Project from "../models/project.model.js";
 import User from "../models/user.model.js";
-import { MORE_PEOPLE, MORE_PRODUCTS, MORE_PROJECTS, NEWS, SHOP_PRODUCTS } from "./demoContent.js";
+import { MORE_GIGS, MORE_PEOPLE, MORE_PRODUCTS, MORE_PROJECTS, NEWS, SHOP_PRODUCTS } from "./demoContent.js";
 
 if (env.isProd && (!env.DEMO_MODE || env.LIVE_PAYMENTS_APPROVED)) {
   console.error("Refusing: only a server with DEMO_MODE=true (and no live payments) can hold demo data.");
@@ -23,6 +23,17 @@ if (env.isProd && (!env.DEMO_MODE || env.LIVE_PAYMENTS_APPROVED)) {
 }
 const mail = (key) => `${key}@demo.freelyslah.com`;
 const OLD_NEWS = { "Welcome to FreelySlah 🎉": NEWS[0], "Secure payments with escrow": NEWS[1] };
+
+async function addGig(user, g) {
+  if (await Gig.exists({ userId: String(user._id), title: g.title })) return 0;
+  await Gig.create({
+    userId: String(user._id), title: g.title, category: g.category, subCategory: g.sub, serviceSearchTags: g.tags,
+    serviceDescription: `<p>${g.desc}</p>`, serviceImages: [g.img], coverImage: 0, maxProjects: 3, location: user.state,
+    pricingTiers: g.tiers.map(([title, price, deliveryDays], i) => ({ title, price, deliveryDays, revisions: i ? 1 : 0, description: title })),
+    ...(g.mode && { serviceMode: g.mode, serviceRadiusKm: g.radius, priceOnQuote: Boolean(g.quote) }),
+  });
+  return 1;
+}
 
 export async function updateDemo() {
   const count = { corrected: 0, people: 0, services: 0, products: 0, projects: 0, news: 0 };
@@ -57,16 +68,11 @@ export async function updateDemo() {
       });
       count.people += 1;
     }
-    for (const g of p.gigs) {
-      if (await Gig.exists({ userId: String(user._id), title: g.title })) continue;
-      await Gig.create({
-        userId: String(user._id), title: g.title, category: g.category, subCategory: g.sub, serviceSearchTags: g.tags,
-        serviceDescription: `<p>${g.desc}</p>`, serviceImages: [g.img], coverImage: 0, maxProjects: 3, location: user.state,
-        pricingTiers: g.tiers.map(([title, price, deliveryDays], i) => ({ title, price, deliveryDays, revisions: i ? 1 : 0, description: title })),
-        ...(g.mode && { serviceMode: g.mode, serviceRadiusKm: g.radius, priceOnQuote: Boolean(g.quote) }),
-      });
-      count.services += 1;
-    }
+    for (const g of p.gigs) count.services += await addGig(user, g);
+  }
+  for (const { who, ...g } of MORE_GIGS) {
+    const user = await User.findOne({ email: mail(who) });
+    if (user) count.services += await addGig(user, g);
   }
 
   for (const p of MORE_PRODUCTS) {

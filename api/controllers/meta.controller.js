@@ -3,9 +3,12 @@ import Product from "../models/product.model.js";
 import Project from "../models/project.model.js";
 import User from "../models/user.model.js";
 import { asyncHandler } from "../utils/helpers.js";
+import { priceGuide } from "../services/landing.js";
 import env from "../config/env.js";
+import createError from "../utils/createError.js";
 import { mailEnabled } from "../services/mailer.js";
 import { CATEGORIES, PRODUCT_CATEGORIES, WILAYAS } from "../config/catalog.js";
+import { parseSearch, rankedPage, searchFilter, suggestTrades } from "../services/search.js";
 
 export const getCatalog = (req, res) =>
   res.json({ categories: CATEGORIES, productCategories: PRODUCT_CATEGORIES, wilayas: WILAYAS });
@@ -32,12 +35,38 @@ export const getSiteInfo = (req, res) =>
     minWithdrawal: env.MIN_WITHDRAWAL,
   });
 
+// What to propose while someone types in a search box: trades first, then real listings.
+export const getSuggestions = asyncHandler(async (req, res) => {
+  const parsed = parseSearch(req.query.q);
+  res.set("Cache-Control", "public, max-age=60");
+  if (!parsed || parsed.text.length < 2) return res.json({ trades: [], wilaya: null, services: [], products: [] });
+  const find = (Model, kind, body, select) => {
+    const filter = { isActive: true, $and: [searchFilter(parsed, kind, { fields: ["title", body], location: "location" })] };
+    return rankedPage(Model, filter, parsed, { title: "title", body, sort: { createdAt: -1 }, skip: 0, limit: 4, select });
+  };
+  const [services, products] = await Promise.all([
+    find(Gig, "gigs", "serviceDescription", "title category subCategory location"),
+    find(Product, "products", "description", "title category location"),
+  ]);
+  const card = ({ _id, title, category, subCategory, location }) => ({ _id, title, category, subCategory, location });
+  res.json({ trades: suggestTrades(parsed), wilaya: parsed.wilaya || null, services: services.map(card), products: products.map(card) });
+});
+
+// What a trade costs here, from the published prices (see services/landing.js)
+export const getPriceGuide = asyncHandler(async (req, res) => {
+  const { category, subCategory, location } = req.query;
+  const subs = CATEGORIES[category];
+  if (!subs || (subCategory && !subs.includes(subCategory)) || (location && !WILAYAS.includes(location))) throw createError(400, "Unknown category or wilaya");
+  res.set("Cache-Control", "public, max-age=300").json(await priceGuide({ category, subCategory, location }));
+});
+
 // Category counters for the home page "popular categories"
 export const getCategoryCounts = asyncHandler(async (req, res) => {
   const rows = await Gig.aggregate([
     { $match: { isActive: true } },
-    { $group: { _id: "$category", count: { $sum: 1 } } },
-    { $sort: { count: -1 } },
+    { $group: { _id: { category: "$category", sub: "$subCategory" }, count: { $sum: 1 } } },
+    { $group: { _id: "$_id.category", count: { $sum: "$count" }, subs: { $push: { name: "$_id.sub", count: "$count" } } } },
+    { $sort: { count: -1, _id: 1 } },
   ]);
-  res.json(rows.map((r) => ({ category: r._id, count: r.count })));
+  res.json(rows.map((r) => ({ category: r._id, count: r.count, subs: r.subs.filter((s) => s.name) })));
 });

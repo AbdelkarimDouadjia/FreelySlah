@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { findNear } from "../services/geoSearch.js";
+import { parseSearch, rankedPage, searchFilter, tradeWords, withPlace } from "../services/search.js";
 import { publicCredentials } from "./credential.controller.js";
 import User, { PUBLIC_USER_FIELDS } from "../models/user.model.js";
 import Gig from "../models/gig.model.js";
@@ -10,7 +11,7 @@ import createError from "../utils/createError.js";
 import bcrypt from "bcryptjs";
 import { deleteAccount, deletionBlockers, exportAccount } from "../services/accounts.js";
 import { clearAuthCookie } from "../middleware/jwt.js";
-import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber, validate } from "../utils/helpers.js";
+import { asyncHandler, assertId, escapeRegex, idList, isValidId, paginate, pick, toNumber, validate } from "../utils/helpers.js";
 import { sellerChanged } from "../services/sellerIndex.js";
 
 // Fields a user may change on their own profile
@@ -125,7 +126,8 @@ const isSelfOrAdmin = (req, id) => req.userId === String(id) || req.isAdmin;
 
 // GET /users  – public talent directory
 export const getUsers = asyncHandler(async (req, res) => {
-  const q = req.query;
+  const parsed = parseSearch(req.query.search);
+  const q = withPlace(req.query, parsed);
   const { limit, skip } = paginate(q, { defLimit: 24 });
   const filter = { isSuspended: { $ne: true }, role: { $ne: "admin" }, deletedAt: null };
   if (q.isSeller !== "all") filter.isSeller = q.isSeller === "false" ? false : true;
@@ -135,22 +137,23 @@ export const getUsers = asyncHandler(async (req, res) => {
   if (q.country) filter.country = new RegExp(`^${escapeRegex(q.country)}$`, "i");
   if (q.city) filter.$or = [{ city: new RegExp(escapeRegex(q.city), "i") }, { state: new RegExp(escapeRegex(q.city), "i") }];
   if (q.skill) filter["userProfile.userSkills.skill"] = new RegExp(escapeRegex(q.skill), "i");
-  if (q.search) {
-    const rx = new RegExp(escapeRegex(q.search), "i");
+  if (parsed) {
+    // someone is also found by the trade of the services they publish
+    const trades = parsed.trades.map(({ category, subCategory }) => (subCategory ? { subCategory } : { category }));
+    const sellers = trades.length ? await Gig.distinct("userId", { isActive: true, $or: trades }) : [];
+    const known = tradeWords(parsed);
     filter.$and = [
-      {
-        $or: [
-          { fname: rx },
-          { lname: rx },
-          { username: rx },
-          { displayName: rx },
-          { userOccupation: rx },
-          { profileTitle: rx },
-          { "userProfile.userSkills.skill": rx },
+      searchFilter(parsed, "users", {
+        fields: ["fname", "lname", "username", "displayName", "userOccupation", "profileTitle", "userProfile.userSkills.skill"],
+        location: ["state", "city"],
+        extra: [
+          ...(sellers.length ? [{ _id: { $in: sellers } }] : []),
+          ...(known ? [{ userOccupation: known }, { profileTitle: known }, { "userProfile.userSkills.skill": known }] : []),
         ],
-      },
+      }),
     ];
   }
+  if (q.ids !== undefined) filter._id = { $in: idList(q.ids) };
   const maxRate = toNumber(q.maxRate);
   if (maxRate !== undefined) filter.hourlyRateFrom = { $lte: maxRate };
 
@@ -161,7 +164,9 @@ export const getUsers = asyncHandler(async (req, res) => {
     return res.json(near.docs);
   }
   const [users, total] = await Promise.all([
-    User.find(filter).select(PUBLIC_USER_FIELDS).sort(sort).skip(skip).limit(limit),
+    parsed && (!q.sort || q.sort === "relevance")
+      ? rankedPage(User, filter, parsed, { title: "profileTitle", sort, skip, limit, select: PUBLIC_USER_FIELDS })
+      : User.find(filter).select(PUBLIC_USER_FIELDS).sort(sort).skip(skip).limit(limit),
     User.countDocuments(filter),
   ]);
   res.set("X-Total-Count", String(total));
@@ -250,6 +255,45 @@ export const exportMe = asyncHandler(async (req, res) => {
   const data = await exportAccount(req.userId);
   res.set("Content-Disposition", `attachment; filename="freelyslah-data-${req.userId}.json"`);
   res.json(data);
+});
+
+// Saved services, products and professionals: ids only, the pages load the cards with ?ids=
+const SAVED = { gigs: Gig, products: Product, users: User };
+const SAVED_MAX = 200;
+const savedOf = (user) => Object.fromEntries(Object.keys(SAVED).map((k) => [k, (user?.saved?.[k] || []).map(String)]));
+
+export const getSaved = asyncHandler(async (req, res) => res.json(savedOf(await User.findById(req.userId).select("saved"))));
+
+export const saveItem = asyncHandler(async (req, res) => {
+  const { kind, id } = req.params;
+  if (!Object.hasOwn(SAVED, kind)) throw createError(404, "Not found");
+  assertId(id, "Item");
+  if (!(await SAVED[kind].exists({ _id: id }))) throw createError(404, "Not found");
+  await User.updateOne({ _id: req.userId, [`saved.${kind}`]: { $ne: id } }, { $push: { [`saved.${kind}`]: { $each: [id], $slice: -SAVED_MAX } } });
+  res.json(savedOf(await User.findById(req.userId).select("saved")));
+});
+
+export const unsaveItem = asyncHandler(async (req, res) => {
+  const { kind, id } = req.params;
+  if (!Object.hasOwn(SAVED, kind)) throw createError(404, "Not found");
+  assertId(id, "Item");
+  const user = await User.findByIdAndUpdate(req.userId, { $pull: { [`saved.${kind}`]: id } }, { returnDocument: "after" }).select("saved");
+  res.json(savedOf(user));
+});
+
+// POST /users/me/saved: what a visitor saved before signing in joins the account
+export const mergeSaved = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.userId).select("saved");
+  const now = savedOf(user);
+  for (const kind of Object.keys(SAVED)) {
+    const given = Array.isArray(req.body?.[kind]) ? req.body[kind].filter((id) => typeof id === "string" && isValidId(id)).slice(0, SAVED_MAX) : [];
+    const fresh = given.filter((id) => !now[kind].includes(id));
+    if (!fresh.length) continue;
+    const real = (await SAVED[kind].find({ _id: { $in: fresh } }).select("_id").lean()).map((d) => String(d._id));
+    now[kind] = [...now[kind], ...real].slice(-SAVED_MAX);
+  }
+  await User.updateOne({ _id: req.userId }, { $set: { saved: now } });
+  res.json(now);
 });
 
 // Saved projects (freelancer bookmarks)

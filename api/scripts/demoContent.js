@@ -115,3 +115,32 @@ export const NEWS = [
   { title: "Write a project brief that gets good proposals", image: "/scenes/blueprint.webp", content: "<p>Four things make the difference:</p><ul><li><strong>The result</strong>: what must exist when the work is finished.</li><li><strong>The limits</strong>: your budget and your date.</li><li><strong>What you already have</strong>: photos, texts, measurements, access.</li><li><strong>How you will decide</strong>: price, delay or experience.</li></ul><p>If you are not sure, choose “Analyse my project” on the form: it suggests the skills and the questions to answer.</p>" },
   { title: "Your first service in three minutes", image: "/scenes/seller-potter.webp", content: "<p>Publishing a service now takes one page. Start the title with “I will…”, give one clear price and add a photo of your own work. You see the amount you receive after the fee while you type.</p><p>One price is enough to start. You can add packages later.</p>" },
 ];
+
+/** More services of people already in the demo, written the way sellers here write: in French, Arabic or both. */
+export const MORE_GIGS = [
+  {
+    who: "bilal", title: "Gâteaux et plateaux de pâtisseries pour vos fêtes", category: "Events & Weddings", sub: "Cakes & Sweets", img: "/scenes/baker.webp",
+    desc: "Gâteaux d'anniversaire, makrout, baklawa et plateaux salés pour fiançailles, mariages et réunions. Commande quatre jours à l'avance, livraison à Tlemcen et environs.",
+    tiers: [["Plateau 20 personnes", 6500, 4], ["Plateau 50 personnes", 14000, 5], ["Buffet de mariage", 60000, 10]], tags: ["gateau", "patisserie", "mariage", "حلويات"], mode: "onsite", radius: 60,
+  },
+  {
+    who: "samia", title: "دروس Excel عن بُعد للمبتدئين وأصحاب المحلات", category: "Education & Tutoring", sub: "Computer Skills", img: "/scenes/videocall.webp",
+    desc: "حصص مباشرة عبر الفيديو: الجداول، الفواتير، متابعة المخزون والمصاريف. نعمل على ملفاتك أنت، وتحصل على نموذج جاهز بعد كل حصة.",
+    tiers: [["حصة واحدة", 1500, 2], ["5 حصص", 6500, 15], ["10 حصص", 12000, 30]], tags: ["excel", "cours", "informatique", "دروس"],
+  },
+  {
+    who: "amina", title: "Cours de programmation web pour lycéens et étudiants", category: "Education & Tutoring", sub: "Programming Lessons", img: "/scenes/coder.webp",
+    desc: "HTML, CSS, JavaScript puis un vrai petit projet que vous mettez en ligne. Séances d'une heure en visio, exercices corrigés entre deux séances.",
+    tiers: [["Une séance", 2000, 2], ["Huit séances", 14000, 30]], tags: ["cours", "programmation", "javascript", "برمجة"],
+  },
+  {
+    who: "leila", title: "Gestion de votre page Instagram et Facebook", category: "Digital Marketing", sub: "Social Media Marketing", img: "/scenes/typing.webp",
+    desc: "Calendrier du mois, textes en arabe et en français, réponses aux messages courants et un bilan simple : ce qui a marché, ce qu'on change.",
+    tiers: [["8 publications", 9000, 30], ["16 publications", 16000, 30], ["16 publications et messages", 25000, 30]], tags: ["instagram", "facebook", "community manager", "تسويق"],
+  },
+  {
+    who: "rachid", title: "Transport de marchandises et livraison entre wilayas", category: "Transport & Vehicles", sub: "Goods Transport", img: "/scenes/courier.webp",
+    desc: "Fourgon avec chauffeur pour vos cartons, meubles ou stocks. Prix annoncé avant le départ, photos à la charge et à la remise.",
+    tiers: [["Dans la wilaya", 4000, 1], ["Jusqu'à 200 km", 12000, 2], ["Jusqu'à 500 km", 28000, 3]], tags: ["transport", "livraison", "fourgon", "نقل"], mode: "onsite", radius: 500,
+  },
+];

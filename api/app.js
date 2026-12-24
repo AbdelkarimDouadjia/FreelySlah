@@ -49,6 +49,21 @@ import crypto from "node:crypto";
 import { httpMetrics, renderMetrics, jobStatus, staleJobs } from "./services/metrics.js";
 import { clamdPing, scanningEnabled } from "./services/malwareScan.js";
 
+/**
+ * What the web app may load. Pages run only our own scripts (plus Google's sign-in window); pictures
+ * may come from any https address because profiles and listings can link to them.
+ * Styles stay "unsafe-inline": the motion library and React write style attributes.
+ */
+const webHeaders = {
+  "Content-Security-Policy": [
+    "default-src 'self'", "script-src 'self' https://apis.google.com", "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' https: data: blob:", "media-src 'self' https: blob:", "font-src 'self' data:",
+    "connect-src 'self' wss: https://*.googleapis.com https://apis.google.com", "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+    "worker-src 'self' blob:", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'",
+  ].join("; "),
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+};
+
 const sameToken = (given, expected) => {
   const a = crypto.createHash("sha256").update(String(given)).digest();
   const b = crypto.createHash("sha256").update(String(expected)).digest();
@@ -63,7 +78,8 @@ export const createApp = () => {
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: "cross-origin" }, // allow the frontend to load /uploads
-      contentSecurityPolicy: false, // API only; the frontend sets its own CSP
+      contentSecurityPolicy: false, // pages get their own (webHeaders); the API answers data
+      crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" }, // Google sign-in opens a window that must answer back
     })
   );
   app.use(
@@ -198,8 +214,9 @@ export const createApp = () => {
       res.set("Cache-Control", "public, max-age=3600").type("application/xml").send(await sitemap());
     }));
     app.get(/^\/(?!api\/|uploads\/|socket\.io\/).*/, asyncHandler(async (req, res) => {
-      res.set({ "Cache-Control": "no-cache", "Referrer-Policy": "strict-origin-when-cross-origin" });
-      res.type("html").send(await renderPage(shell, req.path));
+      res.set({ "Cache-Control": "no-cache", "Referrer-Policy": "strict-origin-when-cross-origin", ...webHeaders });
+      const page = await renderPage(shell, req.path, req.query.lang);
+      res.status(page.status).type("html").send(page.html);
     }));
   }
   app.use(errorHandler);

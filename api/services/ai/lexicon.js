@@ -27,17 +27,17 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Builds a matcher for one alias.
- * - Latin: whole word; a trailing "*" allows any ending ("plomb*" matches "plombier", "plomberie").
+ * - Latin: whole word; "*" after a word allows any ending ("plomb*" matches "plombier", "carte* visite").
  * - Arabic: the word may carry the usual attached prefixes (و ف ب ل ال لل), and any ending.
  */
-const matcher = (alias) => {
+export const matcher = (alias) => {
   const a = normalize(alias);
   if (ARABIC.test(a)) {
-    const core = a.replace(/^ال/, "");
+    const core = a.replace(/^ال/, "").replace(/\*$/, ""); // any ending already, so a "*" adds nothing
     return new RegExp(`(^|[^\\u0600-\\u06FF])(و|ف|ب|ل|ك)?(ال|لل)?${escape(core)}`, "u");
   }
   const prefix = a.endsWith("*");
-  const body = escape(prefix ? a.slice(0, -1) : a);
+  const body = escape(prefix ? a.slice(0, -1) : a).replace(/\\\*/g, "\\p{L}*");
   return new RegExp(`(^|[^\\p{L}\\p{N}])${body}${prefix ? "" : "(?![\\p{L}\\p{N}])"}`, "u");
 };
 
@@ -259,6 +259,15 @@ export const detectLanguage = (text = "", hint = null) => {
 
 // ---------- facts in the text ----------
 
+// A place name is a whole word: without that, "فيزياء" (physics) contains "اليزي" (Illizi). Attached
+// prefixes stay allowed ("بوهران"), and "ال" is optional only where it is the article (not in "إليزي").
+const placeMatcher = (alias) => {
+  const a = normalize(alias);
+  if (!ARABIC.test(a)) return matcher(alias);
+  const core = alias.startsWith("ال") ? a.replace(/^ال/, "(?:ال|ل)?") : a;
+  return new RegExp(`(^|[^\\u0600-\\u06FF])[وفبلك]?${core}(?![\\u0600-\\u06FF])`, "u");
+};
+
 const WILAYA_ALIASES = [
   ...WILAYAS.map((name) => [name, [name]]),
   ...WILAYAS_AR.map((ar, i) => [WILAYAS[i], [ar]]),
@@ -269,7 +278,7 @@ const WILAYA_ALIASES = [
   ["Tizi Ouzou", ["tizi"]],
   ["Sidi Bel Abbès", ["sba", "bel abbes"]],
   ["Bordj Bou Arréridj", ["bba", "bordj"]],
-].flatMap(([name, list]) => list.map((alias) => ({ name, re: matcher(alias) })));
+].flatMap(([name, list]) => list.map((alias) => ({ name, re: placeMatcher(alias) })));
 
 /** The first wilaya named in the text, as its catalog (Latin) name. "الجزائر" alone is the country, so it doesn't count. */
 export const findWilaya = (text) => {

@@ -7,6 +7,7 @@ import {
   logout,
   logoutAll,
   me,
+  session,
   forgotPassword,
   resetPassword,
   changePassword,
@@ -17,7 +18,7 @@ import {
   mfaEnable,
   mfaDisable,
 } from "../controllers/auth.controller.js";
-import { verifyToken } from "../middleware/jwt.js";
+import { optionalAuth, verifyToken } from "../middleware/jwt.js";
 import { authLimiter, strictLimiter } from "../middleware/security.js";
 
 const router = express.Router();
@@ -29,6 +30,7 @@ router.post("/google", authLimiter, google);
 router.post("/logout", logout);
 router.post("/logout-all", verifyToken, logoutAll);
 router.get("/me", verifyToken, me);
+router.get("/session", optionalAuth, session);
 router.post("/forgot-password", strictLimiter, forgotPassword);
 router.post("/reset-password", authLimiter, resetPassword);
 router.put("/change-password", verifyToken, authLimiter, changePassword);

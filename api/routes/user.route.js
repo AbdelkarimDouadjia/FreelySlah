@@ -8,6 +8,10 @@ import {
   switchMode,
   getSavedProjects,
   saveProject,
+  getSaved,
+  saveItem,
+  unsaveItem,
+  mergeSaved,
   unsaveProject,
   deletionCheck,
   exportMe,
@@ -23,6 +27,10 @@ router.get("/me/export", verifyToken, exportMe);
 router.get("/me/deletion-check", verifyToken, deletionCheck);
 router.delete("/me", verifyToken, strictLimiter, deleteUser);
 router.put("/me/mode", verifyToken, switchMode);
+router.get("/me/saved", verifyToken, getSaved);
+router.post("/me/saved", verifyToken, mergeSaved);
+router.put("/me/saved/:kind/:id", verifyToken, saveItem);
+router.delete("/me/saved/:kind/:id", verifyToken, unsaveItem);
 router.get("/me/saved-projects", verifyToken, getSavedProjects);
 router.post("/me/saved-projects/:projectId", verifyToken, saveProject);
 router.delete("/me/saved-projects/:projectId", verifyToken, unsaveProject);

@@ -27,6 +27,9 @@ export const paginate = (q, { defLimit = 20, maxLimit = 100 } = {}) => {
   return { limit, page, skip: (page - 1) * limit };
 };
 
+/** ?ids=a,b,c: at most 100 valid ids (undefined when the parameter is absent). */
+export const idList = (v) => (v === undefined ? undefined : String(v).split(",").filter((id) => /^[a-f0-9]{24}$/i.test(id)).slice(0, 100));
+
 export const toNumber = (v) => {
   if (v === undefined || v === null || v === "") return undefined;
   const n = Number(v);

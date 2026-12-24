@@ -1,4 +1,4 @@
-import Project from "../models/project.model.js";
+import Project, { RECRUITING } from "../models/project.model.js";
 import Proposal from "../models/proposal.model.js";
 import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import createError from "../utils/createError.js";
@@ -13,6 +13,7 @@ import { maybeCompleteProject } from "../services/orders.js";
 import { notify } from "../services/notify.js";
 import { applyTeam, teamOptions } from "../services/teamOptions.js";
 import { topoOrder } from "../services/teamSchedule.js";
+import { parseSearch, rankedPage, searchFilter } from "../services/search.js";
 
 const FIELDS = [
   "title",
@@ -340,17 +341,7 @@ export const getProjects = asyncHandler(async (req, res) => {
   // Public listing shows open projects only; owners see all of theirs
   if (q.status) filter.status = q.status;
   else if (!(q.userId && q.userId === req.userId)) {
-    // Open projects, plus team projects that still have a role (or the supervisor seat) to fill
-    filter.$and = [
-      {
-        $or: [
-          { status: "open" },
-          { status: "in_progress", isTeam: true, roles: { $elemMatch: { freelancerId: null } } },
-          { status: "in_progress", "supervisor.enabled": true, "supervisor.userId": null },
-          { status: "in_progress", isTeam: { $ne: true }, hiredFreelancerId: null },
-        ],
-      },
-    ];
+    filter.$and = [RECRUITING];
   }
   if (q.team === "true") filter.isTeam = true;
   if (q.supervisor === "true") filter["supervisor.enabled"] = true;
@@ -369,13 +360,15 @@ export const getProjects = asyncHandler(async (req, res) => {
     const range = { ...(min !== undefined && { $gte: min }), ...(max !== undefined && { $lte: max }) };
     filter.$and = [...(filter.$and || []), { $or: [{ budget: range }, { fixedPrice: range }, { hourlyRateTo: range }, { hourlyRateFrom: range }] }];
   }
-  if (q.search) {
-    const rx = new RegExp(escapeRegex(q.search), "i");
-    filter.$and = [...(filter.$and || []), { $or: [{ title: rx }, { description: rx }, { skills: rx }, { category: rx }, { "roles.skills": rx }] }];
+  const parsed = parseSearch(q.search);
+  if (parsed) {
+    filter.$and = [...(filter.$and || []), searchFilter(parsed, "projects", { fields: ["title", "description", "skills", "roles.skills"], location: "location" })];
   }
 
   const [projects, total] = await Promise.all([
-    Project.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    parsed && !(q.sort && q.sort !== "relevance")
+      ? rankedPage(Project, filter, parsed, { title: "title", body: "description", sort: { createdAt: -1 }, skip, limit })
+      : Project.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
     Project.countDocuments(filter),
   ]);
   res.set("X-Total-Count", String(total));
