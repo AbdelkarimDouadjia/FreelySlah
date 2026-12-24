@@ -12,6 +12,7 @@
     "demo:update": "node scripts/updateDemo.js",
     "create-admin": "node scripts/createAdmin.js",
     "reconcile": "node scripts/reconcile.js",
+    "catalog:sync": "node scripts/syncCatalog.js",
     "migrate:files": "node scripts/migratePrivateFiles.js"
   },
   "keywords": [],

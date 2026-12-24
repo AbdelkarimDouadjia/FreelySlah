@@ -30,13 +30,13 @@ const reviewLanguages = {
   },
 };
 await build({
-  configFile: false, envFile: false, root,
+  configFile: false, envDir: false, root,
   plugins: [reviewLanguages, react()],
   build: {
     outDir:output, emptyOutDir:false, copyPublicDir:false,
-    rollupOptions: {
+    rolldownOptions: {
       input: join(root, "showcase.html"),
-      output: { manualChunks: { motion: ["gsap", "gsap/ScrollTrigger", "gsap/Flip"] } },
+      output: { codeSplitting: { groups: [{ name: "motion", test: /node_modules[\\/](gsap|@gsap)[\\/]/ }] } },
       plugins: [{
         name: "check-showcase-boundary",
         generateBundle() {
@@ -51,14 +51,8 @@ await build({
   },
 });
 await rename(join(output,"showcase.html"),join(output,"index.html"));
-for (const path of [
-  "logo.png",
-  ...["instrument-latin", "instrument-latin-ext", "logo-dancing", "playfair-italic-latin", "playfair-italic-latin-ext",
-    "playfair-latin", "playfair-latin-ext", "plex-arabic-400", "plex-arabic-600","amiri-bold-arabic"].map(f => "studio/"+f+".woff2"),
-  "studio/fonts-LICENSE.txt",
-  ...["red","eyes","photographer","aperture","hand","fitting","paper","set","designer","wardrobe","look"].map(f=>"film/"+f+".webp"),
-  "film/in-the-right-hands.mp4", "film/studio-loop.mp4", "film/en.vtt", "film/fr.vtt", "film/ar.vtt",
-]) {
+const files = async (dir) => (await readdir(join(root, "public", dir), { withFileTypes: true })).filter(f => f.isFile()).map(f => dir + "/" + f.name);
+for (const path of ["logo.png", ...(await Promise.all(["studio", "film", "scenes"].map(files))).flat()]) {
   const dest = join(output, path);
   await mkdir(dirname(dest),{recursive:true});
   await copyFile(join(root,"public",path),dest);

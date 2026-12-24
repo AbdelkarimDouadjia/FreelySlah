@@ -1,3 +1,4 @@
+import { FiThumbsUp } from "react-icons/fi";
 import PropTypes from "prop-types";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -7,7 +8,7 @@ import { avatar, formatDate, userName } from "../utils/format";
 import { t } from "../i18n";
 
 /** Reviews for a gig/product (`itemId`) or for a seller (`sellerId`). */
-const ReviewsList = ({ itemId, sellerId, title = "Reviews" }) => {
+const ReviewsList = ({ itemId, sellerId, title }) => {
   const url = sellerId ? `/reviews/seller/${sellerId}` : `/reviews/${itemId}`;
   const { data = [], isLoading, refetch } = useQuery({
     queryKey: ["reviews", itemId || sellerId],
@@ -28,7 +29,7 @@ const ReviewsList = ({ itemId, sellerId, title = "Reviews" }) => {
   return (
     <section>
       <div className="flex items-center gap-3 mb-4">
-        <h2 className="text-xl font-semibold">{title}</h2>
+        <h2 className="text-xl font-semibold">{title || t("Reviews")}</h2>
         {list.length > 0 && (
           <span className="flex items-center gap-2 text-sm text-gray-500">
             <Stars value={avg} /> {avg.toFixed(1)} · {list.length} {t("review")}{list.length > 1 ? "s" : ""}
@@ -48,7 +49,7 @@ const ReviewsList = ({ itemId, sellerId, title = "Reviews" }) => {
                 <div>
                   <p className="font-medium text-sm">{userName(r.user)}</p>
                   <p className="text-xs text-gray-500">
-                    {r.user?.country} · {formatDate(r.createdAt)}
+                    {r.user?.country ? `${t(r.user.country)} · ` : ""} {formatDate(r.createdAt)}
                   </p>
                 </div>
               </div>
@@ -57,7 +58,7 @@ const ReviewsList = ({ itemId, sellerId, title = "Reviews" }) => {
               </div>
               <p className="text-sm text-[#444] mt-2 whitespace-pre-line">{r.desc}</p>
               <button type="button" onClick={() => helpful(r._id)} className="text-xs text-gray-500 mt-2 hover:text-fs-brand">
-                {t("👍 Helpful (")}{r.helpful?.length ?? r.helpfulCount ?? 0})
+                <FiThumbsUp aria-hidden="true" className="inline me-1" />{t("Helpful (")}{r.helpful?.length ?? r.helpfulCount ?? 0})
               </button>
             </li>
           ))}

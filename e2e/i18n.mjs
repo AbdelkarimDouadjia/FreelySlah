@@ -32,14 +32,13 @@ const expect = async (cond, msg) => {
 await step("English by default (browser in English)", async () => {
   await page.goto(`${BASE}/`);
   await page.getByRole("link", { name: "Sign in" }).first().waitFor();
-  await expect((await html("dir")) === "ltr", "dir should be ltr");
+  await page.locator('html[lang="en"][dir="ltr"]').waitFor({ state: "attached" });
 });
 
 await step("switching to Arabic turns the page right to left and translates the menu", async () => {
   await page.getByTestId("language").first().selectOption("ar");
   await page.getByRole("link", { name: "تسجيل الدخول" }).first().waitFor();
-  await expect((await html("dir")) === "rtl", "dir should be rtl");
-  await expect((await html("lang")) === "ar", "lang should be ar");
+  await page.locator('html[lang="ar"][dir="rtl"]').waitFor({ state: "attached" });
   await page.getByText("القرار يبقى بيدك.").waitFor(); // home page section (trust)
 });
 
@@ -51,7 +50,7 @@ await step("the choice is kept after a reload", async () => {
 
 await step("French: login, then the project form, its options and the budget hint", async () => {
   await page.getByTestId("language").first().selectOption("fr");
-  await expect((await html("dir")) === "ltr", "dir should be ltr");
+  await page.locator('html[lang="fr"][dir="ltr"]').waitFor({ state: "attached" }); // the French texts are loaded first
   await page.goto(`${BASE}/login`);
   await page.getByRole("heading", { name: "Bon retour." }).waitFor();
   await page.locator('input[name="email"]').fill(CLIENT.email);
@@ -68,8 +67,8 @@ await step("French: login, then the project form, its options and the budget hin
 
 await step("French analysis of a short brief follows the interface language", async () => {
   await page.getByLabel("Titre du projet").fill("Logo Bakery 2025");
-  await page.getByRole("button", { name: "✨ Analyser mon projet" }).click();
-  await page.getByTestId("ai-panel").getByText("✨ Analyse de votre projet").waitFor();
+  await page.getByRole("button", { name: "Analyser mon projet" }).click();
+  await page.getByTestId("ai-panel").getByText("Analyse de votre projet").waitFor();
   await page.getByTestId("ai-panel").getByText(/lu comme : Français/).waitFor();
 });
 
@@ -82,7 +81,7 @@ await step("amounts are formatted for the language", async () => {
 
 await step("back to English", async () => {
   await page.getByTestId("language").first().selectOption("en");
-  await expect((await html("dir")) === "ltr", "dir should be ltr");
+  await page.locator('html[lang="en"][dir="ltr"]').waitFor({ state: "attached" });
   await page.getByRole("heading", { name: "Find a service" }).waitFor();
 });
 

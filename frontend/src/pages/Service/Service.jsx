@@ -5,8 +5,11 @@ import ShareButton from "../../components/ShareButton.jsx";
 import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FiClock, FiRefreshCw } from "react-icons/fi";
-import TabSection from "../../components/section/TabSection.jsx";
+import { FiClock, FiLock, FiRefreshCw } from "react-icons/fi";
+import BuyBar from "../../components/BuyBar.jsx";
+import SaveButton from "../../components/SaveButton.jsx";
+import { useRemember } from "../../hooks/useRecent";
+import { slugify } from "../../constants/catalog";
 import Gallery from "../../components/Gallery.jsx";
 import RichText from "../../components/RichText.jsx";
 import SellerCard from "../../components/SellerCard.jsx";
@@ -31,6 +34,7 @@ const Service = () => {
     queryKey: ["gig", id],
     queryFn: async () => (await newRequest.get(`/gigs/single/${id}`)).data,
   });
+  useRemember("gigs", gig?._id);
   const related = useList("gigs", "/gigs", { category: gig?.category, exclude: id, limit: 4 }, { enabled: !!gig });
 
   if (isLoading) return <Spinner full />;
@@ -48,26 +52,25 @@ const Service = () => {
 
   return (
     <>
-      <TabSection />
       <Container className="shop-detail py-8">
-        <nav className="text-sm text-gray-500 mb-4">
-          <Link to="/findservice" className="hover:text-fs-brand">{tr("Services")}</Link> /{" "}
-          <Link to={`/findservice?category=${encodeURIComponent(gig.category)}`} className="hover:text-fs-brand">
-            {tr(gig.category)}
-          </Link>
-          {gig.subCategory && <> / {tr(gig.subCategory)}</>}
+        <nav className="crumbs" aria-label={tr("You are here")}>
+          <Link to="/services">{tr("Services")}</Link>
+          <Link to={`/services/${slugify(gig.category)}`}>{tr(gig.category)}</Link>
+          {gig.subCategory && <Link to={`/services/${slugify(gig.subCategory)}`}>{tr(gig.subCategory)}</Link>}
         </nav>
         <div className="detail-layout">
           <div className="detail-lead space-y-6">
             <div>
               <h1 dir="auto" className="text-2xl md:text-3xl font-semibold text-[#222]">{gig.title}</h1>
-              <ShareButton title={gig.title} className="mt-2 me-3" />
-              <ReportButton targetType="gig" targetId={id} ownerId={gig.userId} className="mt-1" />
               <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-500">
-                <Stars value={rating(gig.totalStars, gig.starNumber)} count={gig.starNumber || 0} />
-                <span>{gig.sales || 0} {tr("orders")}</span>
-                <span>{tr("{{count}} view", { count: gig.views || 0 })}</span>
+                {gig.starNumber > 0 ? <Stars value={rating(gig.totalStars, gig.starNumber)} count={gig.starNumber} /> : <span>{tr("New service")}</span>}
+                {gig.sales > 0 && <span>{tr("{{count}} order", { count: gig.sales })}</span>}
                 {!gig.isActive && <span className="text-red-600">{tr("Paused")}</span>}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-5 mt-2">
+                <SaveButton kind="gigs" id={gig._id} name={gig.title} label />
+                <ShareButton title={gig.title} />
+                <ReportButton targetType="gig" targetId={id} ownerId={gig.userId} />
               </div>
             </div>
             <LocalServiceInfo gig={gig} seller={seller} />
@@ -94,9 +97,9 @@ const Service = () => {
                   <table className="w-full text-sm bg-white border border-[#E9E9E9] rounded-xl">
                     <thead>
                       <tr className="border-b">
-                        <th className="text-start p-3" />
+                        <td className="p-3" />
                         {tiers.map((t, i) => (
-                          <th key={i} className="text-start p-3">
+                          <th key={i} scope="col" className="text-start p-3">
                             {t.title || tr("Package {{number}}", { number: i + 1 })}
                             <div className="font-semibold text-fs-brand">{formatDZD(t.price)}</div>
                           </th>
@@ -105,19 +108,19 @@ const Service = () => {
                     </thead>
                     <tbody>
                       <tr className="border-b">
-                        <td className="p-3 text-gray-500">{tr("Description")}</td>
+                        <th scope="row" className="p-3 text-start font-normal text-gray-500">{tr("Description")}</th>
                         {tiers.map((t, i) => (
                           <td key={i} className="p-3">{t.description}</td>
                         ))}
                       </tr>
                       <tr className="border-b">
-                        <td className="p-3 text-gray-500">{tr("Delivery")}</td>
+                        <th scope="row" className="p-3 text-start font-normal text-gray-500">{tr("Delivery")}</th>
                         {tiers.map((t, i) => (
-                          <td key={i} className="p-3">{t.deliveryDays} {tr("days")}</td>
+                          <td key={i} className="p-3">{tr("{{count}} day", { count: t.deliveryDays })}</td>
                         ))}
                       </tr>
                       <tr>
-                        <td className="p-3 text-gray-500">{tr("Revisions")}</td>
+                        <th scope="row" className="p-3 text-start font-normal text-gray-500">{tr("Revisions")}</th>
                         {tiers.map((t, i) => (
                           <td key={i} className="p-3">{t.revisions ?? "—"}</td>
                         ))}
@@ -155,8 +158,8 @@ const Service = () => {
                 </div>
                 {tier.description && <p className="text-sm text-gray-600 mt-2">{tier.description}</p>}
                 <div className="flex flex-wrap gap-5 text-sm text-gray-600 mt-4">
-                  <span className="flex items-center gap-1.5"><FiClock /> {tier.deliveryDays} {tr("days delivery")}</span>
-                  {tier.revisions !== undefined && <span className="flex items-center gap-1.5"><FiRefreshCw /> {tr("{{count}} revision", { count: tier.revisions })}</span>}
+                  <span className="flex items-center gap-1.5"><FiClock aria-hidden="true" /> {tr("Delivered in {{count}} day", { count: tier.deliveryDays })}</span>
+                  {tier.revisions !== undefined && <span className="flex items-center gap-1.5"><FiRefreshCw aria-hidden="true" /> {tr("{{count}} revision", { count: tier.revisions })}</span>}
                 </div>
                 {isOwner ? (
                   <Link to={`/updateservice/${gig._id}`} className="btn-outline w-full mt-5">
@@ -168,7 +171,7 @@ const Service = () => {
                   </button>
                 )}
                 <p className="text-xs text-gray-500 mt-3 text-center">
-                  {tr("🔒 Your payment is held safely until you approve the delivery.")}
+                  <FiLock aria-hidden="true" className="inline me-1" />{tr("Your payment is held safely until you approve the delivery.")}
                 </p>
               </Card>
             )}
@@ -190,6 +193,11 @@ const Service = () => {
               ))}
             </div>
           </section>
+        )}
+        {!isOwner && tier && gig.isActive && (
+          <BuyBar price={formatDZD(tier.price)} note={tiers.length > 1 ? tier.title : gig.priceOnQuote ? tr("Visit from") : tr("Price")}>
+            <button type="button" className="btn-primary" onClick={order}>{tr("Order now")}</button>
+          </BuyBar>
         )}
       </Container>
     </>

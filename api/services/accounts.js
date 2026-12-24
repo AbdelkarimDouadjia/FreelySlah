@@ -77,6 +77,7 @@ export const deleteAccount = async (userId, { by = "self" } = {}) => {
           isOnline: false,
           emailVerified: false,
           savedProjects: [],
+          saved: { gigs: [], products: [], users: [] },
           verifiedTrades: [],
           mfa: { enabled: false },
           deletedAt: new Date(),

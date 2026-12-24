@@ -1,3 +1,4 @@
+import { FiPaperclip } from "react-icons/fi";
 import "./project-plans.css";
 import TeamBuilder from "./TeamBuilder.jsx";
 import { useContext, useState } from "react";
@@ -355,7 +356,7 @@ const ProjectProposals = () => {
                 <div className="flex flex-wrap gap-3 mt-3">
                   {x.attachments.map((a) => (
                     <a key={a.url} href={a.url} target="_blank" rel="noreferrer" className="text-sm text-fs-brand underline">
-                      📎 {a.fileName}
+                      <FiPaperclip aria-hidden="true" className="inline me-1" />{a.fileName}
                     </a>
                   ))}
                 </div>

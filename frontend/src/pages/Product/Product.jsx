@@ -5,6 +5,9 @@ import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { FiTruck, FiMapPin, FiPackage } from "react-icons/fi";
+import BuyBar from "../../components/BuyBar.jsx";
+import SaveButton from "../../components/SaveButton.jsx";
+import { useRemember } from "../../hooks/useRecent";
 import Gallery from "../../components/Gallery.jsx";
 import RichText from "../../components/RichText.jsx";
 import SellerCard from "../../components/SellerCard.jsx";
@@ -31,6 +34,7 @@ const Product = () => {
     queryKey: ["product", id],
     queryFn: async () => (await newRequest.get(`/products/single/${id}`)).data,
   });
+  useRemember("products", p?._id);
   const more = useList("products", "/products", { userId: p?.userId, exclude: id, limit: 4 }, { enabled: !!p });
 
   if (isLoading) return <Spinner full />;
@@ -48,9 +52,9 @@ const Product = () => {
 
   return (
     <Container className="shop-detail py-8">
-      <nav className="text-sm text-gray-500 mb-4">
-        <Link to="/findproduct" className="hover:text-fs-brand">{t("Shop")}</Link> /{" "}
-        <Link to={`/findproduct?category=${encodeURIComponent(p.category)}`} className="hover:text-fs-brand">{t(p.category)}</Link>
+      <nav className="crumbs" aria-label={t("You are here")}>
+        <Link to="/findproduct">{t("Shop")}</Link>
+        <Link to={`/findproduct?category=${encodeURIComponent(p.category)}`}>{t(p.category)}</Link>
       </nav>
       <div className="detail-layout">
         <div className="detail-lead">
@@ -66,15 +70,11 @@ const Product = () => {
         <aside className="detail-order space-y-6">
           <Card>
             <h1 dir="auto" className="text-2xl font-semibold">{p.title}</h1>
-            <ShareButton title={p.title} className="mt-2 me-3" />
-            <ReportButton targetType="product" targetId={id} ownerId={p.userId} />
-            <div className="mt-2">
-              <Stars value={rating(p.totalStars, p.starNumber)} count={p.starNumber || 0} />
-            </div>
+            {p.starNumber > 0 && <div className="mt-2"><Stars value={rating(p.totalStars, p.starNumber)} count={p.starNumber} /></div>}
             <p aria-live="polite" className="text-3xl font-bold mt-4">{formatDZD(price)}</p>
             <ul className="text-sm text-gray-600 space-y-2 mt-4">
               <li className="flex items-center gap-2"><FiPackage /> {t(CONDITION[p.condition] || p.condition)} · {outOfStock ? t("Out of stock") : `${stock} ${t("in stock")}`}</li>
-              <li className="flex items-center gap-2"><FiTruck /> {t("Ships in")} {p.deliveryDays} {t("days ·")} {p.shippingFee ? formatDZD(p.shippingFee) : t("Free shipping")}</li>
+              <li className="flex items-center gap-2"><FiTruck /> {t("Ships in {{count}} day", { count: p.deliveryDays })} · {p.shippingFee ? formatDZD(p.shippingFee) : t("Free shipping")}</li>
               {p.location && <li className="flex items-center gap-2"><FiMapPin /> {t(p.location)}</li>}
             </ul>
             {isOwner ? (
@@ -126,6 +126,11 @@ const Product = () => {
               </>
             )}
           </Card>
+          <div className="flex flex-wrap items-center gap-x-5">
+            <SaveButton kind="products" id={p._id} name={p.title} label />
+            <ShareButton title={p.title} />
+            <ReportButton targetType="product" targetId={id} ownerId={p.userId} />
+          </div>
           <SellerCard seller={seller} />
           <Link to={`/store/${p.userId}`} className="block text-center text-sm text-fs-brand underline">
             {t("Visit the store")}
@@ -141,6 +146,15 @@ const Product = () => {
             ))}
           </div>
         </section>
+      )}
+      {!isOwner && (
+        <BuyBar price={formatDZD(price * qty)} note={outOfStock ? t("Out of stock") : p.shippingFee ? t("+ {{price}} delivery", { price: formatDZD(p.shippingFee) }) : t("Free shipping")}>
+          <button type="button" className="btn-primary" disabled={outOfStock} onClick={() => {
+            if (mustChoose) return document.querySelector(".detail-order select")?.focus();
+            addToCart(p, qty, variant);
+            return navigate("/shopcart");
+          }}>{mustChoose ? t("Choose a variant") : t("Buy now")}</button>
+        </BuyBar>
       )}
     </Container>
   );

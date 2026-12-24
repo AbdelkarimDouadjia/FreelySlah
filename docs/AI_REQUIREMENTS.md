@@ -31,7 +31,7 @@ Arabic text is normalised before matching: diacritics and tatweel are removed, a
   - digital work (web, e-commerce, mobile, design, marketing, writing, video, data…);
   - business services (accounting, business plans including ANSEJ/ANADE files, legal);
   - local trades done on site: builder, plumber, electrician, carpenter, house painter, tiler, aluminium/PVC, AC technician, welder, tailor (caftan, karakou), mechanic, cleaning, events.
-- **58 wilayas** in Latin and Arabic spelling, plus common local names (Dzayer, Wahran, Bgayet…). "الجزائر" alone is read as the country, not the capital.
+- **69 wilayas** in Latin and Arabic spelling, plus common local names (Dzayer, Wahran, Bgayet…). "الجزائر" alone is read as the country, not the capital.
 - **Money**:
   - "150 000 DA", "80k" and "ميزانية 80000" are read as amounts.
   - In everyday speech a **"million" without "DA" usually means a million centimes (10,000 DZD)**. Such amounts are never guessed. The client is asked "do you mean 150,000 DZD or 15,000,000 DZD?", with both as one-tap options.

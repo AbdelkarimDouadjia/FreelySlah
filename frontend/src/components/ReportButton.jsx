@@ -1,3 +1,4 @@
+import { FiFlag } from "react-icons/fi";
 import { useContext, useState } from "react";
 import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
@@ -55,7 +56,7 @@ const ReportButton = ({ targetType, targetId, ownerId, className = "" }) => {
   return (
     <>
       <button type="button" onClick={start} className={`text-xs text-gray-500 hover:text-red-600 hover:underline ${className}`}>
-        {t("⚑ Report")}
+        <FiFlag aria-hidden="true" className="inline me-1" />{t("Report (button)")}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t("Report this")}>
         <form onSubmit={submit}>

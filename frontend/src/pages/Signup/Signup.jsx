@@ -1,5 +1,4 @@
 import { useContext, useMemo, useRef, useState, useEffect } from "react";
-import { Country } from "country-state-city";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FiArrowLeft, FiArrowRight, FiAlertCircle } from "react-icons/fi";
@@ -7,6 +6,7 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { safeNextPath } from "../../utils/format.js";
+import { countryOptions } from "../../constants/countries";
 import { t } from "../../i18n";
 import AuthLayout, { AuthField, GoogleButton, PasswordInput } from "../Auth/AuthLayout.jsx";
 import RoleCards, { ROLES, saveIntent, savedIntent } from "../Auth/RoleCards.jsx";
@@ -32,9 +32,9 @@ const Signup = () => {
   const [step, setStep] = useState(intent ? 1 : 0);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
-  const [user, setUser] = useState({ fname: "", lname: "", email: "", password: "", country: "DZ", terms: false });
+  const [user, setUser] = useState({ fname: "", lname: "", email: "", password: "", country: "Algeria", terms: false });
   const first = useRef(null);
-  const countries = useMemo(() => Country.getAllCountries(), []);
+  const countries = useMemo(() => countryOptions(document.documentElement.lang || "en"), []);
   const score = passwordScore(user.password);
   const role = ROLES.find((r) => r.value === intent);
 
@@ -91,7 +91,7 @@ const Signup = () => {
       const { terms, ...body } = user; // eslint-disable-line no-unused-vars
       const res = await newRequest.post(
         "/auth/register",
-        { ...body, email: body.email.trim(), country: Country.getCountryByCode(user.country)?.name || "Algeria" },
+        { ...body, email: body.email.trim(), country: user.country },
         { skipAuthRedirect: true }
       );
       done(res.data);
@@ -157,8 +157,8 @@ const Signup = () => {
               <div className="auth-meter" data-score={score} aria-hidden="true"><i /><i /><i /><i /></div>
             </AuthField>
             <AuthField id="country" label={t("Country")}>
-              <select id="country" name="country" value={user.country} onChange={handleChange} autoComplete="country">
-                {countries.map((c) => <option key={c.isoCode} value={c.isoCode}>{c.name}</option>)}
+              <select id="country" name="country" value={user.country} onChange={handleChange} autoComplete="country-name">
+                {countries.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </AuthField>
             <div>

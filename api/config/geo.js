@@ -5,7 +5,7 @@
 // 1.2–1.5× longer in the north and much more in the south.
 import { WILAYAS, WILAYAS_AR } from "./catalog.js";
 
-// [lat, lon] of each seat, in WILAYAS order (official numbering 1–58).
+// [lat, lon] of each seat, in WILAYAS order (official numbering 1–69).
 export const WILAYA_SEATS = [
   [27.874, -0.294], [36.165, 1.335], [33.800, 2.865], [35.875, 7.114], [35.556, 6.174], // 1–5
   [36.751, 5.056], [34.850, 5.728], [31.617, -2.217], [36.470, 2.828], [36.375, 3.902], // 6–10
@@ -18,7 +18,9 @@ export const WILAYA_SEATS = [
   [36.286, 7.951], [36.589, 2.447], [36.450, 6.264], [36.264, 1.968], [33.267, -0.317], // 41–45
   [35.297, -1.140], [32.490, 3.674], [35.737, 0.556], [29.263, 0.231], [21.328, 0.948], // 46–50
   [34.418, 5.066], [30.131, -2.167], [27.197, 2.483], [19.567, 5.767], [33.106, 6.064], // 51–55
-  [24.554, 9.485], [33.950, 5.920], [30.583, 2.883], //                                   56–58
+  [24.554, 9.485], [33.950, 5.920], [30.583, 2.883], [34.114, 2.097], [35.397, 5.366], // 56–60
+  [35.217, 5.710], [34.749, 8.058], [34.223, -1.256], [35.217, 2.317], [35.449, 2.904], // 61–65
+  [34.167, 3.500], [35.886, 2.751], [35.219, 4.182], [32.899, 0.544], //                  66–69
 ];
 
 const fold = (s) =>
@@ -42,7 +44,8 @@ for (const [alias, name] of [
   ["msila", "M'Sila"], ["bba", "Bordj Bou Arréridj"], ["sba", "Sidi Bel Abbès"], ["sidi bel abbes", "Sidi Bel Abbès"],
   ["tamanghasset", "Tamanrasset"], ["ghardaia", "Ghardaïa"], ["naama", "Naâma"], ["ain defla", "Aïn Defla"],
   ["ain temouchent", "Aïn Témouchent"], ["el meghaier", "El M'Ghair"], ["el mghair", "El M'Ghair"], ["el golea", "El Meniaa"],
-  ["beni abbes", "Béni Abbès"], ["boumerdes", "Boumerdès"], ["medea", "Médéa"], ["saida", "Saïda"],
+  ["beni abbes", "Béni Abbès"], ["boumerdes", "Boumerdès"], ["medea", "Médéa"], ["saida", "Saïda"], ["ain ouessara", "Aïn Oussera"], ["ain oussara", "Aïn Oussera"],
+  ["boussaada", "Bou Saâda"], ["bousaada", "Bou Saâda"], ["el bayadh sidi cheikh", "El Abiodh Sidi Cheikh"], ["el abiod sidi cheikh", "El Abiodh Sidi Cheikh"],
 ]) {
   INDEX.set(fold(alias), WILAYAS.indexOf(name));
 }
@@ -75,7 +78,7 @@ export function distanceKm(a, b) {
   return Math.round(2 * R * Math.asin(Math.sqrt(h)));
 }
 
-/** Distances from one wilaya to all 58, in WILAYAS order. */
+/** Distances from one wilaya to all of them, in WILAYAS order. */
 export const distancesFrom = (origin) => WILAYAS.map((w) => distanceKm(origin, w));
 
 /** Wilayas whose seat is within `km` of the origin's seat, nearest first. */

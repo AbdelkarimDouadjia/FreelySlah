@@ -1,4 +1,3 @@
-import useSiteInfo from "../../hooks/useSiteInfo";
 import PropTypes from "prop-types";
 import "./closing.css";
 import { useRef } from "react";
@@ -13,6 +12,7 @@ const GROUPS = [
   {
     title: N_("For clients"),
     links: [
+      [N_("All categories"), "/services"],
       [N_("Find human talent"), "/findtalent"],
       [N_("Explore AI agents"), "/agents"],
       [N_("Build a team"), "/createproject"],
@@ -64,13 +64,8 @@ function toTop() {
   window.scrollTo({top:0, behavior:window.matchMedia(MOTION_OK).matches ? "smooth" : "instant"});
 }
 
-/** Says plainly what kind of site this is, so nobody takes sample profiles for real people. */
-function VersionNote() {
-  const { demo } = useSiteInfo();
-  return demo ? t("Demo version: sample profiles and listings, simulated payments.") : t("Payments run in test mode in this version.");
-}
-
-export default function Footer({ showcase = false }) {
+/** `note` says plainly what kind of site this is (see VersionNote). */
+export default function Footer({ showcase = false, note }) {
   const scope = useRef(null);
   useGSAP(() => {
     const mm = gsap.matchMedia();
@@ -132,11 +127,11 @@ export default function Footer({ showcase = false }) {
         </section>}
         <div className="closing-legal">
           <span dir="ltr">© {new Date().getFullYear()} {t("FreelySlah")}</span>
-          <span>{showcase ? t("Interactive preview. No accounts or payments.") : <VersionNote />}</span>
+          <span>{showcase ? t("Interactive preview. No accounts or payments.") : note}</span>
         </div>
       </div>
     </footer>
   );
 }
 
-Footer.propTypes = { showcase: PropTypes.bool };
+Footer.propTypes = { showcase: PropTypes.bool, note: PropTypes.node };

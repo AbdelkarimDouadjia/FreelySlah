@@ -21,7 +21,7 @@ cd api && npm ci && npm test
 ```
 
 ```bash
-cd frontend && npm ci && npx eslint src --ext .js,.jsx && npx vite build
+cd frontend && npm ci && npm run lint && npx vite build
 ```
 
 ```bash

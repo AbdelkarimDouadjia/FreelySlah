@@ -8,7 +8,8 @@ import { t } from "../../i18n";
 const LIMIT = 24;
 
 const FindProduct = () => {
-  const [q, setQ] = useQueryParams({ sort: "newest" });
+  const [q, setQ] = useQueryParams();
+  const order = q.sort || (q.search ? "relevance" : "newest");
   const page = Number(q.page) || 1;
   const list = useList("products", "/products", {
     search: q.search,
@@ -19,7 +20,7 @@ const FindProduct = () => {
     radius: q.radius,
     min: q.min,
     max: q.max,
-    sort: q.sort,
+    sort: order,
     page,
     limit: LIMIT,
   });
@@ -27,7 +28,7 @@ const FindProduct = () => {
   return (
     <ListingLayout
       title={t("Shop products")}
-      subtitle={t("Handmade, new and second-hand products from sellers across the 58 wilayas.")}
+      subtitle={t("Handmade, new and second-hand products from sellers across the 69 wilayas.")}
       search={q.search}
       onSearch={(search) => setQ({ search })}
       searchPlaceholder={t("Search products")}
@@ -38,7 +39,8 @@ const FindProduct = () => {
       onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
       grid="grid-cols-2 md:grid-cols-3 2xl:grid-cols-4"
       sort={
-        <select aria-label={t("Sort by")} className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
+        <select aria-label={t("Sort by")} className="form-input !w-auto" value={order} onChange={(e) => setQ({ sort: e.target.value })}>
+          {q.search && <option value="relevance">{t("Best match")}</option>}
           <option value="newest">{t("Newest")}</option>
           <option value="sales">{t("Best selling")}</option>
           <option value="rating">{t("Top rated")}</option>
@@ -64,7 +66,7 @@ const FindProduct = () => {
             />
           </FilterGroup>
           <FilterGroup label={t("Wilaya")}>
-            <LocationFilter q={q} setQ={setQ} defaultSort="newest" />
+            <LocationFilter q={q} setQ={setQ} />
           </FilterGroup>
           <FilterGroup label={t("Price")}>
             <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />
@@ -73,7 +75,7 @@ const FindProduct = () => {
       }
     >
       {list.items.map((p) => (
-        <ProductCard key={p._id} product={p} />
+        <ProductCard key={p._id} product={p} heading="h2" />
       ))}
     </ListingLayout>
   );

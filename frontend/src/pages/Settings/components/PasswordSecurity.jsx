@@ -49,7 +49,7 @@ const PasswordSecurity = () => {
       <h2 className="text-3xl tracking-tighter font-medium">{t("Password & security")}</h2>
 
       <Card>
-        <div className="flex justify-between items-start gap-4">
+        <div className="flex flex-wrap justify-between items-start gap-4 [&>:first-child]:flex-[1_1_13rem] [&>:first-child]:min-w-0">
           <div>
             <h3 className="text-lg font-semibold mb-1">{t("Email address")}</h3>
             <p className="text-gray-700">{currentUser.email}</p>
@@ -74,7 +74,7 @@ const PasswordSecurity = () => {
       </Card>
 
       <Card>
-        <div className="flex justify-between items-start gap-4">
+        <div className="flex flex-wrap justify-between items-start gap-4 [&>:first-child]:flex-[1_1_13rem] [&>:first-child]:min-w-0">
           <div>
             <h3 className="text-lg font-semibold mb-1">{t("Password")}</h3>
             <p className="text-sm text-gray-600">
@@ -90,7 +90,7 @@ const PasswordSecurity = () => {
       </Card>
 
       <Card>
-        <div className="flex justify-between items-start gap-4">
+        <div className="flex flex-wrap justify-between items-start gap-4 [&>:first-child]:flex-[1_1_13rem] [&>:first-child]:min-w-0">
           <div>
             <h3 className="text-lg font-semibold mb-1">{t("Two-factor authentication")}</h3>
             <p className="text-sm text-gray-600">
@@ -113,7 +113,7 @@ const PasswordSecurity = () => {
       </Card>
 
       <Card>
-        <div className="flex justify-between items-start gap-4">
+        <div className="flex flex-wrap justify-between items-start gap-4 [&>:first-child]:flex-[1_1_13rem] [&>:first-child]:min-w-0">
           <div>
             <h3 className="text-lg font-semibold mb-1">{t("Sessions")}</h3>
             <p className="text-sm text-gray-600">
@@ -233,7 +233,7 @@ const PasswordForm = ({ hasPassword, onDone }) => {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault();
-    if (form.newPassword.length < MIN) return toast.error(`The new password must be at least ${MIN} characters.`);
+    if (form.newPassword.length < MIN) return toast.error(t("The new password must be at least {{n}} characters.", { n: MIN }));
     if (form.newPassword !== form.confirm) return toast.error(t("The two new passwords don't match."));
     try {
       const { data } = await newRequest.put("/auth/change-password", form);

@@ -30,7 +30,7 @@ export const BriefSchema = z.object({
   risks: z.array(z.string()).describe("Up to 4 concrete risks for this project, or none"),
 });
 
-const systemPrompt = (locale) => `You analyse project briefs for FreelySlah, an Algerian marketplace for freelancers and local professionals (prices in DZD, 58 wilayas).
+const systemPrompt = (locale) => `You analyse project briefs for FreelySlah, an Algerian marketplace for freelancers and local professionals (prices in DZD, 69 wilayas).
 Read the client's brief and their answers to earlier questions, then return a structured analysis.
 
 Rules:

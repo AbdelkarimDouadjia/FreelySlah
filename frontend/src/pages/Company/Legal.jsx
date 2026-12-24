@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { t, N_ } from "../../i18n";
+import { formatDate } from "../../utils/format";
 import "./company.css";
 
 const UPDATED = "2026-12-21";
@@ -75,7 +76,7 @@ export default function Legal({ doc }) {
         <h1 style={{ maxInlineSize: "18ch" }}>{t(d.title)}</h1>
         <p className="co-lede">{t(d.lede)}</p>
         <div className="lg-meta">
-          <span>{t("Last updated")}: <time dateTime={UPDATED}>{new Date(UPDATED).toLocaleDateString()}</time></span>
+          <span>{t("Last updated")}: <time dateTime={UPDATED}>{formatDate(UPDATED)}</time></span>
           <span>{doc === "terms" ? <Link to="/privacy">{t("Read the privacy policy")}</Link> : <Link to="/terms">{t("Read the terms of use")}</Link>}</span>
         </div>
       </section>

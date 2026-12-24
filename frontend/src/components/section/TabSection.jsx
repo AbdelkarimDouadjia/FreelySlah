@@ -1,32 +1,19 @@
-import { Link, useSearchParams } from "react-router-dom";
-import { CATEGORIES } from "../../constants/catalog";
+import { Link } from "react-router-dom";
+import PropTypes from "prop-types";
+import CategoryIcon from "../CategoryIcon.jsx";
+import { CATEGORIES, slugify } from "../../constants/catalog";
 import { t } from "../../i18n";
+import "../cards/directory.css";
 
-/** Category strip linking to the services marketplace. */
-const TabSection = () => {
-  const [params] = useSearchParams();
-  const current = params.get("category") || "";
-  const items = ["", ...Object.keys(CATEGORIES)];
+/** Categories in one scrolling row. */
+export default function TabSection({ current }) {
   return (
-    <section className="border-b border-gray-300 bg-white py-2 text-sm w-full">
-      <div className="w-full px-3 mx-auto min-[1400px]:max-w-[1320px] overflow-x-auto">
-        <ul className="flex gap-6 whitespace-nowrap">
-          {items.map((item) => (
-            <li key={item || "all"}>
-              <Link
-                to={item ? `/findservice?category=${encodeURIComponent(item)}` : "/findservice"}
-                className={`block leading-10 text-[#222] border-b-2 ${
-                  current === item ? "border-black" : "border-transparent hover:border-gray-400"
-                }`}
-              >
-                {item ? t(item) : t("All categories")}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+    <nav className="trade-strip" aria-label={t("Categories")}>
+      <Link to="/services">{t("All categories")}</Link>
+      {Object.keys(CATEGORIES).map((name) => (
+        <Link key={name} to={`/services/${slugify(name)}`} aria-current={current === name ? "true" : undefined}><CategoryIcon category={name} />{t(name)}</Link>
+      ))}
+    </nav>
   );
-};
-
-export default TabSection;
+}
+TabSection.propTypes = { current: PropTypes.string };

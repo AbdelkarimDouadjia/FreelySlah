@@ -50,7 +50,7 @@ export default function Invoice() {
             <div className="text-end">
               <p className="text-gray-500 mb-1">{t("Seller")}</p>
               <p className="font-medium">{o.seller?.userStore?.storeName || userName(o.seller)}</p>
-              <p>{[o.seller?.city, o.seller?.country].filter(Boolean).join(", ")}</p>
+              <p>{[o.seller?.city, o.seller?.country].filter(Boolean).map((x) => t(x)).join(", ")}</p>
             </div>
           </div>
           <table className="w-full text-sm">

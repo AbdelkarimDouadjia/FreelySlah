@@ -161,6 +161,11 @@ export const me = asyncHandler(async (req, res) => {
   res.json(user);
 });
 
+/** Who is signed in, for the app's first request: a visitor is a normal answer ({ user: null }), not an error. */
+export const session = asyncHandler(async (req, res) => {
+  res.set("Cache-Control", "no-store").json({ user: req.userId ? await User.findById(req.userId) : null });
+});
+
 // ---------- Google sign-in (Firebase Auth ID token) ----------
 const firebaseJwks = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")

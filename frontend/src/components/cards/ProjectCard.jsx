@@ -1,3 +1,4 @@
+import { FiCompass, FiUsers } from "react-icons/fi";
 import "./directory.css";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
@@ -11,7 +12,7 @@ const ProjectCard = ({ project, actions }) => (
         <p className="text-xs text-gray-500">
           {t("Posted")} {timeAgo(project.createdAt)}
           {project.client && <> {t("· by")} {userName(project.client)}</>}
-          {project.location && <> · {project.location}</>}
+          {project.location && <> · {t(project.location)}</>}
         </p>
         <Link to={`/project/${project._id}`} dir="auto" className="block sample-title mt-1">
           {project.title}
@@ -23,11 +24,11 @@ const ProjectCard = ({ project, actions }) => (
       <div className="flex flex-wrap gap-2 mt-2">
         {project.isTeam && (
           <span className="text-xs bg-blue-50 text-blue-800 px-2.5 py-1 rounded-full">
-            {t("👥 Team ·")} {project.roles?.filter((r) => !r.freelancerId).length} {t("of")} {project.roles?.length} {t("roles open")}
+            <FiUsers aria-hidden="true" className="inline me-1" />{t("Team ·")} {project.roles?.filter((r) => !r.freelancerId).length} {t("of")} {project.roles?.length} {t("roles open")}
           </span>
         )}
         {project.supervisor?.enabled && !project.supervisor.userId && (
-          <span className="text-xs bg-amber-50 text-amber-800 px-2.5 py-1 rounded-full">{t("🧭 Supervisor wanted ·")} {project.supervisor.feePercent}%</span>
+          <span className="text-xs bg-amber-50 text-amber-800 px-2.5 py-1 rounded-full"><FiCompass aria-hidden="true" className="inline me-1" />{t("Supervisor wanted ·")} {project.supervisor.feePercent}%</span>
         )}
         {project.match?.reasons?.length > 0 && (
           <span className="text-xs bg-green-50 text-green-800 px-2.5 py-1 rounded-full">✓ {project.match.reasons.slice(0, 2).join(" · ")}</span>
@@ -44,8 +45,8 @@ const ProjectCard = ({ project, actions }) => (
           <span>{project.budgetType === "fixed" ? t("Fixed price") : project.budgetType === "hourly" ? t("Hourly") : project.budgetType}</span>: <b className="text-[#222]">{budgetLabel(project)}</b>
         </>
       )}
-      {project.scopeLevel && <> · {project.scopeLevel}</>}
-      {project.scopeDuration && <> · {project.scopeDuration}</>}
+      {project.scopeLevel && <> · {t(project.scopeLevel)}</>}
+      {project.scopeDuration && <> · {t(project.scopeDuration)}</>}
     </p>
     <p className="text-sm text-[#444] mt-3 line-clamp-3 whitespace-pre-line">{project.description}</p>
     {project.skills?.length > 0 && (

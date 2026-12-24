@@ -33,7 +33,7 @@ const Pay = () => {
   const submit = async (e) => {
     e.preventDefault();
     const missing = requirements.find((r, i) => r.mandatory && !String(answers[i] || "").trim());
-    if (missing) return toast.error(`Please answer: ${missing.text}`);
+    if (missing) return toast.error(tr("Please answer: {{question}}", { question: missing.text }));
     setBusy(true);
     try {
       const res = await newRequest.post("/orders/checkout", {
@@ -70,7 +70,7 @@ const Pay = () => {
                   >
                     <p className="font-medium">{t.title || `Package ${i + 1}`}</p>
                     <p className="text-lg font-semibold mt-1">{formatDZD(t.price)}</p>
-                    <p className="text-xs text-gray-500 mt-1">{t.deliveryDays} {tr("days ·")} {tr("{{count}} revision", { count: t.revisions ?? 0 })}</p>
+                    <p className="text-xs text-gray-500 mt-1">{tr("{{count}} day", { count: t.deliveryDays })} · {tr("{{count}} revision", { count: t.revisions ?? 0 })}</p>
                   </button>
                 ))}
               </div>
@@ -116,7 +116,7 @@ const Pay = () => {
             </div>
             <dl className="text-sm space-y-2 mt-5 border-t pt-4">
               <div className="flex justify-between"><dt className="text-gray-500">{tr("Package")}</dt><dd>{tier?.title}</dd></div>
-              <div className="flex justify-between"><dt className="text-gray-500">{tr("Delivery")}</dt><dd>{tier?.deliveryDays} {tr("days")}</dd></div>
+              <div className="flex justify-between"><dt className="text-gray-500">{tr("Delivery")}</dt><dd>{tier && tr("{{count}} day", { count: tier.deliveryDays })}</dd></div>
               <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>{tr("Total")}</dt><dd>{formatDZD(tier?.price)}</dd></div>
             </dl>
             <button className="btn-primary w-full mt-5" disabled={busy || !provider}>

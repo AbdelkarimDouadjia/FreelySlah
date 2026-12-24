@@ -36,7 +36,7 @@ const BIOS = {
   Samir: "Brand designer from Oran. Logos, packaging and full identities for cafés, bakeries and start-ups, drawn by hand first, then finished in Illustrator and Figma.",
   Leila: "Trilingual writer and translator (Arabic, French, English). Business plans, websites and SEO articles that read as if they were written in each language.",
   Omar: "Video editor and motion designer. YouTube channels, product films and explainers, with subtitles in Arabic and French.",
-  Ahmed: "Leather and travel bags, chosen one by one in Aïn Defla and shipped to all 58 wilayas.",
+  Ahmed: "Leather and travel bags, chosen one by one in Aïn Defla and shipped to every wilaya.",
   Yasmine: "Everyday clothing and accessories, designed in Tizi Ouzou, in small runs.",
   Karim: "Licensed plumber in Algiers. Leaks, water heaters, bathrooms and kitchens. I come, look, and quote before any work starts.",
   Nadia: "Building electrician with a CFPA certificate. Safe home wiring, electrical panels and lighting, with a clear quote after the visit.",
@@ -177,7 +177,7 @@ const run = async () => {
           },
         ],
         userStore: p.store
-          ? { storeName: p.store, storeLocation: p.city, storeCat: p.fname === "Yasmine" ? "Fashion & Clothing" : "Bags & Accessories", storeDesc: `Welcome to ${p.store}! Quality products from ${p.city}, delivered across the 58 wilayas.`, storeImg: p.img, deliveryTime: "1-3 days" }
+          ? { storeName: p.store, storeLocation: p.city, storeCat: p.fname === "Yasmine" ? "Fashion & Clothing" : "Bags & Accessories", storeDesc: `Welcome to ${p.store}! Quality products from ${p.city}, delivered across the country.`, storeImg: p.img, deliveryTime: "1-3 days" }
           : undefined,
       })
     );

@@ -98,5 +98,15 @@ ProjectSchema.set("toObject", { virtuals: true });
 
 ProjectSchema.index({ title: "text", description: "text", skills: "text" });
 
+/** Projects anyone can still answer: open ones, and running ones with a role or the supervisor seat to fill. */
+export const RECRUITING = {
+  $or: [
+    { status: "open" },
+    { status: "in_progress", isTeam: true, roles: { $elemMatch: { freelancerId: null } } },
+    { status: "in_progress", "supervisor.enabled": true, "supervisor.userId": null },
+    { status: "in_progress", isTeam: { $ne: true }, hiredFreelancerId: null },
+  ],
+};
+
 const Project = mongoose.model("Project", ProjectSchema);
 export default Project;

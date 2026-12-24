@@ -1,9 +1,10 @@
 import { findNear } from "../services/geoSearch.js";
+import { parseSearch, rankedPage, searchFilter, withPlace } from "../services/search.js";
 import Product from "../models/product.model.js";
 import Order from "../models/order.model.js";
 import User, { PUBLIC_USER_FIELDS } from "../models/user.model.js";
 import createError from "../utils/createError.js";
-import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
+import { asyncHandler, assertId, escapeRegex, idList, paginate, pick, toNumber } from "../utils/helpers.js";
 import { attachUsers } from "../services/users.js";
 import { cleanVariants } from "../services/stock.js";
 
@@ -85,7 +86,8 @@ const SORTS = {
 };
 
 export const getProducts = asyncHandler(async (req, res) => {
-  const q = req.query;
+  const parsed = parseSearch(req.query.search);
+  const q = withPlace(req.query, parsed);
   const { limit, skip } = paginate(q, { defLimit: 24 });
   const filter = {};
   const mine = q.userId && q.userId === req.userId;
@@ -99,21 +101,22 @@ export const getProducts = asyncHandler(async (req, res) => {
   if (min !== undefined || max !== undefined) {
     filter.price = { ...(min !== undefined && { $gte: min }), ...(max !== undefined && { $lte: max }) };
   }
-  if (q.search) {
-    const rx = new RegExp(escapeRegex(q.search), "i");
-    filter.$or = [{ title: rx }, { description: rx }, { category: rx }];
-  }
+  if (parsed) filter.$and = [searchFilter(parsed, "products", { fields: ["title", "description"], location: "location" })];
   if (q.inStock === "true") filter.stock = { $gt: 0 };
   if (["new", "used", "handmade"].includes(q.condition)) filter.condition = q.condition;
   if (q.exclude) filter._id = { $ne: q.exclude };
+  if (q.ids !== undefined) filter._id = { $in: idList(q.ids) };
 
   const near = await findNear(Product, filter, q, { fields: "location", sort: SORTS[q.sort] || SORTS.newest, skip, limit });
   if (near) {
     res.set("X-Total-Count", String(near.total));
     return res.json(await attachUsers(near.docs));
   }
+  const byRelevance = parsed && (!q.sort || q.sort === "relevance");
   const [items, total] = await Promise.all([
-    Product.find(filter).sort(SORTS[q.sort] || SORTS.newest).skip(skip).limit(limit),
+    byRelevance
+      ? rankedPage(Product, filter, parsed, { title: "title", body: "description", sort: SORTS.newest, skip, limit })
+      : Product.find(filter).sort(SORTS[q.sort] || SORTS.newest).skip(skip).limit(limit),
     Product.countDocuments(filter),
   ]);
   res.set("X-Total-Count", String(total));

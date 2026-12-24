@@ -51,7 +51,10 @@ const askedForTooMuch = (page) =>
 
 const signUp = async (page, as, who, lang) => {
   await page.goto(`${BASE}/signup?as=${as}`);
-  if (lang) await page.getByTestId("language").first().selectOption(lang);
+  if (lang) {
+    await page.getByTestId("language").first().selectOption(lang);
+    await page.locator(`html[lang="${lang}"]`).waitFor({ state: "attached" }); // its texts are loaded first
+  }
   const email = `${who.toLowerCase()}.${R}@e2e.test`;
   await page.locator("#fname").fill(who);
   await page.locator("#lname").fill("Haddad");

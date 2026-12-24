@@ -21,11 +21,11 @@ const SellerCard = ({ seller, title = t("About the seller") }) => {
         <div className="min-w-0">
           <p className="font-semibold truncate"><bdi>{userName(seller)}</bdi></p>
           <p className="text-sm text-gray-500 truncate">{seller.profileTitle || seller.userOccupation || t("Seller")}</p>
-          <Stars value={rating(seller.ratingSum, seller.ratingCount)} count={seller.ratingCount || 0} />
+          {seller.ratingCount > 0 && <Stars value={rating(seller.ratingSum, seller.ratingCount)} count={seller.ratingCount} />}
         </div>
       </Link>
       <dl className="grid grid-cols-2 gap-2 text-sm mt-4">
-        <dt className="text-gray-500">{t("From")}</dt>
+        <dt className="text-gray-500">{t("Location")}</dt>
         <dd className="text-end">{[seller.city, seller.country].filter(Boolean).map(name => t(name)).join(", ") || "—"}</dd>
         {seller.createdAt && (
           <>

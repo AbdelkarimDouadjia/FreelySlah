@@ -83,7 +83,7 @@ const SupervisorPage = () => {
                 <p className="text-[#222]">{p.headline}</p>
                 <p className="text-sm text-gray-500 mt-1">
                   {p.yearsExperience} {t("years managing projects · fee")} {p.minFeePercent}–{p.maxFeePercent}{t("% of the budget ·")}{" "}
-                  {[s.city, s.state].filter(Boolean).join(", ") || s.country}
+                  {([s.city, s.state].filter(Boolean).length ? [s.city, s.state] : [s.country]).filter(Boolean).map((x) => t(x)).join(", ")}
                 </p>
                 <div className="mt-2">
                   <TrackRecord stats={s.stats} />

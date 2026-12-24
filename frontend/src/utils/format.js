@@ -9,11 +9,13 @@ export const formatDZD = (amount) => {
   return i18n.language === "ar" ? `${n}\u00a0دج` : `${n}\u00a0DA`;
 };
 
+export const formatCount = (n) => new Intl.NumberFormat(intl()).format(n);
+
 export const formatDate = (d, opts = { year: "numeric", month: "short", day: "numeric" }) =>
   d ? new Date(d).toLocaleDateString(intl(), opts) : "";
 
 export const formatDateTime = (d) =>
-  d ? new Date(d).toLocaleString(intl(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  d ? new Date(d).toLocaleString(intl(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
 
 export const timeAgo = (d) => {
   if (!d) return "";

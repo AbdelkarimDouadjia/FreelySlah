@@ -7,7 +7,8 @@ import { t } from "../../i18n";
 const LIMIT = 24;
 
 const FindTalent = () => {
-  const [q, setQ] = useQueryParams({ sort: "online" });
+  const [q, setQ] = useQueryParams();
+  const order = q.sort || (q.search ? "relevance" : "online");
   const page = Number(q.page) || 1;
   const list = useList("talent", "/users", {
     search: q.search,
@@ -17,7 +18,7 @@ const FindTalent = () => {
     radius: q.radius,
     freelancerType: q.freelancerType,
     maxRate: q.maxRate,
-    sort: q.sort,
+    sort: order,
     page,
     limit: LIMIT,
   });
@@ -36,7 +37,8 @@ const FindTalent = () => {
       onPage={(p) => setQ({ page: String(p) }, { resetPage: false })}
       grid="grid-cols-1 md:grid-cols-2"
       sort={
-        <select aria-label={t("Sort by")} className="form-input !w-auto" value={q.sort} onChange={(e) => setQ({ sort: e.target.value })}>
+        <select aria-label={t("Sort by")} className="form-input !w-auto" value={order} onChange={(e) => setQ({ sort: e.target.value })}>
+          {q.search && <option value="relevance">{t("Best match")}</option>}
           <option value="online">{t("Online first")}</option>
           <option value="rating">{t("Top rated")}</option>
           {q.near && <option value="distance">{t("Nearest first")}</option>}
@@ -64,7 +66,7 @@ const FindTalent = () => {
             />
           </FilterGroup>
           <FilterGroup label={t("Wilaya / city")}>
-            <LocationFilter q={q} setQ={setQ} field="city" defaultSort="online" />
+            <LocationFilter q={q} setQ={setQ} field="city" />
           </FilterGroup>
           <FilterGroup label={t("Max hourly rate")}>
             <RangeFilter maxOnly key={q.maxRate} max={q.maxRate} onApply={(_, maxRate) => setQ({ maxRate })} />
@@ -73,7 +75,7 @@ const FindTalent = () => {
       }
     >
       {list.items.map((u) => (
-        <TalentCard key={u._id} user={u} />
+        <TalentCard key={u._id} user={u} heading="h2" />
       ))}
     </ListingLayout>
   );

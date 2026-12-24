@@ -15,6 +15,8 @@ import { log } from "./log.js";
 export const SITE_PAGES = [
   ["/createproject", "Post a project: describe it, get a team proposal of people and AI agents"],
   ["/findtalent", "Find freelancers by skill, wilaya, rating and price"],
+  ["/services", "Every service category and trade"],
+  ["/saved", "Saved services, products and professionals"],
   ["/findservice", "Browse fixed-price services (online or on site)"],
   ["/findservice?mode=onsite", "Local services that come to you (plumbing, tailoring, electrical, moving…)"],
   ["/agents", "AI agents catalog: what each agent does, its limits and price"],

@@ -1,9 +1,10 @@
 import { findNear } from "../services/geoSearch.js";
+import { parseSearch, rankedPage, searchFilter, withPlace } from "../services/search.js";
 import Gig from "../models/gig.model.js";
 import Order from "../models/order.model.js";
 import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
-import { asyncHandler, assertId, escapeRegex, paginate, pick, toNumber } from "../utils/helpers.js";
+import { asyncHandler, assertId, escapeRegex, idList, paginate, pick, toNumber } from "../utils/helpers.js";
 import { attachUsers } from "../services/users.js";
 import { ON_SITE_CATEGORIES } from "../config/catalog.js";
 import { sellerChanged } from "../services/sellerIndex.js";
@@ -91,7 +92,8 @@ const SORTS = {
 };
 
 export const getGigs = asyncHandler(async (req, res) => {
-  const q = req.query;
+  const parsed = parseSearch(req.query.search);
+  const q = withPlace(req.query, parsed);
   const { limit, skip } = paginate(q, { defLimit: 24, maxLimit: 100 });
   const filter = {};
   const mine = q.userId && q.userId === req.userId;
@@ -105,11 +107,12 @@ export const getGigs = asyncHandler(async (req, res) => {
   if (min !== undefined || max !== undefined) {
     filter.startingPrice = { ...(min !== undefined && { $gte: min }), ...(max !== undefined && { $lte: max }) };
   }
-  if (q.search) {
-    const rx = new RegExp(escapeRegex(q.search), "i");
-    filter.$or = [{ title: rx }, { serviceDescription: rx }, { serviceSearchTags: rx }, { category: rx }];
-  }
+  if (parsed) filter.$and = [searchFilter(parsed, "gigs", { fields: ["title", "serviceDescription", "serviceSearchTags"], location: "location" })];
+  const maxDays = toNumber(q.maxDays);
+  if (maxDays) filter.deliveryDays = { $gt: 0, $lte: maxDays };
+  if (q.rated === "true") filter.starNumber = { $gt: 0 };
   if (q.exclude) filter._id = { $ne: q.exclude };
+  if (q.ids !== undefined) filter._id = { $in: idList(q.ids) };
   if (q.location && q.location !== "All") filter.location = new RegExp(`^${escapeRegex(q.location)}$`, "i");
   if (q.mode === "onsite") filter.serviceMode = { $in: ["onsite", "both"] };
   if (q.mode === "remote") filter.serviceMode = { $in: ["remote", "both"] };
@@ -136,8 +139,11 @@ export const getGigs = asyncHandler(async (req, res) => {
     res.set("X-Total-Count", String(near.total));
     return res.status(200).json(await attachUsers(near.docs));
   }
+  const byRelevance = parsed && (!q.sort || q.sort === "relevance");
   const [gigs, total] = await Promise.all([
-    Gig.find(filter).sort(SORTS[q.sort] || SORTS.newest).skip(skip).limit(limit),
+    byRelevance
+      ? rankedPage(Gig, filter, parsed, { title: "title", body: "serviceDescription", sort: SORTS.newest, skip, limit })
+      : Gig.find(filter).sort(SORTS[q.sort] || SORTS.newest).skip(skip).limit(limit),
     Gig.countDocuments(filter),
   ]);
   res.set("X-Total-Count", String(total));

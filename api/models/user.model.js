@@ -175,6 +175,12 @@ const userSchema = new Schema(
     suspendedReason: opt(),
     profileCompleted: { type: Boolean, default: false },
     savedProjects: [{ type: Schema.Types.ObjectId, ref: "Project" }],
+    // What a client keeps for later: services, products and professionals
+    saved: {
+      gigs: [{ type: Schema.Types.ObjectId, ref: "Gig" }],
+      products: [{ type: Schema.Types.ObjectId, ref: "Product" }],
+      users: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    },
 
     // Ratings received as a seller
     ratingSum: { type: Number, default: 0 },

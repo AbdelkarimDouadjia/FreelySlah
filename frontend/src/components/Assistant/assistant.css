@@ -69,3 +69,5 @@
 .fs-assist-form button:hover:not(:disabled){background:var(--brand)}
 .fs-assist-form button:disabled{opacity:.3}
 .fs-assist-note{font-size:11px;color:var(--muted);text-align:center;padding:.5rem 1rem .75rem;line-height:1.4}
+/* Phones: out of the way of prices, hearts and buttons while scrolling down */
+@media (max-width:767px){.fs-assist-launch{transition:translate .28s var(--ease),opacity .2s,visibility .28s}.fs-assist.is-away:not(.is-open) .fs-assist-launch:not(:focus-visible){translate:0 6rem;opacity:0;visibility:hidden}}

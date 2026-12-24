@@ -1,3 +1,4 @@
+import { FiPaperclip } from "react-icons/fi";
 import { useContext, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,7 +42,7 @@ const FileList = ({ files }) =>
       {files.map((f) => (
         <li key={f.url}>
           <a href={f.url} target="_blank" rel="noreferrer" className="text-sm text-fs-brand underline break-all">
-            📎 {f.fileName || f.url.split("/").pop()}
+            <FiPaperclip aria-hidden="true" className="inline me-1" />{f.fileName || f.url.split("/").pop()}
           </a>
         </li>
       ))}
@@ -225,7 +226,7 @@ const OrderDetails = () => {
                 <dt className="text-gray-500">{t("Package")}</dt>
                 <dd>{order.tier.title}</dd>
                 <dt className="text-gray-500">{t("Delivery time")}</dt>
-                <dd>{order.tier.deliveryDays} {t("days")}</dd>
+                <dd>{t("{{count}} day", { count: order.tier.deliveryDays })}</dd>
                 <dt className="text-gray-500">{t("Revisions")}</dt>
                 <dd>{order.tier.revisions ?? "—"}</dd>
               </dl>

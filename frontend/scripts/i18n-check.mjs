@@ -25,6 +25,20 @@ const unparsed = [];
 const rawByFile = new Map();
 const SHOWN_ATTRS = ["placeholder", "title", "alt", "aria-label", "label"];
 const isWords = (s) => /[A-Za-z]{3,}/.test(s);
+const T_NAMES = ["t", "tr", "N_"];
+// text built from a plain string or a template, wherever it sits in an expression, unless t() receives it
+const looseText = (path) => {
+  const found = [];
+  const check = (p) => {
+    const n = p.node;
+    const text = n.type === "StringLiteral" ? n.value : n.type === "TemplateLiteral" ? n.quasis.map((q) => q.value.cooked).join("…") : "";
+    // compared values ("a" === b) and arguments of a function are not shown as they are
+    if (isWords(text) && !p.findParent((x) => x === path)?.isBinaryExpression() && !["BinaryExpression", "CallExpression", "MemberExpression", "ObjectProperty"].includes(p.parent.type)) found.push(text);
+  };
+  if (["StringLiteral", "TemplateLiteral"].includes(path.node?.type)) check(path);
+  else path.traverse?.({ StringLiteral: check, TemplateLiteral: check });
+  return found;
+};
 for (const f of files) {
   const src = readFileSync(f, "utf8");
   let ast;
@@ -43,6 +57,11 @@ for (const f of files) {
     JSXAttribute(p) {
       const v = p.node.value;
       if (SHOWN_ATTRS.includes(p.node.name.name) && v?.type === "StringLiteral" && isWords(v.value)) raw.push(`${p.node.loc.start.line}: ${p.node.name.name}="${v.value}"`);
+      if (SHOWN_ATTRS.includes(p.node.name.name) && v?.type === "JSXExpressionContainer") for (const text of looseText(p.get("value.expression"))) raw.push(`${p.node.loc.start.line}: ${p.node.name.name}={${text}}`);
+    },
+    // a default such as ({ title = "Reviews" }) must be a known key: the component translates it
+    AssignmentPattern(p) {
+      if (["title", "label", "placeholder", "text"].some((n) => p.node.left.name?.toLowerCase().endsWith(n)) && p.node.right.type === "StringLiteral" && isWords(p.node.right.value)) keys.add(p.node.right.value);
     },
     JSXOpeningElement(p) {
       if (p.node.name.name !== "Trans") return;
@@ -51,9 +70,11 @@ for (const f of files) {
     },
     CallExpression(p) {
       const c = p.node.callee;
-      const isT = (c.type === "Identifier" && ["t", "tr", "N_"].includes(c.name)) || (c.type === "MemberExpression" && c.property.name === "t" && ["i18n", "i18next"].includes(c.object.name));
+      const isT = (c.type === "Identifier" && T_NAMES.includes(c.name)) || (c.type === "MemberExpression" && c.property.name === "t" && ["i18n", "i18next"].includes(c.object.name));
       const a = p.node.arguments[0];
       if (isT && a?.type === "StringLiteral") keys.add(a.value);
+      const says = c.type === "MemberExpression" ? c.object.name === "toast" : ["askConfirm", "askText"].includes(c.name);
+      if (says && a) for (const text of looseText(p.get("arguments.0"))) raw.push(`${p.node.loc.start.line}: ${text}`);
     },
   });
   if (keys.size) keysByFile.set(relative(SRC, f), keys);

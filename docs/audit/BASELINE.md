@@ -14,7 +14,7 @@ This report is evidence, not a score. "Fixed" means a test reproduced the proble
 |---|---|---|
 | API tests (Mongo 7 replica set) | **47 of 47 pass**, across 5 files | `cd api && npm test` |
 | Of which crash and recovery tests (new in this round) | 10 of 10 pass; 7 failed or could not run against `ab89713` | `api/tests/recovery.test.js` |
-| Frontend lint | clean | `cd frontend && npx eslint .` |
+| Frontend lint | clean | `cd frontend && npm run lint` |
 | Frontend production build | passes | `npx vite build` |
 | `npm audit --omit=dev --audit-level=high`, API | 0 vulnerabilities | |
 | Same, frontend | 0 high or critical; 2 low (quill, via `react-quill-new`) | |

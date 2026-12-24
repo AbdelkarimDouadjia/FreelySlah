@@ -1,5 +1,5 @@
 // The public home page. One story, in order:
-//   the film -> three ways to work -> the project studio -> how a brief becomes
+//   search -> the film -> the categories and real services -> three ways to work -> the project studio -> how a brief becomes
 //   a team, a schedule and deliveries -> the shared workspace -> remote and local -> who stays in charge.
 // The closing statement and the footer are the site footer's (components/section/Footer.jsx).
 import PropTypes from "prop-types";
@@ -48,7 +48,9 @@ const Trust = () => {
   );
 };
 
-const Home = ({ showcase = false }) => {
+// `search` and `explore` need the API, so the page that has one passes them in (HomePage.jsx);
+// the standalone review build (showcase.jsx) must not even import them.
+const Home = ({ showcase = false, search, explore }) => {
   const [mode, setMode] = useState("hybrid");
   const page = useRef(null);
   useGSAP(() => {
@@ -73,7 +75,9 @@ const Home = ({ showcase = false }) => {
   return (
   <div className="gx" ref={page}>
     <Hero />
+    {search}
     <Story />
+    {explore}
     <Approaches showcase={showcase} chooseMode={setMode} />
     <div id="studio" className="gx-studio">
       <div className="studio-call">
@@ -90,5 +94,5 @@ const Home = ({ showcase = false }) => {
   );
 };
 
-Home.propTypes = { showcase: PropTypes.bool };
+Home.propTypes = { showcase: PropTypes.bool, search: PropTypes.node, explore: PropTypes.node };
 export default Home;

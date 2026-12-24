@@ -12,7 +12,7 @@ import "./assistant.css";
 // api/services/assistant.js (SITE_PAGES). The server filters the final message, but streamed
 // text is shown before that, so links are checked here too; anything else stays plain text.
 const SITE_PAGES = new Set([
-  "/createproject", "/findtalent", "/findservice", "/findservice?mode=onsite", "/agents", "/supervisors", "/findjob", "/findproduct", "/become-seller", "/createservice", "/manageprojects", "/manageservices", "/orders", "/appointments", "/message", "/notifications", "/wallet", "/settings", "/settings/password-security", "/settings/billing-payments", "/shopcart", "/signup", "/login", "/forgot-password", "/help", "/contactus", "/aboutus", "/terms", "/privacy",
+  "/createproject", "/findtalent", "/services", "/saved", "/findservice", "/findservice?mode=onsite", "/agents", "/supervisors", "/findjob", "/findproduct", "/become-seller", "/createservice", "/manageprojects", "/manageservices", "/orders", "/appointments", "/message", "/notifications", "/wallet", "/settings", "/settings/password-security", "/settings/billing-payments", "/shopcart", "/signup", "/login", "/forgot-password", "/help", "/contactus", "/aboutus", "/terms", "/privacy",
 ]);
 
 const STORE = "fs-assistant";
@@ -203,8 +203,22 @@ export default function Assistant() {
   const suggestions = suggestionsFor(currentUser, pathname);
   const name = currentUser?.fname;
 
+  // On a phone the round button steps aside while the page is being read (scrolled down) and comes back on the way up
+  const [reading, setReading] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 12) return;
+      setReading(y > last && y > 160);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <div className={`fs-assist ${open ? "is-open" : ""} ${pathname.startsWith("/message") ? "on-inbox" : ""}`}>
+    <div className={`fs-assist ${open ? "is-open" : ""} ${reading ? "is-away" : ""} ${pathname.startsWith("/message") ? "on-inbox" : ""}`}>
       {open && (
         <section className="fs-assist-panel" role="dialog" aria-modal="false" aria-labelledby={titleId}
           onKeyDown={(e) => e.key === "Escape" && close()}>

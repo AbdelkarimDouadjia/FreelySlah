@@ -7,7 +7,7 @@
   color: var(--catalog-ink);
 }
 .catalogue { padding-block: clamp(2rem,4vw,4rem) 4rem }
-.catalogue-head { display:grid; gap:1.5rem; align-items:center }
+.catalogue-head { display:grid; grid-template-columns:minmax(0,1fr); gap:1.5rem; align-items:center }
 .catalogue-head p { max-inline-size:52ch; line-height:1.55 }
 .catalogue-title,.shop-bag h1,.agenda h1 {
   font-size:clamp(2rem,4.4vw,3.8rem);
@@ -16,20 +16,7 @@
   line-height:1.05;
   color:var(--catalog-ink);
 }
-.catalogue-search {
-  display:flex;
-  align-items:stretch;
-  background:white;
-  border:1px solid var(--line-strong);
-  border-radius: .875rem;
-  padding:.3rem;
-}
-.catalogue-search > div { min-width:0; border:0 }
-.catalogue-search input { font:inherit; min-width:0 }
 .catalogue input::placeholder { color:var(--muted); opacity:1 }
-.catalogue-search:focus-within { outline:3px solid var(--brand); outline-offset:3px }
-.catalogue-search input:focus-visible { outline:none!important; box-shadow:none }
-.catalogue-search .btn-primary { flex:none; padding-inline:clamp(.65rem,2vw,1.5rem) }
 .catalogue-nav {
   display:flex;
   flex-wrap:wrap;
@@ -118,17 +105,69 @@
   .catalogue-body aside {min-width:0}
 }
 @media(max-width:639px) {
-  .catalogue-nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.15rem .5rem;margin-block-start:1rem}
-  .catalogue-nav a {font-size:.9375rem;padding-block:.6rem;border-bottom-width:2px}
+  .catalogue-nav {display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:0;margin-block-start:.6rem}
+  .catalogue-nav a {font-size:.9rem;padding:.6rem .5rem;border-bottom-width:2px}
   .catalogue-nav a[aria-current] {background:var(--wash);border-radius:.5rem .5rem 0 0}
-  .catalogue-search > div {padding-inline:.25rem}
-  .catalogue-search > div > svg {display:none}
   .catalogue-body .form-input {font-size:1rem}
   .catalogue-grid {row-gap:1.75rem}
-  .catalogue-toolbar {min-block-size:4.5rem}
+  .catalogue-toolbar {min-block-size:4.5rem;flex-wrap:nowrap}
+  .catalogue-tools {min-inline-size:0}
+  .catalogue-toolbar .catalogue-tools select {max-inline-size:8.6rem;padding-inline-start:.75rem}
+  .catalogue-toolbar > p {white-space:nowrap}
+  .catalogue-tools .btn-outline {padding-inline:.75rem}
   .product-sample .sample-title {font-size:1rem}
   .product-sample .sample-end {gap:.4rem}
   .product-sample .sample-end b {font-size:.95rem}
   .product-sample .sample-meta {font-size:.75rem}
 }
 :lang(ar):is(.catalogue-title,.sample-title),.agenda h1:lang(ar),.shop-bag h1:lang(ar) {letter-spacing:normal;line-height:1.5}
+
+/* The whole card opens the listing; the heart and the cart button stay above that link. */
+.work-sample,.talent-entry { position:relative }
+.card-link::after { content:""; position:absolute; inset:0; z-index:1; border-radius:.75rem }
+.card-link:focus-visible { outline:none!important; box-shadow:none }
+.card-link:focus-visible::after { outline:var(--focus); outline-offset:3px }
+.sample-add { position:relative; z-index:2 }
+.save-heart { position:absolute; z-index:2; inset-block-start:.6rem; inset-inline-end:.6rem; display:grid; place-items:center; inline-size:44px; block-size:44px; border-radius:50%; background:rgb(255 255 255 / .92); color:var(--ink); font-size:1.1rem; box-shadow:0 4px 14px -6px rgb(2 44 34 / .5); transition:scale .2s var(--ease),background .2s }
+.save-heart:hover { background:#fff; scale:1.06 }
+.save-heart[aria-pressed=true],.save-text[aria-pressed=true] svg { color:var(--late) }
+.talent-entry .save-heart { inset-block-start:1.25rem; inset-inline-end:0; background:none; box-shadow:none }
+.talent-entry .talent-identity { padding-inline-end:3rem }
+.save-text { display:inline-flex; align-items:center; gap:.45rem; min-block-size:44px; font-size:.9rem; font-weight:600 }
+.save-text:hover span { text-decoration:underline }
+.place { display:inline-flex; align-items:center; gap:.2rem; white-space:nowrap }
+.place svg { flex:none }
+@media (prefers-reduced-motion:no-preference) { .save-heart[aria-pressed=true] svg { animation:heart-in .4s var(--ease) } @keyframes heart-in { 40% { transform:scale(1.35) } } }
+
+/* Phone and tablet: filters in a sheet, count of results on its button */
+.catalogue-tools { display:flex; align-items:center; gap:.5rem; margin-inline-start:auto }
+.catalogue-tools .btn-outline { display:inline-flex; align-items:center; gap:.5rem; padding-inline:.9rem; background:#fff; white-space:nowrap }
+.catalogue-toolbar .catalogue-tools select { max-inline-size:11rem }
+.filter-sheet { display:none; margin:auto 0 0; max-inline-size:none; inline-size:100%; max-block-size:none; block-size:min(92dvh,54rem); padding:0; border:0; border-radius:22px 22px 0 0; background:var(--paper); color:var(--ink); overflow:hidden }
+.filter-sheet[open] { display:block }
+.filter-sheet::backdrop { background:rgb(2 44 34 / .5) }
+.filter-sheet-in { display:grid; grid-template-rows:auto minmax(0,1fr) auto; block-size:100% }
+.filter-sheet header { display:flex; align-items:center; gap:1rem; padding:.6rem 1rem; border-block-end:1px solid var(--line) }
+.filter-sheet header h2 { flex:1; font-size:1.3rem; font-weight:650 }
+.filter-sheet header .site-action { display:grid; place-items:center; inline-size:44px; block-size:44px; font-size:1.4rem }
+.filter-sheet aside { overflow-y:auto; overscroll-behavior:contain; padding:1.2rem 1rem 2rem }
+.filter-sheet footer { padding:.75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); border-block-start:1px solid var(--line); background:#fff }
+@media (prefers-reduced-motion:no-preference) { .filter-sheet[open] { animation:sheet-in .32s var(--ease) } @keyframes sheet-in { from { transform:translateY(40%); opacity:0 } } }
+
+/* What a search is narrowed by, removable one by one */
+.applied { display:flex; flex-wrap:wrap; gap:.45rem; margin-block-end:1.25rem }
+.applied button { display:inline-flex; align-items:center; gap:.45rem; min-block-size:36px; padding-inline:.85rem; border-radius:99px; background:var(--ink); color:#fff; font-size:.875rem; font-weight:550 }
+.applied button:hover { background:var(--brand) }
+.applied .applied-clear { background:none; color:var(--ink); text-decoration:underline; text-underline-offset:3px }
+.trade-strip { display:flex; gap:.45rem; overflow-x:auto; margin-block-start:1.1rem; padding-block:.25rem; scrollbar-width:thin }
+.trade-strip a { flex:none; display:inline-flex; align-items:center; gap:.45rem; min-block-size:42px; padding-inline:.95rem; border:1px solid var(--line); border-radius:99px; background:#fff; font-size:.925rem; font-weight:550 }
+.trade-strip a:hover,.trade-strip a[aria-current] { border-color:var(--ink); background:var(--lime) }
+.no-results { display:grid; gap:1.25rem; justify-items:start; padding:clamp(1.5rem,4vw,3rem); border:1px dashed var(--line-strong); border-radius:1.25rem }
+.no-results h2 { font-size:clamp(1.4rem,2.4vw,2rem) }
+.no-results p { color:var(--muted); max-inline-size:55ch; line-height:1.55 }
+.no-results .trade-strip { flex-wrap:wrap; margin:0 }
+
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; font-size: .9rem; color: var(--muted); }
+.crumbs > * { display: inline-flex; align-items: center; min-block-size: 32px; }
+.crumbs > :not(:last-child)::after { content: "/"; margin-inline: .5rem; color: var(--line-strong); }
+.crumbs a:hover { color: var(--ink); text-decoration: underline; }

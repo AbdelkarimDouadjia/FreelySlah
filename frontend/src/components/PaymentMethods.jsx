@@ -1,3 +1,4 @@
+import { FiCreditCard, FiDollarSign, FiGlobe, FiPlayCircle } from "react-icons/fi";
 import { useEffect, useMemo } from "react";
 import PropTypes from "prop-types";
 import { useQuery } from "@tanstack/react-query";
@@ -5,13 +6,16 @@ import newRequest from "../utils/newRequest";
 import { t, N_ } from "../i18n";
 
 const INFO = {
-  chargily: { title: N_("EDAHABIA / CIB"), text: N_("Algerian cards, paid securely through Chargily Pay."), icon: "💳" },
-  stripe: { title: N_("International card"), text: N_("Visa / Mastercard through Stripe (charged in EUR)."), icon: "🌍" },
-  cod: { title: N_("Cash on delivery"), text: N_("Pay the seller in cash when you receive your order."), icon: "💵" },
-  mock: { title: N_("Test payment"), text: N_("Demo mode: simulate a successful or failed payment."), icon: "🧪" },
+  chargily: { title: N_("EDAHABIA / CIB"), text: N_("Algerian cards, paid securely through Chargily Pay."), icon: FiCreditCard },
+  stripe: { title: N_("International card"), text: N_("Visa / Mastercard through Stripe (charged in EUR)."), icon: FiGlobe },
+  cod: { title: N_("Cash on delivery"), text: N_("Pay the seller in cash when you receive your order."), icon: FiDollarSign },
+  mock: { title: N_("Test payment"), text: N_("Demo mode: simulate a successful or failed payment."), icon: FiPlayCircle },
 };
 
 /** Radio list of the payment methods enabled on the server. kind = "services" | "products". */
+const Icon = ({ of: Glyph = FiCreditCard }) => <Glyph aria-hidden="true" />;
+Icon.propTypes = { of: PropTypes.elementType };
+
 const PaymentMethods = ({ kind = "services", value, onChange }) => {
   const { data, isLoading } = useQuery({
     queryKey: ["payment-providers"],
@@ -37,7 +41,7 @@ const PaymentMethods = ({ kind = "services", value, onChange }) => {
           }`}
         >
           <input type="radio" name="provider" className="mt-1 accent-fs-brand" checked={value === p} onChange={() => onChange(p)} />
-          <span className="text-2xl leading-none">{INFO[p]?.icon}</span>
+          <span className="text-2xl leading-none"><Icon of={INFO[p]?.icon} /></span>
           <span>
             <span className="block font-medium text-[#222]">{INFO[p] ? t(INFO[p].title) : p}</span>
             <span className="block text-sm text-gray-500">{INFO[p] && t(INFO[p].text)}</span>
