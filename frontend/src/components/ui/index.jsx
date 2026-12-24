@@ -67,7 +67,7 @@ export const ErrorState = ({ error, onRetry }) => (
     <p className="font-semibold">{tr("Something went wrong")}</p>
     <p className="text-sm mt-1">{typeof error === "string" ? error : getErrorMessage(error)}</p>
     {onRetry && (
-      <button onClick={onRetry} className="mt-4 btn-outline">
+      <button type="button" onClick={onRetry} className="mt-4 btn-outline">
         {tr("Try again")}
       </button>
     )}

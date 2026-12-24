@@ -7,7 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import PaymentMethods, { goToPayment } from "./PaymentMethods.jsx";
-import { Card, Modal, StatusBadge } from "./ui";
+import { Card, ErrorState, Modal, StatusBadge } from "./ui";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { formatDate, formatDZD, userName } from "../utils/format";
 import { t, N_ } from "../i18n";
@@ -362,12 +362,14 @@ ContractCard.propTypes = { contract: PropTypes.object.isRequired, refresh: PropT
 /** All milestone contracts on a project that the current user can see. Renders nothing if none. */
 const Contracts = ({ projectId, title = "Milestone contracts" }) => {
   const qc = useQueryClient();
-  const { data } = useQuery({
+  const { data, isLoadingError, error, refetch } = useQuery({
     queryKey: ["contracts", projectId],
     queryFn: async () => (await newRequest.get("/contracts", { params: { projectId } })).data,
     refetchOnMount: "always", // milestone states change on the order pages
   });
   const list = (data || []).filter((c) => c.status !== "cancelled");
+  // money may be waiting there: only someone it isn't for sees nothing
+  if (isLoadingError && ![401, 403, 404].includes(error?.response?.status)) return <ErrorState error={error} onRetry={refetch} />;
   if (!list.length) return null;
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["contracts", projectId] });

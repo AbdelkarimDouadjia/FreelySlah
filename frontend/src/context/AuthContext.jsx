@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import PropTypes from "prop-types";
 import { useQueryClient } from "@tanstack/react-query";
 import newRequest from "../utils/newRequest";
-import i18n from "../i18n";
+import { toast } from "react-toastify";
+import i18n, { t } from "../i18n";
 
 export const AuthContext = createContext();
 
@@ -54,10 +55,15 @@ export const AuthContextProvider = ({ children }) => {
   const logout = useCallback(async () => {
     try {
       await newRequest.post("/auth/logout", null, { skipAuthRedirect: true });
-    } catch {
-      /* ignore */
+    } catch (err) {
+      // the cookie is still there: saying "signed out" would leave the account open on a shared computer
+      if (err?.response?.status !== 401) {
+        toast.error(t("You're still signed in: we couldn't reach the server. Try again."));
+        return false;
+      }
     }
     setCurrentUser(null);
+    return true;
   }, []);
 
   // The httpOnly cookie is the source of truth: validate the session once on load

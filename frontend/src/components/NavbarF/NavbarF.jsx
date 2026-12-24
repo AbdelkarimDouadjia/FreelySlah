@@ -13,6 +13,7 @@ import SearchPalette from "./SearchPalette.jsx";
 import MobileTabs from "./MobileTabs.jsx";
 import PreferencesMenu, { PreferenceFields } from "../Preferences.jsx";
 import { AuthContext } from "../../context/AuthContext.jsx";
+import { ErrorState } from "../ui";
 import { useSocket } from "../../context/SocketContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
@@ -29,7 +30,7 @@ Logo.propTypes = { to: PropTypes.string };
 
 function NavbarF() {
   const { currentUser, updateUser, logout } = useContext(AuthContext);
-  const { notifications, unread, unreadMessages, markAllRead, markRead, clearAll, removeOne } = useSocket();
+  const { notifications, unread, unreadMessages, markAllRead, markRead, clearAll, removeOne, notificationsError, reloadNotifications } = useSocket();
   const [bellTab, setBellTab] = useState("all");
   // the bell swings once whenever the unread count goes up
   const [ringing, setRinging] = useState(false);
@@ -98,7 +99,7 @@ function NavbarF() {
   const toggle = (name) => setOpenDropdown((d) => (d === name ? null : name));
 
   const handleLogout = async () => {
-    await logout();
+    if (!(await logout())) return;
     setOpenDropdown(null);
     navigate("/login");
   };
@@ -181,7 +182,9 @@ function NavbarF() {
               <button type="button" role="tab" aria-selected={bellTab === "unread"} onClick={() => setBellTab("unread")}>{tr("Unread")} <span>{unread}</span></button>
             </div>
             <div className="nt-panel-body">
-              {shown.length === 0 ? (
+              {notificationsError && !notifications.length ? (
+                <ErrorState error={notificationsError} onRetry={reloadNotifications} />
+              ) : shown.length === 0 ? (
                 <div className="nt-empty">
                   <span className="nt-empty-art" aria-hidden="true"><FiBell /></span>
                   <b>{tr("You're all caught up.")}</b>

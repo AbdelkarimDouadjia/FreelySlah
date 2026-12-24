@@ -4,7 +4,7 @@ import { FiHeart } from "react-icons/fi";
 import GigCard from "../../components/cards/GigCard.jsx";
 import ProductCard from "../../components/cards/ProductCard.jsx";
 import TalentCard from "../../components/cards/TalentCard.jsx";
-import { Container, EmptyState, PageHeader, Spinner, Tabs } from "../../components/ui";
+import { Container, EmptyState, ErrorState, PageHeader, Spinner, Tabs } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useSaved } from "../../context/SavedContext.jsx";
 import useList from "../../hooks/useList";
@@ -24,7 +24,7 @@ const inBatches = (ids) => Array.from({ length: Math.ceil(ids.length / BATCH) },
 
 export default function Saved() {
   const { currentUser } = useAuth();
-  const { saved } = useSaved();
+  const { saved, savedError, reloadSaved } = useSaved();
   const [q, setQ] = useQueryParams({ kind: "gigs" });
   const kind = VIEWS[q.kind] ? q.kind : "gigs";
   const view = VIEWS[kind];
@@ -36,6 +36,7 @@ export default function Saved() {
       placeholderData: keepPreviousData,
     })),
   });
+  const failed = lists.filter((l) => l.isLoadingError);
   const recentGigs = useRecent("gigs");
   const recent = useList("recent-gigs", "/gigs", { ids: recentGigs.slice(0, 4).join(",") }, { enabled: recentGigs.length > 0 });
   const found = new Map(lists.flatMap((l) => l.data || []).map((x) => [x._id, x]));
@@ -45,10 +46,10 @@ export default function Saved() {
       <PageHeader title={t("Saved")} subtitle={currentUser ? t("Services, products and professionals you kept for later.") : t("Kept in this browser. Sign in to find them on every device.")}
         actions={!currentUser && <Link to="/login?next=/saved" className="btn-outline">{t("Sign in")}</Link>} />
       <Tabs value={kind} onChange={(k) => setQ({ kind: k })} tabs={Object.entries(VIEWS).map(([value, v]) => ({ value, label: v.label, count: saved[value].length }))} />
-      {ids.length === 0 ? (
+      {savedError ? <ErrorState error={savedError} onRetry={reloadSaved} /> : ids.length === 0 ? (
         <EmptyState title={t("Nothing saved here yet")} text={<>{t("Use the heart on a card to keep it here.")} <FiHeart className="inline" aria-hidden="true" /></>}
           action={<Link to={view.browse} className="btn-primary">{t("Browse {{where}}", { where: t(view.label) })}</Link>} />
-      ) : lists.some((l) => l.isLoading) ? <Spinner /> : (
+      ) : lists.some((l) => l.isLoading) ? <Spinner /> : failed.length ? <ErrorState error={failed[0].error} onRetry={() => failed.forEach((l) => l.refetch())} /> : (
         <>
           <div className={`grid catalogue-grid gap-6 ${view.grid}`}>{items.map(view.Card)}</div>
           {lists.every((l) => l.isSuccess && !l.isFetching) && items.length < ids.length && <p className="mt-6 text-sm text-gray-500">{t("{{count}} saved item is no longer available.", { count: ids.length - items.length })}</p>}

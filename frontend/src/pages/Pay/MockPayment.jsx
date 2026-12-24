@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { Card, Container, Spinner } from "../../components/ui";
+import PageError from "../../components/PageError.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD } from "../../utils/format";
 import { t } from "../../i18n";
@@ -13,7 +14,7 @@ const MockPayment = () => {
   const paymentId = params.get("paymentId");
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isLoadingError, error, refetch } = useQuery({
     queryKey: ["payment", paymentId],
     queryFn: async () => (await newRequest.get(`/payments/${paymentId}`)).data,
     enabled: !!paymentId,
@@ -31,6 +32,7 @@ const MockPayment = () => {
   };
 
   if (isLoading) return <Spinner full />;
+  if (isLoadingError) return <PageError error={error} onRetry={refetch} />;
   return (
     <Container className="py-16 max-w-lg">
       <Card className="text-center">
