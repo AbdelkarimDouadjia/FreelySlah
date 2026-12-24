@@ -24,13 +24,24 @@ const useAdminList = (key, url, params) =>
     placeholderData: keepPreviousData,
   });
 
+let running = false;
+/** One action at a time: a double click must not refund, pay or announce twice. True when it worked, so a form only closes then. */
 const run = async (fn, msg, qc) => {
+  if (running) {
+    toast.info(t("Wait for the last action to finish."), { toastId: "admin-running" });
+    return false;
+  }
+  running = true;
   try {
     await fn();
     toast.success(t(msg));
     qc.invalidateQueries({ queryKey: ["admin"] });
+    return true;
   } catch (err) {
     toast.error(getErrorMessage(err));
+    return false;
+  } finally {
+    running = false;
   }
 };
 
@@ -213,13 +224,15 @@ const Orders = () => {
       () => newRequest.post(`/admin/orders/${refunding._id}/refund`, { action, reference, note, ...(refunding.part && { partialId: refunding.part._id }) }),
       action === "confirm" ? N_("Refund recorded") : action === "check" ? N_("Refund status checked") : N_("Refund retried"),
       qc
-    ).then(() => {
+    ).then((done) => {
+      if (!done) return;
       setRefunding(null);
       setReference("");
       setNote("");
     });
   const resolve = (action) =>
-    run(() => newRequest.post(`/admin/orders/${resolving._id}/resolve`, { action, note }), action === "release" ? N_("Payment released to the seller") : N_("Buyer refunded"), qc).then(() => {
+    run(() => newRequest.post(`/admin/orders/${resolving._id}/resolve`, { action, note }), action === "release" ? N_("Payment released to the seller") : N_("Buyer refunded"), qc).then((done) => {
+      if (!done) return;
       setResolving(null);
       setNote("");
     });
@@ -698,7 +711,8 @@ const NewsAdmin = () => {
   const save = async (e) => {
     e.preventDefault();
     const body = { title: editing.title, content: editing.content, image: editing.image || "", isPublished: editing.isPublished, notifyUsers: !!editing.notifyUsers };
-    await run(() => (editing._id ? newRequest.put(`/news/${editing._id}`, body) : newRequest.post("/news", body)), N_("News saved"), qc);
+    const done = await run(() => (editing._id ? newRequest.put(`/news/${editing._id}`, body) : newRequest.post("/news", body)), N_("News saved"), qc);
+    if (!done) return; // what was written stays in the form
     qc.invalidateQueries({ queryKey: ["news"] });
     setEditing(null);
   };

@@ -150,8 +150,9 @@ function NavbarF() {
     "site-action relative inline-flex items-center justify-center";
   const badge = "nt-badge";
   const shown = bellTab === "unread" ? notifications.filter((n) => !n.read) : notifications;
+  const orSay = (promise) => promise.catch((err) => toast.error(getErrorMessage(err)));
   const confirmClear = async () => {
-    if (await askConfirm(tr("Remove every notification? This can't be undone."), { danger: true, confirmLabel: tr("Clear all") })) clearAll();
+    if (await askConfirm(tr("Remove every notification? This can't be undone."), { danger: true, confirmLabel: tr("Clear all") })) orSay(clearAll());
   };
 
   const rightIcons = currentUser && (
@@ -172,7 +173,7 @@ function NavbarF() {
             <div className="nt-panel-head">
               <h3>{tr("Notifications")}</h3>
               <div className="flex gap-1">
-                {unread > 0 && <button type="button" onClick={markAllRead} className="nt-link">{tr("Mark all read")}</button>}
+                {unread > 0 && <button type="button" onClick={() => orSay(markAllRead())} className="nt-link">{tr("Mark all read")}</button>}
                 {notifications.length > 0 && <button type="button" onClick={confirmClear} className="nt-link !text-[var(--muted)]">{tr("Clear")}</button>}
               </div>
             </div>
@@ -193,7 +194,7 @@ function NavbarF() {
                 <div key={g.key}>
                   <p className="nt-day">{g.label}</p>
                   <ul className="nt-list">
-                    {g.items.map((n, i) => <NotificationRow key={n._id} n={n} index={i} compact onOpen={openNotification} onRemove={(x) => removeOne(x._id).catch(() => {})} />)}
+                    {g.items.map((n, i) => <NotificationRow key={n._id} n={n} index={i} compact onOpen={openNotification} onRemove={(x) => orSay(removeOne(x._id))} />)}
                   </ul>
                 </div>
               ))}

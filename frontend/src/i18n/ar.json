@@ -3556,6 +3556,7 @@
  "Marked as fixed": "عُلِّم كمُصلَح",
  "Mark as fixed": "تعليم كمُصلَح",
  "When a page breaks, we record the error, the page and the type of browser, without your name or your account.": "عندما تتعطل صفحة، نسجّل الخطأ والصفحة ونوع المتصفح، دون اسمك أو حسابك.",
+ "Wait for the last action to finish.": "انتظر حتى تنتهي العملية السابقة.",
  "Couldn't load. Close and open this form again.": "تعذّر التحميل. أغلق هذا النموذج وافتحه من جديد.",
  "You're still signed in: we couldn't reach the server. Try again.": "ما زلت مسجّل الدخول: تعذّر الوصول إلى الخادم. حاول من جديد."
 }
