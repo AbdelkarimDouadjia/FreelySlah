@@ -94,7 +94,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
-      - run: npx eslint src --ext .js,.jsx
+      - run: npm run lint
         working-directory: frontend
       - run: npx vite build
         working-directory: frontend
@@ -150,6 +150,11 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://localhost:8800/api/health > /dev/null && curl -sf http://localhost:5173 > /dev/null && break; sleep 2; done
       - name: Smoke test
         run: node e2e/smoke.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
+      - name: Discovery test (search, categories, saved items, filters, phone layout, settings pages)
+        run: node e2e/discovery.mjs
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots

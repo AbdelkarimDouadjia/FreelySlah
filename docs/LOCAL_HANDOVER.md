@@ -96,7 +96,7 @@ The full suite takes about 9 minutes on this CPU (much longer than on CI).
 
 | Check | Result |
 |---|---|
-| Frontend lint (`npx eslint src --ext .js,.jsx`) | Pass |
+| Frontend lint (`npm run lint`) | Pass |
 | Frontend build (`npx vite build`) | Pass |
 | Strict translation check | Pass after the path fix: fr 2241/2241, ar 2241/2241 (same as CI) |
 | Backend tests, legacy `api/.env` active | 247/249. Both failures are environmental: Stripe enabled by the legacy `STRIPE` variable, and a 300 ms notification wait in `collaboration.test.js` under full-suite load. Both files pass alone with a clean environment (collaboration 3/3 runs) |

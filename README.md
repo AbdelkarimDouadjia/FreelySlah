@@ -59,7 +59,8 @@ Node.js · Socket.IO · Docker · Python/OR-Tools (evaluation only).
 | Accounts and security | Email verification, password policy, admin two-factor and audit log, account export and deletion, rate limits, validation, sanitising | [SECURITY.md](docs/SECURITY.md) |
 | Private files | Deliverables, messages and credentials outside the public folder, authorised at download, signed links, content checks, ClamAV scanning with quarantine | [FILE_STORAGE.md](docs/FILE_STORAGE.md) |
 | Languages | French, Arabic (RTL) and English on every screen; CI fails on a missing string. Translations are not yet reviewed by native speakers. | [I18N.md](docs/I18N.md) |
-| Geography | 58 wilayas, distances between wilaya capitals, "near me", radius filters | [GEO_SEARCH.md](docs/GEO_SEARCH.md) |
+| Search and categories | 132 trades in 15 categories, found in French, Arabic, Darija or English, with typing mistakes and a wilaya in the same search; live suggestions, category pages with a price guide, saved items | [DISCOVERY.md](docs/DISCOVERY.md) |
+| Geography | 69 wilayas, distances between wilaya capitals, "near me", radius filters | [GEO_SEARCH.md](docs/GEO_SEARCH.md) |
 | Messaging and admin | Real-time chat and notifications; admin moderation, disputes, withdrawals, reconciliation | |
 | Operations | Docker Compose, Caddy HTTPS, encrypted backups with a full-restore test in CI, readiness and Prometheus metrics with alert rules, load tests | [DEPLOYMENT.md](docs/DEPLOYMENT.md), [OPERATIONS.md](docs/OPERATIONS.md) |
 

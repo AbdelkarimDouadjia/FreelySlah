@@ -4,7 +4,7 @@
 
 ## What exists
 
-- **Distance between wilayas.** `api/config/geo.js` holds the coordinates of the capital of each of the 58 wilayas. Distances between them are great-circle distances, in km. They were checked against known straight-line references (in `tests/geo.test.js`):
+- **Distance between wilayas.** `api/config/geo.js` holds the coordinates of the capital of each of the 69 wilayas. Distances between them are great-circle distances, in km. They were checked against known straight-line references (in `tests/geo.test.js`):
   - Algiers–Oran ≈ 350 km;
   - Algiers–Constantine ≈ 320 km;
   - Algiers–Blida ≈ 40 km.
@@ -30,7 +30,7 @@
 ## Why this design
 
 - **Accounts store a wilaya, not an address or GPS position.** Asking users for their precise location would mean a new privacy question and a form change. Wilaya-to-wilaya distance needs neither and is enough to answer "who is reasonably close?".
-- **No MongoDB geospatial index.** With 58 possible locations, a precomputed distance table inside the aggregation is exact for this model and needs no data migration or schema change.
+- **No MongoDB geospatial index.** With 69 possible locations, a precomputed distance table inside the aggregation is exact for this model and needs no data migration or schema change.
 
 ## Limits (honest)
 
@@ -38,7 +38,7 @@
   - Road distance is usually 1.2–1.5 times longer in the north, and much longer in the south.
   - Two people in the same large wilaya (Djelfa, Tamanrasset…) count as 0 km apart, even though they may be hundreds of km apart.
   - Two neighbours on either side of a wilaya border count as the distance between the two capitals.
-- **Coordinates are approximate** (about 1 km) and were entered by hand. They cover the 58 wilayas in the current catalog. If the administrative map changes, both `WILAYAS` and `WILAYA_SEATS` need updating.
+- **Coordinates are approximate** (about 1 km) and were entered by hand. They cover the 69 wilayas in the current catalog. If the administrative map changes, both `WILAYAS` and `WILAYA_SEATS` need updating.
 - **Locations are a copy.** Products keep the location typed by the seller. Services copy the seller's wilaya when they are created. Text that isn't a recognised wilaya ("Algeria") has no distance.
 - **The matching evaluation cannot show a gain.** Its labels only know "same wilaya". With the decay, dev nDCG@10 for the hybrid ranking went from 0.994 to 0.993; test is unchanged. The neighbour-first behaviour is checked by a unit test, not measured on real outcomes.
 - **No commune level and no map view.**

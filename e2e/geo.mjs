@@ -58,9 +58,9 @@ const settled = (want) =>
         .catch(() => "page unavailable");
       throw new Error(`${err.message.split("\n")[0]} (waiting for ${JSON.stringify(want)}; list: ${state}; url: ${page.url()})`);
     });
-const cardsText = async () => {
+const places = async () => {
   await page.waitForLoadState("networkidle");
-  return page.locator("main").innerText();
+  return page.getByTestId("results").getByTestId("place").allInnerTexts();
 };
 
 await step("services within 100 km of Algiers: Algiers and Blida, not Oran or Constantine", async () => {
@@ -70,15 +70,15 @@ await step("services within 100 km of Algiers: Algiers and Blida, not Oran or Co
   await page.waitForURL((u) => u.searchParams.get("near") === "Algiers" && u.searchParams.get("radius") === "100");
   await settled({ near: "Algiers", radius: "100" });
   expect((await page.getByTestId("distance").count()) > 0, "distance badges are shown");
-  const text = await cardsText();
-  expect(text.includes("📍 Algiers") && text.includes("📍 Blida"), "expected Algiers and Blida sellers");
-  expect(!text.includes("📍 Oran") && !text.includes("📍 Constantine"), "Oran/Constantine are farther than 100 km");
-  expect(/≈ 38 km/.test(text), "Blida shows ≈ 38 km");
+  const locs = await places();
+  expect(locs.includes("Algiers") && locs.includes("Blida"), "expected Algiers and Blida sellers");
+  expect(!locs.includes("Oran") && !locs.includes("Constantine"), "Oran/Constantine are farther than 100 km");
+  expect(/≈ 38 km/.test(await page.getByTestId("results").innerText()), "Blida shows ≈ 38 km");
   expect((await page.locator("select.form-input.\\!w-auto").inputValue()) === "distance", "sort switches to nearest first");
 });
 
 await step("nearest first: Algiers results come before Blida", async () => {
-  const locs = await page.locator("main").getByText(/📍 (Algiers|Blida)/).allInnerTexts();
+  const locs = (await places()).filter((l) => /Algiers|Blida/.test(l));
   const firstBlida = locs.findIndex((l) => l.includes("Blida"));
   const lastAlgiers = locs.map((l) => l.includes("Algiers")).lastIndexOf(true);
   expect(firstBlida > lastAlgiers, `order: ${locs.join(" | ")}`);
@@ -88,23 +88,23 @@ await step("anywhere, nearest first: Oran appears, after Blida", async () => {
   await page.getByTestId("radius").selectOption("any");
   await page.waitForURL((u) => u.searchParams.get("near") === "Algiers" && !u.searchParams.get("radius"));
   await settled({ near: "Algiers", radius: null });
-  const text = await cardsText();
-  expect(text.indexOf("📍 Blida") < text.indexOf("📍 Oran"), "Blida (38 km) before Oran (≈350 km)");
+  const locs = await places();
+  expect(locs.includes("Oran") && locs.indexOf("Blida") < locs.indexOf("Oran"), "Blida (38 km) before Oran (≈350 km)");
 });
 
 await step("this wilaya only: exact match, no distance badges", async () => {
   await page.getByTestId("radius").selectOption("same");
   await page.waitForURL((u) => u.searchParams.get("location") === "Algiers" && !u.searchParams.get("near"));
   await settled({ location: "Algiers", near: null });
-  const text = await cardsText();
-  expect(text.includes("📍 Algiers") && !text.includes("📍 Blida"), "only Algiers");
+  const locs = await places();
+  expect(locs.includes("Algiers") && !locs.includes("Blida"), "only Algiers");
   expect((await page.getByTestId("distance").count()) === 0, "no distance badges");
 });
 
 await step("talent within 50 km of Algiers", async () => {
   await page.goto(`${BASE}/findtalent?near=Algiers&radius=50&sort=distance`);
   await settled({ near: "Algiers", radius: "50" });
-  const text = await cardsText();
+  const text = await page.getByTestId("results").innerText();
   expect(text.includes("Leila"), "Leila (Blida) is within 50 km");
   expect(!text.includes("Samir"), "Samir (Oran) is not");
 });
@@ -119,7 +119,7 @@ await step("Near me (client in Aïn Defla): products from Aïn Defla first, badg
   await page.getByTestId("near-me").click();
   await page.waitForURL((u) => u.searchParams.get("near") === "Aïn Defla" && u.searchParams.get("radius") === "100");
   await settled({ near: "Aïn Defla", radius: "100" });
-  const locs = await page.locator("main p", { hasText: "📍" }).allInnerTexts();
+  const locs = await places();
   expect(locs.length > 0, "some products nearby");
   expect(locs[0].includes("Aïn Defla"), `first is local: ${locs[0]}`);
   expect(locs.every((l) => /Aïn Defla|Algiers|Blida|Médéa|Chlef|Tipaza|Tissemsilt/.test(l)), `all within 100 km: ${locs.join(" | ")}`);

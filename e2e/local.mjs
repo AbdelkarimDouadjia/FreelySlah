@@ -128,7 +128,7 @@ if (ADMIN.email && ADMIN.password) {
 
     await fresh();
     await page.goto(`${BASE}/findservice?mode=onsite&covers=Algiers`);
-    const card = page.locator("a", { hasText: "I will fix leaks" });
+    const card = page.locator("article", { hasText: "I will fix leaks" });
     await card.getByTestId("credential-badge").waitFor();
   });
 } else {
