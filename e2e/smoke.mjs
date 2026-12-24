@@ -67,6 +67,22 @@ await step("protected page redirects guests to login", async () => {
 });
 
 const client = await newPage();
+for (const mode of ["full", "blocked"]) {
+  await step(`the site opens and the cart works with browser storage ${mode}`, async () => {
+    const visitor = await newPage();
+    await visitor.addInitScript((m) => {
+      if (m === "full") Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); };
+      else for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(window, name, { configurable: true, get() { throw new DOMException("blocked", "SecurityError"); } });
+    }, mode);
+    await visitor.goto(`${BASE}/findproduct?search=earbuds`);
+    await visitor.locator('a[href^="/product/"]', { hasText: "earbuds" }).first().click();
+    await visitor.getByRole("button", { name: /add to cart/i }).first().click();
+    await visitor.locator('a[href="/shopcart"]').first().click();
+    await visitor.getByRole("button", { name: "Empty cart" }).waitFor();
+    await visitor.context().close();
+  });
+}
+
 await step("client logs in", () => login(client, CLIENT));
 
 await step("service checkout with test payment", async () => {
