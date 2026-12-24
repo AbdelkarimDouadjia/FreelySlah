@@ -103,7 +103,7 @@ const storePublic = async (file, folder, meta, ownerId) => {
     // The account can be closed while its photo is on the way: its photos were already erased, so
     // this one goes too. (Closed after this line, it is found through its record.)
     if (rec && (await User.exists({ _id: rec.ownerId, deletedAt: { $ne: null } }))) {
-      await erasePublic(rec);
+      await eraseOne(rec);
       throw createError(401, "You are not authenticated!");
     }
     return { ...meta, url };
@@ -121,7 +121,7 @@ const storePublic = async (file, folder, meta, ownerId) => {
     await keep(vaultKey("public", `${folder}/${name}`), file.buffer, ownerId);
     await fs.writeFile(path.join(dir, name), file.buffer);
   } catch (err) {
-    if (rec) await erasePublic(rec).catch(() => {});
+    if (rec) await eraseOne(rec);
     throw err;
   }
   return kept(rec, `${env.API_PUBLIC_URL}/uploads/${folder}/${name}`);
@@ -256,6 +256,12 @@ const eraseMarkedPhotos = async (filter = {}) => {
   for (const rec of await PublicFile.find({ ...filter, pendingErase: true }).limit(500)) {
     await erasePublic(rec).catch((err) => log.error("public_file_erase_failed", { file: String(rec._id), error: err.message }));
   }
+};
+
+/** Erase one public file now, or at the next sweep if that fails: the intent is written down first. */
+const eraseOne = async ({ _id, ownerId, folder, backend, key, resourceType }) => {
+  await PublicFile.updateOne({ _id }, { $set: { ownerId, folder, backend, key, resourceType, pendingErase: true } }, { upsert: true });
+  await eraseMarkedPhotos({ _id });
 };
 
 /** Erase the public photos that show a person: their portrait, their portfolio and their shop's. */
