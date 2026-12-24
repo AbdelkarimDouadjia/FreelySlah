@@ -4,7 +4,7 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import Problem from "../models/problem.model.js";
-import Notification from "../models/notification.model.js";
+import { claimOnce } from "../models/once.model.js";
 import env from "../config/env.js";
 import { log } from "./log.js";
 import { notifyAdmins } from "./notify.js";
@@ -40,8 +40,17 @@ export const browserOf = (ua) => {
 
 /** Tell the administrators, a few times a day at most however much breaks. */
 const announce = async (kind, now) => {
-  if (await Notification.exists({ link: PROBLEMS_LINK, createdAt: { $gt: new Date(+now - NOTICE_EVERY_MS) } })) return;
+  if (!(await claimOnce("errors-notice", NOTICE_EVERY_MS, now))) return;
   await notifyAdmins({ title: "Something broke on the site", message: kind === "page" ? "A page crashed for a visitor." : "The server failed to answer a request.", link: PROBLEMS_LINK });
+};
+
+/**
+ * Keep the most repeated and most recent, drop what ranks below the limit: made-up reports push each other out
+ * before a real, repeated error. Read in one query, so several at once never drop more than what is too much.
+ */
+const trim = async (kind, added) => {
+  const extra = await Problem.find({ kind, _id: { $ne: added } }).sort({ count: -1, lastAt: -1, _id: 1 }).skip(MAX_PER_KIND - 1).select("_id").lean();
+  if (extra.length) await Problem.deleteMany({ _id: { $in: extra.map((p) => p._id) } });
 };
 
 /** Count one error. Never throws: reporting a failure must not cause another. */
@@ -52,13 +61,16 @@ export const recordProblem = async ({ kind, place, message, stack = "", userAgen
     const text = scrub(message, 300) || "—";
     const alike = text.replace(/[0-9a-f]{8,}|\d+/gi, "#"); // the same error with another id is the same error
     const _id = crypto.createHash("sha256").update(`${kind}|${at}|${alike}`).digest("hex").slice(0, 24);
-    const seen = { $inc: { count: 1 }, $set: { lastAt: now, fixedAt: null, version: env.APP_VERSION || "", browser: browserOf(String(userAgent)) } };
-    const before = await Problem.findOneAndUpdate({ _id }, seen, { projection: "fixedAt" }).lean();
-    if (!before) {
-      // full: the rarest makes room, so made-up reports push each other out before a real, repeated error
-      if ((await Problem.countDocuments({ kind })) >= MAX_PER_KIND) await Problem.findOneAndDelete({ kind }).sort({ count: 1, lastAt: 1 });
-      await Problem.updateOne({ _id }, { ...seen, $setOnInsert: { kind, place: at, message: text, stack: scrub(stack, 1500), firstAt: now } }, { upsert: true });
-    }
+    const before = await Problem.findOneAndUpdate(
+      { _id },
+      {
+        $inc: { count: 1 },
+        $set: { lastAt: now, fixedAt: null, version: env.APP_VERSION || "", browser: browserOf(String(userAgent)) },
+        $setOnInsert: { kind, place: at, message: text, stack: scrub(stack, 1500), firstAt: now },
+      },
+      { upsert: true, returnDocument: "before" }
+    ).lean();
+    if (!before) await trim(kind, _id); // only a kind of error not seen yet takes a place
     if (!before || before.fixedAt) await announce(kind, now);
   } catch (err) {
     log.warn("an error could not be recorded", { err });

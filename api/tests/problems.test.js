@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { app, newUser, setupDb, teardownDb } from "./helpers.js";
 import Notification from "../models/notification.model.js";
+import Once from "../models/once.model.js";
 import Problem from "../models/problem.model.js";
 import User from "../models/user.model.js";
 import { MAX_PER_KIND, PROBLEMS_LINK, browserOf, placeOf, recordProblem } from "../services/problems.js";
@@ -15,7 +16,7 @@ before(async () => {
   admin = await newUser({ admin: true });
 });
 after(teardownDb);
-beforeEach(() => Promise.all([Problem.deleteMany({}), Notification.deleteMany({ link: PROBLEMS_LINK })]));
+beforeEach(() => Promise.all([Problem.deleteMany({}), Once.deleteMany({}), Notification.deleteMany({ link: PROBLEMS_LINK })]));
 
 const report = (body) => request(app).post("/api/meta/problems").set("User-Agent", PHONE).send({ path: "/orders/64f0c0ffee64f0c0ffee64f0?token=abc", message: "TypeError: x is undefined", stack: "at Orders (/assets/index.js:1:2)", ...body });
 const notices = () => Notification.countDocuments({ userId: String(admin.user._id), link: PROBLEMS_LINK });
@@ -54,6 +55,28 @@ test("made-up reports can't fill the list or push a repeated error out", async (
   assert.equal((await Problem.findOne({ message: "real" })).count, 3);
   assert.equal(await Problem.countDocuments({ kind: "server" }), 1);
   assert.equal(await notices(), 1, "one notice for a whole flood");
+});
+
+test("a burst of errors at the same moment keeps the limit and gives one notice", async () => {
+  const at = new Date();
+  const fill = (n, count) => Array.from({ length: n }, (_, i) => ({ _id: `old${count}-${i}`, kind: "page", message: "m", count, firstAt: at, lastAt: at }));
+  await Problem.insertMany([...fill(MAX_PER_KIND - 11, 1), ...fill(10, 5)]); // one place left
+  const kinds = [..."ghijklmnopqrstuvwxyz"];
+  await Promise.all(kinds.map((message) => recordProblem({ kind: "page", place: "/burst", message })));
+  assert.ok((await Problem.countDocuments()) <= MAX_PER_KIND);
+  assert.equal(await Problem.countDocuments({ count: 5 }), 10, "the repeated ones stay");
+  assert.equal(await notices(), 1);
+  const before = await Problem.countDocuments();
+  await Promise.all(kinds.map(() => recordProblem({ kind: "page", place: "/burst", message: "the same new one" })));
+  assert.equal((await Problem.findOne({ message: "the same new one" })).count, kinds.length);
+  assert.ok((await Problem.countDocuments()) >= Math.min(before, MAX_PER_KIND - 1), "one new kind takes one place");
+});
+
+test("the next notice comes after six hours", async () => {
+  await recordProblem({ kind: "page", place: "/a", message: "a" }, new Date(Date.now() - 7 * 3600_000));
+  await recordProblem({ kind: "page", place: "/b", message: "b" });
+  await recordProblem({ kind: "page", place: "/c", message: "c" });
+  assert.equal(await notices(), 2);
 });
 
 test("a request the server fails is recorded with its route; a refused one is not", async (t) => {
