@@ -45,6 +45,8 @@ const agentRunSchema = new mongoose.Schema(
     },
     approvedAt: Date,
     startedAt: Date,
+    // renewed by the server executing the run; once past, that server is gone and the run can be recovered
+    leaseUntil: Date,
     finishedAt: Date,
     events: { type: [eventSchema], default: [] },
     // data retention: runs and their contents are deleted automatically after this date

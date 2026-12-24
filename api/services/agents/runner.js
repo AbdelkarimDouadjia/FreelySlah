@@ -2,12 +2,18 @@
 // run's current state, so two clicks, a cancel during execution or a server restart can never
 // produce two results or overwrite a cancellation.
 //
+// Stopping is real: a cancel or a timeout aborts the signal the agent was given, and the agent passes
+// it to whatever it waits for (the AI provider's request is closed, not just ignored).
+// A running run holds a short lease that its server renews. During a deploy two servers live side by
+// side, so only a run whose lease ran out has really lost its server and may be recovered.
+//
 //   create   -> awaiting_approval  the user sees the input, the permissions and the spending cap
 //   approve  -> queued -> running  executed in the background with a timeout
 //   finish   -> awaiting_review    the output waits for the user; nothing is applied anywhere
 //   review   -> completed | rejected
 //   cancel   (awaiting_approval, queued, running) -> cancelled; a late result is discarded
 //   retry    (failed, at most MAX_ATTEMPTS in all) -> queued
+//   shutdown running -> queued: another server continues, and the attempt is not counted
 import AgentRun, { ACTIVE_STATES } from "../../models/agentRun.model.js";
 import Project from "../../models/project.model.js";
 import env from "../../config/env.js";
@@ -16,16 +22,38 @@ import { getAgent } from "./registry.js";
 
 export const MAX_ATTEMPTS = 3;
 export const RETENTION_DAYS = 180;
-const inFlight = new Set();
+export const MAX_ACTIVE_PER_USER = 3;
+export const LEASE_MS = 45000;
+const HEARTBEAT_MS = 10000;
+
+const inFlight = new Set(); // promises of the runs scheduled on this server
+const scheduled = new Set(); // ids still waiting to start here, so the sweep doesn't add them again
+const running = new Map(); // run id -> AbortController of its current attempt here
+const waiting = []; // runs held back until one of the parallel slots is free
+let slots = 0;
+let stopping = false;
 
 const event = (type, detail = "") => ({ $push: { events: { at: new Date(), type, detail: String(detail).slice(0, 200) } } });
 
-const withTimeout = (promise, ms) => {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(Object.assign(new Error("The agent took too long and was stopped."), { code: "timeout" })), ms);
+const stopped = (code, message) => Object.assign(new Error(message), { code });
+const lease = () => new Date(Date.now() + LEASE_MS);
+
+/** Runs `work(signal)` until it ends or the signal is aborted, whichever comes first; aborts it after `ms`. */
+const stoppable = (work, controller, ms) => {
+  const { signal } = controller;
+  const timer = setTimeout(() => controller.abort(stopped("timeout", "The agent took too long and was stopped.")), ms);
+  const abort = new Promise((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
   });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+  const result = Promise.resolve().then(() => work(signal));
+  result.catch(() => {}); // an aborted agent often fails a moment later: nobody is waiting for it any more
+  return Promise.race([result, abort]).finally(() => clearTimeout(timer));
+};
+
+/** Refuses a fourth run at once. Two approvals in the same instant may both pass: it protects the server, not money. */
+const checkActiveLimit = async (userId) => {
+  const active = await AgentRun.countDocuments({ owner: userId, status: { $in: ["queued", "running"] } });
+  if (active >= MAX_ACTIVE_PER_USER) throw createError(429, "Three of your runs are already in progress. Wait for one to finish, or cancel it.");
 };
 
 /** What the owner may see of a run (all of it: the run holds only their own input and results). */
@@ -110,21 +138,32 @@ export const execute = async (runId) => {
   if (!env.AGENTS_ENABLED) return null;
   const run = await AgentRun.findOneAndUpdate(
     { _id: runId, status: "queued" },
-    { $set: { status: "running", startedAt: new Date(), error: null }, $inc: { attempts: 1 }, ...event("started") },
+    { $set: { status: "running", startedAt: new Date(), leaseUntil: lease(), error: null }, $inc: { attempts: 1 }, ...event("started") },
     { returnDocument: "after" }
   );
   if (!run) return null;
   const agent = getAgent(run.agent);
   // A second worker may have recovered and retried this run while the old worker was still alive.
   const activeAttempt = { _id: run._id, status: "running", attempts: run.attempts };
+  const controller = new AbortController();
+  running.set(String(run._id), controller);
+  // Keeps the lease, and notices a cancel or a recovery made through another server
+  const heartbeat = setInterval(async () => {
+    try {
+      const { matchedCount } = await AgentRun.updateOne(activeAttempt, { $set: { leaseUntil: lease() } });
+      if (!matchedCount) controller.abort(stopped("superseded", "The run was stopped elsewhere."));
+    } catch (err) {
+      console.warn("[agents] lease", String(run._id), err?.message); // the next beat tries again
+    }
+  }, HEARTBEAT_MS);
   try {
     if (!agent || agent.version !== run.version) throw Object.assign(new Error("This agent version is no longer available."), { code: "unavailable" });
     const costDZD = agent.cost.amountDZD;
     if (!Number.isSafeInteger(costDZD) || costDZD < 0 || costDZD > run.maxSpendDZD) {
       throw Object.assign(new Error("The current price is invalid or exceeds your spending cap."), { code: "unavailable" });
     }
-    // the agent gets a copy of the validated input, nothing else
-    const result = await withTimeout(agent.run(structuredClone(run.input)), agent.timeoutMs);
+    // the agent gets a copy of the validated input and the signal that stops it, nothing else
+    const result = await stoppable((signal) => agent.run(structuredClone(run.input), { signal }), controller, agent.timeoutMs);
     const done = await AgentRun.findOneAndUpdate(
       activeAttempt,
       { $set: { status: "awaiting_review", output: result.output, engine: result.engine, costDZD, finishedAt: new Date() }, ...event("output_ready", result.engine) },
@@ -132,27 +171,71 @@ export const execute = async (runId) => {
     );
     return done; // null when the run was cancelled meanwhile: the late result is dropped
   } catch (err) {
+    if (err?.code === "shutdown") {
+      return AgentRun.findOneAndUpdate(
+        activeAttempt,
+        { $set: { status: "queued" }, $inc: { attempts: -1 }, $unset: { startedAt: 1, leaseUntil: 1 }, ...event("handed_over") },
+        { returnDocument: "after" }
+      );
+    }
     const message = err?.code === "timeout" || err?.code === "unavailable" ? err.message : "The agent could not finish this run.";
     return AgentRun.findOneAndUpdate(
       activeAttempt,
       { $set: { status: "failed", error: message, finishedAt: new Date() }, ...event("failed", err?.code || "error") },
       { returnDocument: "after" }
     );
+  } finally {
+    clearInterval(heartbeat);
+    if (running.get(String(run._id)) === controller) running.delete(String(run._id));
   }
 };
 
+/** Waits for one of the parallel slots, so a burst of approvals can't take the whole server. */
+const takeSlot = () => {
+  if (slots < env.AGENTS_PARALLEL) {
+    slots += 1;
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => waiting.push(resolve));
+};
+const freeSlot = () => {
+  const next = waiting.shift();
+  if (next) next(); // the slot passes on directly
+  else slots -= 1;
+};
+
 const schedule = (runId) => {
-  const job = new Promise((resolve) => setImmediate(resolve))
-    .then(() => execute(runId))
-    .catch((err) => console.warn("[agents] run", String(runId), err?.message))
-    .finally(() => inFlight.delete(job));
+  const id = String(runId);
+  if (stopping || scheduled.has(id)) return;
+  scheduled.add(id);
+  const work = async () => {
+    await new Promise((resolve) => setImmediate(resolve));
+    await takeSlot();
+    scheduled.delete(id);
+    try {
+      if (!stopping) await execute(runId); // otherwise it stays queued for the next server
+    } catch (err) {
+      console.warn("[agents] run", id, err?.message);
+    } finally {
+      freeSlot();
+    }
+  };
+  const job = work().finally(() => inFlight.delete(job));
   inFlight.add(job);
 };
 
 /** Waits for the runs started so far (tests, graceful shutdown). */
 export const drain = () => Promise.all([...inFlight]);
 
+/** On shutdown: stops what runs here and puts it back in the queue for the next server. */
+export const handOverRuns = async () => {
+  stopping = true;
+  for (const controller of running.values()) controller.abort(stopped("shutdown", "The server is restarting."));
+  await drain();
+};
+
 export const approveRun = async (id, userId) => {
+  await checkActiveLimit(userId);
   const run = await AgentRun.findOneAndUpdate(
     { _id: id, owner: userId, status: "awaiting_approval" },
     { $set: { status: "queued", approvedAt: new Date() }, ...event("approved") },
@@ -176,6 +259,7 @@ export const cancelRun = async (id, userId) => {
     await ownRun(id, userId);
     throw createError(409, "This run can no longer be cancelled.");
   }
+  running.get(String(run._id))?.abort(stopped("cancelled", "The run was cancelled.")); // stops the work now, not at its end
   return run;
 };
 
@@ -194,9 +278,10 @@ export const reviewRun = async (id, userId, { decision, note = "" }) => {
 };
 
 export const retryRun = async (id, userId) => {
+  await checkActiveLimit(userId);
   const run = await AgentRun.findOneAndUpdate(
     { _id: id, owner: userId, status: "failed", attempts: { $lt: MAX_ATTEMPTS } },
-    { $set: { status: "queued", error: null }, $unset: { startedAt: 1, finishedAt: 1 }, ...event("retried") },
+    { $set: { status: "queued", error: null }, $unset: { startedAt: 1, finishedAt: 1, leaseUntil: 1 }, ...event("retried") },
     { returnDocument: "after" }
   );
   if (!run) {
@@ -216,16 +301,24 @@ export const deleteRun = async (id, userId) => {
   }
 };
 
-/** After a restart: queued runs start again; a run cut off mid-way is marked failed and can be retried. */
+/**
+ * At start and every minute: queued runs nobody started are started; a run whose server is gone (its
+ * lease ran out) is marked failed and can be retried. A run still alive on another server is left alone.
+ */
 export const recoverRuns = async () => {
   if (!env.AGENTS_ENABLED) return 0;
   await AgentRun.updateMany(
-    { status: "running" },
+    { status: "running", $or: [{ leaseUntil: null }, { leaseUntil: { $lt: new Date() } }] },
     { $set: { status: "failed", error: "The run was interrupted by a server restart.", finishedAt: new Date() }, $push: { events: { at: new Date(), type: "interrupted" } } }
   );
   const queued = await AgentRun.find({ status: "queued" }).select("_id");
   queued.forEach((r) => schedule(r._id));
   return queued.length;
+};
+
+/** Test hook: after a hand-over, takes new runs again (a real server exits instead). */
+export const _resumeForTests = () => {
+  stopping = false;
 };
 
 /** Test hook: lets a test swap an agent's run function (e.g. a slow or failing one). */

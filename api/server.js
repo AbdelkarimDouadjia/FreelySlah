@@ -19,7 +19,7 @@ import { scheduleJob, recordReconciliation } from "./services/metrics.js";
 import { reconcilePayments } from "./services/reconciliation.js";
 import { checkMail, mailEnabled } from "./services/mailer.js";
 import { sendNotificationMail } from "./services/notificationMail.js";
-import { recoverRuns } from "./services/agents/runner.js";
+import { handOverRuns, recoverRuns } from "./services/agents/runner.js";
 
 // One-off for gigs created before locations were copied from the seller's profile
 const backfillGigLocations = async () => {
@@ -79,8 +79,9 @@ const start = async () => {
     scheduleJob("notification_mail", 2 * 60000, sendNotificationMail);
   }
 
-  // Agent runs cut off by the last shutdown: queued ones start again, running ones become retryable
-  await recoverRuns().catch((e) => console.warn("[agents] recovery:", e.message));
+  // Every minute: agent runs left behind by a server that stopped. Queued ones start again, and one cut
+  // off mid-way becomes retryable. Runs still alive on the previous server during a deploy are left alone.
+  if (env.AGENTS_ENABLED) scheduleJob("agent_recovery", 60000, recoverRuns);
 
   // Teams saved before team versions existed
   await migrateTeamDrafts().catch((e) => console.warn("[teams] migration:", e.message));
@@ -97,7 +98,9 @@ const start = async () => {
 
   const shutdown = (sig) => {
     console.log(`${sig} received, shutting down…`);
+    const handedOver = handOverRuns().catch((e) => console.warn("[agents] hand-over:", e.message));
     server.close(async () => {
+      await handedOver;
       await drainMatchNotifications();
       await mongoose.disconnect();
       process.exit(0);

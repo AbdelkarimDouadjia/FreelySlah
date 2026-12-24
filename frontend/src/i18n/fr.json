@@ -3356,5 +3356,6 @@
  "Please choose your files again.": "Choisissez à nouveau vos fichiers.",
  "Back to the saved version": "Revenir à la version enregistrée",
  "Start over": "Recommencer",
- "Your session ended. Sign in again to carry on.": "Votre session a pris fin. Reconnectez-vous pour continuer."
+ "Your session ended. Sign in again to carry on.": "Votre session a pris fin. Reconnectez-vous pour continuer.",
+ "Paused by a restart, back in the queue": "Mise en pause par un redémarrage, de retour dans la file"
 }
