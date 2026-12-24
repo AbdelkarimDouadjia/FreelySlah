@@ -9,6 +9,8 @@ import { asyncHandler, assertId } from "../utils/helpers.js";
 import { withTransaction } from "../services/db.js";
 import { notify } from "../services/notify.js";
 import { attachUsers } from "../services/users.js";
+import { bookingCalendar } from "../services/calendar.js";
+import User from "../models/user.model.js";
 import { canonicalWilaya, distanceKm } from "../config/geo.js";
 import {
   LATE_CANCEL_HOURS,
@@ -17,18 +19,14 @@ import {
   bookingRules,
   claimSlot,
   expireBookings,
-  TZ_OFFSET_MIN,
   freeSlots,
+  localTime,
   roleIn,
 } from "../services/booking.js";
 
 const LINK = "/appointments";
 const other = (role) => (role === "seller" ? "buyer" : "seller");
-/** "27/12/2026 14:00", in Algerian time: the text is read there, whatever the server's clock. */
-const fmt = (d) => {
-  const [date, time] = new Date(+new Date(d) + TZ_OFFSET_MIN * 60_000).toISOString().split("T");
-  return `${date.split("-").reverse().join("/")} ${time.slice(0, 5)}`;
-};
+const fmt = localTime;
 
 const loadGig = async (id, session = null) => {
   assertId(id, "Gig");
@@ -172,6 +170,22 @@ export const listBookings = asyncHandler(async (req, res) => {
   res.status(200).json(out);
 });
 
+// GET /bookings/:id/calendar.ics: the appointment for the phone's own calendar
+export const getCalendar = asyncHandler(async (req, res) => {
+  assertId(req.params.id, "Booking");
+  const b = await Booking.findById(req.params.id).lean();
+  const role = b && roleIn(b, req.userId);
+  if (!role) throw createError(404, "Appointment not found.");
+  must(b.status === "confirmed", `This appointment is ${b.status}.`);
+  const [gig, person] = await Promise.all([
+    Gig.findById(b.gigId).select("title").lean(),
+    User.findById(role === "seller" ? b.buyerId : b.sellerId).select("fname displayName").lean(),
+  ]);
+  const place = b.where?.mode === "onsite" ? [role === "seller" && b.where.note, b.where.wilaya].filter(Boolean).join(", ") : "";
+  res.set({ "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `attachment; filename="freelyslah-${b._id}.ics"`, "Cache-Control": "private, no-store" });
+  res.send(bookingCalendar(b, { title: gig?.title || "FreelySlah", person: person?.displayName || person?.fname, place }));
+});
+
 /**
  * Change one booking the caller is part of, in a transaction, after re-reading it under the
  * seller's lock: `fn(booking, role, session)` changes it or throws.
@@ -212,6 +226,7 @@ export const confirmBooking = act(
     must(b.payment !== "pending", "The client has not paid the visit fee yet.");
     must(b.start > now, "This time has passed.");
     b.status = "confirmed";
+    b.agreedAt = now;
     b.expiresAt = null;
     void session;
   },
@@ -276,6 +291,8 @@ export const acceptReschedule = act(
     b.start = slot.start;
     b.end = slot.end;
     b.pendingChange = null;
+    b.agreedAt = now;
+    b.remindedAt = null; // the new time gets its own reminder
     // The seller proposing or accepting a time is a confirmation, except for a visit still waiting
     // for its fee: like confirmBooking, it stays requested (with its expiry) until the client pays.
     if (b.status === "requested" && b.payment !== "pending") {

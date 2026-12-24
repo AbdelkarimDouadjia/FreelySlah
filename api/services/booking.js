@@ -3,7 +3,11 @@
 // Time zone: Algeria is UTC+1 all year (no daylight saving), so a seller's "09:00" is 08:00 UTC
 // every day. Slots are computed in that local time and stored in UTC.
 import Booking from "../models/booking.model.js";
+import Gig from "../models/gig.model.js";
 import User from "../models/user.model.js";
+import Notification from "../models/notification.model.js";
+import { withTransaction } from "./db.js";
+import { emitToUser } from "./socket.js";
 import createError from "../utils/createError.js";
 
 export const TZ_OFFSET_MIN = 60; // Africa/Algiers
@@ -162,6 +166,49 @@ export const expireBookings = async (filter = {}, now = new Date()) => {
     { $set: { pendingChange: null }, $push: { history: { at: now, by: "system", action: "change_dropped" } } }
   );
   return r.modifiedCount;
+};
+
+/** "27/12/2026 14:00", in Algerian time: the text is read there, whatever the server's clock. */
+export const localTime = (d) => {
+  const [date, time] = new Date(+new Date(d) + TZ_OFFSET_MIN * MIN).toISOString().split("T");
+  return `${date.split("-").reverse().join("/")} ${time.slice(0, 5)}`;
+};
+
+export const REMIND_BEFORE_HOURS = 24;
+const JUST_AGREED_MS = 2 * 3600_000;
+const nameOf = (u) => u?.displayName || u?.fname || "";
+
+/**
+ * Remind both sides of a confirmed appointment in its last 24 hours, once per agreed time. A time agreed in the
+ * last two hours needs no reminder yet. Late runs (the server was asleep) catch up until the start.
+ * The mark and the two notifications are written together or not at all, so a failure is tried again on the
+ * next run and nobody is reminded twice. Returns how many appointments were reminded.
+ */
+export const remindBookings = async (now = new Date()) => {
+  const due = { status: "confirmed", remindedAt: null, start: { $gt: now, $lte: new Date(+now + REMIND_BEFORE_HOURS * 3600_000) }, agreedAt: { $not: { $gt: new Date(+now - JUST_AGREED_MS) } } };
+  let done = 0;
+  let failure = null;
+  for (const { _id } of await Booking.find(due).select("_id").sort({ start: 1 }).lean()) {
+    try {
+      const sent = await withTransaction(async (session) => {
+        // checked again: it may have been cancelled, moved or reminded by another server meanwhile
+        const b = await Booking.findOneAndUpdate({ ...due, _id }, { $set: { remindedAt: now } }, { returnDocument: "after", timestamps: false, session }).lean();
+        if (!b) return null;
+        const gig = await Gig.findById(b.gigId).select("title").session(session).lean();
+        const buyer = await User.findById(b.buyerId).select("fname displayName").session(session).lean();
+        const seller = await User.findById(b.sellerId).select("fname displayName").session(session).lean();
+        const reminder = (userId, person) => ({ userId, type: "order", title: `Reminder: appointment on ${localTime(b.start)}`, message: `Your appointment for "${gig?.title || ""}" with ${nameOf(person)}.`, link: "/appointments" });
+        return Notification.create([reminder(b.buyerId, seller), reminder(b.sellerId, buyer)], { session, ordered: true });
+      });
+      if (!sent) continue;
+      for (const n of sent) emitToUser(n.userId, "notification:new", n);
+      done += 1;
+    } catch (err) {
+      failure = err; // the others still get theirs
+    }
+  }
+  if (failure) throw failure; // the job is recorded as failed
+  return done;
 };
 
 export const roleIn = (booking, userId) =>

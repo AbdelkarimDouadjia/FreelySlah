@@ -6,7 +6,8 @@ import User from "../models/user.model.js";
 import Booking from "../models/booking.model.js";
 import Gig from "../models/gig.model.js";
 import Notification from "../models/notification.model.js";
-import { freeSlots } from "../services/booking.js";
+import { freeSlots, remindBookings } from "../services/booking.js";
+import { bookingCalendar } from "../services/calendar.js";
 
 before(setupDb);
 after(teardownDb);
@@ -239,4 +240,87 @@ test("notifications give the time of an appointment as it is in Algeria", async 
   const time = new Date(+new Date(start) + HOUR).toISOString().slice(11, 16);
   const n = await Notification.findOne({ userId: String(s.user._id), title: "New appointment request" });
   assert.ok(n.message.includes(`${d}/${m}/${y} ${time}.`), n.message);
+});
+
+/** A confirmed appointment `hours` from now, agreed long enough ago to be reminded. */
+const confirmed = async (hours) => {
+  const s = await seller();
+  const buyer = await newUser();
+  const start = new Date(Date.now() + hours * HOUR);
+  const b = await Booking.create({ gigId: s.gig._id, sellerId: s.user._id, buyerId: buyer.user._id, start, end: new Date(+start + HOUR), durationMin: 60, status: "confirmed", agreedAt: new Date(Date.now() - 5 * HOUR), where: { mode: "onsite", wilaya: "Blida", note: "12, rue des Frères; porte 3" }, history: [{ at: new Date(), by: "seller", action: "confirmed", start }] });
+  const reminders = (u) => Notification.countDocuments({ userId: u.user._id, title: /^Reminder: appointment on/ });
+  return { s, buyer, b, reminders };
+};
+
+test("both sides are reminded once in the last 24 hours, even when two servers look at once", async () => {
+  await Booking.deleteMany({});
+  const soon = await confirmed(20);
+  const far = await confirmed(40);
+  const r = await Promise.all([remindBookings(), remindBookings()]);
+  assert.equal(r[0] + r[1], 1);
+  assert.equal(await remindBookings(), 0);
+  assert.deepEqual([await soon.reminders(soon.buyer), await soon.reminders(soon.s), await far.reminders(far.buyer)], [1, 1, 0]);
+  assert.equal(await remindBookings(new Date(Date.now() + 17 * HOUR)), 1, "the other one, when its day comes");
+});
+
+test("no reminder for what was cancelled, has started or was agreed a moment ago", async () => {
+  await Booking.deleteMany({});
+  const [gone, started, fresh] = [await confirmed(10), await confirmed(-0.5), await confirmed(5)];
+  await gone.buyer.agent.post(`/api/bookings/${gone.b._id}/cancel`).send({ reason: "I am ill" }).expect(200);
+  await Booking.updateOne({ _id: fresh.b._id }, { agreedAt: new Date() });
+  assert.equal(await remindBookings(), 0);
+  assert.equal(await started.reminders(started.buyer), 0);
+  assert.equal(await remindBookings(new Date(Date.now() + 3 * HOUR)), 1, "later, for the fresh one");
+});
+
+test("a reminder that could not be written is tried again, for both sides", async (t) => {
+  await Booking.deleteMany({});
+  const [broken, fine] = [await confirmed(10), await confirmed(12)];
+  const create = Notification.create.bind(Notification);
+  const mock = t.mock.method(Notification, "create", (docs, ...rest) => {
+    if (String(docs[0].userId) === String(broken.buyer.user._id)) throw new Error("write failed");
+    return create(docs, ...rest);
+  });
+  await assert.rejects(remindBookings(), /write failed/);
+  assert.deepEqual([await broken.reminders(broken.buyer), await fine.reminders(fine.buyer)], [0, 1], "one failure does not stop the others");
+  mock.mock.restore();
+  assert.equal(await remindBookings(), 1);
+  assert.deepEqual([await broken.reminders(broken.buyer), await broken.reminders(broken.s), await fine.reminders(fine.buyer)], [1, 1, 1]);
+});
+
+test("the reminder waits after an agreement, not after any other change", async () => {
+  await Booking.deleteMany({});
+  const { s, buyer, b } = await confirmed(1.5);
+  await Booking.updateOne({ _id: b._id }, { $inc: { quoteSeq: 1 } }); // a quote was sent: updatedAt is now
+  assert.equal(await remindBookings(), 1);
+  const asked = await Booking.create({ gigId: s.gig._id, sellerId: s.user._id, buyerId: buyer.user._id, start: new Date(Date.now() + 5 * HOUR), end: new Date(Date.now() + 6 * HOUR), durationMin: 60 });
+  await s.agent.post(`/api/bookings/${asked._id}/confirm`).expect(200);
+  assert.ok((await Booking.findById(asked._id)).agreedAt);
+  assert.equal(await remindBookings(), 0, "just confirmed");
+});
+
+test("the calendar file is only for the two sides, and the address only for the seller", async () => {
+  const { s, buyer, b } = await confirmed(30);
+  const url = `/api/bookings/${b._id}/calendar.ics`;
+  await request(app).get(url).expect(401);
+  await (await newUser()).agent.get(url).expect(404);
+  const mine = await s.agent.get(url).expect(200);
+  assert.match(mine.headers["content-type"], /^text\/calendar/);
+  const unfolded = mine.text.replaceAll("\r\n ", "");
+  assert.match(unfolded, /LOCATION:12\\, rue des Frères\\; porte 3\\, Blida\r\n/);
+  assert.match(unfolded, new RegExp(`DTSTART:${b.start.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`));
+  assert.equal(unfolded.match(/BEGIN:VALARM/g).length, 2);
+  assert.doesNotMatch((await buyer.agent.get(url).expect(200)).text.replaceAll("\r\n ", ""), /rue des/);
+  await Booking.updateOne({ _id: b._id }, { status: "cancelled" });
+  await s.agent.get(url).expect(400);
+});
+
+test("a calendar line can't be broken by a title, and long Arabic lines are folded between letters", () => {
+  const start = new Date("2027-01-10T08:00:00Z");
+  const file = bookingCalendar({ _id: "1", start, end: start, status: "confirmed" }, { title: `x\r\nBEGIN:VEVENT ${"إصلاح السباكة ".repeat(12)}`, person: "Amina" });
+  assert.equal(file.match(/^BEGIN:VEVENT/gm).length, 1);
+  for (const line of file.split("\r\n")) {
+    assert.ok(Buffer.byteLength(line) <= 75, line);
+    assert.ok(!line.includes("\uFFFD"));
+  }
 });

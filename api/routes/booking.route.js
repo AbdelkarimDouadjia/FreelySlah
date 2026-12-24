@@ -7,6 +7,7 @@ import {
   confirmBooking,
   createBooking,
   declineBooking,
+  getCalendar,
   getSlots,
   listBookings,
   proposeReschedule,
@@ -19,6 +20,7 @@ const router = express.Router();
 router.get("/slots", getSlots);
 router.use(verifyToken);
 router.get("/", listBookings);
+router.get("/:id/calendar.ics", getCalendar);
 router.post("/", requireVerified, createBooking);
 router.post("/:id/confirm", confirmBooking);
 router.post("/:id/decline", declineBooking);
