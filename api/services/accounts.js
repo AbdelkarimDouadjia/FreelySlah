@@ -125,7 +125,7 @@ export const deleteAccount = async (userId, { by = "self" } = {}) => {
   for (const rec of own) {
     if (rec.bindings.every((b) => b.kind === "credential")) await deletePrivate(rec).catch(() => {});
   }
-  await erasePhotosOf(id).catch(() => {});
+  await erasePhotosOf(id);
 };
 
 /** Everything FreelySlah holds about a user, as JSON (right of access / portability). */

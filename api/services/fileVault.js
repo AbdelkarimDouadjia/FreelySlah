@@ -25,22 +25,37 @@ const used = async (filter) => {
   return r?.bytes || 0;
 };
 
+// Uploads being written count too: several sent at once can't each see the same free room.
+const writing = new Map(); // ownerId → bytes, "" for nobody in particular
+const writingNow = (ownerId) => (ownerId === undefined ? [...writing.values()].reduce((a, b) => a + b, 0) : writing.get(ownerId) || 0);
+
 /** Refuse a file that would leave the database without room for orders, or give one person all of it. */
-const assertRoom = async (size, ownerId) => {
-  if ((await used({ "metadata.ownerId": String(ownerId || "") })) + size > env.FILES_DB_USER_MB * MB) {
+const assertRoom = async (ownerId) => {
+  // `writing` already holds the new file. It is read before the count: a file that finishes in
+  // between is counted twice, never missed.
+  const [mine, all] = [writingNow(ownerId), writingNow()];
+  if (mine + (await used({ "metadata.ownerId": ownerId })) > env.FILES_DB_USER_MB * MB) {
     throw createError(413, "Your account has used all its space for files.");
   }
-  if ((await used({})) + size > env.FILES_DB_MAX_MB * MB) throw createError(413, "File storage is full for now. Please try again later.");
+  if (all + (await used({})) > env.FILES_DB_MAX_MB * MB) throw createError(413, "File storage is full for now. Please try again later.");
 };
 
-export const keep = async (key, buffer, ownerId) => {
+export const keep = async (key, buffer, owner) => {
   if (!vaultOn()) return;
-  await assertRoom(buffer.length, ownerId);
-  const stream = bucket().openUploadStream(key, { metadata: { ownerId: String(ownerId || "") } });
-  await new Promise((resolve, reject) => {
-    stream.on("finish", resolve).on("error", reject);
-    stream.end(buffer);
-  });
+  const ownerId = String(owner || "");
+  writing.set(ownerId, writingNow(ownerId) + buffer.length);
+  try {
+    await assertRoom(ownerId);
+    const stream = bucket().openUploadStream(key, { metadata: { ownerId } });
+    await new Promise((resolve, reject) => {
+      stream.on("finish", resolve).on("error", reject);
+      stream.end(buffer);
+    });
+  } finally {
+    const left = writingNow(ownerId) - buffer.length;
+    if (left > 0) writing.set(ownerId, left);
+    else writing.delete(ownerId);
+  }
 };
 
 const there = (full) => fs.access(full).then(() => true, () => false);
@@ -69,14 +84,15 @@ export const restore = async (key, full) => {
   return running.get(key);
 };
 
-/** The keys of one person's files under a prefix ("public/avatars/"). */
-export const keysOf = async (ownerId, prefix) => {
-  if (!vaultOn() || !ownerId) return [];
-  const list = await files().find({ "metadata.ownerId": String(ownerId) }).project({ filename: 1 }).toArray();
-  return list.map((f) => f.filename).filter((k) => k.startsWith(prefix));
-};
+/** The public files kept, as <folder>/<name>. */
+export const publicKeys = async () => (vaultOn() ? (await files().distinct("filename")).filter((k) => k.startsWith("public/")).map((k) => k.slice(7)) : []);
 
+/**
+ * Forget a file. A restore that had already begun is waited for, so remove the disk copy after
+ * this, not before: nothing can put it back any more.
+ */
 export const drop = async (key) => {
   if (!vaultOn()) return;
   for (const doc of await files().find({ filename: key }).toArray()) await bucket().delete(doc._id);
+  await running.get(key)?.catch(() => {});
 };

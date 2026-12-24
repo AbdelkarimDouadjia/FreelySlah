@@ -16,10 +16,12 @@ import { v2 as cloudinary } from "cloudinary";
 import env from "../config/env.js";
 import createError from "../utils/createError.js";
 import StoredFile from "../models/storedFile.model.js";
+import PublicFile from "../models/publicFile.model.js";
+import { log } from "./log.js";
 import { inspectContent, matchesSignature } from "./fileSignature.js";
 import QuarantinedFile from "../models/quarantinedFile.model.js";
 import { scanBuffer } from "./malwareScan.js";
-import { drop, keep, keysOf, restore, vaultKey } from "./fileVault.js";
+import { drop, keep, restore, vaultKey } from "./fileVault.js";
 
 // "projects" (a client's brief attachments: specs, plans, contracts) moved to private storage;
 // files written to the public folder before that are refused by app.js and moved by
@@ -96,8 +98,10 @@ const cloudUpload = (buffer, options) =>
   });
 
 const storePublic = async (file, folder, meta, ownerId) => {
+  const record = (rec) => ownerId && PublicFile.create({ ownerId: String(ownerId), folder, ...rec });
   if (useCloudinary()) {
     const result = await cloudUpload(file.buffer, { folder: `freelyslah/${folder}`, resource_type: "auto", use_filename: true });
+    await record({ backend: "cloudinary", key: result.public_id, resourceType: result.resource_type });
     return { ...meta, url: result.secure_url };
   }
   const dir = path.join(uploadRoot(), folder);
@@ -105,6 +109,7 @@ const storePublic = async (file, folder, meta, ownerId) => {
   const name = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}-${safeName(file.originalname)}`;
   await keep(vaultKey("public", `${folder}/${name}`), file.buffer, ownerId);
   await fs.writeFile(path.join(dir, name), file.buffer);
+  await record({ backend: "disk", key: `${folder}/${name}` });
   return { ...meta, url: `${env.API_PUBLIC_URL}/uploads/${folder}/${name}` };
 };
 
@@ -209,8 +214,8 @@ const eraseBytes = async (rec) => {
     await cloudinary.uploader.destroy(rec.key, { type: "authenticated", resource_type: rec.resourceType }).catch(() => {});
   } else {
     const full = path.resolve(privateRoot(), rec.key);
-    if (full.startsWith(privateRoot() + path.sep)) await fs.rm(full, { force: true });
     await drop(vaultKey("private", rec.key));
+    if (full.startsWith(privateRoot() + path.sep)) await fs.rm(full, { force: true });
   }
 };
 
@@ -219,14 +224,31 @@ export const restorePublic = async (folder, name) => {
   if (PUBLIC_FOLDERS.has(folder) && /^\d+-[\w.-]+$/.test(name)) await restore(vaultKey("public", `${folder}/${name}`), path.join(uploadRoot(), folder, name));
 };
 
+const erasePublic = async (rec) => {
+  if (rec.backend === "cloudinary") {
+    ensureCloudinary();
+    await cloudinary.uploader.destroy(rec.key, { resource_type: rec.resourceType, invalidate: true });
+  } else {
+    const full = path.resolve(uploadRoot(), rec.key);
+    await drop(vaultKey("public", rec.key));
+    if (full.startsWith(uploadRoot() + path.sep)) await fs.rm(full, { force: true });
+  }
+  await rec.deleteOne();
+};
+
+/** Erase the public photos whose owner is gone. One that fails keeps its record for the next sweep. */
+const eraseMarkedPhotos = async (filter = {}) => {
+  if (await backupInProgress()) return;
+  for (const rec of await PublicFile.find({ ...filter, pendingErase: true }).limit(500)) {
+    await erasePublic(rec).catch((err) => log.error("public_file_erase_failed", { file: String(rec._id), error: err.message }));
+  }
+};
+
 /** Erase the public photos that show a person: their portrait, their portfolio and their shop's. */
 export const erasePhotosOf = async (ownerId) => {
-  for (const folder of ["avatars", "portfolio", "stores"]) {
-    for (const key of await keysOf(ownerId, `public/${folder}/`)) {
-      await drop(key);
-      await fs.rm(path.join(uploadRoot(), folder, path.basename(key)), { force: true });
-    }
-  }
+  const theirs = { ownerId: String(ownerId), folder: { $in: ["avatars", "portfolio", "stores"] } };
+  await PublicFile.updateMany(theirs, { $set: { pendingErase: true } });
+  await eraseMarkedPhotos(theirs);
 };
 
 /** Remove a private file's bytes (later, if a backup is running) and mark its record deleted. */
@@ -241,6 +263,7 @@ export const deletePrivate = async (rec) => {
 /** Delete private uploads that were never attached to anything within `olderThanHours`. */
 export const purgeOrphanFiles = async ({ olderThanHours = 24 } = {}) => {
   if (await backupInProgress()) return 0;
+  await eraseMarkedPhotos();
   // bytes whose erasure was put off by a backup
   for (const rec of await StoredFile.find({ pendingErase: true }).limit(500)) {
     await eraseBytes(rec).catch(() => {});

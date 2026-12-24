@@ -42,21 +42,38 @@ const fromBook = (book, message) => {
   }
   return null;
 };
+// Notifications can carry people's own words: a long text is not searched for our sentences (each
+// search tries hundreds of patterns), and an answer is kept, as lists render often.
+const LONGEST = 700;
+const MOST_SENTENCES = 12;
+const answers = new Map();
 export const serverText = (message) => {
   if (typeof message !== "string" || !message) return message;
+  const key = `${i18n.language}|${message}`;
+  if (answers.has(key)) return answers.get(key);
+  const said = translate(message);
+  if (books[i18n.language]) {
+    if (answers.size > 500) answers.clear();
+    answers.set(key, said);
+  }
+  return said;
+};
+function translate(message) {
   const book = books[i18n.language];
   if (!book) return i18n.t(message.replaceAll("DZD", "DA"), { defaultValue: message.replaceAll("DZD", "DA") });
+  if (message.length > LONGEST) return book.texts[message] || message;
   const whole = fromBook(book, message);
   if (whole !== null) return whole;
   // Several reasons said one after the other ("2 task(s) are not done yet. A dispute is open…"):
   // the longest known start is translated, then what follows it.
   const parts = message.split(/(?<=[.!?]) /);
+  if (parts.length > MOST_SENTENCES) return message;
   for (let i = parts.length - 1; i > 0; i -= 1) {
     const start = fromBook(book, parts.slice(0, i).join(" "));
-    if (start !== null) return `${start} ${serverText(parts.slice(i).join(" "))}`;
+    if (start !== null) return `${start} ${translate(parts.slice(i).join(" "))}`;
   }
   return message;
-};
+}
 
 /** Renders again once the sentences are there. */
 export const useServerText = () => {
