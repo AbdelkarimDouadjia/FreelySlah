@@ -232,6 +232,23 @@ await step("a message that could not be sent comes back", async () => {
   await box.waitFor();
   expect((await box.inputValue()) === "", "nothing kept once sent");
 });
+await step("a message still on its way when the page is reloaded is not lost", async () => {
+  const box = client.locator("#ms-input");
+  await client.route("**/api/messages", (r) => (r.request().method() === "POST" ? undefined : r.continue())); // never answered
+  await box.fill(`On its way ${R}`);
+  await box.press("Enter");
+  await client.waitForFunction(() => document.querySelector("#ms-input")?.value === "");
+  await box.fill("and the next one");
+  await client.reload();
+  await client.waitForFunction((v) => document.querySelector("#ms-input")?.value === v, `On its way ${R}\nand the next one`);
+  await client.unroute("**/api/messages");
+  await box.press("Enter");
+  await client.locator(".ms-log").getByText(`On its way ${R}`).first().waitFor();
+  await client.reload();
+  await box.waitFor();
+  await client.waitForTimeout(300);
+  expect((await box.inputValue()) === "", "nothing kept once sent");
+});
 await step("signing out, or in as someone else, leaves nothing behind", async () => {
   // a question already asked to the site's assistant
   await client.evaluate((r) => sessionStorage.setItem("fs-assistant", JSON.stringify([{ role: "user", content: `Private ${r}: my rent` }])), R);
