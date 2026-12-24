@@ -1,7 +1,7 @@
 // Platform agents. Each one is code reviewed and versioned here, not uploaded by users, so an agent
 // can only do what its `run` function does: no shell, no network beyond the configured AI provider,
-// no database access. `run` receives the validated input and nothing else, and returns a structured
-// output. Hiring, paying, messaging and publishing are not available to any agent.
+// no database access. `run` receives the validated input and a signal that stops it (pass it to anything
+// awaited), and returns a structured output. Hiring, paying, messaging and publishing are not available to any agent.
 import { z } from "zod";
 import env from "../../config/env.js";
 import { analyzeRequirements } from "../ai/index.js";
@@ -53,8 +53,8 @@ const briefAnalyst = {
   engine: briefEngine,
   input: briefInput,
   fromProject: (p) => ({ title: p.title, description: String(p.description || "").slice(0, 6000), budget: p.budget || undefined }),
-  run: async (input) => {
-    const a = await analyzeRequirements(input);
+  run: async (input, { signal } = {}) => {
+    const a = await analyzeRequirements(input, { signal });
     return {
       engine: a.source === "ai" ? `ai:${a.provider || "model"}` : "rules",
       output: {

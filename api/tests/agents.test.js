@@ -11,7 +11,8 @@ import AgentRun from "../models/agentRun.model.js";
 import Order from "../models/order.model.js";
 import Proposal from "../models/proposal.model.js";
 import { getAgent } from "../services/agents/registry.js";
-import { drain, execute, recoverRuns, _setRunForTests, MAX_ATTEMPTS } from "../services/agents/runner.js";
+import { drain, execute, handOverRuns, recoverRuns, _resumeForTests, _setRunForTests, MAX_ACTIVE_PER_USER, MAX_ATTEMPTS } from "../services/agents/runner.js";
+import { analyzeRequirements } from "../services/ai/index.js";
 
 before(async () => {
   await setupDb();
@@ -257,6 +258,7 @@ test("a recovered attempt cannot overwrite an active retry with a late result or
       await AgentRun.updateOne({ _id: body._id }, { status: "queued", approvedAt: new Date() });
       const old = execute(body._id);
       await started.promise;
+      await AgentRun.updateOne({ _id: body._id }, { leaseUntil: new Date(Date.now() - 1000) }); // its server went silent
       await recoverRuns();
       const retry = await client.agent.post(`/api/agents/runs/${body._id}/retry`);
       assert.equal(retry.status, 200);
@@ -301,6 +303,153 @@ test("after a restart, queued runs run and interrupted ones become retryable", a
   const cut = await AgentRun.findById(insertedIds[1]);
   assert.equal(cut.status, "failed");
   assert.match(cut.error, /restart/);
+});
+
+/** An agent that waits until it is stopped, and remembers why. */
+const patient = () => {
+  const seen = { started: Promise.withResolvers(), reason: null, calls: 0 };
+  seen.run = (input, { signal }) => {
+    seen.calls += 1;
+    seen.started.resolve();
+    return new Promise((_, reject) => {
+      signal.addEventListener("abort", () => {
+        seen.reason = signal.reason.code;
+        reject(signal.reason);
+      });
+    });
+  };
+  return seen;
+};
+
+test("cancelling and timing out stop the agent's own work, not only the wait for it", async () => {
+  const client = await newUser();
+  const cancelled = patient();
+  let restore = _setRunForTests("brief-analyst", cancelled.run);
+  try {
+    const { body } = await prepare(client);
+    await client.agent.post(`/api/agents/runs/${body._id}/approve`);
+    await cancelled.started.promise;
+    await client.agent.post(`/api/agents/runs/${body._id}/cancel`);
+    await drain(); // would never end if the agent were still waiting
+    assert.equal(cancelled.reason, "cancelled");
+    assert.equal((await get(client, body._id)).body.status, "cancelled");
+  } finally {
+    restore();
+  }
+  const slow = patient();
+  restore = _setRunForTests("brief-analyst", slow.run, { timeoutMs: 40 });
+  try {
+    const { body } = await prepare(client);
+    await client.agent.post(`/api/agents/runs/${body._id}/approve`);
+    await drain();
+    assert.equal(slow.reason, "timeout");
+    assert.match((await get(client, body._id)).body.error, /too long/);
+  } finally {
+    restore();
+  }
+});
+
+test("the stop reaches the AI provider's request; a slow provider alone only means the rules answer", async () => {
+  let signal;
+  const seen = Promise.withResolvers();
+  setProviderForTests({
+    name: "fake",
+    structured: (call) => {
+      signal = call.signal;
+      seen.resolve();
+      return new Promise((_, reject) => call.signal.addEventListener("abort", () => reject(call.signal.reason)));
+    },
+  });
+  const limit = env.AI_TIMEOUT_MS;
+  try {
+    const controller = new AbortController();
+    const analysis = analyzeRequirements(BRIEF, { signal: controller.signal });
+    await seen.promise;
+    controller.abort(new Error("stop now"));
+    await assert.rejects(analysis, /stop now/);
+    assert.equal(signal.aborted, true);
+    env.AI_TIMEOUT_MS = 30;
+    assert.equal((await analyzeRequirements(BRIEF)).source, "rules");
+  } finally {
+    env.AI_TIMEOUT_MS = limit;
+    setProviderForTests(null);
+  }
+});
+
+test("during a deploy the new server leaves alone a run that is alive on the old one", async () => {
+  const client = await newUser();
+  const base = { owner: new mongoose.Types.ObjectId(client.user._id), agent: "brief-analyst", version: "1.0.0", input: BRIEF, expiresAt: new Date(Date.now() + 86400000), events: [], attempts: 1, status: "running" };
+  const { insertedIds } = await AgentRun.collection.insertMany([
+    { ...base, leaseUntil: new Date(Date.now() + 30000) },
+    { ...base, leaseUntil: new Date(Date.now() - 1000) },
+  ]);
+  await recoverRuns();
+  assert.equal((await AgentRun.findById(insertedIds[0])).status, "running");
+  assert.equal((await AgentRun.findById(insertedIds[1])).status, "failed");
+  await AgentRun.deleteOne({ _id: insertedIds[0] });
+});
+
+test("a server that stops puts its run back in the queue, and the next one finishes it as the same attempt", async () => {
+  const client = await newUser();
+  const work = patient();
+  const restore = _setRunForTests("brief-analyst", work.run);
+  const { body } = await prepare(client);
+  try {
+    await client.agent.post(`/api/agents/runs/${body._id}/approve`);
+    await work.started.promise;
+    await handOverRuns();
+    assert.equal(work.reason, "shutdown");
+    const paused = (await get(client, body._id)).body;
+    assert.equal(paused.status, "queued");
+    assert.equal(paused.attempts, 0);
+  } finally {
+    restore();
+    _resumeForTests();
+  }
+  await recoverRuns(); // the next server's sweep
+  await drain();
+  const run = (await get(client, body._id)).body;
+  assert.equal(run.status, "awaiting_review");
+  assert.equal(run.attempts, 1);
+  assert.ok(run.events.some((e) => e.type === "handed_over"));
+});
+
+test("one person has at most three runs in progress, and a server runs only a few at once", async () => {
+  const [client, other] = [await newUser(), await newUser()];
+  const parallel = env.AGENTS_PARALLEL;
+  env.AGENTS_PARALLEL = 2;
+  let now = 0;
+  let most = 0;
+  const gate = Promise.withResolvers();
+  const restore = _setRunForTests("brief-analyst", async () => {
+    now += 1;
+    most = Math.max(most, now);
+    await gate.promise;
+    now -= 1;
+    return { engine: "rules", output: { ok: true } };
+  });
+  try {
+    const mine = [];
+    for (let i = 0; i <= MAX_ACTIVE_PER_USER; i++) mine.push((await prepare(client)).body._id);
+    for (const id of mine.slice(0, MAX_ACTIVE_PER_USER)) assert.equal((await client.agent.post(`/api/agents/runs/${id}/approve`)).status, 200);
+    const extra = await client.agent.post(`/api/agents/runs/${mine.at(-1)}/approve`);
+    assert.equal(extra.status, 429);
+    assert.equal((await get(client, mine.at(-1))).body.status, "awaiting_approval"); // nothing lost: approve it later
+    const theirs = (await prepare(other)).body._id;
+    assert.equal((await other.agent.post(`/api/agents/runs/${theirs}/approve`)).status, 200); // others are not affected
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(most, 2);
+    gate.resolve();
+    await drain();
+    assert.equal(most, 2);
+    for (const id of mine.slice(0, MAX_ACTIVE_PER_USER)) assert.equal((await get(client, id)).body.status, "awaiting_review");
+    assert.equal((await client.agent.post(`/api/agents/runs/${mine.at(-1)}/approve`)).status, 200);
+  } finally {
+    gate.resolve();
+    await drain();
+    restore();
+    env.AGENTS_PARALLEL = parallel;
+  }
 });
 
 test("AGENTS_ENABLED=false turns the whole area off", async () => {

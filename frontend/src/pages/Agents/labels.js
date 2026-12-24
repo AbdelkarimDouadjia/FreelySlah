@@ -40,6 +40,7 @@ export const EVENTS = {
   cancelled: N_("Cancelled by you"),
   retried: N_("Retried"),
   interrupted: N_("Interrupted by a restart"),
+  handed_over: N_("Paused by a restart, back in the queue"),
 };
 
 export const CHECK = {

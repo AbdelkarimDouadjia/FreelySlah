@@ -1049,6 +1049,7 @@
   "This error is no longer listed.": "Cette erreur n'est plus dans la liste.",
   "Something broke on the site": "Quelque chose s'est cassé sur le site",
   "A page crashed for a visitor.": "Une page a planté chez un visiteur.",
-  "The server failed to answer a request.": "Le serveur n'a pas pu répondre à une demande."
+  "The server failed to answer a request.": "Le serveur n'a pas pu répondre à une demande.",
+  "Three of your runs are already in progress. Wait for one to finish, or cancel it.": "Trois de vos exécutions sont déjà en cours. Attendez que l'une se termine, ou annulez-la."
  }
 }

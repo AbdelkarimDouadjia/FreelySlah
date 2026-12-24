@@ -3563,5 +3563,6 @@
  "Please choose your files again.": "يرجى اختيار ملفاتك من جديد.",
  "Back to the saved version": "العودة إلى النسخة المحفوظة",
  "Start over": "البدء من جديد",
- "Your session ended. Sign in again to carry on.": "انتهت جلستك. سجّل الدخول من جديد للمتابعة."
+ "Your session ended. Sign in again to carry on.": "انتهت جلستك. سجّل الدخول من جديد للمتابعة.",
+ "Paused by a restart, back in the queue": "أوقفتها إعادة تشغيل مؤقتًا، وعادت إلى قائمة الانتظار"
 }

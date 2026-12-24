@@ -116,6 +116,7 @@ const env = {
   AI_TIMEOUT_MS: num(process.env.AI_TIMEOUT_MS, 45000),
   // AI agents (catalog and runs). On unless explicitly turned off.
   AGENTS_ENABLED: process.env.AGENTS_ENABLED !== "false",
+  AGENTS_PARALLEL: Math.max(1, num(process.env.AGENTS_PARALLEL, 4)), // agent runs at once on one server
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || "",
   ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL || "claude-opus-5-5",
 

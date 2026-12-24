@@ -1,7 +1,7 @@
 // AI providers behind one small interface, so the rest of the app doesn't depend on a vendor:
 //
 //   provider.name                                  "anthropic", …
-//   provider.structured({ system, prompt, schema }) → a plain object matching the zod schema, or
+//   provider.structured({ system, prompt, schema, signal }) → a plain object matching the zod schema, or
 //                                                     null when the model refuses or returns nothing usable
 //
 // Callers always validate the result again and fall back to the rules on null or on any error.
@@ -15,7 +15,7 @@ const anthropicProvider = () => {
   return {
     name: "anthropic",
     model: env.ANTHROPIC_MODEL,
-    structured: async ({ system, prompt, schema, maxTokens = 16000 }) => {
+    structured: async ({ system, prompt, schema, maxTokens = 16000, signal }) => {
       const response = await client.beta.messages.parse({
         model: env.ANTHROPIC_MODEL,
         max_tokens: maxTokens,
@@ -25,7 +25,7 @@ const anthropicProvider = () => {
         output_config: { effort: "low", format: betaZodOutputFormat(schema) },
         system,
         messages: [{ role: "user", content: prompt }],
-      });
+      }, { signal });
       if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
       return response.parsed_output ?? null;
     },

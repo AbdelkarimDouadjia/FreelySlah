@@ -3,6 +3,7 @@
 // Either way the result passes through `finalize`, so the guarantees don't depend on the model.
 import { z } from "zod";
 import { CATEGORIES } from "../../config/catalog.js";
+import env from "../../config/env.js";
 import { activeProvider } from "./providers.js";
 import { analyzeWithRules, finalize, MAX_QUESTIONS } from "./requirements.js";
 import { QUESTION_IDS } from "./questions.js";
@@ -62,18 +63,24 @@ const clean = (input) => ({
   uiLanguage: ["en", "fr", "ar"].includes(input.uiLanguage) ? input.uiLanguage : null,
 });
 
-/** Analyses a brief: structured needs, team, constraints, clarification questions and risks. */
-export const analyzeRequirements = async (raw) => {
+/**
+ * Analyses a brief: structured needs, team, constraints, clarification questions and risks.
+ * `signal` stops it (the caller gave up); a slow provider alone only means the rules answer instead.
+ */
+export const analyzeRequirements = async (raw, { signal } = {}) => {
   const input = clean(raw);
   const { facts, draft: rulesDraft } = analyzeWithRules(input);
   const provider = activeProvider();
   if (provider) {
+    // one limit for the whole call, retries included, so there is time left for the rules
+    const slow = AbortSignal.timeout(env.AI_TIMEOUT_MS);
     try {
-      const out = await provider.structured({ system: systemPrompt(facts.locale), prompt: userPrompt(input, facts), schema: BriefSchema });
+      const out = await provider.structured({ system: systemPrompt(facts.locale), prompt: userPrompt(input, facts), schema: BriefSchema, signal: signal ? AbortSignal.any([signal, slow]) : slow });
       const parsed = out && BriefSchema.safeParse(out);
       if (parsed?.success) return finalize(parsed.data, facts, { source: "ai", provider: provider.name, budget: facts.budget });
       console.warn("[ai] provider returned no usable analysis, using rules");
     } catch (err) {
+      if (signal?.aborted) throw signal.reason;
       console.warn("[ai] provider failed, using rules:", err?.status || "", err?.message);
     }
   }
