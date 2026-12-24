@@ -104,7 +104,10 @@ export const AuthContextProvider = ({ children }) => {
         setCurrentUser(null);
       } else if (e.key === "currentUser") {
         const now = read();
-        if (now?._id && now._id !== shownId.current) updateUser(now);
+        if (!now?._id || now._id === shownId.current) return;
+        // someone else: nothing the previous person had open may stay on the page
+        if (shownId.current) window.location.reload();
+        else updateUser(now);
       }
     };
     window.addEventListener("storage", onStorage);

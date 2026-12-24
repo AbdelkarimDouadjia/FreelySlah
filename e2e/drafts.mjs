@@ -286,6 +286,23 @@ await step("signing out in one tab clears the others", async () => {
   expect((await other.evaluate(() => JSON.parse(localStorage.getItem("currentUser")).email)) === SELLER, "the other tab follows");
   await other.close();
 });
+await step("a tab left open never shows its text to the next person", async () => {
+  // still signed in as the seller in this tab
+  const other = await client.context().newPage();
+  other.setDefaultTimeout(12000);
+  await other.goto(`${BASE}/createproject`);
+  await projectTitle(other).fill(`Left open ${R}`);
+  // the session ends, and someone else signs in from the first tab
+  await client.goto(`${BASE}/orders`);
+  await endSession(client);
+  await client.evaluate(() => window.dispatchEvent(new CustomEvent("auth:expired")));
+  await ended(client);
+  await signIn(client, CLIENT);
+  await other.waitForFunction(() => document.querySelector("#brief-0 input")?.value === "");
+  await projectTitle(other).fill(`Mine ${R}`);
+  expect(!(await other.evaluate((r) => Object.values(sessionStorage).some((v) => v.includes(`Left open ${r}`)), R)), "nothing of the first person's in the browser");
+  await other.close();
+});
 
 await browser.close();
 if (errors.length) {
