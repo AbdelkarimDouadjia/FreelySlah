@@ -24,15 +24,16 @@ export const sanitize = (req, res, next) => {
   if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) clean(req.body);
   if (req.params) clean(req.params);
   if (req.query) {
-    // req.query is a getter in some express versions; mutate in place.
-    for (const key of Object.keys(req.query)) {
-      if (key.startsWith("$") || key.includes(".")) delete req.query[key];
-      else if (typeof req.query[key] === "object") {
-        // Only plain strings (or arrays of strings) are accepted from the query string.
-        const v = req.query[key];
-        req.query[key] = Array.isArray(v) ? v.filter((x) => typeof x === "string").join(",") : undefined;
-      }
+    // Express 5 reads the address again at each access to req.query: what is cleaned is kept on the
+    // request in its place, or every later reader would get the raw values back.
+    const query = {};
+    for (const [key, v] of Object.entries(req.query)) {
+      if (key.startsWith("$") || key.includes(".")) continue;
+      // Only plain strings (or arrays of strings) are accepted from the query string.
+      if (typeof v === "string") query[key] = v;
+      else if (Array.isArray(v)) query[key] = v.filter((x) => typeof x === "string").join(",");
     }
+    Object.defineProperty(req, "query", { value: query, writable: true, configurable: true, enumerable: true });
   }
   next();
 };
