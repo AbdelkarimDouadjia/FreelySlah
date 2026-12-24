@@ -232,6 +232,23 @@ await step("a message that could not be sent comes back", async () => {
   await box.waitFor();
   expect((await box.inputValue()) === "", "nothing kept once sent");
 });
+await step("a message still on its way when the page is reloaded is not lost", async () => {
+  const box = client.locator("#ms-input");
+  await client.route("**/api/messages", (r) => (r.request().method() === "POST" ? undefined : r.continue())); // never answered
+  await box.fill(`On its way ${R}`);
+  await box.press("Enter");
+  await client.waitForFunction(() => document.querySelector("#ms-input")?.value === "");
+  await box.fill("and the next one");
+  await client.reload();
+  await client.waitForFunction((v) => document.querySelector("#ms-input")?.value === v, `On its way ${R}\nand the next one`);
+  await client.unroute("**/api/messages");
+  await box.press("Enter");
+  await client.locator(".ms-log").getByText(`On its way ${R}`).first().waitFor();
+  await client.reload();
+  await box.waitFor();
+  await client.waitForTimeout(300);
+  expect((await box.inputValue()) === "", "nothing kept once sent");
+});
 await step("signing out, or in as someone else, leaves nothing behind", async () => {
   // a question already asked to the site's assistant
   await client.evaluate((r) => sessionStorage.setItem("fs-assistant", JSON.stringify([{ role: "user", content: `Private ${r}: my rent` }])), R);
@@ -302,6 +319,26 @@ await step("a tab left open never shows its text to the next person", async () =
   await projectTitle(other).fill(`Mine ${R}`);
   expect(!(await other.evaluate((r) => Object.values(sessionStorage).some((v) => v.includes(`Left open ${r}`)), R)), "nothing of the first person's in the browser");
   await other.close();
+});
+await step("coming back to a tab left open for hours renews the session", async () => {
+  const page = await visit();
+  shown = page;
+  await page.clock.install();
+  await page.goto(`${BASE}/login`);
+  await signIn(page, CLIENT);
+  await page.goto(`${BASE}/createproject`);
+  await projectTitle(page).fill(`All day ${R}`);
+  let asked = 0;
+  page.on("request", (r) => r.url().endsWith("/auth/session") && (asked += 1));
+  const back = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await back();
+  await page.waitForTimeout(300);
+  expect(asked === 0, "nothing asked after a minute");
+  await page.clock.fastForward("07:00:00");
+  const answer = page.waitForResponse((r) => r.url().endsWith("/auth/session"));
+  await back();
+  expect((await answer).ok(), "asked after seven hours");
+  expect((await projectTitle(page).inputValue()) === `All day ${R}`, "the form is untouched");
 });
 
 await browser.close();

@@ -10,6 +10,7 @@ import Withdrawal from "../models/withdrawal.model.js";
 import Contact from "../models/contact.model.js";
 import { assertPassword } from "../services/passwordPolicy.js";
 import { deleteAccount } from "../services/accounts.js";
+import { closeConnections } from "../services/socket.js";
 import { sellerChanged } from "../services/sellerIndex.js";
 import AdminAudit from "../models/adminAudit.model.js";
 import Report, { REPORT_STATUSES } from "../models/report.model.js";
@@ -147,6 +148,7 @@ export const updateUser = asyncHandler(async (req, res) => {
   }
   const user = await User.findByIdAndUpdate(req.params.id, data, { returnDocument: "after" });
   if (!user) throw createError(404, "User not found");
+  if (data.isSuspended) closeConnections(user._id);
   await sellerChanged(user._id); // a suspension takes the seller out of matching at once
   if (data.isSuspended !== undefined) {
     notify(user._id, {
@@ -422,6 +424,7 @@ export const handleReport = asyncHandler(async (req, res) => {
     if (!report.targetOwnerId) throw createError(400, "No user to suspend for this report.");
     if (report.targetOwnerId === req.userId) throw createError(400, "You can't suspend yourself.");
     await User.updateOne({ _id: report.targetOwnerId, role: { $ne: "admin" } }, { isSuspended: true, suspendedReason: data.resolution || `Report: ${report.reason}` });
+    closeConnections(report.targetOwnerId);
     await sellerChanged(report.targetOwnerId);
   }
   // Close every open report on the same target with the same decision, and tell each reporter

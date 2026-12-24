@@ -46,6 +46,16 @@ const Avatar = ({ conv, size = 44 }) =>
   );
 Avatar.propTypes = { conv: PropTypes.object, size: PropTypes.number };
 
+/** Puts a message that didn't leave back in front of what was typed after it. */
+const bringBack = (userId, conv) => {
+  const unsent = readDraft(userId, `sending:${conv}`);
+  if (!unsent) return;
+  writeDraft(userId, `message:${conv}`, [unsent, readDraft(userId, `message:${conv}`)].filter(Boolean).join("\n"));
+  dropDraft(userId, `sending:${conv}`);
+};
+// Conversations with a message on its way, whichever page is open meanwhile
+const onTheirWay = new Set();
+
 const Message = () => {
   const { id: routeId } = useParams();
   const [params] = useSearchParams();
@@ -152,6 +162,7 @@ const Message = () => {
   const shown = useRef(active);
   useEffect(() => {
     shown.current = active;
+    if (active && !onTheirWay.has(active)) bringBack(currentUser._id, active); // the page was reloaded while sending
     setText((active && readDraft(currentUser._id, `message:${active}`)) || "");
     setFiles([]);
     setEmoji(false);
@@ -185,24 +196,29 @@ const Message = () => {
     // the box is free for the next message at once; the text comes back if it can't be sent
     const conv = active;
     const own = override === undefined;
-    if (own) type("");
+    if (own && body) {
+      writeDraft(currentUser._id, `sending:${conv}`, body);
+      onTheirWay.add(conv);
+      type("");
+    }
     try {
       const attachments = await uploadMany(files, "messages");
       const res = await newRequest.post("/messages", { conversationId: active, desc: body, attachments });
       qc.setQueryData(["messages", active], (old = []) => (old.some((x) => x._id === res.data._id) ? old : [...old, res.data]));
       qc.invalidateQueries({ queryKey: ["conversations"] });
+      dropDraft(currentUser._id, `sending:${conv}`);
       if (shown.current === conv) {
         setFiles([]);
         composer.current?.focus();
       }
     } catch (err) {
       if (own && body) {
-        const back = [body, readDraft(currentUser._id, `message:${conv}`)].filter(Boolean).join("\n");
-        keepText(conv, back);
-        if (shown.current === conv) setText(back);
+        bringBack(currentUser._id, conv);
+        if (shown.current === conv) setText((now) => readDraft(currentUser._id, `message:${conv}`) || [body, now].filter(Boolean).join("\n"));
       }
       toast.error(getErrorMessage(err));
     } finally {
+      onTheirWay.delete(conv);
       setSending(false);
     }
   };

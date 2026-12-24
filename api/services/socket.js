@@ -1,9 +1,8 @@
 import { Server } from "socket.io";
-import jwt from "jsonwebtoken";
 import env from "../config/env.js";
 import Conversation from "../models/conversation.model.js";
 import User from "../models/user.model.js";
-import { COOKIE_NAME } from "../middleware/jwt.js";
+import { COOKIE_NAME, loadUser, sessionId } from "../middleware/jwt.js";
 
 let io = null;
 const online = new Map(); // userId -> number of open sockets
@@ -28,14 +27,12 @@ export const initSocket = (httpServer) => {
       const token =
         parseCookies(socket.handshake.headers.cookie)[COOKIE_NAME] || socket.handshake.auth?.token;
       if (!token) return next(new Error("unauthorized"));
-      const payload = jwt.verify(token, env.JWT_KEY);
-      if (payload.purpose) return next(new Error("unauthorized"));
-      // Same checks as the HTTP middleware: revoked sessions, suspended or deleted accounts
-      const user = await User.findById(payload.id).select("tokenVersion isSuspended deletedAt").lean();
-      if (!user || user.isSuspended || user.deletedAt || (payload.v || 0) !== (user.tokenVersion || 0)) {
-        return next(new Error("unauthorized"));
-      }
+      // Same checks as the HTTP middleware: ended sessions, suspended or deleted accounts
+      const { payload } = await loadUser(token);
       socket.userId = String(payload.id);
+      socket.sessionId = sessionId(payload);
+      socket.data.token = token;
+      socket.data.expiresIn = payload.exp * 1000 - Date.now();
       return next();
     } catch {
       return next(new Error("unauthorized"));
@@ -44,11 +41,21 @@ export const initSocket = (httpServer) => {
 
   io.on("connection", async (socket) => {
     const uid = socket.userId;
-    socket.join(`user:${uid}`);
+    socket.join([`user:${uid}`, `session:${socket.sessionId}`]);
+    // The session may have ended between the first check and joining: from here on, closing the room reaches it too
+    try {
+      await loadUser(socket.data.token);
+    } catch {
+      return socket.disconnect(true);
+    }
+    if (!socket.connected) return undefined;
+    const expiry = setTimeout(() => socket.disconnect(true), Math.min(socket.data.expiresIn, 2 ** 31 - 1));
+    expiry.unref();
     const count = (online.get(uid) || 0) + 1;
     online.set(uid, count);
     if (count === 1) {
-      await User.updateOne({ _id: uid }, { isOnline: true }).catch(() => {});
+      // not awaited: "disconnect" must be listened to before anything else can happen
+      User.updateOne({ _id: uid }, { isOnline: true }).catch(() => {});
       io.emit("presence", { userId: uid, online: true });
     }
 
@@ -61,6 +68,7 @@ export const initSocket = (httpServer) => {
     });
 
     socket.on("disconnect", async () => {
+      clearTimeout(expiry);
       const left = (online.get(uid) || 1) - 1;
       if (left <= 0) {
         online.delete(uid);
@@ -74,6 +82,13 @@ export const initSocket = (httpServer) => {
 };
 
 export const isOnline = (userId) => online.has(String(userId));
+
+/**
+ * Closes the live connections of one session, or of everything an account has open: call it after whatever
+ * ends them (sign-out, new password, suspension…). A browser that is still signed in connects again by itself.
+ */
+export const closeSession = (id) => io?.in(`session:${id}`).disconnectSockets(true);
+export const closeConnections = (userId) => io?.in(`user:${userId}`).disconnectSockets(true);
 
 /** Emit an event to every socket of the given user. Safe to call when sockets are disabled. */
 export const emitToUser = (userId, event, payload) => {
