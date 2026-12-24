@@ -11,7 +11,7 @@ const ProjectCard = ({ project, actions }) => (
       <div className="min-w-0">
         <p className="text-xs text-gray-500">
           {t("Posted")} {timeAgo(project.createdAt)}
-          {project.client && <> {t("· by")} {userName(project.client)}</>}
+          {project.client && <> {t("· by")} <bdi>{userName(project.client)}</bdi></>}
           {project.location && <> · {t(project.location)}</>}
         </p>
         <Link to={`/project/${project._id}`} dir="auto" className="block sample-title mt-1">

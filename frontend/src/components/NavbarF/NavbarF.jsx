@@ -260,7 +260,7 @@ function NavbarF() {
                   aria-expanded={openDropdown === "user"} onClick={() => toggle("user")}
                 >
                   <img className="w-8 h-8 rounded-full object-cover" src={avatar(currentUser)} alt="" />
-                  <span className="hd-user-name max-w-[140px] truncate">{userName(currentUser)}</span>
+                  <span className="hd-user-name max-w-[140px] truncate"><bdi>{userName(currentUser)}</bdi></span>
                   <FiChevronDown className={`${openDropdown === "user" ? "rotate-180" : ""} transition-all`} />
                 </button>
                 {openDropdown === "user" && (
@@ -268,7 +268,7 @@ function NavbarF() {
                     <div className="flex items-center gap-3 p-4 border-b border-gray-200">
                       <img className="w-12 h-12 rounded-full object-cover" src={avatar(currentUser)} alt="" />
                       <div className="flex flex-col overflow-hidden">
-                        <p className="font-medium text-gray-800 truncate text-lg">{userName(currentUser)}</p>
+                        <p className="font-medium text-gray-800 truncate text-lg"><bdi>{userName(currentUser)}</bdi></p>
                         <p className="text-sm text-gray-500 truncate">{currentUser.email}</p>
                         <p className="text-xs text-fs-brand">{currentUser.isSeller ? tr("Selling mode") : tr("Buying mode")}</p>
                       </div>
@@ -345,7 +345,7 @@ function NavbarF() {
               {currentUser ? (
                 <div className="flex items-center gap-3 overflow-hidden">
                   <img className="w-10 h-10 rounded-full object-cover" src={avatar(currentUser)} alt="" />
-                  <span className="font-medium truncate">{userName(currentUser)}</span>
+                  <span className="font-medium truncate"><bdi>{userName(currentUser)}</bdi></span>
                 </div>
               ) : (
                 <span className="font-semibold">{tr("Menu")}</span>

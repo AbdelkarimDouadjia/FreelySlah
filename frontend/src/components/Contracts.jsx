@@ -276,8 +276,8 @@ const ContractCard = ({ contract, refresh }) => {
                   {i + 1}. {m.title} <span className="text-gray-500 font-normal">· {formatDZD(m.amount)}</span>
                 </p>
                 <p className="text-xs text-gray-500">
-                  {m.deliverable && `Deliverable: ${m.deliverable} · `}
-                  {m.dueDate ? `Due ${formatDate(m.dueDate)}` : t("No due date")}
+                  {m.deliverable && <>{t("Deliverable:")} <bdi>{m.deliverable}</bdi> · </>}
+                  {m.dueDate ? t("Due {{date}}", { date: formatDate(m.dueDate) }) : t("No due date")}
                   {m.overdue && <span className="text-red-600"> {t("· overdue")}</span>}
                 </p>
               </div>

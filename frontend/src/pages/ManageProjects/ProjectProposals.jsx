@@ -14,8 +14,8 @@ import { PROPOSAL_STATUS } from "../Project/Project.jsx";
 import ScheduleAgreement from "../../components/ScheduleAgreement.jsx";
 import { ClientDiscovery } from "../../components/TeamDiscovery.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, rating, timeAgo, userName } from "../../utils/format";
-import { t as tr } from "../../i18n";
+import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, rating, timeAgo, userName, jobTitle } from "../../utils/format";
+import { t as tr, N_ } from "../../i18n";
 import { askConfirm, askText } from "../../components/Dialogs/dialogs";
 
 const seatOf = (proposal) => (proposal.kind === "supervisor" ? "supervisor" : proposal.roleId || "work");
@@ -91,8 +91,8 @@ const Matches = ({ project }) => {
                 <Link to={`/profile/${m.freelancer._id}`} className="flex items-center gap-3">
                   <img src={avatar(m.freelancer)} alt="" className="w-11 h-11 rounded-full object-cover" />
                   <div>
-                    <p className="font-semibold">{userName(m.freelancer)}</p>
-                    <p className="text-xs text-gray-500">{m.freelancer.userOccupation || m.freelancer.profileTitle}</p>
+                    <p className="font-semibold"><bdi>{userName(m.freelancer)}</bdi></p>
+                    <p className="text-xs text-gray-500"><bdi>{jobTitle(m.freelancer)}</bdi></p>
                   </div>
                 </Link>
                 <span className="text-xs bg-green-50 text-green-800 rounded-full px-2 py-0.5 whitespace-nowrap">{tr("Match")} {Math.round(m.score)}</span>
@@ -334,8 +334,8 @@ const ProjectProposals = () => {
                 <Link to={`/profile/${x.sellerId}`} className="flex items-center gap-3">
                   <img src={avatar(x.freelancer)} alt="" className="w-12 h-12 rounded-full object-cover" />
                   <div>
-                    <p className="font-semibold">{userName(x.freelancer)}</p>
-                    <p className="text-xs text-gray-500">{x.freelancer?.userOccupation || x.freelancer?.profileTitle}</p>
+                    <p className="font-semibold"><bdi>{userName(x.freelancer)}</bdi></p>
+                    <p className="text-xs text-gray-500"><bdi>{jobTitle(x.freelancer)}</bdi></p>
                     <Stars value={rating(x.freelancer?.ratingSum, x.freelancer?.ratingCount)} count={x.freelancer?.ratingCount || 0} />
                   </div>
                 </Link>
@@ -390,8 +390,8 @@ const ProjectProposals = () => {
         {hiring?.kind !== "supervisor" && (
           <div className="grid grid-cols-2 gap-2 mb-4" role="radiogroup">
             {[
-              [false, "Pay in full", "One payment, released when you accept the work."],
-              [true, "Split into milestones", "Fund and accept the work step by step."],
+              [false, N_("Pay in full"), N_("One payment, released when you accept the work.")],
+              [true, N_("Split into milestones"), N_("Fund and accept the work step by step.")],
             ].map(([v, t, d]) => (
               <button
                 key={t}

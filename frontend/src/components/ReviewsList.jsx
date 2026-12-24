@@ -47,7 +47,7 @@ const ReviewsList = ({ itemId, sellerId, title }) => {
               <div className="flex items-center gap-3">
                 <img src={avatar(r.user)} alt="" className="w-10 h-10 rounded-full object-cover" />
                 <div>
-                  <p className="font-medium text-sm">{userName(r.user)}</p>
+                  <p className="font-medium text-sm"><bdi>{userName(r.user)}</bdi></p>
                   <p className="text-xs text-gray-500">
                     {r.user?.country ? `${t(r.user.country)} · ` : ""} {formatDate(r.createdAt)}
                   </p>

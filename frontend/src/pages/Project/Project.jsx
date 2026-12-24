@@ -145,7 +145,7 @@ const Member = ({ user }) =>
   user ? (
     <Link to={`/profile/${user._id}`} className="flex items-center gap-2 text-sm">
       <img src={avatar(user)} alt="" className="w-7 h-7 rounded-full object-cover" />
-      <span className="font-medium">{userName(user)}</span>
+      <span className="font-medium"><bdi>{userName(user)}</bdi></span>
     </Link>
   ) : null;
 

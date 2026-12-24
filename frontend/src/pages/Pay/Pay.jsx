@@ -68,7 +68,7 @@ const Pay = () => {
                     onClick={() => setTierIndex(i)}
                     className={`text-start border rounded-xl p-4 ${i === tierIndex ? "border-fs-brand bg-green-50" : "border-[#E9E9E9]"}`}
                   >
-                    <p className="font-medium">{t.title || `Package ${i + 1}`}</p>
+                    <p className="font-medium">{t.title || tr("Package {{number}}", { number: i + 1 })}</p>
                     <p className="text-lg font-semibold mt-1">{formatDZD(t.price)}</p>
                     <p className="text-xs text-gray-500 mt-1">{tr("{{count}} day", { count: t.deliveryDays })} · {tr("{{count}} revision", { count: t.revisions ?? 0 })}</p>
                   </button>

@@ -4,13 +4,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { formatDZD } from "../../../utils/format";
-import { PAYOUT_LABELS } from "../../Wallet/Wallet.jsx";
-import { t } from "../../../i18n";
+import { PAYOUT_LABELS } from "../../../utils/format";
+import { t, N_ } from "../../../i18n";
 
 const HINTS = {
-  ccp: "CCP account number with key, e.g. 0012345678 90",
-  baridimob: "RIP (20 digits) of your BaridiMob account",
-  bank: "RIB (20 digits) of your bank account",
+  ccp: N_("CCP account number with key, e.g. 0012345678 90"),
+  baridimob: N_("RIP (20 digits) of your BaridiMob account"),
+  bank: N_("RIB (20 digits) of your bank account"),
 };
 
 const GetPaid = () => {
@@ -57,7 +57,7 @@ const GetPaid = () => {
           {Object.entries(PAYOUT_LABELS).map(([k, label]) => (
             <label key={k} className={`border rounded-xl p-3 cursor-pointer text-sm ${form.method === k ? "border-fs-brand bg-green-50" : ""}`}>
               <input type="radio" className="me-2 accent-fs-brand" checked={form.method === k} onChange={() => setForm({ ...form, method: k })} />
-              {label}
+              {t(label)}
             </label>
           ))}
         </div>
@@ -68,7 +68,7 @@ const GetPaid = () => {
         <label className="block mb-5">
           <span className="block text-sm font-medium mb-1.5">{t("Account number")}</span>
           <input className="form-input" required minLength={5} value={form.accountNumber} onChange={(e) => setForm({ ...form, accountNumber: e.target.value })} />
-          <span className="block text-xs text-gray-500 mt-1">{HINTS[form.method]}</span>
+          <span className="block text-xs text-gray-500 mt-1">{t(HINTS[form.method])}</span>
         </label>
         <button className="btn-primary" disabled={saving}>{saving ? t("Saving…") : t("Save payout method")}</button>
       </form>

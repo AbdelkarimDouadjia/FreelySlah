@@ -10,7 +10,7 @@ import {
 import { Modal } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
-import { formatDZD } from "../../utils/format";
+import { formatDZD, jobTitle } from "../../utils/format";
 import { t, N_ } from "../../i18n";
 import { gsap, useGSAP, MOTION_OK } from "../../motion";
 import "../Company/company.css";
@@ -211,7 +211,7 @@ const BecomeSeller = () => {
               <li key={u._id}>
                 <Link to={`/profile/${u._id}`} title={u.displayName || u.username}>
                   <img src={u.img} alt="" width="48" height="48" loading="lazy" />
-                  <span><b><bdi>{u.displayName || u.username}</bdi></b><small><bdi>{u.userOccupation}</bdi></small></span>
+                  <span><b><bdi>{u.displayName || u.username}</bdi></b><small><bdi>{jobTitle(u)}</bdi></small></span>
                 </Link>
               </li>
             ))}

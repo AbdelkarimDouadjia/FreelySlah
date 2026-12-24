@@ -28,7 +28,7 @@ const OrderRow = ({ order, viewerId }) => {
         {other && (
           <p className="or-who">
             <img src={avatar(other)} alt="" />
-            {isSeller ? t("Buyer") : t("Seller")}: <b>{userName(other)}</b>
+            {isSeller ? t("Buyer") : t("Seller")}: <b><bdi>{userName(other)}</bdi></b>
           </p>
         )}
       </div>

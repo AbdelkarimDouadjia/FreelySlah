@@ -12,7 +12,7 @@ import ReviewsList from "../../components/ReviewsList.jsx";
 import { Card, Container, ErrorState, Spinner, Stars } from "../../components/ui";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
-import { avatar, formatDate, formatDZD, rating, timeAgo, userName } from "../../utils/format";
+import { avatar, formatDate, formatDZD, rating, timeAgo, userName, jobTitle } from "../../utils/format";
 import { t } from "../../i18n";
 
 const Section = ({ title, children }) => (
@@ -52,7 +52,7 @@ const PublicProfile = () => {
             <h1 dir="auto" className="text-2xl font-semibold mt-4">{userName(u)}</h1>
             <ShareButton title={userName(u)} className="mt-2 me-3" />
             <ReportButton targetType="user" targetId={id} ownerId={id} className="mt-1" />
-            <p className="text-gray-500">{u.profileTitle || u.userOccupation || (u.isSeller ? t("Freelancer") : t("Client"))}</p>
+            <p className="text-gray-500"><bdi>{jobTitle(u) || (u.isSeller ? t("Freelancer") : t("Client"))}</bdi></p>
             <div className="mt-2">
               {u.ratingCount ? <Stars value={rating(u.ratingSum, u.ratingCount)} count={u.ratingCount} /> : <span className="text-sm text-gray-500">{t("No reviews yet")}</span>}
             </div>

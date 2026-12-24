@@ -13,7 +13,7 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import { BackLink, Card, Container, EmptyState, ErrorState, Field, Modal, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
-import { avatar, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
+import { avatar, codeLabel, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
 import { useServerText } from "../../i18n/serverText";
 import { askText } from "../../components/Dialogs/dialogs";
@@ -25,29 +25,29 @@ const DOC_KINDS = {
   report: N_("Report"), deliverable: N_("Deliverable"), other: N_("Other"),
 };
 const LIFECYCLE_TEXT = {
-  NO_TASKS: "There are no tasks to accept yet.",
-  ROLE_UNFILLED: "Nobody is hired for: {{roles}}. Hire someone, or remove the role with a scope change you approve.",
-  SUPERVISOR_UNFILLED: "The supervisor seat is empty. Hire a supervisor, or remove the seat with a scope change you approve.",
-  TASKS_OPEN: "{{count}} task(s) are not done yet.",
-  SCOPE_OPEN: "Decide the open scope changes first.",
-  AMENDMENT_OPEN: "Answer the proposed contract amendments first.",
-  PAYMENT_PENDING: "A payment is still in progress: finish it or cancel it first.",
-  WORK_UNDELIVERED: "{{count}} paid order(s) or milestone(s) haven't been delivered yet.",
-  MILESTONE_UNFUNDED: "{{count}} agreed milestone(s) were never funded: fund them, or cancel them with an amendment.",
-  CANCEL_REQUEST_OPEN: "A milestone cancellation is waiting for an answer.",
-  DISPUTE_OPEN: "A dispute is open: it must be resolved before the project is accepted.",
-  AWAITING_RELEASE: "Delivered work is waiting for you to release its payment.",
-  SUPERVISOR_OPEN: "The supervisor's order is still open; release it once their work is done.",
-  REFUND_PENDING: "A refund is on its way back to you.",
+  NO_TASKS: N_("There are no tasks to accept yet."),
+  ROLE_UNFILLED: N_("Nobody is hired for: {{roles}}. Hire someone, or remove the role with a scope change you approve."),
+  SUPERVISOR_UNFILLED: N_("The supervisor seat is empty. Hire a supervisor, or remove the seat with a scope change you approve."),
+  TASKS_OPEN: N_("{{count}} task(s) are not done yet."),
+  SCOPE_OPEN: N_("Decide the open scope changes first."),
+  AMENDMENT_OPEN: N_("Answer the proposed contract amendments first."),
+  PAYMENT_PENDING: N_("A payment is still in progress: finish it or cancel it first."),
+  WORK_UNDELIVERED: N_("{{count}} paid order(s) or milestone(s) haven't been delivered yet."),
+  MILESTONE_UNFUNDED: N_("{{count}} agreed milestone(s) were never funded: fund them, or cancel them with an amendment."),
+  CANCEL_REQUEST_OPEN: N_("A milestone cancellation is waiting for an answer."),
+  DISPUTE_OPEN: N_("A dispute is open: it must be resolved before the project is accepted."),
+  AWAITING_RELEASE: N_("Delivered work is waiting for you to release its payment."),
+  SUPERVISOR_OPEN: N_("The supervisor's order is still open; release it once their work is done."),
+  REFUND_PENDING: N_("A refund is on its way back to you."),
 };
 const MONEY_TEXT = {
-  none: "No hires yet",
-  awaiting_funding: "Waiting for funding",
-  in_escrow: "Held in escrow",
-  awaiting_release: "Waiting for release",
-  refund_pending: "Refund on its way",
-  disputed: "In dispute",
-  settled: "Settled",
+  none: N_("No hires yet"),
+  awaiting_funding: N_("Waiting for funding"),
+  in_escrow: N_("Held in escrow"),
+  awaiting_release: N_("Waiting for release"),
+  refund_pending: N_("Refund on its way"),
+  disputed: N_("In dispute"),
+  settled: N_("Settled"),
 };
 const lifecycleText = (x) => tr(LIFECYCLE_TEXT[x.code] || x.message, { count: x.count, roles: (x.roles || []).join(", ") });
 
@@ -59,7 +59,7 @@ const LifecyclePanel = ({ lifecycle, canDecide }) => {
     <Card className="mb-6" data-testid="lifecycle">
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
         <span>
-          {tr("Work")}: <b data-testid="lifecycle-work">{tr(work === "accepted" ? "Accepted" : work === "ready_for_acceptance" ? "Ready for your acceptance" : "In progress")}</b>
+          {tr("Work")}: <b data-testid="lifecycle-work">{tr(work === "accepted" ? N_("Accepted") : work === "ready_for_acceptance" ? N_("Ready for your acceptance") : N_("In progress"))}</b>
         </span>
         <span>
           {tr("Payments")}: <b data-testid="lifecycle-money">{tr(MONEY_TEXT[money] || money)}</b>
@@ -167,7 +167,7 @@ const COLUMNS = [
   ["todo", "To do"],
   ["in_progress", "In progress"],
   ["review", "In review"],
-  ["done", "Done"],
+  ["done", N_("Done")],
 ];
 const TASK_STATUS = {
   todo: { label: N_("To do"), color: "bg-gray-100 text-gray-700" },
@@ -316,7 +316,7 @@ const TaskForm = ({ ws, task, onDone }) => {
             {manager && <option value="">{tr("Nobody yet")}</option>}
             {assignable.map((m) => (
               <option key={m._id} value={m._id}>
-                {userName(m)} ({m.workspaceRole})
+                {userName(m)} ({codeLabel(m.workspaceRole)})
               </option>
             ))}
           </select>
@@ -436,7 +436,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
             {task.submissions.map((s, i) => (
               <li key={i} className="border rounded-lg p-2">
                 <p className="text-xs text-gray-500">
-                  #{i + 1} {tr("by")} {userName(member(s.by)) || tr("former member")} · {formatDateTime(s.at)}
+                  #{i + 1} {tr("by")} <bdi>{userName(member(s.by)) || tr("former member")}</bdi> · {formatDateTime(s.at)}
                 </p>
                 {s.note && <p dir="auto" className="whitespace-pre-line">{s.note}</p>}
                 {[...s.files.map((f) => [f.url, f.fileName, FiPaperclip]), ...s.links.map((l) => [l, l, FiLink])].map(([url, label, Icon]) => (
@@ -446,7 +446,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
                 ))}
                 {s.review?.decision && (
                   <p className={`mt-1 ${s.review.decision === "approved" ? "text-green-700" : "text-orange-700"}`}>
-                    {s.review.decision === "approved" ? tr("✓ Approved") : tr("↺ Changes requested")} {tr("by")} {userName(member(s.review.by)) || tr("reviewer")}
+                    {s.review.decision === "approved" ? tr("✓ Approved") : tr("↺ Changes requested")} {tr("by")} <bdi>{userName(member(s.review.by)) || tr("reviewer")}</bdi>
                     {s.review.note ? `: ${s.review.note}` : ""}
                   </p>
                 )}
@@ -734,7 +734,7 @@ const Documents = ({ ws, refresh }) => {
                           <a href={v.file.url} target="_blank" rel="noreferrer" className="underline">
                             {v.file.fileName}
                           </a>{" "}
-                          · {userName(member(v.by)) || tr("former member")} · {formatDateTime(v.at)}
+                          · <bdi>{userName(member(v.by)) || tr("former member")}</bdi> · {formatDateTime(v.at)}
                           {v.note && ` · ${v.note}`}
                         </li>
                       ))
@@ -823,9 +823,9 @@ const Scope = ({ ws, refresh }) => {
               <div>
                 <p dir="auto" className="font-medium">{sc.title}</p>
                 <p className="text-xs text-gray-500">
-                  {tr("by")} {userName(member(sc.proposedBy)) || tr("former member")} · {timeAgo(sc.createdAt)}
+                  {tr("by")} <bdi>{userName(member(sc.proposedBy)) || tr("former member")}</bdi> · {timeAgo(sc.createdAt)}
                   {sc.costImpact ? ` · ${sc.costImpact > 0 ? "+" : ""}${formatDZD(sc.costImpact)}` : ""}
-                  {sc.daysImpact ? ` · ${sc.daysImpact > 0 ? "+" : ""}${sc.daysImpact} days` : ""}
+                  {sc.daysImpact ? ` · ${sc.daysImpact > 0 ? "+" : ""}${sc.daysImpact} ${tr("days")}` : ""}
                 </p>
               </div>
               <StatusBadge status={sc.status} map={SCOPE_STATUS} />
@@ -833,7 +833,7 @@ const Scope = ({ ws, refresh }) => {
             {sc.description && <p dir="auto" className="text-sm mt-2 whitespace-pre-line">{sc.description}</p>}
             {sc.action?.kind && (
               <p className="text-sm mt-2 bg-amber-50 rounded p-2">
-                {tr(sc.status === "approved" ? "Seat removed: {{seat}}" : "Removes the empty seat: {{seat}}", { seat: sc.action.roleTitle })}
+                {tr(sc.status === "approved" ? N_("Seat removed: {{seat}}") : N_("Removes the empty seat: {{seat}}"), { seat: sc.action.roleTitle })}
               </p>
             )}
             {sc.supervisorAdvice?.recommendation && (
@@ -916,7 +916,7 @@ const Risks = ({ ws, refresh }) => {
                 <option value="">{tr("Nobody yet")}</option>
                 {ws.members.map((m) => (
                   <option key={m._id} value={m._id}>
-                    {userName(m)}
+                    <bdi>{userName(m)}</bdi>
                   </option>
                 ))}
               </select>
@@ -1039,14 +1039,14 @@ const Reports = ({ ws, refresh }) => {
               </label>
             </div>
             {[
-              ["summary", "Summary of the period (required)"],
-              ["done", "Done"],
-              ["next", "Next"],
-              ["blockers", "Blockers"],
-              ["recommendations", "Recommendations to the client"],
+              ["summary", N_("Summary of the period (required)")],
+              ["done", N_("Done")],
+              ["next", N_("Next")],
+              ["blockers", N_("Blockers")],
+              ["recommendations", N_("Recommendations to the client")],
             ].map(([k, label]) => (
               <label key={k} className="block text-sm">
-                {label}
+                {tr(label)}
                 <textarea className="form-input" rows={k === "summary" ? 3 : 2} name={k} value={form[k]} onChange={set(k)} required={k === "summary"} minLength={k === "summary" ? 20 : undefined} />
               </label>
             ))}
@@ -1165,7 +1165,7 @@ const Workspace = () => {
           </p>
           <div className="flex -space-x-2 rtl:space-x-reverse mt-3">
             {ws.members.map((m) => (
-              <img key={m._id} src={avatar(m)} alt={userName(m)} title={`${userName(m)} · ${m.workspaceRole}`} className="w-8 h-8 rounded-full border-2 border-white" />
+              <img key={m._id} src={avatar(m)} alt={userName(m)} title={`${userName(m)} · ${codeLabel(m.workspaceRole)}`} className="w-8 h-8 rounded-full border-2 border-white" />
             ))}
           </div>
         </div>

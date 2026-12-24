@@ -100,7 +100,7 @@ const OrderDetails = () => {
     act(async () => {
       const uploaded = await uploadMany(files, "deliveries");
       await newRequest.post(`/orders/${id}/deliver`, { message: text, files: uploaded });
-    }, order.type === "product" ? "Marked as shipped" : "Delivery sent");
+    }, order.type === "product" ? N_("Marked as shipped") : N_("Delivery sent"));
 
   const saveProgress = () =>
     act(() => newRequest.put(`/orders/${id}/progress`, { progress: progress ?? order.progress }), N_("Progress updated"));
@@ -355,7 +355,7 @@ const OrderDetails = () => {
               <p className="text-sm text-gray-500 mb-3">{role === "seller" ? t("Buyer") : t("Seller")}</p>
               <Link to={`/profile/${other._id}`} className="flex items-center gap-3">
                 <img src={avatar(other)} alt="" className="w-12 h-12 rounded-full object-cover" />
-                <span className="font-medium">{userName(other)}</span>
+                <span className="font-medium"><bdi>{userName(other)}</bdi></span>
               </Link>
               <Link to={`/message?to=${other._id}`} className="btn-outline w-full mt-4">
                 {t("Send a message")}

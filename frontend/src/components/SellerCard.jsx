@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { Card, Stars } from "./ui";
 import { AuthContext } from "../context/AuthContext.jsx";
-import { avatar, formatDate, rating, userName } from "../utils/format";
+import { avatar, formatDate, rating, userName, jobTitle } from "../utils/format";
 import { t } from "../i18n";
 
 const SellerCard = ({ seller, title = t("About the seller") }) => {
@@ -20,7 +20,7 @@ const SellerCard = ({ seller, title = t("About the seller") }) => {
         </div>
         <div className="min-w-0">
           <p className="font-semibold truncate"><bdi>{userName(seller)}</bdi></p>
-          <p className="text-sm text-gray-500 truncate">{seller.profileTitle || seller.userOccupation || t("Seller")}</p>
+          <p className="text-sm text-gray-500 truncate"><bdi>{jobTitle(seller) || t("Seller")}</bdi></p>
           {seller.ratingCount > 0 && <Stars value={rating(seller.ratingSum, seller.ratingCount)} count={seller.ratingCount} />}
         </div>
       </Link>

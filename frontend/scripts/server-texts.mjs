@@ -164,6 +164,8 @@ export function readServer() {
           const of = (k) => node.properties.find((p) => p.key?.name === k)?.value;
           if (of("title") && of("message") && of("link")) add(of("title"), scope);
           if (of("message")) add(of("message"), scope);
+          if (of("description") && of("type") && file !== "services/pageMeta.js") add(of("description"), scope); // a line of the wallet
+          if (of("error") && of("status")) add(of("error"), scope); // a run that stopped
         },
         AssignmentExpression({ node, scope }) {
           if (node.left.name === "message") add(node.right, scope);

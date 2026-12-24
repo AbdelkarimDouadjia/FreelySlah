@@ -223,7 +223,7 @@ const PlanDetail = ({ option, project, roles, cand, budget, range, isOwner, busy
                     <div className="plan-seat-person">
                       <img src={avatar(c?.freelancer)} alt="" width="40" height="40" />
                       <div>
-                        <Link to={`/profile/${x.freelancerId}`}>{userName(c?.freelancer)}</Link>
+                        <Link to={`/profile/${x.freelancerId}`}><bdi>{userName(c?.freelancer)}</bdi></Link>
                         <span><bdi>{formatDZD(x.price)}</bdi></span>
                       </div>
                     </div>
@@ -474,7 +474,7 @@ const TeamBuilder = ({ project, isOwner, onApplied, onFindPeople }) => {
           <ul>
             {aside.map((c) => (
               <li key={c.id}>
-                {userName(c.freelancer)} ({roleTitle(c.roleId)}): {(c.timing?.blocked ? [c.timing.blocked] : c.timing?.issues || []).map((k) => tr(ISSUE_LABELS[k] || BASIS_LABELS.unknown)).join(", ")}
+                <bdi>{userName(c.freelancer)}</bdi> ({roleTitle(c.roleId)}): {(c.timing?.blocked ? [c.timing.blocked] : c.timing?.issues || []).map((k) => tr(ISSUE_LABELS[k] || BASIS_LABELS.unknown)).join(", ")}
               </li>
             ))}
           </ul>

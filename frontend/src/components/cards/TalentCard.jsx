@@ -2,7 +2,7 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import "./directory.css";
 import ReviewMark from "./ReviewMark";
-import { avatar, formatDZD, userName } from "../../utils/format";
+import { avatar, formatDZD, userName, jobTitle } from "../../utils/format";
 import { t } from "../../i18n";
 import Distance from "../Distance.jsx";
 import SaveButton from "../SaveButton.jsx";
@@ -19,7 +19,7 @@ const TalentCard = ({ user, heading: Heading = "h3" }) => {
         </div>
         <div className="min-w-0">
           <Heading dir="auto" className="sample-title"><Link to={`/profile/${user._id}`} className="card-link">{userName(user)}</Link></Heading>
-          <p className="text-sm text-gray-500">{user.profileTitle || user.userOccupation || user.freelancerType || t("Freelancer")}</p>
+          <p className="text-sm text-gray-500"><bdi>{jobTitle(user) || t("Freelancer")}</bdi></p>
           <ReviewMark total={user.ratingSum} count={user.ratingCount} />
         </div>
       </div>

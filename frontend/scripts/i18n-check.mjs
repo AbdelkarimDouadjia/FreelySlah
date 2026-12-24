@@ -40,6 +40,26 @@ const looseText = (path) => {
   else path.traverse?.({ StringLiteral: check, TemplateLiteral: check });
   return found;
 };
+// Names, values the API stores, SVG paths, and lists kept in English on purpose (countries: constants/countries.js)
+const NOT_TEXT = /countries\.js|Stack Overflow|X \(Twitter\)|Driver License$|^\S+ [MLC]-?[\d.]+[ ,-]/;
+const loose = [];
+// What {expression} between two tags writes on the page: English in it, a label map read without
+// t() ({STATUS[x]}), or a value of the database shown as it is ({order.status})
+const CODES = /^(status|kind|role|workspaceRole|type|targetType|severity|priority|decision|paymentStatus|paymentMethod|reason)$/;
+const written = (n) => {
+  if (!n) return [];
+  if (n.type === "StringLiteral") return isWords(n.value) && !/^(freely|Slah|Esc)$/.test(n.value) ? [n.value] : [];
+  if (n.type === "ConditionalExpression") return [...written(n.consequent), ...written(n.alternate)];
+  if (n.type === "LogicalExpression") return [...(n.operator === "&&" ? [] : written(n.left)), ...written(n.right)];
+  if (n.type === "TemplateLiteral") return [...n.quasis.map((q) => q.value.cooked).filter(isWords), ...n.expressions.flatMap(written)];
+  if (["MemberExpression", "OptionalMemberExpression"].includes(n.type)) {
+    const map = n.computed ? n : n.object;
+    if (map.computed && /^[A-Z_]{4,}$/.test(map.object?.name || "")) return [`${map.object.name}[…]`];
+    return !n.computed && CODES.test(n.property.name) && n.property.name !== "reason" ? [`.${n.property.name}`] : [];
+  }
+  if (n.type === "CallExpression" && /^replace/.test(n.callee.property?.name || "")) return written(n.callee.object).concat(CODES.test(n.callee.object.property?.name || "") ? ["a code"] : []);
+  return [];
+};
 for (const f of files) {
   const src = readFileSync(f, "utf8");
   let ast;
@@ -51,9 +71,19 @@ for (const f of files) {
   }
   const keys = new Set();
   const raw = [];
+  const sentences = [];
   traverse(ast, {
     JSXText(p) {
       if (isWords(p.node.value)) raw.push(`${p.node.loc.start.line}: ${p.node.value.trim()}`);
+    },
+    // a sentence kept in a list or a map, to be shown elsewhere: N_("…") marks it for translation
+    StringLiteral(p) {
+      const v = p.node.value;
+      const inList = ["ArrayExpression", "ObjectProperty", "ConditionalExpression"].includes(p.parent.type) && p.key !== "key";
+      if (inList && !p.findParent((x) => x.isJSXAttribute()) && /^[A-Z][^/_]* [^/_]*[a-z]{2,}/.test(v) && !NOT_TEXT.test(`${relative(SRC, f)} ${v}`)) sentences.push([v, p.node.loc.start.line]);
+    },
+    JSXExpressionContainer(p) {
+      if (["JSXElement", "JSXFragment"].includes(p.parent.type)) for (const text of written(p.node.expression)) raw.push(`${p.node.loc.start.line}: {${text}}`);
     },
     JSXAttribute(p) {
       const v = p.node.value;
@@ -78,6 +108,8 @@ for (const f of files) {
       if (says && a) for (const text of looseText(p.get("arguments.0"))) raw.push(`${p.node.loc.start.line}: ${text}`);
     },
   });
+  // (a catalogue value or a key used elsewhere is fine)
+  loose.push(...sentences.map(([v, line]) => [relative(SRC, f), v, line]));
   if (keys.size) keysByFile.set(relative(SRC, f), keys);
   if (raw.length) rawByFile.set(relative(SRC, f), raw);
 }
@@ -86,6 +118,7 @@ const catalog = await import(new URL("../src/constants/catalog.js", import.meta.
 const catalogKeys = new Set([...Object.keys(catalog.CATEGORIES), ...Object.values(catalog.CATEGORIES).flat(), ...(catalog.WILAYAS || []), ...(catalog.PRODUCT_CATEGORIES || [])]);
 keysByFile.set("constants/catalog.js", catalogKeys);
 const all = new Set([...keysByFile.values()].flatMap((s) => [...s]));
+for (const [f, v, line] of loose) if (!all.has(v)) rawByFile.set(f, [...(rawByFile.get(f) || []), `${line}: "${v}" (mark it with N_)`]);
 const dicts = Object.fromEntries(LANGS.map((l) => [l, JSON.parse(readFileSync(join(SRC, "i18n", `${l}.json`), "utf8"))]));
 // a key with plural forms is translated as key_one / key_other / …
 const has = (dict, k) => Boolean(dict[k]) || Object.keys(dict).some((x) => x.startsWith(`${k}_`));

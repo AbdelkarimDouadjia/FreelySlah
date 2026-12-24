@@ -82,7 +82,7 @@ const FindSupervisor = () => {
                   <img src={avatar(s)} alt="" className="w-14 h-14 rounded-full object-cover" />
                   <div className="flex-1">
                     <p className="font-semibold flex flex-wrap items-center gap-2">
-                      {userName(s)}
+                      <bdi>{userName(s)}</bdi>
                       {s.verified && <VerifiedQualification />}
                     </p>
                     <p dir="auto" className="text-sm text-[#222]">{s.supervisorProfile.headline}</p>
