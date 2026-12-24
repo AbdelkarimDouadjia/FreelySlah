@@ -398,7 +398,10 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
     }, "Submitted for review");
   const review = (decision) => {
     if (decision === "changes" && note.trim().length < 3) return toast.error(tr("Explain what should change."));
-    act(() => newRequest.post(`/workspace/${pid}/tasks/${task._id}/review`, { decision, note }), decision === "approve" ? N_("Approved") : N_("Changes requested")).then(() => setNote(""));
+    act(async () => {
+      await newRequest.post(`/workspace/${pid}/tasks/${task._id}/review`, { decision, note });
+      setNote("");
+    }, decision === "approve" ? N_("Approved") : N_("Changes requested"));
   };
 
   return (

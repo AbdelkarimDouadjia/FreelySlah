@@ -194,7 +194,12 @@ const Message = () => {
 
   const remove = async () => {
     setConfirmDelete(false);
-    await newRequest.delete(`/conversations/${active}`);
+    try {
+      await newRequest.delete(`/conversations/${active}`);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      return;
+    }
     setActive(null);
     setDetails(false);
     navigate("/message", { replace: true });
