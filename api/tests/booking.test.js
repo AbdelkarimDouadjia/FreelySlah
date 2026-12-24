@@ -247,8 +247,7 @@ const confirmed = async (hours) => {
   const s = await seller();
   const buyer = await newUser();
   const start = new Date(Date.now() + hours * HOUR);
-  const b = await Booking.create({ gigId: s.gig._id, sellerId: s.user._id, buyerId: buyer.user._id, start, end: new Date(+start + HOUR), durationMin: 60, status: "confirmed", where: { mode: "onsite", wilaya: "Blida", note: "12, rue des Frères; porte 3" }, history: [{ at: new Date(), by: "seller", action: "confirmed", start }] });
-  await Booking.updateOne({ _id: b._id }, { updatedAt: new Date(Date.now() - 5 * HOUR) }, { timestamps: false });
+  const b = await Booking.create({ gigId: s.gig._id, sellerId: s.user._id, buyerId: buyer.user._id, start, end: new Date(+start + HOUR), durationMin: 60, status: "confirmed", agreedAt: new Date(Date.now() - 5 * HOUR), where: { mode: "onsite", wilaya: "Blida", note: "12, rue des Frères; porte 3" }, history: [{ at: new Date(), by: "seller", action: "confirmed", start }] });
   const reminders = (u) => Notification.countDocuments({ userId: u.user._id, title: /^Reminder: appointment on/ });
   return { s, buyer, b, reminders };
 };
@@ -268,10 +267,36 @@ test("no reminder for what was cancelled, has started or was agreed a moment ago
   await Booking.deleteMany({});
   const [gone, started, fresh] = [await confirmed(10), await confirmed(-0.5), await confirmed(5)];
   await gone.buyer.agent.post(`/api/bookings/${gone.b._id}/cancel`).send({ reason: "I am ill" }).expect(200);
-  await Booking.updateOne({ _id: fresh.b._id }, { updatedAt: new Date() }, { timestamps: false });
+  await Booking.updateOne({ _id: fresh.b._id }, { agreedAt: new Date() });
   assert.equal(await remindBookings(), 0);
   assert.equal(await started.reminders(started.buyer), 0);
   assert.equal(await remindBookings(new Date(Date.now() + 3 * HOUR)), 1, "later, for the fresh one");
+});
+
+test("a reminder that could not be written is tried again, for both sides", async (t) => {
+  await Booking.deleteMany({});
+  const [broken, fine] = [await confirmed(10), await confirmed(12)];
+  const create = Notification.create.bind(Notification);
+  const mock = t.mock.method(Notification, "create", (docs, ...rest) => {
+    if (String(docs[0].userId) === String(broken.buyer.user._id)) throw new Error("write failed");
+    return create(docs, ...rest);
+  });
+  await assert.rejects(remindBookings(), /write failed/);
+  assert.deepEqual([await broken.reminders(broken.buyer), await fine.reminders(fine.buyer)], [0, 1], "one failure does not stop the others");
+  mock.mock.restore();
+  assert.equal(await remindBookings(), 1);
+  assert.deepEqual([await broken.reminders(broken.buyer), await broken.reminders(broken.s), await fine.reminders(fine.buyer)], [1, 1, 1]);
+});
+
+test("the reminder waits after an agreement, not after any other change", async () => {
+  await Booking.deleteMany({});
+  const { s, buyer, b } = await confirmed(1.5);
+  await Booking.updateOne({ _id: b._id }, { $inc: { quoteSeq: 1 } }); // a quote was sent: updatedAt is now
+  assert.equal(await remindBookings(), 1);
+  const asked = await Booking.create({ gigId: s.gig._id, sellerId: s.user._id, buyerId: buyer.user._id, start: new Date(Date.now() + 5 * HOUR), end: new Date(Date.now() + 6 * HOUR), durationMin: 60 });
+  await s.agent.post(`/api/bookings/${asked._id}/confirm`).expect(200);
+  assert.ok((await Booking.findById(asked._id)).agreedAt);
+  assert.equal(await remindBookings(), 0, "just confirmed");
 });
 
 test("the calendar file is only for the two sides, and the address only for the seller", async () => {

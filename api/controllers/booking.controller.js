@@ -226,6 +226,7 @@ export const confirmBooking = act(
     must(b.payment !== "pending", "The client has not paid the visit fee yet.");
     must(b.start > now, "This time has passed.");
     b.status = "confirmed";
+    b.agreedAt = now;
     b.expiresAt = null;
     void session;
   },
@@ -290,6 +291,7 @@ export const acceptReschedule = act(
     b.start = slot.start;
     b.end = slot.end;
     b.pendingChange = null;
+    b.agreedAt = now;
     b.remindedAt = null; // the new time gets its own reminder
     // The seller proposing or accepting a time is a confirmation, except for a visit still waiting
     // for its fee: like confirmBooking, it stays requested (with its expiry) until the client pays.

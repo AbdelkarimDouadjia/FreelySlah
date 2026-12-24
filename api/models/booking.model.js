@@ -53,6 +53,7 @@ const BookingSchema = new Schema(
     orderId: { type: String, default: null, index: true },
     payment: { type: String, enum: ["none", "pending", "paid", "refunded", "released"], default: "none" },
     settled: { type: Boolean, default: false },
+    agreedAt: { type: Date, default: null }, // when the current time was confirmed or agreed
     remindedAt: { type: Date, default: null }, // both sides were reminded of the current time
     quoteSeq: { type: Number, default: 0 }, // bumped by quote creation: one open quote per appointment
     cancelledBy: { type: String, default: "" },
