@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const bool = (v, def = false) =>
   v === undefined || v === "" ? def : ["1", "true", "yes", "on"].includes(String(v).toLowerCase());

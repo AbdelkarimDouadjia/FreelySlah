@@ -101,7 +101,7 @@ const once = async (provider, eventId, type, handler) => {
 export const chargilyWebhook = asyncHandler(async (req, res) => {
   if (!chargily.enabled()) return res.sendStatus(404);
   const raw = req.body; // Buffer
-  if (!chargily.verifyWebhook(raw, req.get("signature"))) return res.status(403).send("Invalid signature");
+  if (!Buffer.isBuffer(raw) || !chargily.verifyWebhook(raw, req.get("signature"))) return res.status(403).send("Invalid signature");
   const body = JSON.parse(raw.toString("utf8"));
   const evt = chargily.parseWebhook(body);
   const result = await once("chargily", evt.eventId, evt.type, async () => {

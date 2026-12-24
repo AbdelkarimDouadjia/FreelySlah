@@ -3,10 +3,10 @@
 A modular monolith, on purpose. One Express API, one React single-page app, and MongoDB, deployed with Docker Compose on one VPS. The team is small, so separate services would add work without adding value yet.
 
 ```
-Browser (React 18 + Vite, react-query)
+Browser (React 19 + Vite 8, TanStack Query)
    │  HTTPS (Caddy, optional)  ─ nginx (static build, proxies /api, /uploads, /socket.io)
    ▼
-API (Node 20, Express, Mongoose 8, socket.io)
+API (Node 24, Express 5, Mongoose 9, socket.io)
    ├─ controllers/   HTTP layer: validation (zod), authorization
    ├─ services/      business logic
    │    orders.js        payment → order lifecycle, completion, refunds, expiry sweep

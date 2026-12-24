@@ -7,7 +7,7 @@ This kit runs the comparison on a Windows PC, on its NVIDIA GPU when there is on
 ## Run it
 
 Needs:
-- Node.js 20 or later;
+- Node.js 22 or later;
 - Python 3.10 to 3.12 from python.org (with the `py` launcher);
 - disk space: about 3 GB for PyTorch with CUDA, plus 1–2.5 GB per model;
 - for the GPU: a recent NVIDIA driver, and `nvidia-smi` must work in a terminal. An **RTX 50-series card** (Blackwell, for example an RTX 5060, compute capability 12.0) needs a driver from the 570 series or newer and PyTorch built for CUDA 12.8 or later (the `cu128` wheels). Older PyTorch builds install without error but can't run on these cards ("no kernel image is available for execution on the device").
