@@ -44,11 +44,15 @@ const fullStore = (name) => {
   }
 };
 
+/** False when what is written is forgotten at the next reload. */
+export const lasts = { localStorage: true, sessionStorage: true };
+
 for (const name of ["localStorage", "sessionStorage"]) {
   try {
     window[name].setItem(PROBE, "1");
     window[name].removeItem(PROBE);
   } catch {
+    lasts[name] = false;
     Object.defineProperty(window, name, { configurable: true, value: memory(...fullStore(name)) });
   }
 }

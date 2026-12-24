@@ -106,6 +106,20 @@ await step("signing out without a connection keeps the person signed in and says
   await client.unroute(/\/api\/auth\/logout/);
 });
 
+await step("payment methods that failed to load can be asked again without placing the order", async () => {
+  await client.goto(`${BASE}/services`);
+  const gig = (await (await client.request.get(`${BASE}/api/gigs?limit=1`)).json())[0]._id;
+  const orders = [];
+  client.on("request", (r) => { if (r.method() === "POST" && /\/api\/(orders|payments)/.test(r.url())) orders.push(r.url()); });
+  await client.route(/\/payments\/providers/, (r) => r.fulfill({ status: 500, json: { message: "Something went wrong! Please try again later." } }));
+  await client.goto(`${BASE}/checkout/service/${gig}`);
+  await client.getByRole("button", { name: "Try again" }).waitFor();
+  await client.unroute(/\/payments\/providers/);
+  await client.getByRole("button", { name: "Try again" }).click();
+  await client.locator('input[name="provider"]').first().waitFor({ state: "attached" });
+  if (orders.length || !/\/checkout\/service\//.test(client.url())) throw new Error(`trying again placed an order: ${orders[0] || client.url()}`);
+});
+
 await step("service checkout with test payment", async () => {
   await client.goto(`${BASE}/findservice`);
   await client.locator('a[href^="/service/"]').first().click();
