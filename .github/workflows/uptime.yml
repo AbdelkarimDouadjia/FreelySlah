@@ -1,0 +1,26 @@
+# Checks the public site from outside, every hour. When it fails, GitHub emails the person who last
+# changed the schedule below (their GitHub notification settings decide). See docs/OPERATIONS.md.
+name: Site is up
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+
+jobs:
+  check:
+    # a copy of the repository has no site to watch
+    if: github.repository == 'AbdelkarimDouadjia/FreelySlah'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/scripts/check-site.mjs
+        env:
+          SITE: https://freelyslah.onrender.com

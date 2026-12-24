@@ -42,7 +42,7 @@ This file records the controls that are actually in the code, and the gaps that 
 | Gap | Risk | Plan |
 |---|---|---|
 | Virus scanning is by signature (ClamAV, required in production, fails closed; flagged files go to an admin quarantine), so a new exploit in a valid file can still pass; content is also checked against its declared type and inspected for executables, macros and scripts, and private files are served as downloads in a sandbox | Low | Keep ClamAV signatures updated (the image does it); check the scanner with the EICAR file in staging |
-| Errors are recorded and administrators are told (Admin → Errors), but by the site itself: if the whole server is down, nothing reports it | Medium | An external uptime monitor on `/api/health/ready` |
+| Errors are recorded and administrators are told (Admin → Errors). GitHub checks the public site from outside every hour (`.github/workflows/uptime.yml`), so an outage can last up to about an hour before anyone knows | Low | A monitor that checks every minute, before real payments |
 
 ## Incidents
 
