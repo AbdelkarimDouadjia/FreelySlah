@@ -35,6 +35,8 @@ export function SavedProvider({ children }) {
   const { currentUser, checking } = useAuth();
   const userId = currentUser?._id || null;
   const [saved, setSaved] = useState(readLocal);
+  const [failed, setFailed] = useState(null); // the account's list could not be read
+  const [attempt, setAttempt] = useState(0);
   const latest = useRef(saved);
   const put = useCallback((v) => {
     latest.current = v;
@@ -44,6 +46,7 @@ export function SavedProvider({ children }) {
   useEffect(() => {
     if (checking) return undefined;
     if (!userId) {
+      setFailed(null);
       put(readLocal());
       return undefined;
     }
@@ -52,10 +55,12 @@ export function SavedProvider({ children }) {
     const ask = count(local) ? newRequest.post("/users/me/saved", local) : newRequest.get("/users/me/saved");
     ask.then(({ data }) => {
       writeLocal(null);
-      if (live) put(data);
-    }).catch(() => {}); // the local list stays and is tried again at the next sign-in
+      if (!live) return;
+      setFailed(null);
+      put(data);
+    }).catch((err) => { if (live) setFailed(err); }); // the local list stays and is tried again at the next sign-in
     return () => { live = false; };
-  }, [userId, checking, put]);
+  }, [userId, checking, put, attempt]);
 
   const toggle = async (kind, id) => {
     const before = latest.current;
@@ -76,7 +81,7 @@ export function SavedProvider({ children }) {
     if (on) toast.success(t("Saved for later"), { autoClose: 1500 });
   };
 
-  return <SavedContext.Provider value={{ saved, count: count(saved), isSaved: (kind, id) => saved[kind].includes(id), toggle }}>{children}</SavedContext.Provider>;
+  return <SavedContext.Provider value={{ saved, savedError: failed, reloadSaved: () => setAttempt((n) => n + 1), count: count(saved), isSaved: (kind, id) => saved[kind].includes(id), toggle }}>{children}</SavedContext.Provider>;
 }
 SavedProvider.propTypes = { children: PropTypes.node };
 

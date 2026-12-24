@@ -8,7 +8,7 @@ import {
 } from "react-icons/fi";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { useSocket } from "../../context/SocketContext.jsx";
-import { Modal, Stars } from "../../components/ui";
+import { ErrorState, Modal, Stars } from "../../components/ui";
 import CustomOfferButton from "../../components/CustomOfferButton.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
@@ -273,6 +273,8 @@ const Message = () => {
         <div className="ms-list">
           {convs.isLoading ? (
             Array.from({ length: 6 }).map((_, i) => <div key={i} className="ms-skel" aria-hidden="true"><i /><span><b /><b /></span></div>)
+          ) : convs.isLoadingError ? (
+            <ErrorState error={convs.error} onRetry={convs.refetch} />
           ) : list.length === 0 ? (
             <div className="ms-list-empty">
               <FiMessageCircle aria-hidden="true" />
@@ -353,6 +355,8 @@ const Message = () => {
             <div className="ms-log" ref={log} aria-live="polite">
               {msgs.isLoading ? (
                 <div className="ms-log-loading"><span className="fs-spin" aria-hidden="true" /></div>
+              ) : msgs.isLoadingError ? (
+                <ErrorState error={msgs.error} onRetry={msgs.refetch} />
               ) : thread.length === 0 ? (
                 <div className="ms-first">
                   <Avatar conv={conversation} size={72} />
@@ -404,7 +408,7 @@ const Message = () => {
             {dragging && <div className="ms-drop" aria-hidden="true"><FiPaperclip /><span>{tr("Drop files to attach them")}</span></div>}
 
             <form className="ms-compose" onSubmit={send}>
-              {!text && !files.length && (msgs.data || []).length < 3 && (
+              {!text && !files.length && msgs.data?.length < 3 && (
                 <div className="ms-quick">
                   {quick.map((q) => <button type="button" key={q} onClick={() => send(null, tr(q))}>{tr(q)}</button>)}
                 </div>

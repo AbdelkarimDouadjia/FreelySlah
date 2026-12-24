@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { Card, Container, EmptyState, Modal, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
+import { Card, Container, EmptyState, ErrorState, Modal, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import { PROPOSAL_STATUS } from "../Project/Project.jsx";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { formatDZD, PROJECT_STATUS, timeAgo } from "../../utils/format";
@@ -14,7 +14,7 @@ const Proposals = () => {
   const qc = useQueryClient();
   const [tab, setTab] = useState("pending");
   const [editing, setEditing] = useState(null);
-  const { data = [], isLoading } = useQuery({
+  const { data = [], isLoading, isLoadingError, error, refetch } = useQuery({
     queryKey: ["my-proposals"],
     queryFn: async () => (await newRequest.get("/proposals", { params: { mine: true } })).data,
   });
@@ -67,6 +67,8 @@ const Proposals = () => {
       />
       {isLoading ? (
         <Spinner />
+      ) : isLoadingError ? (
+        <ErrorState error={error} onRetry={refetch} />
       ) : list.length === 0 ? (
         <EmptyState title={t("No proposals here")} text={t("Browse open projects and send your first proposal.")} />
       ) : (

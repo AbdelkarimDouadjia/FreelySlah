@@ -2,7 +2,7 @@ import { FiThumbsUp } from "react-icons/fi";
 import PropTypes from "prop-types";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { Stars } from "./ui";
+import { ErrorState, Stars } from "./ui";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { avatar, formatDate, userName } from "../utils/format";
 import { t } from "../i18n";
@@ -10,7 +10,7 @@ import { t } from "../i18n";
 /** Reviews for a gig/product (`itemId`) or for a seller (`sellerId`). */
 const ReviewsList = ({ itemId, sellerId, title }) => {
   const url = sellerId ? `/reviews/seller/${sellerId}` : `/reviews/${itemId}`;
-  const { data = [], isLoading, refetch } = useQuery({
+  const { data = [], isLoading, isLoadingError, error, refetch } = useQuery({
     queryKey: ["reviews", itemId || sellerId],
     queryFn: async () => (await newRequest.get(url)).data,
   });
@@ -38,6 +38,8 @@ const ReviewsList = ({ itemId, sellerId, title }) => {
       </div>
       {isLoading ? (
         <p className="text-sm text-gray-500">{t("Loading reviews…")}</p>
+      ) : isLoadingError ? (
+        <ErrorState error={error} onRetry={refetch} />
       ) : list.length === 0 ? (
         <p className="text-sm text-gray-500">{t("No reviews yet.")}</p>
       ) : (

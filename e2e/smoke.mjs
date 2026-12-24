@@ -85,6 +85,27 @@ for (const mode of ["full", "blocked"]) {
 
 await step("client logs in", () => login(client, CLIENT));
 
+await step("a failing server is said, never shown as an empty account", async () => {
+  const failing = /\/api\/(conversations|notifications|users\/me\/saved)/;
+  await client.route(failing, (r) => r.fulfill({ status: 500, json: { message: "Something went wrong! Please try again later." } }));
+  for (const path of ["/message", "/notifications", "/saved"]) {
+    await client.goto(`${BASE}${path}`);
+    await client.locator('[role="alert"]').getByRole("button", { name: "Try again" }).first().waitFor();
+  }
+  await client.unroute(failing);
+  await client.getByRole("button", { name: "Try again" }).first().click();
+  await client.getByRole("button", { name: "Try again" }).first().waitFor({ state: "detached" });
+});
+
+await step("signing out without a connection keeps the person signed in and says so", async () => {
+  await client.route(/\/api\/auth\/logout/, (r) => r.abort());
+  await client.goto(`${BASE}/orders`);
+  await client.locator("header .dropdown > button[aria-expanded]").last().click();
+  await client.getByRole("button", { name: "Log out" }).first().click();
+  await client.getByText(/still signed in/).waitFor();
+  await client.unroute(/\/api\/auth\/logout/);
+});
+
 await step("service checkout with test payment", async () => {
   await client.goto(`${BASE}/findservice`);
   await client.locator('a[href^="/service/"]').first().click();

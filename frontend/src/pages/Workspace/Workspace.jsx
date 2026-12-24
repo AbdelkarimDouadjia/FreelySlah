@@ -10,7 +10,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { AuthContext } from "../../context/AuthContext.jsx";
-import { BackLink, Card, Container, EmptyState, Field, Modal, Spinner, StatusBadge, Tabs } from "../../components/ui";
+import { BackLink, Card, Container, EmptyState, ErrorState, Field, Modal, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, codeLabel, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
@@ -1103,13 +1103,14 @@ Reports.propTypes = { ws: PropTypes.object.isRequired, refresh: PropTypes.func.i
 
 const ActivityLog = ({ ws }) => {
   const say = useServerText();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isLoadingError, error, refetch } = useQuery({
     queryKey: ["workspace-activity", ws.project._id],
     queryFn: async () => (await newRequest.get(`/workspace/${ws.project._id}/activity`)).data,
     refetchOnMount: "always",
   });
   const member = (id) => ws.members.find((m) => m._id === id);
   if (isLoading) return <Spinner />;
+  if (isLoadingError) return <ErrorState error={error} onRetry={refetch} />;
   if (!data?.length) return <EmptyState title={tr("Nothing yet")} />;
   return (
     <ol className="space-y-3">

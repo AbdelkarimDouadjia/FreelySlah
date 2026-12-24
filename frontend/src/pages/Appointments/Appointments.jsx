@@ -31,7 +31,7 @@ const HOUR = 3600000;
 /** Another free time for this booking's service, proposed to the other side. */
 function Reschedule({ booking, onDone }) {
   const [chosen, setChosen] = useState("");
-  const { data } = useQuery({
+  const { data, isLoading, isLoadingError } = useQuery({
     queryKey: ["slots", booking.gigId, "reschedule"],
     queryFn: async () => (await newRequest.get("/bookings/slots", { params: { gigId: booking.gigId, days: 14 } })).data,
   });
@@ -48,7 +48,7 @@ function Reschedule({ booking, onDone }) {
   return (
     <div className="flex flex-wrap gap-2 items-center mt-2">
       <select className="input !w-auto" value={chosen} onChange={(e) => setChosen(e.target.value)} aria-label={t("New time")}>
-        <option value="">{slots.length ? t("Choose a new time") : t("No free time in the next two weeks")}</option>
+        <option value="">{isLoading ? t("Loading…") : isLoadingError ? t("Couldn't load. Close and open this form again.") : slots.length ? t("Choose a new time") : t("No free time in the next two weeks")}</option>
         {slots.map((s) => (
           <option key={s.start} value={s.start}>
             {dayLabel(s.start)} {timeLabel(s.start)}
