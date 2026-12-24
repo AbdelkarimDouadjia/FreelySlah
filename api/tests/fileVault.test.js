@@ -9,7 +9,7 @@ import StoredFile from "../models/storedFile.model.js";
 import env from "../config/env.js";
 import { deleteAccount } from "../services/accounts.js";
 import PublicFile from "../models/publicFile.model.js";
-import { backupLockPath, deletePrivate, privateRoot, purgeOrphanFiles, uploadRoot } from "../services/storage.js";
+import { backupLockPath, deletePrivate, privateRoot, purgeOrphanFiles, storeFile, uploadRoot } from "../services/storage.js";
 
 const saved = { on: env.FILES_IN_DB, user: env.FILES_DB_USER_MB, all: env.FILES_DB_MAX_MB };
 before(async () => {
@@ -62,6 +62,16 @@ test("a photo being brought back while its owner leaves doesn't survive", async 
     })]);
     assert.equal((await request(app).get(pathOf(photo.url))).status, 404);
   }
+});
+
+test("a photo sent while the account is being closed isn't left behind", async () => {
+  const gone = await newUser();
+  const id = String(gone.user._id);
+  await deleteAccount(id);
+  // as if the request had been let in just before
+  await assert.rejects(storeFile({ buffer: PNG, originalname: "p.png", mimetype: "image/png", size: PNG.length }, "avatars", { ownerId: id }), { status: 401 });
+  assert.equal(await mongoose.connection.db.collection("filevault.files").countDocuments({ "metadata.ownerId": id }), 0);
+  assert.equal(await PublicFile.countDocuments({ ownerId: id }), 0);
 });
 
 test("photos sent at the same time share the room that is left", async () => {

@@ -17,6 +17,7 @@ import env from "../config/env.js";
 import createError from "../utils/createError.js";
 import StoredFile from "../models/storedFile.model.js";
 import PublicFile from "../models/publicFile.model.js";
+import User from "../models/user.model.js";
 import { log } from "./log.js";
 import { inspectContent, matchesSignature } from "./fileSignature.js";
 import QuarantinedFile from "../models/quarantinedFile.model.js";
@@ -98,19 +99,32 @@ const cloudUpload = (buffer, options) =>
   });
 
 const storePublic = async (file, folder, meta, ownerId) => {
-  const record = (rec) => ownerId && PublicFile.create({ ownerId: String(ownerId), folder, ...rec });
+  const kept = async (rec, url) => {
+    // The account can be closed while its photo is on the way: its photos were already erased, so
+    // this one goes too. (Closed after this line, it is found through its record.)
+    if (rec && (await User.exists({ _id: rec.ownerId, deletedAt: { $ne: null } }))) {
+      await erasePublic(rec);
+      throw createError(401, "You are not authenticated!");
+    }
+    return { ...meta, url };
+  };
+  const record = (rec) => (ownerId ? PublicFile.create({ ownerId: String(ownerId), folder, ...rec }) : null);
   if (useCloudinary()) {
     const result = await cloudUpload(file.buffer, { folder: `freelyslah/${folder}`, resource_type: "auto", use_filename: true });
-    await record({ backend: "cloudinary", key: result.public_id, resourceType: result.resource_type });
-    return { ...meta, url: result.secure_url };
+    return kept(await record({ backend: "cloudinary", key: result.public_id, resourceType: result.resource_type }), result.secure_url);
   }
   const dir = path.join(uploadRoot(), folder);
   await fs.mkdir(dir, { recursive: true });
   const name = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}-${safeName(file.originalname)}`;
-  await keep(vaultKey("public", `${folder}/${name}`), file.buffer, ownerId);
-  await fs.writeFile(path.join(dir, name), file.buffer);
-  await record({ backend: "disk", key: `${folder}/${name}` });
-  return { ...meta, url: `${env.API_PUBLIC_URL}/uploads/${folder}/${name}` };
+  const rec = await record({ backend: "disk", key: `${folder}/${name}` }); // first: no bytes without an owner
+  try {
+    await keep(vaultKey("public", `${folder}/${name}`), file.buffer, ownerId);
+    await fs.writeFile(path.join(dir, name), file.buffer);
+  } catch (err) {
+    if (rec) await erasePublic(rec).catch(() => {});
+    throw err;
+  }
+  return kept(rec, `${env.API_PUBLIC_URL}/uploads/${folder}/${name}`);
 };
 
 /** Write private bytes and create their record. */
