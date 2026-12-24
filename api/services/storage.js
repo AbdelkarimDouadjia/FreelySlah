@@ -19,6 +19,7 @@ import StoredFile from "../models/storedFile.model.js";
 import { inspectContent, matchesSignature } from "./fileSignature.js";
 import QuarantinedFile from "../models/quarantinedFile.model.js";
 import { scanBuffer } from "./malwareScan.js";
+import { drop, keep, keysOf, restore, vaultKey } from "./fileVault.js";
 
 // "projects" (a client's brief attachments: specs, plans, contracts) moved to private storage;
 // files written to the public folder before that are refused by app.js and moved by
@@ -94,7 +95,7 @@ const cloudUpload = (buffer, options) =>
     stream.end(buffer);
   });
 
-const storePublic = async (file, folder, meta) => {
+const storePublic = async (file, folder, meta, ownerId) => {
   if (useCloudinary()) {
     const result = await cloudUpload(file.buffer, { folder: `freelyslah/${folder}`, resource_type: "auto", use_filename: true });
     return { ...meta, url: result.secure_url };
@@ -102,6 +103,7 @@ const storePublic = async (file, folder, meta) => {
   const dir = path.join(uploadRoot(), folder);
   await fs.mkdir(dir, { recursive: true });
   const name = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}-${safeName(file.originalname)}`;
+  await keep(vaultKey("public", `${folder}/${name}`), file.buffer, ownerId);
   await fs.writeFile(path.join(dir, name), file.buffer);
   return { ...meta, url: `${env.API_PUBLIC_URL}/uploads/${folder}/${name}` };
 };
@@ -120,6 +122,7 @@ export const storePrivateBuffer = async ({ buffer, fileName, fileType, ownerId, 
     return StoredFile.create({ ...base, backend: "cloudinary", key: result.public_id, resourceType: result.resource_type, format: result.format || "" });
   }
   const rel = path.join(folder, `${crypto.randomBytes(16).toString("hex")}`);
+  await keep(vaultKey("private", rel), buffer, ownerId);
   await fs.mkdir(path.join(privateRoot(), folder), { recursive: true, mode: 0o700 });
   await fs.writeFile(path.join(privateRoot(), rel), buffer, { mode: 0o600 });
   return StoredFile.create({ ...base, backend: "disk", key: rel });
@@ -140,7 +143,7 @@ export const storeFile = async (file, folder = "misc", { ownerId } = {}) => {
   }
   const scannedAt = scan.skipped ? null : new Date();
   const meta = { fileName: safeName(file.originalname), fileType: file.mimetype, size: file.size };
-  if (!isPrivateFolder(folder)) return storePublic(file, folder, meta);
+  if (!isPrivateFolder(folder)) return storePublic(file, folder, meta, ownerId);
   if (!ownerId) throw createError(401, "You are not authenticated!");
   const rec = await storePrivateBuffer({ buffer: file.buffer, fileName: meta.fileName, fileType: file.mimetype, ownerId, folder, scannedAt });
   return { ...meta, id: String(rec._id), url: privateUrl(rec._id) };
@@ -183,9 +186,7 @@ export const openPrivate = async (rec, ttlSec = env.FILE_LINK_TTL_SEC) => {
   }
   const full = path.resolve(privateRoot(), rec.key);
   if (!full.startsWith(privateRoot() + path.sep)) throw createError(404, "File not found.");
-  await fs.access(full).catch(() => {
-    throw createError(404, "File not found.");
-  });
+  if (!(await restore(vaultKey("private", rec.key), full))) throw createError(404, "File not found.");
   return { stream: createReadStream(full) };
 };
 
@@ -209,6 +210,22 @@ const eraseBytes = async (rec) => {
   } else {
     const full = path.resolve(privateRoot(), rec.key);
     if (full.startsWith(privateRoot() + path.sep)) await fs.rm(full, { force: true });
+    await drop(vaultKey("private", rec.key));
+  }
+};
+
+/** Bring a public file back if the disk lost it; its address is /uploads/<folder>/<name>. */
+export const restorePublic = async (folder, name) => {
+  if (PUBLIC_FOLDERS.has(folder) && /^\d+-[\w.-]+$/.test(name)) await restore(vaultKey("public", `${folder}/${name}`), path.join(uploadRoot(), folder, name));
+};
+
+/** Erase the public photos that show a person: their portrait, their portfolio and their shop's. */
+export const erasePhotosOf = async (ownerId) => {
+  for (const folder of ["avatars", "portfolio", "stores"]) {
+    for (const key of await keysOf(ownerId, `public/${folder}/`)) {
+      await drop(key);
+      await fs.rm(path.join(uploadRoot(), folder, path.basename(key)), { force: true });
+    }
   }
 };
 

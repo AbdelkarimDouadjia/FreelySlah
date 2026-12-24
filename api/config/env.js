@@ -81,6 +81,11 @@ const env = {
   // Lifetime of a signed download link (seconds)
   FILE_LINK_TTL_SEC: num(process.env.FILE_LINK_TTL_SEC, 300),
   MAX_UPLOAD_MB: num(process.env.MAX_UPLOAD_MB, 10),
+  // Hosts whose disk is wiped at each restart: keep a copy of every upload in MongoDB
+  // (services/fileVault.js), up to a total and a share per account.
+  FILES_IN_DB: bool(process.env.FILES_IN_DB, false),
+  FILES_DB_MAX_MB: num(process.env.FILES_DB_MAX_MB, 300),
+  FILES_DB_USER_MB: num(process.env.FILES_DB_USER_MB, 40),
 
   // Email
   BREVO_API_KEY: (process.env.BREVO_API_KEY || "").trim(),

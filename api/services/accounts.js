@@ -19,7 +19,7 @@ import Withdrawal from "../models/withdrawal.model.js";
 import Report from "../models/report.model.js";
 import StoredFile from "../models/storedFile.model.js";
 import createError from "../utils/createError.js";
-import { deletePrivate } from "./storage.js";
+import { deletePrivate, erasePhotosOf } from "./storage.js";
 import { withTransaction } from "./db.js";
 import { sellerChanged } from "./sellerIndex.js";
 
@@ -125,6 +125,7 @@ export const deleteAccount = async (userId, { by = "self" } = {}) => {
   for (const rec of own) {
     if (rec.bindings.every((b) => b.kind === "credential")) await deletePrivate(rec).catch(() => {});
   }
+  await erasePhotosOf(id).catch(() => {});
 };
 
 /** Everything FreelySlah holds about a user, as JSON (right of access / portability). */

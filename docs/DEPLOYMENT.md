@@ -80,7 +80,7 @@ The public demo runs at https://freelyslah.onrender.com as a single Render web s
 - Settings live in the Render dashboard: `NODE_ENV=production`, `DEMO_MODE=true`, `ENABLE_MOCK_PAYMENTS=true`, `EMAIL_VERIFICATION_REQUIRED=false`, `MALWARE_SCAN=off`, `AI_PROVIDER=rules`, `ASSISTANT_PROVIDERS=rules`, `FRONTEND_URL`, `API_PUBLIC_URL` and `CORS_ORIGINS` set to the site address, plus `MONGO`, `JWT_KEY`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The secret values are kept outside the repository.
 - Payments are simulated; no Stripe or Chargily key is set. The site assistant answers from the help centre, because no AI provider key is set.
 - Every push to the branch redeploys automatically. Health check: `/api/health`.
-- Limits of the free plan: the service sleeps after about 15 minutes idle, so the first visit afterwards waits about 50 seconds. Uploaded files are lost on each redeploy because the disk isn't persistent; use Cloudinary or the VPS setup for real use.
+- Limits of the free plan: the service sleeps after about 15 minutes idle, so the first visit afterwards waits about 50 seconds. The disk is wiped at each restart, so `Dockerfile.render` sets `FILES_IN_DB=true` and uploads are kept in MongoDB (300 MB in all, 40 MB per account; the free cluster holds 512 MB). Use Cloudinary or the VPS setup for more.
 
 ## Not done yet
 

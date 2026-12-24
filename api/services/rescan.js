@@ -9,6 +9,7 @@ import path from "node:path";
 import env from "../config/env.js";
 import StoredFile from "../models/storedFile.model.js";
 import { clamdScan } from "./malwareScan.js";
+import { drop, vaultKey } from "./fileVault.js";
 import { deletePrivate, privateRoot, quarantineBuffer, uploadRoot } from "./storage.js";
 
 export const rescanFiles = async ({ log = () => {} } = {}) => {
@@ -54,6 +55,7 @@ export const rescanFiles = async ({ log = () => {} } = {}) => {
     const rel = path.relative(root, full);
     await quarantineBuffer({ buffer, fileName: path.basename(rel), folder: rel.split(path.sep)[0] || "public", signature: scan.signature, source: "rescan", publicPath: rel });
     await fs.rm(full, { force: true });
+    await drop(vaultKey("public", rel)); // or the next visit would bring it back
     log(`infected: public ${rel}: ${scan.signature}`);
   }
   return report;
