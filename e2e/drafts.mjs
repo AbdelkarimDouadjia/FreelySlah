@@ -46,7 +46,7 @@ const signIn = async (page, email) => {
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 };
 const signOut = async (page) => {
-  await page.locator("header button[aria-expanded]").filter({ has: page.locator("img") }).click();
+  await page.locator("header .dropdown > button[aria-expanded]").last().click();
   await page.getByRole("button", { name: "Log out" }).first().click();
   await page.waitForURL(/\/login/);
 };
@@ -109,6 +109,14 @@ await step("an unsaved edit survives a reload, and can be undone", async () => {
   await projectTitle(client).waitFor();
   expect(!(await kept(client).count()), "no notice after undoing");
 });
+await step("a file added to an edit is asked for again", async () => {
+  await client.goto(`${BASE}/updateproject/${projectId}`);
+  await projectTitle(client).waitFor();
+  await client.locator('form.brief-flow input[type="file"]').first().setInputFiles({ name: "plan.txt", mimeType: "text/plain", buffer: Buffer.from("plan") });
+  await client.reload();
+  await kept(client).getByText("Please choose your files again.").waitFor();
+  await kept(client).getByRole("button").click();
+});
 await step("going from an edit to a new project opens an empty form", async () => {
   await client.goto(`${BASE}/updateproject/${projectId}`);
   await projectTitle(client).waitFor();
@@ -158,6 +166,31 @@ await step("a proposal survives a session that ends at “Send”, then is sent 
   await seller.getByRole("button", { name: "Send proposal" }).click();
   await seller.locator('textarea[name="coverLetter"]').waitFor({ state: "detached" });
   expect(!(await seller.evaluate(() => Object.keys(sessionStorage).some((k) => k.startsWith("draft:") && k.includes("proposal")))), "nothing kept once sent");
+});
+
+await step("each project keeps its own proposal when going from one page to the other", async () => {
+  // two projects this person can still apply for
+  const ids = await seller.evaluate(async () => {
+    const mine = (await fetch("/api/proposals", { credentials: "include" }).then((r) => r.json()));
+    const applied = new Set((mine.items || mine).map((p) => String(p.projectId?._id || p.projectId)));
+    const all = await fetch("/api/projects?limit=50").then((r) => r.json());
+    return (all.items || all.projects || all).filter((p) => p.status === "open" && !p.isTeam && !applied.has(p._id)).map((p) => p._id).slice(0, 2);
+  });
+  expect(ids.length === 2, "two open projects");
+  const letter = seller.locator('textarea[name="coverLetter"]');
+  const go = (id) => seller.evaluate((to) => {
+    window.history.pushState({}, "", to);
+    window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
+  }, `/project/${id}`);
+  await seller.goto(`${BASE}/project/${ids[1]}`);
+  await letter.fill(`For the second project ${R}`);
+  await go(ids[0]);
+  await seller.waitForFunction(() => document.querySelector('textarea[name="coverLetter"]')?.value === "");
+  await letter.fill(`For the first project ${R}`);
+  await go(ids[1]); // both pages are cached now
+  await seller.waitForFunction((v) => document.querySelector('textarea[name="coverLetter"]')?.value === v, `For the second project ${R}`);
+  await go(ids[0]);
+  await seller.waitForFunction((v) => document.querySelector('textarea[name="coverLetter"]')?.value === v, `For the first project ${R}`);
 });
 
 shown = client;
@@ -215,6 +248,43 @@ await step("signing out, or in as someone else, leaves nothing behind", async ()
   await projectTitle(client).fill(`Also private ${R}`);
   await signOut(client);
   expect(!(await client.evaluate((r) => Object.values(sessionStorage).some((v) => v.includes(`private ${r}`)), R)), "signing out clears it too");
+});
+
+await step("a message that fails after signing out does not come back", async () => {
+  await signIn(client, CLIENT);
+  await client.goto(`${BASE}/message`);
+  await client.locator(".ms-list .ms-item").first().click();
+  let fail;
+  await client.route("**/api/messages", (r) => {
+    if (r.request().method() !== "POST") return r.continue();
+    fail = () => r.abort();
+    return undefined;
+  });
+  await client.locator("#ms-input").fill(`Late ${R}`);
+  await client.locator("#ms-input").press("Enter");
+  while (!fail) await client.waitForTimeout(50);
+  await signOut(client);
+  await fail();
+  await client.locator(".Toastify__toast--error").first().waitFor();
+  expect(!(await client.evaluate((r) => Object.values(sessionStorage).some((v) => v.includes(`Late ${r}`)), R)), "nothing written after signing out");
+  await client.unroute("**/api/messages");
+});
+await step("signing out in one tab clears the others", async () => {
+  await client.goto(`${BASE}/login`);
+  await signIn(client, CLIENT);
+  const other = await client.context().newPage();
+  other.setDefaultTimeout(12000);
+  await other.goto(`${BASE}/createproject`);
+  await projectTitle(other).fill(`Second tab ${R}`);
+  await client.goto(`${BASE}/orders`);
+  await signOut(client);
+  await other.waitForURL(/\/login/);
+  expect(!(await other.evaluate((r) => Object.values(sessionStorage).some((v) => v.includes(`Second tab ${r}`)), R)), "the other tab kept nothing");
+  // and signing in there as someone else shows that person in every tab
+  await signIn(client, SELLER);
+  await other.waitForURL((u) => !u.pathname.startsWith("/login"));
+  expect((await other.evaluate(() => JSON.parse(localStorage.getItem("currentUser")).email)) === SELLER, "the other tab follows");
+  await other.close();
 });
 
 await browser.close();

@@ -2,6 +2,7 @@
 // lost page must not cost them their text. Each draft belongs to one account.
 const PREFIX = "draft:";
 const PERSON = "person";
+const LEFT = "person-left"; // in localStorage: tells the other tabs who signed out
 /** The conversation with the site's assistant. */
 export const CHAT = "fs-assistant";
 /** Sent when what the previous person left in this tab has to go. */
@@ -22,7 +23,8 @@ export const readDraft = (userId, name) => {
 };
 
 export const writeDraft = (userId, name, draft) => {
-  if (!userId) return;
+  // an answer that arrives after signing out must not bring the text back
+  if (!userId || sessionStorage.getItem(PERSON) !== userId) return;
   try {
     sessionStorage.setItem(keyOf(userId, name), JSON.stringify(draft));
   } catch {
@@ -47,4 +49,15 @@ export const personIs = (userId) => {
   }
   if (userId) sessionStorage.setItem(PERSON, userId);
   else sessionStorage.removeItem(PERSON);
+};
+
+/** Someone signed in here, or chose to leave: every tab has to know. */
+export const announce = (userId, before) => {
+  if (userId) localStorage.removeItem(LEFT);
+  else if (before) localStorage.setItem(LEFT, before);
+};
+/** This tab still holds what the person who signed out in another tab was writing. */
+export const leftElsewhere = () => {
+  const left = localStorage.getItem(LEFT);
+  return Boolean(left) && left === sessionStorage.getItem(PERSON);
 };

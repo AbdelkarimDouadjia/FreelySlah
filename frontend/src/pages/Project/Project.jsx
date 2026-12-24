@@ -414,7 +414,7 @@ const Project = () => {
                 </p>
               ) : (
                 <ProposalForm
-                  key={seat.key}
+                  key={`${project._id}:${seat.key}`}
                   project={project}
                   seat={seat}
                   onSent={() => {

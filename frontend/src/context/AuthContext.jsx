@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import PropTypes from "prop-types";
 import { useQueryClient } from "@tanstack/react-query";
 import newRequest from "../utils/newRequest";
-import { personIs } from "../utils/drafts";
+import { announce, leftElsewhere, personIs } from "../utils/drafts";
 import { toast } from "react-toastify";
 import i18n, { t } from "../i18n";
 
@@ -22,6 +22,11 @@ export const AuthContextProvider = ({ children }) => {
   const [checking, setChecking] = useState(true);
   // the session ended by itself: the sign-in page says so
   const [ended, setEnded] = useState(false);
+
+  const shownId = useRef(null);
+  useEffect(() => {
+    shownId.current = currentUser?._id || null;
+  }, [currentUser]);
 
   const [currentProject, setCurrentProject] = useState({
     _id: "",
@@ -47,6 +52,7 @@ export const AuthContextProvider = ({ children }) => {
   /** Someone signed in, or chose to leave (null). */
   const updateUser = useCallback((data) => {
     personIs(data?._id || null);
+    announce(data?._id, read()?._id);
     setEnded(false);
     setCurrentUser(data || null);
   }, []);
@@ -82,8 +88,28 @@ export const AuthContextProvider = ({ children }) => {
 
   // The httpOnly cookie is the source of truth: validate the session once on load
   useEffect(() => {
+    // a tab opened again later: what it kept is only for the person still signed in
+    const known = read()?._id;
+    if (known) personIs(known);
+    else if (leftElsewhere()) personIs(null);
     refreshUser();
   }, [refreshUser]);
+
+  // The cookie is shared by every tab: signing out, or in as someone else, in one of them counts in all
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (leftElsewhere()) {
+        personIs(null);
+        setEnded(false);
+        setCurrentUser(null);
+      } else if (e.key === "currentUser") {
+        const now = read();
+        if (now?._id && now._id !== shownId.current) updateUser(now);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [updateUser]);
 
   // Any 401 from the API means the cookie expired: drop the local session
   useEffect(() => {

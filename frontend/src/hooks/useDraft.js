@@ -28,7 +28,8 @@ export default function useDraft(name, first, { loading = false, strict = false,
 
   useEffect(() => {
     if (!live.current) return;
-    if (text(value) === text(start)) dropDraft(userId, name);
+    // chosen files alone are worth remembering: the notice asks for them again
+    if (text(value) === text(start) && !files && !hadFiles) dropDraft(userId, name);
     else writeDraft(userId, name, { from: text(start), value, files: files || hadFiles });
   }, [userId, name, value, start, files, hadFiles]);
 
