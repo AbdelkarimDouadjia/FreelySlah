@@ -3348,5 +3348,6 @@
  "Browser": "Navigateur",
  "Marked as fixed": "Marquée comme corrigée",
  "Mark as fixed": "Marquer comme corrigée",
- "When a page breaks, we record the error, the page and the type of browser, without your name or your account.": "Quand une page plante, nous enregistrons l'erreur, la page et le type de navigateur, sans votre nom ni votre compte."
+ "When a page breaks, we record the error, the page and the type of browser, without your name or your account.": "Quand une page plante, nous enregistrons l'erreur, la page et le type de navigateur, sans votre nom ni votre compte.",
+ "Wait for the last action to finish.": "Attendez la fin de l'action précédente."
 }

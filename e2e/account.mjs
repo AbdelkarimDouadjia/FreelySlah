@@ -167,6 +167,33 @@ if (ADMIN.email && ADMIN.password) {
     adminState = await admin.context().storageState();
   });
 
+  await step("an announcement that could not be saved stays in the form, and a double click saves one", async () => {
+    const admin = await (await browser.newContext({ storageState: adminState })).newPage();
+    admin.setDefaultTimeout(15000);
+    const title = `Announcement ${Date.now()}`;
+    await admin.goto(`${BASE}/admin?tab=news`);
+    await admin.getByRole("button", { name: "+ New announcement" }).click();
+    const form = admin.getByRole("dialog");
+    await form.getByLabel("Title").fill(title);
+    await form.getByLabel("Content").fill("Written once, kept until it is saved.");
+    let failed = false;
+    await admin.route(/\/api\/news$/, async (r) => {
+      if (r.request().method() !== "POST") return r.fallback();
+      if (failed) { await new Promise((ok) => setTimeout(ok, 800)); return r.continue(); }
+      failed = true;
+      return r.fulfill({ status: 500, json: { message: "Something went wrong! Please try again later." } });
+    });
+    await form.getByRole("button", { name: "Save" }).click();
+    await admin.getByText(/Something went wrong/).first().waitFor();
+    if ((await form.getByLabel("Title").inputValue()) !== title) throw new Error("the text was lost");
+    await form.getByRole("button", { name: "Save" }).dblclick();
+    await admin.getByText("News saved").waitFor();
+    const all = await (await admin.request.get(`${BASE}/api/news?all=true&limit=50`)).json();
+    const mine = (Array.isArray(all) ? all : all.items).filter((n) => n.title === title);
+    for (const n of mine) await admin.request.delete(`${BASE}/api/news/${n._id}`);
+    if (mine.length !== 1) throw new Error(`${mine.length} announcements were created`);
+  });
+
   await step("a page that crashes for a visitor reaches the admin, who marks it as fixed", async () => {
     const visitor = await (await browser.newContext()).newPage();
     await visitor.route(/\/api\/news(\?|$)/, (r) => r.fulfill({ json: [null], headers: { "x-total-count": "1" } }));
