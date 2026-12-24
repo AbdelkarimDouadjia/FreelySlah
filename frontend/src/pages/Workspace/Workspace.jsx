@@ -15,6 +15,7 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
+import { serverText } from "../../i18n/serverText";
 import { askText } from "../../components/Dialogs/dialogs";
 
 // What stops the client from accepting the project, and what stays open after (from the API's
@@ -1114,7 +1115,7 @@ const ActivityLog = ({ ws }) => {
         <li key={a._id} className="flex gap-3 text-sm">
           <span className="text-gray-400 w-32 shrink-0">{formatDateTime(a.createdAt)}</span>
           <span>
-            <b>{a.actorId ? userName(member(a.actorId)) || tr("Former member") : tr("FreelySlah")}</b> {a.message}
+            <b>{a.actorId ? userName(member(a.actorId)) || tr("Former member") : tr("FreelySlah")}</b> {serverText(a.message)}
           </span>
         </li>
       ))}

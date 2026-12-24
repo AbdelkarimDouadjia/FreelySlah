@@ -69,9 +69,17 @@ const loadTexts = async (code) => {
 /** Resolves when the first language's texts are there; the app renders after it (main.jsx). */
 export const ready = loadTexts(i18n.language).catch(() => {}); // offline: the English keys still show
 
+let wanted = "";
+/** The choice is kept at once, so it holds even if the visitor moves on before the texts arrive. */
 export const setLanguage = async (code) => {
-  await loadTexts(code);
-  return i18n.changeLanguage(code);
+  wanted = code;
+  remember(code);
+  try {
+    await loadTexts(code);
+  } catch {
+    return; // connection lost: the page stays as it is, the next one tries again
+  }
+  if (wanted === code) await i18n.changeLanguage(code); // not if another language was chosen meanwhile
 };
 export const t = (...args) => i18n.t(...args);
 /** Marks a string for translation where it is defined (module-level maps); translate it where it renders. */

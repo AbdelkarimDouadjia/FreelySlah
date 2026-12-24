@@ -6,6 +6,7 @@ import useSiteInfo from "../../../hooks/useSiteInfo";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
 import { Card, Field, Modal } from "../../../components/ui";
 import { t } from "../../../i18n";
+import { serverText } from "../../../i18n/serverText";
 import { askConfirm } from "../../../components/Dialogs/dialogs";
 
 const MIN = 10;
@@ -176,7 +177,7 @@ const DeleteAccount = ({ hasPassword, onDeleted }) => {
     if (!(await askConfirm(t("This can't be undone. Delete your account?"), { danger: true, confirmLabel: t("Delete my account") }))) return;
     try {
       const { data } = await newRequest.delete("/users/me", { data: hasPassword ? { password: secret } : { confirm: secret } });
-      toast.success(data.message);
+      toast.success(serverText(data.message));
       onDeleted();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -214,7 +215,7 @@ export const ResendButton = () => {
     setBusy(true);
     try {
       const { data } = await newRequest.post("/auth/resend-verification");
-      toast.success(data.message);
+      toast.success(serverText(data.message));
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -237,7 +238,7 @@ const PasswordForm = ({ hasPassword, onDone }) => {
     if (form.newPassword !== form.confirm) return toast.error(t("The two new passwords don't match."));
     try {
       const { data } = await newRequest.put("/auth/change-password", form);
-      toast.success(data.message);
+      toast.success(serverText(data.message));
       await onDone();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -269,7 +270,7 @@ const EmailForm = ({ onDone }) => {
     e.preventDefault();
     try {
       const { data } = await newRequest.post("/auth/change-email", { newEmail, password });
-      toast.success(data.message);
+      toast.success(serverText(data.message));
       await onDone();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -371,7 +372,7 @@ const MfaDisable = ({ onDone }) => {
     e.preventDefault();
     try {
       const { data } = await newRequest.post("/auth/mfa/disable", { password, code });
-      toast.success(data.message);
+      toast.success(serverText(data.message));
       await onDone();
     } catch (err) {
       toast.error(getErrorMessage(err));

@@ -9,6 +9,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import traverseModule from "@babel/traverse";
+import { serverTexts } from "./server-texts.mjs";
 
 const traverse = traverseModule.default || traverseModule;
 const SRC = fileURLToPath(new URL("../src/", import.meta.url));
@@ -124,6 +125,22 @@ for (const [f, raw] of rawByFile) {
   console.log(`  ${f}`);
   for (const r of raw) console.log(`    ${r}`);
 }
+// What the API says (api/ is not there in the Docker build: nothing to compare)
+const said = serverTexts();
+const slots = (s) => (s.match(/\{\{\d\}\}/g) || []).sort().join();
+let unsaid = 0;
+for (const l of said.size ? LANGS : []) {
+  const { texts } = JSON.parse(readFileSync(join(SRC, "i18n", `server.${l}.json`), "utf8"));
+  for (const [s, where] of said) {
+    if (texts[s] && slots(texts[s]) === slots(s)) continue;
+    unsaid += 1;
+    console.log(`  ${l}: ${texts[s] ? "values differ" : "missing"}: ${s}  (${where.join(", ")})`);
+  }
+  const old = Object.keys(texts).filter((s) => !said.has(s));
+  if (old.length) console.log(`  ${l}: ${old.length} sentence(s) the API no longer says: ${old.slice(0, 5).join(" | ")}`);
+}
+console.log(`Sentences of the API without a translation: ${unsaid} (of ${said.size})`);
+if (unsaid) failed = true;
 if (args.includes("--strict") && failed) {
   console.error("\nWrap the text in t() and add it to every language: run with --missing <lang> [file].");
   process.exit(1);

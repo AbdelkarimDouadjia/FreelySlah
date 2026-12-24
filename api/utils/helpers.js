@@ -41,15 +41,33 @@ export const toNumber = (v) => {
 export const roundMoney = (n) => Math.round(Number(n || 0));
 
 /** Validate a request part against a zod schema, throwing a 400 with readable details. */
+// zod's own wording ("Too small: expected string to have >=3 characters") is for developers
+const ZOD_WORDING = /^(Invalid (input|option|string|email address|URL|ISO|JWT)|Too (small|big):|Unrecognized)/;
+const words = (key) => String(key).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase();
+
+/** What to tell the person about one refused field: the schema's own sentence, or a plain one. */
+export const issueText = (issue) => {
+  if (!ZOD_WORDING.test(issue.message)) return issue.message;
+  const label = words(issue.path.filter((k) => typeof k === "string").at(-1) ?? "form");
+  const text = issue.origin === "string";
+  const list = issue.origin === "array";
+  let message;
+  message = `Check the “${label}” field.`;
+  if (/received undefined/.test(issue.message) || (issue.code === "too_small" && issue.minimum === 1 && (text || list))) message = `Fill in the “${label}” field.`;
+  else if (issue.code === "too_small" && text) message = `“${label}” needs at least ${issue.minimum} characters.`;
+  else if (issue.code === "too_small" && list) message = `“${label}” needs at least ${issue.minimum} items.`;
+  else if (issue.code === "too_small") message = `“${label}” can't be less than ${issue.minimum}.`;
+  else if (issue.code === "too_big" && text) message = `“${label}” can have at most ${issue.maximum} characters.`;
+  else if (issue.code === "too_big" && list) message = `“${label}” can have at most ${issue.maximum} items.`;
+  else if (issue.code === "too_big") message = `“${label}” can't be more than ${issue.maximum}.`;
+  return message;
+};
+
 export const validate = (schema, data) => {
   const r = schema.safeParse(data);
   if (!r.success) {
-    const details = r.error.issues.map((i) => ({
-      field: i.path.join("."),
-      message: i.message,
-    }));
-    const first = details[0];
-    throw createError(400, first ? `${first.field ? first.field + ": " : ""}${first.message}` : "Invalid input", details);
+    const details = r.error.issues.map((i) => ({ field: i.path.join("."), message: issueText(i) }));
+    throw createError(400, details[0]?.message || "Invalid input", details);
   }
   return r.data;
 };

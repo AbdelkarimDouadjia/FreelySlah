@@ -7,6 +7,7 @@ import { AuthContext } from "../context/AuthContext";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { Field, Modal } from "./ui";
 import { t } from "../i18n";
+import { serverText } from "../i18n/serverText";
 
 const REASONS = [
   ["scam_or_fraud", "Scam or fraud"],
@@ -41,7 +42,7 @@ const ReportButton = ({ targetType, targetId, ownerId, className = "" }) => {
     setBusy(true);
     try {
       const { data } = await newRequest.post("/reports", { targetType, targetId, reason, details });
-      toast.success(data.message);
+      toast.success(serverText(data.message));
       setOpen(false);
       setReason("");
       setDetails("");

@@ -6,6 +6,7 @@ import {
 } from "react-icons/fi";
 import { timeAgo } from "../../utils/format";
 import { t, N_ } from "../../i18n";
+import { useServerText } from "../../i18n/serverText";
 import "./notifications.css";
 
 const KINDS = {
@@ -47,19 +48,20 @@ export function groupByDay(list, now = new Date()) {
 
 export function NotificationRow({ n, onOpen, onRemove, compact = false, index = 0 }) {
   const { icon: Icon, tone } = kindOf(n.type);
+  const say = useServerText();
   return (
     <li className={`nt-row ${n.read ? "" : "is-unread"} ${compact ? "is-compact" : ""}`} style={{ "--i": index }}>
       <button type="button" className="nt-open" onClick={() => onOpen(n)}>
         <span className={`nt-icon tone-${tone}`} aria-hidden="true"><Icon /></span>
         <span className="nt-text">
-          <b>{n.title}</b>
-          {n.message && <span className="nt-msg">{n.message}</span>}
+          <b>{say(n.title)}</b>
+          {n.message && <span className="nt-msg">{say(n.message)}</span>}
           <time dateTime={n.createdAt}>{timeAgo(n.createdAt)}</time>
         </span>
         {!n.read && <span className="nt-dot"><span className="sr-only">{t("Unread")}</span></span>}
       </button>
       {onRemove && (
-        <button type="button" className="nt-remove" onClick={() => onRemove(n)} aria-label={t("Remove “{{title}}”", { title: n.title })}>
+        <button type="button" className="nt-remove" onClick={() => onRemove(n)} aria-label={t("Remove “{{title}}”", { title: say(n.title) })}>
           <FiX aria-hidden="true" />
         </button>
       )}
@@ -73,12 +75,13 @@ NotificationRow.propTypes = {
 /** The content of a live toast: clicking it opens the notification through the router (see Layout). */
 export function NotificationToast({ n }) {
   const { icon: Icon, tone } = kindOf(n.type);
+  const say = useServerText();
   return (
     <button type="button" className="nt-toast" onClick={() => window.dispatchEvent(new CustomEvent("fs-open-notification", { detail: n }))}>
       <span className={`nt-icon tone-${tone}`} aria-hidden="true"><Icon /></span>
       <span className="nt-text">
-        <b>{n.title}</b>
-        {n.message && <span className="nt-msg">{n.message}</span>}
+        <b>{say(n.title)}</b>
+        {n.message && <span className="nt-msg">{say(n.message)}</span>}
       </span>
     </button>
   );
