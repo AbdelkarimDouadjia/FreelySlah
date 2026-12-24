@@ -46,10 +46,13 @@ const Credentials = () => {
   const attach = async (file) => {
     if (!file) return;
     setBusy(true);
-    const url = await upload(file, "credentials");
+    try {
+      const url = await upload(file, "credentials");
+      setF((x) => ({ ...x, documentUrl: url }));
+    } catch (err) {
+      toast.error(getErrorMessage(err, N_("Upload failed.")));
+    }
     setBusy(false);
-    if (url) setF((x) => ({ ...x, documentUrl: url }));
-    else toast.error(t("Upload failed."));
   };
 
   const submit = async (e) => {

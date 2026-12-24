@@ -165,10 +165,13 @@ const EditProfile = () => {
     e.target.value = "";
     if (!file) return;
     setBusyRow(i);
-    const url = await upload(file, "portfolio");
+    try {
+      const url = await upload(file, "portfolio");
+      change({ coverImage: url, images: [url] });
+    } catch (err) {
+      toast.error(getErrorMessage(err, N_("The photo could not be uploaded. Please try again.")));
+    }
     setBusyRow(-1);
-    if (url) change({ coverImage: url, images: [url] });
-    else toast.error(t("The photo could not be uploaded. Please try again."));
   };
 
   return (
