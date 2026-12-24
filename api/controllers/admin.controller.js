@@ -20,6 +20,8 @@ import { settlePartialRefund } from "../services/returns.js";
 import { withTransaction } from "../services/db.js";
 import { postEntry } from "../services/ledger.js";
 import { reconcilePayments } from "../services/reconciliation.js";
+import env from "../config/env.js";
+import { mailEnabled, mailProblem } from "../services/mailer.js";
 import { notify } from "../services/notify.js";
 import QuarantinedFile from "../models/quarantinedFile.model.js";
 import { eraseQuarantined } from "../services/storage.js";
@@ -75,6 +77,7 @@ export const getStats = asyncHandler(async (req, res) => {
     pendingWithdrawals: { amount: roundMoney(pendingWithdrawals[0]?.amount), count: pendingWithdrawals[0]?.count || 0 },
     newContacts,
     signupsByDay,
+    mail: mailProblem() ? "refused" : mailEnabled() || !env.isProd ? "ok" : "off",
   });
 });
 

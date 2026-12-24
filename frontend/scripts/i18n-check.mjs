@@ -9,7 +9,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 import traverseModule from "@babel/traverse";
-import { serverTexts } from "./server-texts.mjs";
+import { readServer, titleBookIsCurrent } from "./server-texts.mjs";
 
 const traverse = traverseModule.default || traverseModule;
 const SRC = fileURLToPath(new URL("../src/", import.meta.url));
@@ -159,7 +159,7 @@ for (const [f, raw] of rawByFile) {
   for (const r of raw) console.log(`    ${r}`);
 }
 // What the API says (api/ is not there in the Docker build: nothing to compare)
-const said = serverTexts();
+const { found: said, titles } = readServer();
 // trades named in "works as {{1}}" and "needs a {{1}}": their names are values of the book
 const trades = said.size ? (await import(new URL("../../api/services/ai/lexicon.js", import.meta.url))).CONCEPTS.map((c) => c.role.en.toLowerCase()) : [];
 const slots = (s) => (s.match(/\{\{\d\}\}/g) || []).sort().join();
@@ -180,6 +180,10 @@ for (const l of said.size ? LANGS : []) {
 }
 console.log(`Sentences of the API without a translation: ${unsaid} (of ${said.size})`);
 if (unsaid) failed = true;
+if (said.size && !titleBookIsCurrent(titles, LANGS)) {
+  failed = true;
+  console.log("api/i18n/notifications.json is out of date: run node scripts/server-texts.mjs --titles");
+}
 if (args.includes("--strict") && failed) {
   console.error("\nWrap the text in t() and add it to every language: run with --missing <lang> [file].");
   process.exit(1);

@@ -86,7 +86,7 @@ export const DeskQueue = ({ items, loading }) => {
           {list.map((x) => (
             <li key={x.text} className={x.tone ? "is-" + x.tone : undefined}>
               <span>{x.text}</span>
-              <Link to={x.to}>{x.action}<FiArrowUpRight aria-hidden="true" /></Link>
+              {x.to && <Link to={x.to}>{x.action}<FiArrowUpRight aria-hidden="true" /></Link>}
             </li>
           ))}
         </ul>

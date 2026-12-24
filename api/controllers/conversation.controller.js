@@ -1,5 +1,6 @@
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
+import Notification from "../models/notification.model.js";
 import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId } from "../utils/helpers.js";
@@ -75,6 +76,8 @@ export const updateConversation = asyncHandler(async (req, res) => {
   if (conv.buyerId === req.userId) conv.readByBuyer = true;
   if (conv.sellerId === req.userId) conv.readBySeller = true;
   await conv.save();
+  // its "new message" notice is read too: no badge, and no email, about something already seen
+  await Notification.updateMany({ userId: req.userId, link: `/message?c=${conv.id}`, read: false }, { read: true });
   res.status(200).json(await withOtherUser(conv, req.userId));
 });
 

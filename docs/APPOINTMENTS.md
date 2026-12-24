@@ -216,7 +216,7 @@ things:
 
 ## Not done
 
-- No calendar export (ICS) and no email or SMS reminders; notifications are in-app only.
+- No calendar export (ICS) and no reminders before an appointment; its notifications are also emailed to people who are away (see DEPLOYMENT.md).
 - No per-day exceptions besides declared absences, and no buffer time between appointments.
 - The fee policy (24 h, whole fee) is fixed, not set by each seller.
 - Real payment providers have not been exercised for visits: the tests and the browser run use the

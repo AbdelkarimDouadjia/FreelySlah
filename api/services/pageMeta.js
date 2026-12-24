@@ -104,7 +104,7 @@ const APP_ONLY = new RegExp(`^/(${[
   "manageprojects(/[^/]+)?", "project/[^/]+/workspace", "shopcheckout", "checkout/service/[^/]+", "payment/(result|mock)", "orders(/[^/]+)?",
   "appointments", "notifications", "editmyprofile", "settings(/[a-z-]+)?", "createservice", "updateservice/[^/]+", "manageservices", "manageproducts",
   "createproduct", "updateproduct/[^/]+", "savedprojects", "proposals", "wallet", "admin(/.*)?", "message(/[^/]+)?", "agents/runs/[^/]+",
-  "login", "signup", "forgot-password", "reset-password", "verify-email", "welcome", "invoice/[^/]+",
+  "login", "signup", "forgot-password", "reset-password", "verify-email", "stop-emails", "welcome", "invoice/[^/]+",
 ].join("|")})/?$`);
 /** Public pages whose content the app loads by itself; no description of their own here. */
 const APP_PUBLIC = /^\/(agents|supervisors)\/[^/]+\/?$/;

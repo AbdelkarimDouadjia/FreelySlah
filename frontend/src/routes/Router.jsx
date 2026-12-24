@@ -9,6 +9,7 @@ const Signup = lazy(() => import("../pages/Signup/Signup.jsx"));
 const ForgotPassword = lazy(() => import("../pages/Auth/ForgotPassword.jsx"));
 const ResetPassword = lazy(() => import("../pages/Auth/ResetPassword.jsx"));
 const VerifyEmail = lazy(() => import("../pages/Auth/VerifyEmail.jsx"));
+const StopEmails = lazy(() => import("../pages/Auth/StopEmails.jsx"));
 const Welcome = lazy(() => import("../pages/Welcome/Welcome.jsx"));
 const HomeClient = lazy(() => import("../pages/HomeClient/HomeClient.jsx"));
 const HomeFreelancer = lazy(() => import("../pages/HomeFreelancer/HomeFreelancer.jsx"));
@@ -70,6 +71,7 @@ const ProfileSettings = lazy(() => import("../pages/Settings/components/ProfileS
 const BillingPayments = lazy(() => import("../pages/Settings/components/BillingPayments.jsx"));
 const GetPaid = lazy(() => import("../pages/Settings/components/GetPaid.jsx"));
 const PasswordSecurity = lazy(() => import("../pages/Settings/components/PasswordSecurity.jsx"));
+const NotificationSettings = lazy(() => import("../pages/Settings/components/NotificationSettings.jsx"));
 const EditProfile = lazy(() => import("../pages/Settings/components/EditProfile.jsx"));
 const Admin = lazy(() => import("../pages/Admin/Admin.jsx"));
 
@@ -139,6 +141,7 @@ const router = createBrowserRouter([
             { path: "billing-payments", element: <BillingPayments /> },
             { path: "get-paid", element: <GetPaid /> },
             { path: "password-security", element: <PasswordSecurity /> },
+            { path: "notifications", element: <NotificationSettings /> },
             { path: "supervisor", element: <SupervisorSettings /> },
             { path: "credentials", element: <CredentialSettings /> },
             { path: "availability", element: <AvailabilitySettings /> },
@@ -177,6 +180,7 @@ const router = createBrowserRouter([
     },
     { path: "/reset-password", element: <ResetPassword /> },
     { path: "/verify-email", element: <VerifyEmail /> },
+    { path: "/stop-emails", element: <StopEmails /> },
     { element: <RequireAuth />, children: [{ path: "/welcome", element: <Welcome /> }, { path: "/invoice/:id", element: <Invoice /> }] },
   ]),
 ]);

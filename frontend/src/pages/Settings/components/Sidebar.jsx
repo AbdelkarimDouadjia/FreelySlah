@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   FiAward,
+  FiBell,
   FiCalendar,
   FiCreditCard,
   FiDollarSign,
@@ -22,6 +23,7 @@ export const SECTIONS = [
       { to: "/settings/profile-settings", label: N_("Trust and links"), hint: N_("Identity check, level, linked accounts"), icon: FiSliders },
       { to: "/settings/profile", label: N_("My Profile"), hint: N_("What clients see"), icon: FiUser },
       { to: "/settings/password-security", label: N_("Password & Security"), hint: N_("Password, sessions, account"), icon: FiLock },
+      { to: "/settings/notifications", label: N_("Notifications"), hint: N_("What we email you"), icon: FiBell },
     ],
   },
   {

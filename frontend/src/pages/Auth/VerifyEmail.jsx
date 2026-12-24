@@ -30,10 +30,10 @@ const VerifyEmail = () => {
       .catch((err) => setState({ status: "error", message: getErrorMessage(err) }));
   }, [token, refreshUser, updateUser]);
 
-  if (state.status === "working") return <AuthShell title={t("Checking your link…")} subtitle={t("One moment.")} />;
+  if (state.status === "working") return <AuthShell switchText={t("Already have an account?")} title={t("Checking your link…")} subtitle={t("One moment.")} />;
   if (state.status === "error") {
     return (
-      <AuthShell title={t("This link didn't work")} subtitle={state.message}>
+      <AuthShell switchText={t("Already have an account?")} title={t("This link didn't work")} subtitle={state.message}>
         <Link to={currentUser ? "/settings/password-security" : "/login"} className="btn-primary w-full">
           {currentUser ? t("Send a new link") : t("Log in")}
         </Link>
@@ -41,7 +41,7 @@ const VerifyEmail = () => {
     );
   }
   return (
-    <AuthShell title={state.changed ? t("Email address changed") : t("Email verified")} subtitle={state.message}>
+    <AuthShell switchText={t("Already have an account?")} title={state.changed ? t("Email address changed") : t("Email verified")} subtitle={state.message}>
       <Link to={state.changed || !currentUser ? "/login" : "/"} className="btn-primary w-full">
         {state.changed || !currentUser ? t("Log in") : t("Continue")}
       </Link>

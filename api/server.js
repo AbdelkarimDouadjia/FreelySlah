@@ -17,6 +17,8 @@ import { pruneSellerIndex, syncSellerIndex } from "./services/sellerIndex.js";
 import { migrateTeamDrafts } from "./services/teamDiscovery.js";
 import { scheduleJob, recordReconciliation } from "./services/metrics.js";
 import { reconcilePayments } from "./services/reconciliation.js";
+import { checkMail, mailEnabled } from "./services/mailer.js";
+import { sendNotificationMail } from "./services/notificationMail.js";
 import { recoverRuns } from "./services/agents/runner.js";
 
 // One-off for gigs created before locations were copied from the seller's profile
@@ -67,6 +69,13 @@ const start = async () => {
     const high = report.exceptions.filter((e) => ["critical", "high"].includes(e.severity));
     if (high.length) log.warn("reconciliation found exceptions", { count: report.exceptions.length, high: high.length, kinds: [...new Set(high.map((e) => e.kind))] });
   });
+
+  // Every 2 minutes: email what people missed while away. A free host stops 15 minutes after the last
+  // visit, so the wait (5 minutes) and this interval must fit in that time.
+  if (mailEnabled()) scheduleJob("mail_check", 60 * 60000, checkMail);
+  if (mailEnabled() || env.MAIL_CAPTURE) {
+    scheduleJob("notification_mail", 2 * 60000, sendNotificationMail);
+  }
 
   // Agent runs cut off by the last shutdown: queued ones start again, running ones become retryable
   await recoverRuns().catch((e) => console.warn("[agents] recovery:", e.message));

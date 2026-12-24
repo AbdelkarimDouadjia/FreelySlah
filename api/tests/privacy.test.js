@@ -182,3 +182,15 @@ test("an admin can suspend a reported user from the report", async () => {
   assert.equal((await User.findById(bad.user._id)).isSuspended, true);
   assert.equal((await bad.agent.get("/api/auth/me")).status, 403);
 });
+
+test("an oversized name or profile text is cut to what the forms allow", async () => {
+  const { agent, user } = await newUser();
+  const long = "a".repeat(9000);
+  const absences = Array.from({ length: 8 }, (_, i) => ({ from: `2027-0${i + 1}-01`, to: `2027-0${i + 1}-05` }));
+  const { body } = await agent.put(`/api/users/${user._id}`).send({ displayName: `Two\nlines ${long}`, desc: long, profileTitle: long, workPlan: JSON.stringify({ absences }) }).expect(200);
+  assert.equal(body.displayName.length, 60);
+  assert.ok(body.displayName.startsWith("Two lines a"));
+  assert.equal(body.desc.length, 5000);
+  assert.equal(body.profileTitle.length, 120);
+  assert.equal(body.workPlan.absences.length, 8, "a list sent as text stays whole");
+});

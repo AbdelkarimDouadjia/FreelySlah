@@ -66,10 +66,15 @@ const workPlanSchema = z
 
 const cleanString = (v) => (v === "undefined" || v === "null" ? "" : v);
 
+const TEXT_LENGTHS = { profileTitle: 120, userOccupation: 120, availability: 200, country: 80, city: 80, state: 80, address: 200, zipCode: 20, phone: 30, desc: 5000, img: 1000 };
+
 /** Normalise values sent by the frontend (it sometimes stringifies everything). */
 export const normaliseUserInput = (input) => {
   const data = pick(input, EDITABLE_USER_FIELDS);
   for (const [k, v] of Object.entries(data)) if (typeof v === "string") data[k] = cleanString(v).trim?.() ?? v;
+  // The forms stop at these lengths too. Without them here, one oversized name breaks every card it is on.
+  for (const k of ["fname", "lname", "displayName"]) if (typeof data[k] === "string") data[k] = data[k].replace(/[\p{Cc}\s]+/gu, " ").trim().slice(0, 60).trim();
+  for (const [k, max] of Object.entries(TEXT_LENGTHS)) if (typeof data[k] === "string") data[k] = data[k].slice(0, max);
   if (data.isSeller !== undefined) data.isSeller = data.isSeller === true || data.isSeller === "true";
   if (data.isOnline !== undefined) data.isOnline = data.isOnline === true || data.isOnline === "true";
   if (data.freelancerType && !["service", "product"].includes(data.freelancerType)) data.freelancerType = "";

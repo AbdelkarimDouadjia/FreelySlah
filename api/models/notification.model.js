@@ -8,10 +8,12 @@ const NotificationSchema = new mongoose.Schema(
     message: { type: String, default: "" },
     link: { type: String, default: "" },
     read: { type: Boolean, default: false, index: true },
+    emailedAt: { type: Date, default: null }, // sent by email while its reader was away
   },
   { timestamps: true }
 );
 
 NotificationSchema.index({ userId: 1, createdAt: -1 });
+NotificationSchema.index({ createdAt: 1 }); // what to email: the last day, whoever it is for
 
 export default mongoose.model("Notification", NotificationSchema);
