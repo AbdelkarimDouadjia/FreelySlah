@@ -140,7 +140,7 @@ const OrderDetails = () => {
             <span>{t("Order #")}{order.invoiceNumber || order._id.slice(-8)}</span>
             <span>{formatDate(order.createdAt)}</span>
           </p>
-          <h1>{order.title}</h1>
+          <h1 dir="auto">{order.title}</h1>
           <div className="odd-tags">
             <StatusBadge status={order.status} />
             <span className="odd-amount">{formatDZD(role === "seller" ? order.sellerEarning : order.price)}</span>
@@ -176,7 +176,7 @@ const OrderDetails = () => {
           {order.status === "disputed" && (
             <Card className="!bg-red-50 !border-red-200">
               <p className="font-medium text-red-800">{t("Dispute opened by the {{who}}", { who: t(order.dispute?.openedBy || "") })}</p>
-              <p className="text-sm text-red-700 mt-1 whitespace-pre-line">{order.dispute?.reason}</p>
+              <p dir="auto" className="text-sm text-red-700 mt-1 whitespace-pre-line">{order.dispute?.reason}</p>
               <p className="text-xs text-red-600 mt-2">
                 {t("The payment is frozen. Our team will review the case and release or refund it.")}
               </p>
@@ -198,7 +198,7 @@ const OrderDetails = () => {
               <div className="w-full bg-gray-200 rounded-full h-3">
                 <div className="bg-fs-brand h-3 rounded-full transition-all" style={{ width: `${progress ?? order.progress}%` }} />
               </div>
-              {order.progressNote && <p className="text-sm text-gray-600 mt-3">{order.progressNote}</p>}
+              {order.progressNote && <p dir="auto" className="text-sm text-gray-600 mt-3">{order.progressNote}</p>}
               {role === "seller" && order.status === "active" && (
                 <div className="flex items-center gap-3 mt-4">
                   <input
@@ -224,7 +224,7 @@ const OrderDetails = () => {
             {order.type === "gig" && order.tier && (
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <dt className="text-gray-500">{t("Package")}</dt>
-                <dd>{order.tier.title}</dd>
+                <dd dir="auto">{order.tier.title}</dd>
                 <dt className="text-gray-500">{t("Delivery time")}</dt>
                 <dd>{t("{{count}} day", { count: order.tier.deliveryDays })}</dd>
                 <dt className="text-gray-500">{t("Revisions")}</dt>
@@ -292,7 +292,7 @@ const OrderDetails = () => {
                 {order.deliveries.map((d, i) => (
                   <li key={i} className="border-s-2 border-fs-brand ps-4">
                     <p className="text-xs text-gray-500">{formatDateTime(d.createdAt)}</p>
-                    <p className="text-sm whitespace-pre-line mt-1">{d.message}</p>
+                    <p dir="auto" className="text-sm whitespace-pre-line mt-1">{d.message}</p>
                     <FileList files={d.files} />
                   </li>
                 ))}
@@ -314,7 +314,7 @@ const OrderDetails = () => {
                     <li key={i} className="border-s-2 border-indigo-400 ps-4 text-sm">
                       <p className="text-xs text-gray-500">{formatDateTime(a.at)}</p>
                       <p className="font-medium">{t(ADVICE_LABELS[a.recommendation])}</p>
-                      <p className="whitespace-pre-line">{a.note}</p>
+                      <p dir="auto" className="whitespace-pre-line">{a.note}</p>
                     </li>
                   ))}
                 </ol>

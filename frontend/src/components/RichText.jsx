@@ -5,9 +5,9 @@ import DOMPurify from "dompurify";
 const RichText = ({ html, className = "" }) => {
   if (!html) return null;
   const isHtml = /<\/?[a-z][\s\S]*>/i.test(html);
-  if (!isHtml) return <div className={`whitespace-pre-line ${className}`}>{html}</div>;
+  if (!isHtml) return <div dir="auto" className={`whitespace-pre-line ${className}`}>{html}</div>;
   return (
-    <div
+    <div dir="auto"
       className={`prose max-w-none [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5 [&_a]:text-fs-brand ${className}`}
       dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }}
     />

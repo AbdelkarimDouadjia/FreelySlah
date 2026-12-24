@@ -46,6 +46,8 @@ main :is(.text-gray-500,.text-gray-400) {color:var(--muted)}
 body :is(.text-fs-brand,.text-fs-brand,.text-fs-brand) {color:var(--brand)}
 main .surface {border-radius:var(--panel);border-color:var(--line);padding:clamp(1rem,2vw,1.7rem)}
 main .form-input, main .input {border:1px solid var(--line-strong);min-block-size:44px;max-inline-size:100%;text-align:start;border-radius:var(--radius)}
+/* What people type runs in the direction of its own language, whatever the page's */
+:where(textarea) {unicode-bidi:plaintext;text-align:start}
 :where(input,textarea)::placeholder {color:var(--muted);opacity:1}
 .market-header > nav,.market-footer > div {max-inline-size:90rem;margin:auto;padding-inline:var(--gutter)}
 .market-header {color:var(--ink);padding-block:6px}

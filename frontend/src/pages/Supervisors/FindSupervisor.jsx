@@ -85,7 +85,7 @@ const FindSupervisor = () => {
                       {userName(s)}
                       {s.verified && <VerifiedQualification />}
                     </p>
-                    <p className="text-sm text-[#222]">{s.supervisorProfile.headline}</p>
+                    <p dir="auto" className="text-sm text-[#222]">{s.supervisorProfile.headline}</p>
                     <p className="text-xs text-gray-500 mt-1">
                       {s.supervisorProfile.yearsExperience} {t("years · fee")} {s.supervisorProfile.minFeePercent}–{s.supervisorProfile.maxFeePercent}% ·{" "}
                       {([s.city, s.state].filter(Boolean).length ? [s.city, s.state] : [s.country]).filter(Boolean).map((x) => t(x)).join(", ")}

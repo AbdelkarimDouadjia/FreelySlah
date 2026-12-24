@@ -120,7 +120,7 @@ const ChangeForm = ({ contract, onDone }) => {
           <p className="text-sm font-medium mb-2">{t("Unfunded milestones")}</p>
           {drafts.map((m) => (
             <div key={m._id} className="flex items-center gap-2 mb-2 text-sm">
-              <span className="flex-1">{m.title}</span>
+              <span dir="auto" className="flex-1">{m.title}</span>
               <input
                 className="input !w-32"
                 type="number"
@@ -221,7 +221,7 @@ const ContractCard = ({ contract, refresh }) => {
     <Card className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-semibold">{contract.title}</h3>
+          <h3 dir="auto" className="font-semibold">{contract.title}</h3>
           <p className="text-sm text-gray-500">
             {role === "freelancer" ? t("Your contract") : t("With {{name}}", { name: userName(contract.freelancer) })} · {formatDZD(contract.amount)} {t("in")} {contract.milestones.filter((m) => m.state !== "cancelled").length} {t("milestones")}
           </p>

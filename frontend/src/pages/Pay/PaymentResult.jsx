@@ -66,7 +66,7 @@ const PaymentResult = () => {
         <div className="text-start mt-8 border-t pt-6 space-y-3">
           {orders.map((o) => (
             <Link key={o._id} to={`/orders/${o._id}`} className="flex items-center justify-between gap-3 hover:bg-gray-50 rounded-lg p-2">
-              <span className="text-sm font-medium truncate">{o.title}</span>
+              <span dir="auto" className="text-sm font-medium truncate">{o.title}</span>
               <span className="flex items-center gap-3 shrink-0">
                 <span className="text-sm">{formatDZD(o.price)}</span>
                 <StatusBadge status={o.status} />

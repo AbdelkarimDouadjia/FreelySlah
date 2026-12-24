@@ -91,7 +91,7 @@ const Proposals = () => {
                 </div>
                 <StatusBadge status={p.status} map={PROPOSAL_STATUS} />
               </div>
-              <p className="text-sm text-[#444] mt-3 line-clamp-2">{p.coverLetter}</p>
+              <p dir="auto" className="text-sm text-[#444] mt-3 line-clamp-2">{p.coverLetter}</p>
               {p.status === "pending" && (
                 <div className="flex gap-3 mt-3 text-sm">
                   <button className="text-fs-brand hover:underline" onClick={() => setEditing({ ...p })}>{t("Edit")}</button>

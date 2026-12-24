@@ -96,7 +96,7 @@ const Credentials = () => {
           {list.map((c) => (
             <Card key={c._id} className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <b>{c.title}</b> <span className="text-sm text-gray-500">· {t(KINDS.find((k) => k.value === c.kind)?.label || c.kind)}</span>
+                <b dir="auto">{c.title}</b> <span className="text-sm text-gray-500">· {t(KINDS.find((k) => k.value === c.kind)?.label || c.kind)}</span>
                 <p className="text-sm text-gray-600">
                   {c.issuer}
                   {c.year ? ` · ${c.year}` : ""}
@@ -105,7 +105,7 @@ const Credentials = () => {
                 {c.trades?.length > 0 && <p className="text-xs text-gray-500">{c.trades.map((x) => t(x)).join(", ")}</p>}
                 {c.supervision && <p className="text-xs text-gray-500">{t("Backs my supervisor profile")}</p>}
                 {c.validUntil && <p className="text-xs text-gray-500">{t("Valid until {{date}}", { date: formatDate(c.validUntil) })}</p>}
-                {c.status === "rejected" && c.note && <p className="text-sm text-red-700 mt-1">{c.note}</p>}
+                {c.status === "rejected" && c.note && <p dir="auto" className="text-sm text-red-700 mt-1">{c.note}</p>}
                 {c.reviewedAt && <p className="text-xs text-gray-400">{t("Reviewed on {{date}}", { date: formatDate(c.reviewedAt) })}</p>}
               </div>
               <div className="flex items-center gap-3">

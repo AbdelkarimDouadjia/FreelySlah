@@ -82,7 +82,7 @@ const ShipmentPanel = ({ order, role, onChange }) => {
             >
               <p className="text-sm font-medium">{t(SHIPMENT_LABEL[ev.status] || ev.status)}</p>
               <p className="text-xs text-gray-500">{formatDateTime(ev.at)}</p>
-              {ev.note && <p className="text-sm whitespace-pre-line mt-1">{ev.note}</p>}
+              {ev.note && <p dir="auto" className="text-sm whitespace-pre-line mt-1">{ev.note}</p>}
             </li>
           ))}
         </ol>
@@ -92,7 +92,7 @@ const ShipmentPanel = ({ order, role, onChange }) => {
           {order.deliveries.map((d, i) => (
             <li key={i} className="border-s-2 border-fs-brand ps-4">
               <p className="text-xs text-gray-500">{formatDateTime(d.createdAt)}</p>
-              <p className="text-sm whitespace-pre-line mt-1">{d.message}</p>
+              <p dir="auto" className="text-sm whitespace-pre-line mt-1">{d.message}</p>
             </li>
           ))}
         </ol>

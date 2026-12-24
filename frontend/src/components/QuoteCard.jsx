@@ -86,8 +86,8 @@ export default function QuoteCard({ quote: q, booking, onChange }) {
         </tbody>
       </table>
       <p className="text-xs text-gray-600 mt-1">{t("Delivery in {{n}} days", { n: q.deliveryDays })}</p>
-      {q.note && <p className="text-sm mt-1">{q.note}</p>}
-      {q.reason && <p className="text-xs text-gray-500 mt-1">{q.reason}</p>}
+      {q.note && <p dir="auto" className="text-sm mt-1">{q.note}</p>}
+      {q.reason && <p dir="auto" className="text-xs text-gray-500 mt-1">{q.reason}</p>}
       {q.fromCounter && <p className="text-xs text-green-700 mt-1">{t("This version takes the client's counter-offer.")}</p>}
       {q.counter && (
         <div className="text-sm bg-orange-50 rounded-lg px-3 py-2 mt-3" data-testid="counter-offer">
@@ -96,7 +96,7 @@ export default function QuoteCard({ quote: q, booking, onChange }) {
             {q.counter.answer === "refused" && ` ${t("Refused by the seller.")}`}
             {q.counter.answer === "accepted" && ` ${t("Accepted by the seller.")}`}
           </p>
-          {q.counter.note && <p className="text-gray-600">{q.counter.note}</p>}
+          {q.counter.note && <p dir="auto" className="text-gray-600">{q.counter.note}</p>}
           {seller && q.status === "countered" && (
             <div className="flex flex-wrap gap-2 mt-2">
               <button className="btn-primary !py-1.5" disabled={busy} onClick={() => call("counter/accept", {}, N_("Counter-offer accepted."))}>

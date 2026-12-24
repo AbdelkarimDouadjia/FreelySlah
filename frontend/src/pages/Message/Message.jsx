@@ -297,7 +297,7 @@ const Message = () => {
                       <span className="ms-preview">
                         {c.isGroup && <FiUsers aria-hidden="true" />}
                         {mineLast && <span className="ms-you">{tr("You:")}</span>}
-                        <span className="ms-preview-text">{c.lastMessage || tr("Say hello")}</span>
+                        <span dir="auto" className="ms-preview-text">{c.lastMessage || tr("Say hello")}</span>
                       </span>
                       {c.unreadCount > 0 && <span className="ms-badge">{c.unreadCount}</span>}
                     </span>
@@ -371,7 +371,7 @@ const Message = () => {
                       <div className="ms-bubble-wrap">
                         {conversation.isGroup && !mine && !row.grouped && <span className="ms-author">{userName(author)}</span>}
                         <div className="ms-bubble">
-                          {m.desc && <p>{m.desc}</p>}
+                          {m.desc && <p dir="auto">{m.desc}</p>}
                           {m.attachments?.length > 0 && (
                             <div className="ms-files">
                               {m.attachments.map((a) => isImage(a) ? (

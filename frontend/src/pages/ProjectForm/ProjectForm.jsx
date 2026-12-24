@@ -178,7 +178,7 @@ const AiPanel = ({ plan, answers, setAnswer, busy, onRefine, onAddToDescription,
           <ul className="studio-roles" aria-label={tr("Suggested split")}>
             {plan.roles.map((r) => (
               <li key={r.title} dir="auto">
-                <div><strong>{r.title}</strong><span>{r.budgetShare}{tr("% of the budget")}</span></div>
+                <div><strong dir="auto">{r.title}</strong><span>{r.budgetShare}{tr("% of the budget")}</span></div>
                 <div className="studio-meter" aria-hidden="true"><i style={{inlineSize: Math.min(100, r.budgetShare) + "%"}} /></div>
                 <div><span>{r.skills.join(", ")}</span>{!!r.budget && <b>{formatDZD(r.budget)}</b>}</div>
               </li>

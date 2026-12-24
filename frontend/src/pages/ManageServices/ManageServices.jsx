@@ -57,7 +57,7 @@ const ManageServices = () => {
             render: (g) => (
               <Link to={`/service/${g._id}`} className="flex items-center gap-3 min-w-[240px]">
                 <img src={g.serviceImages?.[0] || "/scenes/deal.webp"} alt="" className="w-16 h-11 rounded object-cover" />
-                <span className="font-medium hover:text-fs-brand line-clamp-2">{g.title}</span>
+                <span dir="auto" className="font-medium hover:text-fs-brand line-clamp-2">{g.title}</span>
               </Link>
             ),
           },

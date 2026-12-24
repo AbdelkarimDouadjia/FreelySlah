@@ -69,7 +69,7 @@ const BriefOutput = ({ o }) => (
           <tbody>
             {o.roles.map((r) => (
               <tr key={r.title}>
-                <td>{r.title}</td>
+                <td dir="auto">{r.title}</td>
                 <td>{r.skills.join(", ")}</td>
                 <td><bdi>{r.budgetShare}%</bdi>{r.budget ? <small> · <bdi>{formatDZD(r.budget)}</bdi></small> : null}</td>
               </tr>

@@ -236,7 +236,7 @@ const ProjectProposals = () => {
       <BackLink to={isOwner ? "/manageprojects" : `/project/${id}`}>{isOwner ? tr("My projects") : tr("Project")}</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-semibold">{p.title}</h1>
+          <h1 dir="auto" className="text-2xl md:text-3xl font-semibold">{p.title}</h1>
           <p className="text-gray-500 mt-1">
             {p.isTeam ? tr("Team of {{count}}", { count: p.roles.length }) : budgetLabel(p)} · {tr(PROJECT_STATUS[p.status] || p.status)} · {tr("{{count}} proposal", { count: all.length })}
             {isSupervisor && tr(" · you supervise this project")}
@@ -351,7 +351,7 @@ const ProjectProposals = () => {
                 </div>
               </div>
               <ScheduleAgreement proposal={x} />
-              <p className="text-sm whitespace-pre-line mt-4 text-[#444]">{x.coverLetter}</p>
+              <p dir="auto" className="text-sm whitespace-pre-line mt-4 text-[#444]">{x.coverLetter}</p>
               {x.attachments?.length > 0 && (
                 <div className="flex flex-wrap gap-3 mt-3">
                   {x.attachments.map((a) => (

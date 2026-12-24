@@ -15,7 +15,7 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
 import { t as tr, N_ } from "../../i18n";
-import { serverText } from "../../i18n/serverText";
+import { useServerText } from "../../i18n/serverText";
 import { askText } from "../../components/Dialogs/dialogs";
 
 // What stops the client from accepting the project, and what stays open after (from the API's
@@ -138,14 +138,14 @@ const NextStep = ({ ws, me, onGo }) => {
       {first ? (
         <>
           <div className="work-next-main">
-            <p>{first.text}</p>
+            <p dir="auto">{first.text}</p>
             {first.to && <button type="button" onClick={() => onGo(first.to)}>{first.action}</button>}
           </div>
           {rest.length > 0 && (
             <ul>
               {rest.map((x) => (
                 <li key={x.text}>
-                  <span>{x.text}</span>
+                  <span dir="auto">{x.text}</span>
                   {x.to && <button type="button" onClick={() => onGo(x.to)}>{x.action}</button>}
                 </li>
               ))}
@@ -411,7 +411,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
       <p>
         {tr("Assignee:")} <b>{task.assigneeId ? userName(member(task.assigneeId)) || tr("former member") : tr("nobody yet")}</b>
       </p>
-      {task.description && <p className="whitespace-pre-line text-gray-700">{task.description}</p>}
+      {task.description && <p dir="auto" className="whitespace-pre-line text-gray-700">{task.description}</p>}
       {task.blockedReason && <p className="text-red-700 bg-red-50 rounded p-2">{tr("Blocked:")} {task.blockedReason}</p>}
       {task.acceptanceCriteria.length > 0 && (
         <div>
@@ -438,7 +438,7 @@ const TaskDetail = ({ ws, task, refresh, onEdit }) => {
                 <p className="text-xs text-gray-500">
                   #{i + 1} {tr("by")} {userName(member(s.by)) || tr("former member")} · {formatDateTime(s.at)}
                 </p>
-                {s.note && <p className="whitespace-pre-line">{s.note}</p>}
+                {s.note && <p dir="auto" className="whitespace-pre-line">{s.note}</p>}
                 {[...s.files.map((f) => [f.url, f.fileName, FiPaperclip]), ...s.links.map((l) => [l, l, FiLink])].map(([url, label, Icon]) => (
                   <a key={url} href={url} target="_blank" rel="noreferrer" className="block text-fs-brand underline truncate">
                     <Icon aria-hidden="true" className="inline me-1" />{label}
@@ -821,7 +821,7 @@ const Scope = ({ ws, refresh }) => {
           <Card key={sc._id}>
             <div className="flex flex-wrap justify-between gap-2">
               <div>
-                <p className="font-medium">{sc.title}</p>
+                <p dir="auto" className="font-medium">{sc.title}</p>
                 <p className="text-xs text-gray-500">
                   {tr("by")} {userName(member(sc.proposedBy)) || tr("former member")} · {timeAgo(sc.createdAt)}
                   {sc.costImpact ? ` · ${sc.costImpact > 0 ? "+" : ""}${formatDZD(sc.costImpact)}` : ""}
@@ -830,7 +830,7 @@ const Scope = ({ ws, refresh }) => {
               </div>
               <StatusBadge status={sc.status} map={SCOPE_STATUS} />
             </div>
-            {sc.description && <p className="text-sm mt-2 whitespace-pre-line">{sc.description}</p>}
+            {sc.description && <p dir="auto" className="text-sm mt-2 whitespace-pre-line">{sc.description}</p>}
             {sc.action?.kind && (
               <p className="text-sm mt-2 bg-amber-50 rounded p-2">
                 {tr(sc.status === "approved" ? "Seat removed: {{seat}}" : "Removes the empty seat: {{seat}}", { seat: sc.action.roleTitle })}
@@ -947,7 +947,7 @@ const Risks = ({ ws, refresh }) => {
                 const editable = manage || [r.raisedBy, r.ownerId].includes(currentUser._id);
                 return (
                   <tr key={r._id} className="border-t align-top">
-                    <td className="py-2 font-medium">{r.title}</td>
+                    <td dir="auto" className="py-2 font-medium">{r.title}</td>
                     <td>
                       <span className={`px-2 py-0.5 rounded-full text-xs ${scoreColor(r.score)}`}>
                         {r.score} ({r.likelihood}×{r.impact})
@@ -1068,7 +1068,7 @@ const Reports = ({ ws, refresh }) => {
                   <span className={`px-2 py-0.5 rounded-full text-xs ${HEALTH[r.health].cls}`}>{tr(HEALTH[r.health].label)}</span>
                   <span className="text-sm text-gray-500">{r.progressPercent}{tr("% done ·")} {formatDateTime(r.createdAt)}</span>
                 </div>
-                <p className="text-sm whitespace-pre-line">{r.summary}</p>
+                <p dir="auto" className="text-sm whitespace-pre-line">{r.summary}</p>
                 {["done", "next", "blockers", "recommendations"].map(
                   (k) =>
                     r[k] && (
@@ -1101,6 +1101,7 @@ Reports.propTypes = { ws: PropTypes.object.isRequired, refresh: PropTypes.func.i
 // ---------- activity ----------
 
 const ActivityLog = ({ ws }) => {
+  const say = useServerText();
   const { data, isLoading } = useQuery({
     queryKey: ["workspace-activity", ws.project._id],
     queryFn: async () => (await newRequest.get(`/workspace/${ws.project._id}/activity`)).data,
@@ -1115,7 +1116,7 @@ const ActivityLog = ({ ws }) => {
         <li key={a._id} className="flex gap-3 text-sm">
           <span className="text-gray-400 w-32 shrink-0">{formatDateTime(a.createdAt)}</span>
           <span>
-            <b>{a.actorId ? userName(member(a.actorId)) || tr("Former member") : tr("FreelySlah")}</b> {serverText(a.message)}
+            <b>{a.actorId ? userName(member(a.actorId)) || tr("Former member") : tr("FreelySlah")}</b> <bdi>{say(a.message)}</bdi>
           </span>
         </li>
       ))}
@@ -1157,7 +1158,7 @@ const Workspace = () => {
       <BackLink to={`/project/${id}`}>{tr("Project")}</BackLink>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-semibold">{ws.project.title}</h1>
+          <h1 dir="auto" className="text-2xl md:text-3xl font-semibold">{ws.project.title}</h1>
           <p className="text-gray-500 mt-1">
             {tr("Workspace · you are the")} {tr(ROLE_LABEL[ws.role] || ws.role)}
             {ws.role === "admin" && tr(" (read-only)")}

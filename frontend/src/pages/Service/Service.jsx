@@ -110,7 +110,7 @@ const Service = () => {
                       <tr className="border-b">
                         <th scope="row" className="p-3 text-start font-normal text-gray-500">{tr("Description")}</th>
                         {tiers.map((t, i) => (
-                          <td key={i} className="p-3">{t.description}</td>
+                          <td dir="auto" key={i} className="p-3">{t.description}</td>
                         ))}
                       </tr>
                       <tr className="border-b">
@@ -153,10 +153,10 @@ const Service = () => {
                   </div>
                 )}
                 <div className="flex flex-wrap gap-2 items-baseline justify-between">
-                  <p className="font-semibold">{tier.title}</p>
+                  <p dir="auto" className="font-semibold">{tier.title}</p>
                   <p className="text-2xl font-semibold">{formatDZD(tier.price)}</p>
                 </div>
-                {tier.description && <p className="text-sm text-gray-600 mt-2">{tier.description}</p>}
+                {tier.description && <p dir="auto" className="text-sm text-gray-600 mt-2">{tier.description}</p>}
                 <div className="flex flex-wrap gap-5 text-sm text-gray-600 mt-4">
                   <span className="flex items-center gap-1.5"><FiClock aria-hidden="true" /> {tr("Delivered in {{count}} day", { count: tier.deliveryDays })}</span>
                   {tier.revisions !== undefined && <span className="flex items-center gap-1.5"><FiRefreshCw aria-hidden="true" /> {tr("{{count}} revision", { count: tier.revisions })}</span>}

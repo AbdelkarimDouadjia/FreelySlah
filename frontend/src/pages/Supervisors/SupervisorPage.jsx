@@ -80,7 +80,7 @@ const SupervisorPage = () => {
               <img src={avatar(s)} alt="" className="w-20 h-20 rounded-full object-cover" />
               <div>
                 <h1 className="text-2xl font-semibold">{userName(s)}</h1>
-                <p className="text-[#222]">{p.headline}</p>
+                <p dir="auto" className="text-[#222]">{p.headline}</p>
                 <p className="text-sm text-gray-500 mt-1">
                   {p.yearsExperience} {t("years managing projects · fee")} {p.minFeePercent}–{p.maxFeePercent}{t("% of the budget ·")}{" "}
                   {([s.city, s.state].filter(Boolean).length ? [s.city, s.state] : [s.country]).filter(Boolean).map((x) => t(x)).join(", ")}
@@ -152,7 +152,7 @@ const SupervisorPage = () => {
                         {userName(r.client)} · {formatDate(r.createdAt)}
                       </span>
                     </div>
-                    <p className="text-sm mt-1">{r.desc}</p>
+                    <p dir="auto" className="text-sm mt-1">{r.desc}</p>
                   </li>
                 ))}
               </ul>

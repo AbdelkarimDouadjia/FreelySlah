@@ -54,8 +54,8 @@ export function NotificationRow({ n, onOpen, onRemove, compact = false, index = 
       <button type="button" className="nt-open" onClick={() => onOpen(n)}>
         <span className={`nt-icon tone-${tone}`} aria-hidden="true"><Icon /></span>
         <span className="nt-text">
-          <b>{say(n.title)}</b>
-          {n.message && <span className="nt-msg">{say(n.message)}</span>}
+          <b dir="auto">{say(n.title)}</b>
+          {n.message && <span dir="auto" className="nt-msg">{say(n.message)}</span>}
           <time dateTime={n.createdAt}>{timeAgo(n.createdAt)}</time>
         </span>
         {!n.read && <span className="nt-dot"><span className="sr-only">{t("Unread")}</span></span>}
@@ -80,8 +80,8 @@ export function NotificationToast({ n }) {
     <button type="button" className="nt-toast" onClick={() => window.dispatchEvent(new CustomEvent("fs-open-notification", { detail: n }))}>
       <span className={`nt-icon tone-${tone}`} aria-hidden="true"><Icon /></span>
       <span className="nt-text">
-        <b>{say(n.title)}</b>
-        {n.message && <span className="nt-msg">{say(n.message)}</span>}
+        <b dir="auto">{say(n.title)}</b>
+        {n.message && <span dir="auto" className="nt-msg">{say(n.message)}</span>}
       </span>
     </button>
   );

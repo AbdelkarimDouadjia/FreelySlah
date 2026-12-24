@@ -112,10 +112,10 @@ const Pay = () => {
           <Card className="lg:sticky lg:top-24">
             <div className="flex gap-3">
               <img src={gig.serviceImages?.[0] || "/scenes/deal.webp"} alt="" className="w-20 h-14 rounded-lg object-cover" />
-              <p className="text-sm font-medium line-clamp-3">{gig.title}</p>
+              <p dir="auto" className="text-sm font-medium line-clamp-3">{gig.title}</p>
             </div>
             <dl className="text-sm space-y-2 mt-5 border-t pt-4">
-              <div className="flex justify-between"><dt className="text-gray-500">{tr("Package")}</dt><dd>{tier?.title}</dd></div>
+              <div className="flex justify-between"><dt className="text-gray-500">{tr("Package")}</dt><dd dir="auto">{tier?.title}</dd></div>
               <div className="flex justify-between"><dt className="text-gray-500">{tr("Delivery")}</dt><dd>{tier && tr("{{count}} day", { count: tier.deliveryDays })}</dd></div>
               <div className="flex justify-between text-base font-semibold border-t pt-3"><dt>{tr("Total")}</dt><dd>{formatDZD(tier?.price)}</dd></div>
             </dl>
