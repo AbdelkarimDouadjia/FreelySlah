@@ -1050,6 +1050,11 @@
   "Something broke on the site": "Quelque chose s'est cassé sur le site",
   "A page crashed for a visitor.": "Une page a planté chez un visiteur.",
   "The server failed to answer a request.": "Le serveur n'a pas pu répondre à une demande.",
-  "Three of your runs are already in progress. Wait for one to finish, or cancel it.": "Trois de vos exécutions sont déjà en cours. Attendez que l'une se termine, ou annulez-la."
+  "Three of your runs are already in progress. Wait for one to finish, or cancel it.": "Trois de vos exécutions sont déjà en cours. Attendez que l'une se termine, ou annulez-la.",
+  "Add the table to analyse": "Ajoutez le tableau à analyser",
+  "This table is too long. Send at most 200,000 characters.": "Ce tableau est trop long. Envoyez au maximum 200 000 caractères.",
+  "The table needs a first line with the column names and at least one row": "Le tableau doit avoir le nom des colonnes sur la première ligne et au moins une ligne de données",
+  "Add the document to read (at least 20 characters)": "Ajoutez le document à lire (au moins 20 caractères)",
+  "This document is too long. Send at most 100,000 characters.": "Ce document est trop long. Envoyez au maximum 100 000 caractères."
  }
 }

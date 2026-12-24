@@ -92,9 +92,9 @@ const TOPICS = [
   },
   {
     rx: /agent|ai\b|ia\b|ذكاء|robot/i,
-    en: "AI agents handle well-defined tasks such as reviewing a brief, drafting copy or preparing data. Each one lists what it can and cannot do and its price in the [AI agents catalog](/agents). A human always reviews and accepts the work.",
-    fr: "Les agents IA prennent en charge des tâches bien définies : relire un brief, rédiger un texte, préparer des données. Chacun indique ce qu’il sait faire, ses limites et son prix dans le [catalogue des agents IA](/agents). Un humain valide toujours le travail.",
-    ar: "يتولى وكلاء الذكاء الاصطناعي مهامّ محددة مثل مراجعة الموجز أو صياغة النصوص أو تجهيز البيانات. يوضح كل وكيل ما يستطيعه وحدوده وسعره في [دليل الوكلاء](/agents). ويراجع إنسان العمل ويقبله دائمًا.",
+    en: "The AI agents do four well-defined tasks: turn a brief into a plan, read a specification for its requirements, dates and amounts, add up and check a table (Excel or CSV), and compare a delivery with your requirements. The [AI agents catalog](/agents) says what each one can and cannot do. Nothing runs before you approve it, and you review every result.",
+    fr: "Les agents IA font quatre tâches bien définies : transformer un brief en plan, relever les exigences, dates et montants d’un cahier des charges, vérifier et additionner un tableau (Excel ou CSV), et comparer une livraison à vos exigences. Le [catalogue des agents IA](/agents) indique ce que chacun sait faire et ses limites. Rien ne s’exécute sans votre accord, et vous vérifiez chaque résultat.",
+    ar: "يؤدي وكلاء الذكاء الاصطناعي أربع مهام محددة: تحويل الموجز إلى خطة، واستخراج المتطلبات والتواريخ والمبالغ من دفتر الشروط، وفحص جدول وحساب مجاميعه (Excel أو CSV)، ومقارنة التسليم بمتطلباتك. يوضح [دليل الوكلاء](/agents) ما يستطيعه كل وكيل وحدوده. لا يعمل أي وكيل قبل موافقتك، وأنت تراجع كل نتيجة.",
   },
   {
     rx: /password|login|sign ?in|account|verify|mot de passe|connexion|compte|كلمة|حساب|دخول/i,

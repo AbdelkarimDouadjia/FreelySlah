@@ -3,6 +3,7 @@
 // a value ("Only {{1}} left in stock"). scripts/i18n-check.mjs fails when api/ says something new.
 import { useSyncExternalStore } from "react";
 import i18n from "./index.js";
+import { typeset } from "./typeset.js";
 
 const FILES = { fr: () => import("./server.fr.json"), ar: () => import("./server.ar.json") };
 const books = {};
@@ -24,7 +25,8 @@ const compile = ({ texts, values }) => ({
 export const loadServerTexts = async (code = i18n.language) => {
   if (!FILES[code] || books[code]) return;
   try {
-    books[code] = compile((await FILES[code]()).default);
+    const { texts, values } = (await FILES[code]()).default;
+    books[code] = compile({ texts: typeset(code, texts), values });
     waiting.forEach((fn) => fn());
   } catch {
     /* offline: the English sentences show, and the next page tries again */

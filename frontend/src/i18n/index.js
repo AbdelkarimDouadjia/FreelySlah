@@ -6,6 +6,7 @@ import "../utils/safeStorage"; // first: the language is the first thing read fr
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import en from "./en.json"; // plurals only: the keys are the English text
+import { typeset } from "./typeset.js";
 
 // Only the language in use is downloaded
 const TEXTS = { fr: () => import("./fr.json"), ar: () => import("./ar.json") };
@@ -65,7 +66,7 @@ i18n.on("languageChanged", (code) => {
 
 const loadTexts = async (code) => {
   if (!TEXTS[code] || i18n.hasResourceBundle(code, "translation")) return;
-  i18n.addResourceBundle(code, "translation", (await TEXTS[code]()).default);
+  i18n.addResourceBundle(code, "translation", typeset(code, (await TEXTS[code]()).default));
 };
 /** Resolves when the first language's texts are there; the app renders after it (main.jsx). */
 export const ready = loadTexts(i18n.language).catch(() => {}); // offline: the English keys still show

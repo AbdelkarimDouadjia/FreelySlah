@@ -9,15 +9,17 @@ import { useContext, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { FiCheck, FiX } from "react-icons/fi";
+import { FiCheck, FiDownload, FiPrinter, FiX } from "react-icons/fi";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { BackLink, Spinner } from "../../components/ui";
 import { gsap, useGSAP, MOTION_OK } from "../../motion";
-import { formatDZD, formatDateTime } from "../../utils/format";
+import { downloadText, toCsv } from "../../utils/csv";
+import { formatCount, formatDZD, formatDateTime } from "../../utils/format";
 import { t } from "../../i18n";
 import { serverText } from "../../i18n/serverText";
 import { RunState } from "./Agents";
-import { CHECK, EVENTS, INPUT_LABEL, PATH, PERMISSION, STATES } from "./labels";
+import { EVENTS, INPUT_LABEL, PATH, PERMISSION, STATES } from "./labels";
+import Output, { sheetOf } from "./outputs";
 import { askConfirm } from "../../components/Dialogs/dialogs";
 import PageError from "../../components/PageError.jsx";
 
@@ -57,56 +59,33 @@ const Rail = ({ status }) => {
 };
 Rail.propTypes = { status: PropTypes.string.isRequired };
 
-const BriefOutput = ({ o }) => (
-  <div className="ag-out">
-    {o.summary && <p className="ag-out-lead" data-out>{o.summary}</p>}
-    {o.deliverables?.length > 0 && (
-      <section data-out><h3>{t("Deliverables")}</h3><ul>{o.deliverables.map((d) => <li key={d}>{d}</li>)}</ul></section>
-    )}
-    {o.roles?.length > 0 && (
-      <section data-out>
-        <h3>{t("Roles with a budget split")}</h3>
-        <table className="ag-table">
-          <thead><tr><th>{t("Role")}</th><th>{t("Skills")}</th><th>{t("Share")}</th></tr></thead>
-          <tbody>
-            {o.roles.map((r) => (
-              <tr key={r.title}>
-                <td dir="auto">{r.title}</td>
-                <td>{r.skills.join(", ")}</td>
-                <td><bdi>{r.budgetShare}%</bdi>{r.budget ? <small> · <bdi>{formatDZD(r.budget)}</bdi></small> : null}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    )}
-    {o.questions?.length > 0 && (
-      <section data-out><h3>{t("Open questions")}</h3><ul>{o.questions.map((q) => <li key={q.id}>{q.question}{q.why && <small> · {q.why}</small>}</li>)}</ul></section>
-    )}
-    {o.risks?.length > 0 && (
-      <section data-out><h3>{t("Risks")}</h3><ul>{o.risks.map((r) => <li key={r}>{r}</li>)}</ul></section>
-    )}
-  </div>
-);
-BriefOutput.propTypes = { o: PropTypes.object.isRequired };
+const SHORT = 600;
+/** What the agent will read, shortened when it is a whole document, with a way to see all of it. */
+const Given = ({ value }) => {
+  const [open, setOpen] = useState(false);
+  const text = String(value);
+  if (text.length <= SHORT * 1.5) return <dd dir="auto">{text}</dd>;
+  return (
+    <dd dir="auto">
+      {open ? text : `${text.slice(0, SHORT)}…`}
+      <button type="button" className="ag-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? t("Show less") : t("Show all {{count}} characters", { count: formatCount(text.length) })}
+      </button>
+    </dd>
+  );
+};
+Given.propTypes = { value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired };
 
-const CheckOutput = ({ o }) => (
-  <div className="ag-out">
-    <p className="ag-out-lead" data-out>
-      {t("{{a}} addressed, {{p}} partly, {{n}} not mentioned.", { a: o.totals.addressed, p: o.totals.partly, n: o.totals.not_mentioned })}
-    </p>
-    <ul className="ag-checks">
-      {o.items.map((i, k) => (
-        <li key={k} className={`is-${i.status}`} data-out>
-          <span className="ag-check-state">{t(CHECK[i.status])}</span>
-          <p>{i.requirement}</p>
-          {i.missing.length > 0 && <small>{t("Not found: {{words}}", { words: i.missing.join(", ") })}</small>}
-        </li>
-      ))}
-    </ul>
-  </div>
-);
-CheckOutput.propTypes = { o: PropTypes.object.isRequired };
+/** Where the document reader's list goes next: the delivery checker reads 40 lines and 4,000 characters. */
+const requirementsOf = (output) => {
+  let text = "";
+  for (const r of output.requirements.slice(0, 40)) {
+    const line = `${r.text.replace(/\s+/g, " ")}\n`;
+    if (text.length + line.length > 4000) break;
+    text += line;
+  }
+  return text.trim();
+};
 
 export default function AgentRun() {
   const { id } = useParams();
@@ -183,7 +162,7 @@ export default function AgentRun() {
               <ul className="ag-can">{run.permissions.map((p) => <li key={p}><FiCheck aria-hidden="true" /> {t(PERMISSION[p] || p)}</li>)}</ul>
               <dl className="ag-input">
                 {Object.entries(run.input).map(([k, v]) => (
-                  <div key={k}><dt>{t(INPUT_LABEL[k] || k)}</dt><dd>{String(v)}</dd></div>
+                  <div key={k}><dt>{t(INPUT_LABEL[k] || k)}</dt><Given value={v} /></div>
                 ))}
               </dl>
               <p className="ag-fine">{t("Agents cost nothing while they are in preview. Spending cap for this run: {{cap}}.", { cap: formatDZD(run.maxSpendDZD) })}</p>
@@ -216,7 +195,15 @@ export default function AgentRun() {
                 <h2>{t("Output")}</h2>
                 <span className="ag-made">{t("Made by an agent")} · {run.engine === "rules" ? t("rules engine") : t("AI model")}</span>
               </div>
-              {run.agent === "delivery-checker" ? <CheckOutput o={run.output} /> : <BriefOutput o={run.output} />}
+              <Output agent={run.agent} output={run.output} />
+              <p className="ag-fine ag-source">
+                {t("{{agent}}, version {{version}}. Run {{id}}, finished {{when}}.", { agent: t(run.agentName), version: run.version, id: run._id, when: formatDateTime(run.finishedAt) })}{" "}
+                {run.status === "awaiting_review" && t("Nobody has reviewed this yet.")}
+              </p>
+              <div className="ag-actions ag-take">
+                <button className="btn-ghost" onClick={() => window.print()}><FiPrinter aria-hidden="true" /> {t("Print / save as PDF")}</button>
+                <button className="btn-ghost" onClick={() => downloadText(`FreelySlah-${run.agent}-${run._id.slice(-6)}.csv`, toCsv(sheetOf(run)))}><FiDownload aria-hidden="true" /> {t("Download for Excel (CSV)")}</button>
+              </div>
 
               {run.status === "awaiting_review" && (
                 <div className="ag-review">
@@ -253,8 +240,14 @@ export default function AgentRun() {
           </ol>
           <p className="ag-fine">{t("Kept until {{date}}, then deleted automatically.", { date: formatDateTime(run.expiresAt) })}</p>
           {!LIVE.includes(run.status) && <button className="ag-delete" onClick={erase}>{t("Delete this run now")}</button>}
-          {run.agent === "brief-analyst" && run.status === "completed" && (
-            <Link className="g-link" to="/createproject">{t("Post a project")}</Link>
+          {run.output && run.agent === "document-reader" && run.output.requirements.length > 0 && (
+            <Link className="g-link" to="/agents/delivery-checker" state={{ from: run._id, input: { requirements: requirementsOf(run.output) } }}>{t("Check a delivery against these requirements")}</Link>
+          )}
+          {!LIVE.includes(run.status) && !run.project && (
+            <Link className="g-link" to={`/agents/${run.agent}`} state={{ from: run._id, input: run.input }}>{t("Change the input and run again")}</Link>
+          )}
+          {run.agent === "brief-analyst" && run.status === "completed" && !run.project && (
+            <Link className="g-link" to="/createproject" state={{ studioIdea: `${run.input.title}\n\n${run.input.description || ""}`.trim() }}>{t("Post it as a project")}</Link>
           )}
         </aside>
       </div>

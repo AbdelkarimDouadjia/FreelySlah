@@ -6,6 +6,8 @@ import { z } from "zod";
 import env from "../../config/env.js";
 import { analyzeRequirements } from "../ai/index.js";
 import { activeProvider } from "../ai/providers.js";
+import { compute } from "./compute.js";
+import { MAX_ROWS } from "./table.js";
 
 const NO_ACCESS = ["hire", "pay", "message", "publish", "other_projects", "files", "network"];
 
@@ -155,7 +157,90 @@ const deliveryChecker = {
   },
 };
 
-export const AGENTS = [briefAnalyst, deliveryChecker];
+// ---------- 3. Data analyst ----------
+const DATA_MAX = 200000;
+const analystInput = z.object({
+  data: z
+    .string()
+    .trim()
+    .min(3, "Add the table to analyse")
+    .max(DATA_MAX, "This table is too long. Send at most 200,000 characters.")
+    .refine((s) => s.split(/\r\n?|\n/).filter((l) => l.trim()).length >= 2, "The table needs a first line with the column names and at least one row"),
+  groupBy: z.string().trim().max(80).optional(),
+  measure: z.string().trim().max(80).optional(),
+});
+
+const dataAnalyst = {
+  code: "data-analyst",
+  version: "1.0.0",
+  name: "Data analyst",
+  owner: "FreelySlah",
+  category: "Data and reports",
+  summary: "Reads a table such as a sales list, checks it for mistakes, then adds it up: totals, averages, the biggest groups and how the numbers change over time.",
+  inputs: [
+    { name: "data", label: "The table: paste it, or choose an Excel or CSV file", type: "longtext", required: true, max: DATA_MAX, accept: "table" },
+    { name: "groupBy", label: "Column to group by", type: "text", required: false, max: 80 },
+    { name: "measure", label: "Column to add up", type: "text", required: false, max: 80 },
+  ],
+  outputs: ["Totals, averages and extremes for each column", "Mistakes found, with their row numbers", "Totals by group and over time", "A report you can print or open in Excel"],
+  languages: ["en", "fr", "ar"],
+  permissions: ["read:input"],
+  projectPermissions: null,
+  cannot: NO_ACCESS,
+  expectedTime: "A few seconds",
+  cost: { model: "included", amountDZD: 0, note: "Included while agents are in preview." },
+  humanReview: "required",
+  integrations: [],
+  limitations: [
+    `It reads one table of at most ${MAX_ROWS.toLocaleString("en-US")} rows, with the column names on the first line.`,
+    "It calculates and points out; it does not explain why a number went up or down.",
+    "When a number or a date can be read two ways, it says which way it chose. Check that before you use the totals.",
+  ],
+  evaluation: "All 72 figures were right on 8 tables made for this test, in French, English and Arabic number formats.",
+  timeoutMs: 60000,
+  engine: () => ({ kind: "rules", label: "Plain calculation (no AI model)" }),
+  input: analystInput,
+  fromProject: null,
+  run: async (input, { signal } = {}) => ({ engine: "rules", output: await compute("table", input, { signal }) }),
+};
+
+// ---------- 4. Document reader ----------
+const DOCUMENT_MAX = 100000;
+const readerInput = z.object({
+  text: z.string().trim().min(20, "Add the document to read (at least 20 characters)").max(DOCUMENT_MAX, "This document is too long. Send at most 100,000 characters."),
+});
+
+const documentReader = {
+  code: "document-reader",
+  version: "1.0.0",
+  name: "Document reader",
+  owner: "FreelySlah",
+  category: "Documents",
+  summary: "Reads a specification or a contract and lists what it asks for, the dates, the amounts and what is still undecided, each with the line it comes from.",
+  inputs: [{ name: "text", label: "The document: paste it, or choose a Word or text file", type: "longtext", required: true, max: DOCUMENT_MAX, accept: "document" }],
+  outputs: ["Every requirement, marked must, must not, should or listed", "Dates and amounts, with their line", "Points still undecided", "What the document does not say"],
+  languages: ["en", "fr", "ar"],
+  permissions: ["read:input"],
+  projectPermissions: ["read:project"],
+  cannot: NO_ACCESS,
+  expectedTime: "A few seconds",
+  cost: { model: "included", amountDZD: 0, note: "Included while agents are in preview." },
+  humanReview: "required",
+  integrations: [],
+  limitations: [
+    "It finds requirements by their wording (must, should, a list under a title such as Deliverables). One written another way can be missed.",
+    "It copies the document's own sentences. It does not judge them and gives no legal advice.",
+    "It reads text only: not scanned pages, drawings or pictures.",
+  ],
+  evaluation: "On 8 documents we wrote and never used to adjust it, it found 41 of 53 requirements and invented none. It lists the sentences it could not classify, so you can see what it missed. All 16 dates and amounts were right.",
+  timeoutMs: 60000,
+  engine: () => ({ kind: "rules", label: "Rules engine (text patterns, no AI model)" }),
+  input: readerInput,
+  fromProject: (p) => ({ text: `${p.title}\n\n${p.description || ""}`.slice(0, DOCUMENT_MAX) }),
+  run: async (input, { signal } = {}) => ({ engine: "rules", output: await compute("document", input, { signal }) }),
+};
+
+export const AGENTS = [briefAnalyst, documentReader, dataAnalyst, deliveryChecker];
 export const getAgent = (code) => AGENTS.find((a) => a.code === code) || null;
 
 /** The public description of an agent: everything but its code. */

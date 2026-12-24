@@ -13,6 +13,13 @@ import Proposal from "../models/proposal.model.js";
 import { getAgent } from "../services/agents/registry.js";
 import { drain, execute, handOverRuns, recoverRuns, _resumeForTests, _setRunForTests, MAX_ACTIVE_PER_USER, MAX_ATTEMPTS } from "../services/agents/runner.js";
 import { analyzeRequirements } from "../services/ai/index.js";
+import { findAmounts } from "../services/ai/lexicon.js";
+import { compute } from "../services/agents/compute.js";
+import { analyzeTable } from "../services/agents/dataAnalyst.js";
+import { readDocument } from "../services/agents/documentReader.js";
+import { checkDocuments, checkTables } from "../eval/agents/run-agents.js";
+import { DOCUMENTS } from "../eval/agents/documents.js";
+import { UNSEEN } from "../eval/agents/documents-unseen.js";
 
 before(async () => {
   await setupDb();
@@ -31,7 +38,7 @@ const get = (who, id) => who.agent.get(`/api/agents/runs/${id}`);
 test("the catalog describes each agent: inputs, outputs, permissions, limits, cost and what really runs", async () => {
   const anon = await newUser();
   const list = (await anon.agent.get("/api/agents")).body;
-  assert.deepEqual(list.map((a) => a.code).sort(), ["brief-analyst", "delivery-checker"]);
+  assert.deepEqual(list.map((a) => a.code).sort(), ["brief-analyst", "data-analyst", "delivery-checker", "document-reader"]);
   const a = list.find((x) => x.code === "brief-analyst");
   assert.equal(a.humanReview, "required");
   assert.deepEqual(a.permissions, ["read:input"]);
@@ -466,4 +473,133 @@ test("AGENTS_ENABLED=false turns the whole area off", async () => {
   } finally {
     env.AGENTS_ENABLED = true;
   }
+});
+
+/** Prepares, approves and finishes a run; returns it as its owner sees it. */
+const finish = async (who, code, body) => {
+  const r = await prepare(who, code, body);
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  await who.agent.post(`/api/agents/runs/${r.body._id}/approve`);
+  await drain();
+  return (await get(who, r.body._id)).body;
+};
+
+test("data analyst: right totals from a French export, and every doubt is reported", async () => {
+  const client = await newUser();
+  const data = [
+    "Date;Wilaya;Quantité;Montant;Téléphone",
+    "01/03/2026;Alger;2;12 500,50 DA;0550123456",
+    "15/03/2026;ALGER;1;3 000,00;0550123457",
+    "02/04/2026;Oran;5;7 250,25;0661234567",
+    "02/04/2026;Oran;5;7 250,25;0661234567",
+    "",
+    "20/04/2026;Alger;;1.200,00;0770112233",
+  ].join("\n");
+  const run = await finish(client, "data-analyst", { input: { data } });
+  assert.equal(run.status, "awaiting_review", run.error);
+  const { columns, breakdown, trend, issues } = run.output;
+  assert.deepEqual(columns.map((c) => c.type), ["date", "text", "number", "number", "text"]); // a phone number is not a quantity
+  assert.equal(columns[3].numbers.sum, 31201);
+  // the money is added up, not the first number; the two spellings of Alger count as one
+  assert.equal(breakdown.measure, "Montant");
+  assert.deepEqual(breakdown.groups.map((g) => [g.value, g.rows, g.total]), [["Alger", 3, 16700.5], ["Oran", 2, 14500.5]]);
+  assert.deepEqual(trend.periods.map((p) => [p.value, p.total]), [["2026-03", 15500.5], ["2026-04", 15700.5]]);
+  const issue = (code) => issues.find((i) => i.code === code);
+  assert.deepEqual(issue("repeated_rows").rows, [5]);
+  assert.deepEqual(issue("missing").rows, [7]); // the row number a spreadsheet shows, blank line included
+  assert.deepEqual(issue("spelling").variants, ["Alger", "ALGER"]);
+  // another choice of columns, one of which does not exist
+  const again = analyzeTable({ data, groupBy: "wilaya", measure: "Prix" });
+  assert.equal(again.breakdown.by, "Wilaya");
+  assert.ok(again.issues.some((i) => i.code === "no_such_column" && i.column === "Prix"));
+});
+
+test("data analyst: numbers and dates that can be read two ways are flagged, and a table without data is refused", async () => {
+  const two = analyzeTable({ data: "Day,Price\n03/04/2026,\"1,234\"\n05/06/2026,\"2,500\"" });
+  assert.equal(two.columns[1].numbers.sum, 3734);
+  assert.deepEqual(two.issues.map((i) => [i.code, i.reading]), [["day_first_assumed", undefined], ["separator_assumed", "thousands"]]);
+  const client = await newUser();
+  assert.equal((await prepare(client, "data-analyst", { input: { data: "only a title line" } })).status, 400);
+  assert.equal((await prepare(client, "data-analyst", { input: { data: `a,b\n${"1,2\n".repeat(60000)}` } })).status, 400);
+});
+
+test("document reader: requirements, dates and amounts with their line; what it can't classify is shown", async () => {
+  const client = await newUser();
+  const run = await finish(client, "document-reader", {
+    input: { text: "# Site de la boulangerie\n\nExigences\n- Le site doit être en arabe.\n- Paiement à la livraison\n- Le client ne doit pas créer de compte.\n\nLe four chauffe à 250 degrés.\nBudget 120.000 DA, livraison le 15 mars 2027.\nLe nom est à définir. Contact : 0550 12 34 56" },
+  });
+  const o = run.output;
+  assert.deepEqual(o.requirements.map((r) => [r.kind, r.line, r.section]), [["must", 4, "Exigences"], ["listed", 5, "Exigences"], ["must_not", 6, "Exigences"]]);
+  assert.deepEqual(o.dates.map((d) => [d.date, d.line]), [["2027-03-15", 9]]);
+  assert.deepEqual(o.amounts.map((a) => [a.amount, a.currency]), [[120000, "DZD"]]);
+  assert.deepEqual(o.open.map((x) => x.text), ["Le nom est à définir."]);
+  assert.ok(o.unsorted.some((x) => x.text.startsWith("Le four")));
+  assert.equal(o.contacts, 1);
+  assert.deepEqual(o.missing, []);
+  // no sentence is written by the agent: each one is in the document
+  for (const x of [...o.requirements, ...o.open, ...o.unsorted]) assert.ok(run.input.text.includes(x.text), x.text);
+  assert.deepEqual(readDocument({ text: "The weather in Oran was good all week." }).missing, ["no_requirement", "no_date", "no_amount"]);
+});
+
+test("document reader can read the owner's own project, and says it did", async () => {
+  const client = await newUser();
+  const p = await client.agent.post("/api/projects").send({ title: "Bakery website with online orders", description: "The site must take orders for cakes. Customers should be able to pay on delivery.", category: "Programming & Tech", budgetType: "fixed", fixedPrice: 60000 });
+  const run = await finish(client, "document-reader", { projectId: p.body._id });
+  assert.deepEqual(run.permissions, ["read:input", "read:project"]);
+  assert.deepEqual(run.output.requirements.map((r) => r.kind), ["must", "should"]);
+});
+
+test("a heavy calculation neither blocks the server nor outlives its cancellation", async () => {
+  const text = "1) must 1.1.2026\n".repeat(5000);
+  let beats = 0;
+  const pulse = setInterval(() => (beats += 1), 5);
+  const controller = new AbortController();
+  const work = compute("document", { text }, { signal: controller.signal });
+  setTimeout(() => controller.abort(new Error("stop now")), 60);
+  await assert.rejects(work, /stop now/);
+  clearInterval(pulse);
+  assert.ok(beats >= 3, `the server answered ${beats} times meanwhile`);
+  await assert.rejects(compute("document", { text: null }, { signal: AbortSignal.abort(new Error("already")) }), /already/);
+});
+
+test("text made to be slow is still read quickly", () => {
+  for (const piece of ["1", "1 ", "1.", "a", "a@", "1 000 DA ", "#", '"']) {
+    const text = piece.repeat(Math.ceil(100000 / piece.length));
+    const start = performance.now();
+    readDocument({ text });
+    analyzeTable({ data: `a,b\n${text}` });
+    assert.ok(performance.now() - start < 10000, `${JSON.stringify(piece)} took ${Math.round(performance.now() - start)} ms`);
+  }
+});
+
+test("the runs list leaves the contents out: a run can hold a whole table", async () => {
+  const client = await newUser();
+  await finish(client, "data-analyst", { input: { data: "a,b\nx,1\nx,2" } });
+  const [row] = (await client.agent.get("/api/agents/runs")).body;
+  assert.equal(row.status, "awaiting_review");
+  assert.equal(row.input, undefined);
+  assert.equal(row.output, undefined);
+});
+
+test("amounts: groups of three digits are thousands, and a quantity is not money", () => {
+  const read = (text) => findAmounts(text).map((a) => a.amount);
+  assert.deepEqual(read("Budget 120.000 DA"), [120000]);
+  assert.deepEqual(read("90,000 DZD puis 1.200.000 DA"), [90000, 1200000]);
+  assert.deepEqual(read("1,5 million DA"), [1500000]);
+  assert.deepEqual(read("2000 flyers, 5 kg de dattes, 3 dates"), []);
+});
+
+test("the published evaluation is what the benchmark gives today", () => {
+  const tables = checkTables();
+  assert.deepEqual(tables.failures, []);
+  assert.equal(checkDocuments(DOCUMENTS).hidden, 0);
+  const seen = checkDocuments(UNSEEN);
+  assert.ok(getAgent("data-analyst").evaluation.includes(`All ${tables.checks} figures`) && getAgent("data-analyst").evaluation.includes(`${tables.tables} tables`));
+  const claim = getAgent("document-reader").evaluation;
+  assert.ok(claim.includes(`On ${seen.documents} documents`) && claim.includes(`${seen.requirements.right} of ${seen.requirements.expected} requirements`), claim);
+  assert.equal(seen.requirements.found, seen.requirements.right); // "invented none"
+  assert.equal(seen.hidden, 0);
+  const facts = seen.dates.right + seen.amounts.right;
+  assert.equal(facts, seen.dates.expected + seen.amounts.expected);
+  assert.ok(claim.includes(`All ${facts} dates and amounts`), claim);
 });

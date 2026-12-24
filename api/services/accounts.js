@@ -18,6 +18,7 @@ import Transaction from "../models/transaction.model.js";
 import Withdrawal from "../models/withdrawal.model.js";
 import Report from "../models/report.model.js";
 import StoredFile from "../models/storedFile.model.js";
+import AgentRun from "../models/agentRun.model.js";
 import createError from "../utils/createError.js";
 import { deletePrivate, erasePhotosOf } from "./storage.js";
 import { withTransaction } from "./db.js";
@@ -116,6 +117,8 @@ export const deleteAccount = async (userId, { by = "self" } = {}) => {
     await Project.updateMany({ userId: id, status: "open" }, { status: "closed" }, { session });
     await Proposal.updateMany({ sellerId: id, status: "pending" }, { status: "withdrawn" }, { session });
     await Notification.deleteMany({ userId: id }, { session });
+    // what they gave to agents (briefs, tables, documents) served nobody else; one still running finds its run gone
+    await AgentRun.deleteMany({ owner: id }, { session });
   });
   closeConnections(id);
   await sellerChanged(id); // out of matching at once
@@ -135,7 +138,7 @@ export const exportAccount = async (userId) => {
   const id = String(userId);
   const user = await User.findById(id);
   if (!user) throw createError(404, "Account not found.");
-  const [gigs, products, projects, proposals, orders, reviews, messages, notifications, ledger, withdrawals, reports] =
+  const [gigs, products, projects, proposals, orders, reviews, messages, notifications, ledger, withdrawals, reports, agentRuns] =
     await Promise.all([
       Gig.find({ userId: id }).lean(),
       Product.find({ userId: id }).lean(),
@@ -148,6 +151,7 @@ export const exportAccount = async (userId) => {
       Transaction.find({ userId: id }).sort({ createdAt: 1 }).lean(),
       Withdrawal.find({ userId: id }).lean(),
       Report.find({ reporterId: id }).lean(),
+      AgentRun.find({ owner: id }).sort({ createdAt: 1 }).lean(),
     ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -165,5 +169,6 @@ export const exportAccount = async (userId) => {
     ledger,
     withdrawals,
     reportsFiled: reports,
+    agentRuns,
   };
 };

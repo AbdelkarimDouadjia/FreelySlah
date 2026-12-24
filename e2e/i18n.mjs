@@ -69,7 +69,7 @@ await step("French analysis of a short brief follows the interface language", as
   await page.getByLabel("Titre du projet").fill("Logo Bakery 2025");
   await page.getByRole("button", { name: "Analyser mon projet" }).click();
   await page.getByTestId("ai-panel").getByText("Analyse de votre projet").waitFor();
-  await page.getByTestId("ai-panel").getByText(/lu comme : Français/).waitFor();
+  await page.getByTestId("ai-panel").getByText(/lu comme\s: Français/).waitFor();
 });
 
 await step("amounts are formatted for the language", async () => {

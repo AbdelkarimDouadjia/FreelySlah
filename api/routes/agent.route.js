@@ -22,7 +22,8 @@ router.get(
   "/runs",
   verifyToken,
   asyncHandler(async (req, res) => {
-    const runs = await AgentRun.find({ owner: req.userId }).sort({ createdAt: -1 }).limit(50);
+    // a run can hold a whole table: the list leaves the contents out
+    const runs = await AgentRun.find({ owner: req.userId }).select("-input -output -events").sort({ createdAt: -1 }).limit(50);
     res.json(runs.map(present));
   })
 );

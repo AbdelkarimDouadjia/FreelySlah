@@ -11,6 +11,13 @@ export const formatDZD = (amount) => {
 
 export const formatCount = (n) => new Intl.NumberFormat(intl()).format(n);
 
+/** Any figure with at most two decimals, or exactly `digits`: 5566.8333 -> "5 566,83" */
+export const formatNumber = (n, digits) => new Intl.NumberFormat(intl(), { minimumFractionDigits: digits, maximumFractionDigits: digits ?? 2 }).format(n);
+
+/** An amount in the currency it was written in. */
+export const formatMoney = (amount, currency = "DZD") =>
+  currency === "DZD" ? formatDZD(amount) : new Intl.NumberFormat(intl(), { style: "currency", currency, minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 }).format(amount);
+
 export const formatDate = (d, opts = { year: "numeric", month: "short", day: "numeric" }) =>
   d ? new Date(d).toLocaleDateString(intl(), opts) : "";
 

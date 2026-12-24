@@ -1,0 +1,148 @@
+{
+ "about": "Cases written and labelled by the project's authors; no outside review.",
+ "tables": {
+  "tables": 8,
+  "checks": 72,
+  "right": 72,
+  "failures": []
+ },
+ "documents": {
+  "corrected": {
+   "documents": 18,
+   "requirements": {
+    "expected": 100,
+    "found": 99,
+    "right": 99
+   },
+   "kinds": {
+    "expected": 100,
+    "found": 99,
+    "right": 99
+   },
+   "open": {
+    "expected": 13,
+    "found": 13,
+    "right": 13
+   },
+   "dates": {
+    "expected": 17,
+    "found": 17,
+    "right": 17
+   },
+   "amounts": {
+    "expected": 19,
+    "found": 19,
+    "right": 19
+   },
+   "hidden": 0,
+   "misses": [
+    {
+     "document": "fr-software",
+     "missed": "Les prix d'achat ne sont pas visibles par les vendeurs.",
+     "shownAsUnclassified": true
+    }
+   ]
+  },
+  "unseen": {
+   "documents": 8,
+   "requirements": {
+    "expected": 53,
+    "found": 41,
+    "right": 41
+   },
+   "kinds": {
+    "expected": 53,
+    "found": 41,
+    "right": 39
+   },
+   "open": {
+    "expected": 6,
+    "found": 5,
+    "right": 5
+   },
+   "dates": {
+    "expected": 8,
+    "found": 8,
+    "right": 8
+   },
+   "amounts": {
+    "expected": 8,
+    "found": 8,
+    "right": 8
+   },
+   "hidden": 0,
+   "misses": [
+    {
+     "document": "en-podcast",
+     "missed": "Editing of six episodes of thirty minutes",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "en-podcast",
+     "missed": "A cover image",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "en-podcast",
+     "missed": "A short trailer",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "en-podcast",
+     "kind": "must read as should",
+     "text": "Background noise should be removed completely, this is not optional."
+    },
+    {
+     "document": "en-contract",
+     "missed": "Neither party may share the other's documents.",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "en-labels",
+     "missed": "The label needs the harvest year, the variety and the volume.",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "en-labels",
+     "missed": "Final files: PDF and AI, ready for print.",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "fr-photo",
+     "missed": "Le photographe arrivera une heure avant la cérémonie.",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "fr-training",
+     "missed": "Traitement de texte",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "fr-training",
+     "missed": "Tableur",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "fr-training",
+     "missed": "Classement des fichiers",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "fr-api",
+     "missed": "La boutique envoie chaque commande payée au transporteur.",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "ar-course",
+     "missed": "على الأستاذ مراجعة كل درس قبل نشره.",
+     "shownAsUnclassified": true
+    },
+    {
+     "document": "ar-course",
+     "kind": "must read as must_not",
+     "text": "يجب ألا تتجاوز مدة الدرس ربع ساعة."
+    }
+   ]
+  }
+ }
+}

@@ -292,8 +292,15 @@ export const withoutWilaya = (text, name) =>
   WILAYA_ALIASES.filter((w) => w.name === name).sort((a, b) => b.re.source.length - a.re.source.length)
     .reduce((t, w) => t.replace(new RegExp(w.re.source, "gu"), " "), normalize(text)).trim();
 
-const NUMBER = "(\\d+(?:[.,]\\d+)?)";
-const UNIT = "(k|000|da|dzd|dinars?|دج|دينار|مليون|ملاين|million|millions|melyoun|malyoun|mlyoun|milliards?|مليار|ملاير)";
+// starts at the first digit and is bounded, so a long run of digits is read once, not once per digit
+const NUMBER = "(?<!\\d)(\\d{1,15}(?:[.,]\\d{1,6})?)";
+// "000" alone: "150 000." is an amount, "2000 flyers" is not
+const UNIT = "(k|000(?=\\s*(?:$|[.,;:!?)]|max|دج))|da|dzd|dinars?|دج|دينار|مليون|ملاين|million|millions|melyoun|malyoun|mlyoun|milliards?|مليار|ملاير)";
+
+// "120.000 DA", "1,200,000": groups of three digits are thousands, not decimals, except in "1.500 million"
+const GROUPED = /(?<![\d.,])\d{1,3}(?:[.,]\d{3})+(?!\d)(?!\s*(?:k|mill?i|milliard|mel?youn|malyoun|مليون|ملاين|مليار|ملاير))/gu;
+
+const AMOUNT = new RegExp(`${NUMBER}\\s*${UNIT}(?![a-z])(\\s*(da|dzd|dinars?|دج|دينار)(?![a-z]))?`, "gu"); // "3 dates" and "5 kg" are not money
 
 /**
  * Amounts in the text, in DZD. In everyday Algerian speech "مليون / melyoun / million" without
@@ -301,10 +308,9 @@ const UNIT = "(k|000|da|dzd|dinars?|دج|دينار|مليون|ملاين|millio
  * Ambiguous amounts are returned with both readings so the client can be asked.
  */
 export const findAmounts = (text) => {
-  const t = normalize(text).replace(/(\d)[  ](?=\d{3}\b)/g, "$1"); // "150 000" → "150000"
+  const t = normalize(text).replace(GROUPED, (m) => m.replace(/[.,]/g, "")).replace(/(\d)[  ](?=\d{3}\b)/g, "$1"); // "150 000" → "150000"
   const out = [];
-  const re = new RegExp(`${NUMBER}\\s*${UNIT}(\\s*(da|dzd|dinars?|دج|دينار))?`, "gu");
-  for (const m of t.matchAll(re)) {
+  for (const m of t.matchAll(AMOUNT)) {
     const n = Number(m[1].replace(",", "."));
     const unit = m[2];
     const explicitDinar = Boolean(m[4]);
