@@ -93,9 +93,9 @@ const ContactInfo = () => {
             {field("city", t("City / commune"), { autoComplete: "address-level2" })}
             {field("address", t("Street address"), { maxLength: 200, autoComplete: "street-address" })}
             {field("zipCode", t("Postal code"), { maxLength: 12, autoComplete: "postal-code" })}
-            <label className="st-field">
-              {t("Time zone")}
-              <select value={form.timezone} onChange={set("timezone")}>
+            <div className="st-field">
+              <label htmlFor="ci-timezone">{t("Time zone")}</label>
+              <select id="ci-timezone" value={form.timezone} onChange={set("timezone")}>
                 <option value="">{t("Default (Africa/Algiers)")}</option>
                 {zones.map((z) => <option key={z.value} value={z.value}>{z.label}</option>)}
               </select>
@@ -104,7 +104,7 @@ const ContactInfo = () => {
                   {t("Use my device's time zone ({{zone}})", { zone: deviceTz })}
                 </button>
               )}
-            </label>
+            </div>
           </div>
         </section>
 

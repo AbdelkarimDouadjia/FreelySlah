@@ -104,7 +104,7 @@ await step("the client sees free times in Algerian time, whatever their own time
   const toggle = panel.getByTestId("booking-tz-toggle");
   await toggle.waitFor();
   await toggle.click();
-  await panel.getByTestId("booking-tz").getByText(/America\/New York/).waitFor();
+  await panel.getByTestId("booking-tz").getByText(/America · New York/).waitFor();
   const nySlots = await panel.getByTestId("slot").allTextContents();
   expect(nySlots.some((x) => x.trim() === "02:00" || x.trim() === "03:00"), `New York equivalent shown (${nySlots.slice(0, 3)})`);
   await toggle.click();

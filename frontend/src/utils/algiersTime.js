@@ -36,10 +36,10 @@ export const timeZoneOffset = (timeZone = TIME_ZONE, d = new Date()) => {
   }
 };
 
-/** Human-readable zone label: "America/New_York (UTC-5)" or "Africa/Algiers (UTC+1)". */
+/** Human-readable zone label: "America · New York (UTC-5)" or "Africa · Algiers (UTC+1)". */
 export const timeZoneLabel = (timeZone = TIME_ZONE, d = new Date()) => {
   const tz = safeZone(timeZone);
-  return `${tz.replaceAll("_", " ")} (${timeZoneOffset(tz, d)})`;
+  return `${tz.replaceAll("_", " ").replaceAll("/", " · ")} (${timeZoneOffset(tz, d)})`;
 };
 
 /** Supported IANA time zones, Africa/Algiers first, then alphabetical. */
