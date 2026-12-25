@@ -2,7 +2,8 @@
 // numbers by group and over time. Pure arithmetic: the same table always gives the same report, and
 // each figure can be checked in a spreadsheet. Texts are returned as codes, translated by the page.
 import { normalize } from "../ai/lexicon.js";
-import { isContact, readColumn, readTable } from "./table.js";
+import { holdsContact } from "./contacts.js";
+import { readColumn, readTable } from "./table.js";
 
 const round = (n) => Number(n.toPrecision(12)); // hides 0.1 + 0.2
 const LIST = 5;
@@ -99,7 +100,7 @@ export const analyzeTable = ({ data, groupBy = "", measure = "" }) => {
     // people's phone numbers and emails: how many, never which ones (a team or a printed copy may see the report)
     if (c.contact) return { ...base, unique: counts.size, contact: true };
     // a few of them can also sit among other values, such as a name column where some people wrote their email
-    for (const v of [...counts.keys()]) if (isContact(v)) counts.delete(v);
+    for (const v of [...counts.keys()]) if (holdsContact(v, c.name)) counts.delete(v);
     for (const variants of spellings(counts)) issues.push({ code: "spelling", column: c.name, count: variants.length, rows: [], variants: variants.slice(0, LIST) });
     const top = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, LIST);
     return { ...base, unique: new Set(c.values.filter((v) => v !== null)).size, top: top.map(([value, count]) => ({ value: value.slice(0, 120), count })) };
@@ -134,7 +135,7 @@ export const analyzeTable = ({ data, groupBy = "", measure = "" }) => {
   let breakdown = null;
   if (by && by !== amount) {
     // The person may ask for their contact column by name; elsewhere a contact is one group, not a line each
-    const label = (v) => (v === null ? null : !by.contact && isContact(v) ? HIDDEN : String(v));
+    const label = (v) => (v === null ? null : !by.contact && holdsContact(v, by.name) ? HIDDEN : String(v));
     const groups = groupTotals(by.values.map(label), amount?.values).sort((a, b) => (b.total ?? b.rows) - (a.total ?? a.rows) || b.rows - a.rows);
     const whole = groups.reduce((s, g) => s + (g.total ?? g.rows), 0);
     // a share only makes sense when nothing is negative

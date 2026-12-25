@@ -2,6 +2,8 @@
 // or tabs, French decimals ("1 234,50"), Arabic digits, "DA" after an amount, day-first dates.
 // A column decides once how its numbers and dates are written; when the values leave a doubt
 // ("1,234", "03/04/2026"), the reading chosen is reported so the person can check it.
+import { holdsContact, latinDigits } from "./contacts.js";
+
 export const MAX_ROWS = 5000;
 export const MAX_COLUMNS = 60;
 
@@ -81,12 +83,6 @@ export const readTable = (raw) => {
 const EMPTY = /^(|-|--|n\/?a|null|none|nan|\?)$/i;
 export const isEmpty = (v) => EMPTY.test(v);
 
-const latinDigits = (s) =>
-  s
-    .replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660)
-    .replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6f0)
-    .replace(/٫/g, ".")
-    .replace(/٬/g, ",");
 const UNIT = /(?<![\p{L}])(da|dzd|dinars?|eur|euros?|usd|gbp|kg|دج|دينار)(?![\p{L}])|[€$£%]/giu;
 
 /** Digits and separators only, or null when the text is not a number. */
@@ -158,11 +154,6 @@ const toDate = (v, { monthFirst }) => {
 };
 
 const IDENTIFIER = /(^|[^\p{L}])(id|n°|code|year|année|annee|ref|réf|référence|reference|sku|phone|tel|tél|téléphone|mobile|zip|postal|nif|rc|رقم|هاتف|الهاتف|رمز|سنة|السنة)([^\p{L}]|$)/iu;
-const CONTACT_NAME = /(^|[^\p{L}])(phones?|tel|tél|téléphones?|telephones?|mobiles?|portables?|gsm|whatsapp|e-?mails?|mails?|courriels?|هاتف|الهاتف|الجوال|بريد|البريد)([^\p{L}]|$)/iu;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE = /^(\+|00)\d{8,14}$|^0\d{8,9}$|^[5-7]\d{8}$/; // the last one: a mobile number whose 0 a spreadsheet dropped
-/** A phone number or an email, whatever the column is called. */
-export const isContact = (v) => EMAIL.test(String(v).trim()) || PHONE.test(latinDigits(String(v)).replace(/[\s().\-/]/g, ""));
 const MOSTLY = 0.8; // a column is of a type when this share of its values is; the others are reported
 
 /** Types one column. `values[i]` is the parsed value of row i, or null when it is empty or unreadable. */
@@ -179,8 +170,7 @@ export const readColumn = (name, cells, delimiter) => {
   const date = as("date", toDate, dateStyle(filled));
   if (date) return date;
   // How to reach people: never added up, and the values are not repeated in the report
-  const reach = (c) => isContact(c) || (CONTACT_NAME.test(name) && /^\+?\d{8,15}$/.test(latinDigits(c).replace(/[\s().\-/]/g, "")));
-  if (filled.filter(reach).length >= filled.length / 2) {
+  if (filled.filter((c) => holdsContact(c, name)).length >= filled.length / 2) {
     return { ...base, type: "text", contact: true, values: cells.map((c) => (isEmpty(c) ? null : c)), unreadable: [] };
   }
   // Numbers that only name a row (a phone, a year, 1001, 1002, 1003…) are never added up

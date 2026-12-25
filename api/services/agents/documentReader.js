@@ -2,6 +2,7 @@
 // the amounts and what is still open, and says on which line each one is. It copies the document's own
 // sentences and never rewrites them, so nothing in the result can be invented.
 import { detectLanguage, findAmounts, normalize } from "../ai/lexicon.js";
+import { countContacts } from "./contacts.js";
 
 const MAX = 80; // of each kind; more than that is a document to split, not a list to review
 
@@ -170,6 +171,6 @@ export const readDocument = ({ text }) => {
     unsorted: unsorted.slice(0, MAX),
     left: left + Math.max(0, unsorted.length - MAX),
     missing,
-    contacts: (String(text).match(/(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}\.[\w.]{2,60}|(?<!\d)(?:\+213|0)[5-7](?:[\s.-]?\d){8}(?!\d)/g) || []).length,
+    contacts: countContacts(text),
   };
 };

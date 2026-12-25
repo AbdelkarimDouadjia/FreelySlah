@@ -16,6 +16,7 @@ import { drain, execute, handOverRuns, recoverRuns, _resumeForTests, _setRunForT
 import { analyzeRequirements } from "../services/ai/index.js";
 import { findAmounts } from "../services/ai/lexicon.js";
 import { compute } from "../services/agents/compute.js";
+import { countContacts } from "../services/agents/contacts.js";
 import { analyzeTable } from "../services/agents/dataAnalyst.js";
 import { readDocument } from "../services/agents/documentReader.js";
 import { checkDocuments, checkTables } from "../eval/agents/run-agents.js";
@@ -527,6 +528,11 @@ test("data analyst: right totals from a French export, and every doubt is report
   assert.deepEqual(some.breakdown.groups.map((g) => [g.value, g.rows, g.total]), [["Sara", 1, 20], ["Amine", 2, 15], ["@", 2, 6]]);
   assert.equal(some.columns[2].contact, true);
   assert.doesNotMatch(JSON.stringify(some), /example\.com|550123|661234/);
+  // inside a longer cell, and in the few cells of a column that is mostly something else
+  const inside = analyzeTable({ data: "Buyer,Mobile,Amount\nAmine <a.b@example.com>,none given,10\nSara 0550 12 34 56 / 0661 23 45 67,none given,5\nSara,213550123456,5\nAmine,later,1\nAmine,later,1" });
+  assert.deepEqual(inside.columns[0].top, [{ value: "Amine", count: 2 }, { value: "Sara", count: 1 }]);
+  assert.doesNotMatch(JSON.stringify(inside), /example\.com|0550|0661|213550/);
+  assert.equal(countContacts("Call 0550 12 34 56 or +33 6 12 34 56 78, write to a@example.com. Budget 120 000 DA, 12/03/2027, ref 2026-0457."), 3);
   // another choice of columns, one of which does not exist
   const again = analyzeTable({ data, groupBy: "wilaya", measure: "Prix" });
   assert.equal(again.breakdown.by, "Wilaya");
