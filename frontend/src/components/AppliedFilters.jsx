@@ -1,11 +1,12 @@
 import PropTypes from "prop-types";
 import { FiX } from "react-icons/fi";
 import { formatDZD } from "../utils/format";
+import { countryLabel } from "../constants/countries";
 import { t, N_ } from "../i18n";
 
 // The address parameters that are filters. Anything else (search, page, sort, a "utm_source" or
 // "fbclid" added by the site a link was shared on) gets no chip and does not count.
-const FILTERS = ["category", "subCategory", "type", "freelancerType", "skill", "condition", "mode", "covers", "location", "city", "near", "min", "max", "maxRate", "maxDays", "rated", "budgetType", "scopeLevel", "scopeDuration"];
+const FILTERS = ["category", "subCategory", "type", "freelancerType", "skill", "condition", "mode", "covers", "country", "location", "city", "near", "min", "max", "maxRate", "maxDays", "rated", "budgetType", "scopeLevel", "scopeDuration"];
 export const appliedFilters = (params) => [...params.entries()].filter(([k, v]) => v && FILTERS.includes(k));
 
 // Filters that only make sense with another one go away with it
@@ -26,6 +27,7 @@ const describe = (key, value, params) => {
     return km ? t("{{wilaya}} and {{km}} km around", { wilaya: t(value), km }) : t("Nearest to {{wilaya}}", { wilaya: t(value) });
   }
   if (key === "covers") return t("Travels to {{wilaya}}", { wilaya: t(value) });
+  if (key === "country") return countryLabel(value);
   return t(WORDS[value] || value);
 };
 

@@ -13,6 +13,8 @@ import { deleteAccount, deletionBlockers, exportAccount } from "../services/acco
 import { clearAuthCookie } from "../middleware/jwt.js";
 import { asyncHandler, assertId, escapeRegex, idList, isValidId, paginate, pick, toNumber, validate } from "../utils/helpers.js";
 import { sellerChanged } from "../services/sellerIndex.js";
+import { countryMatchFilter, resolveCountry } from "../config/countries.js";
+import { resolveTimeZone } from "../config/timezones.js";
 
 // Fields a user may change on their own profile
 export const EDITABLE_USER_FIELDS = [
@@ -24,6 +26,7 @@ export const EDITABLE_USER_FIELDS = [
   "gender",
   "img",
   "country",
+  "countryCode",
   "city",
   "state",
   "address",
@@ -98,6 +101,33 @@ export const normaliseUserInput = (input) => {
     for (const k of ["weeklyHours", "earliestStart", "maxConcurrentJobs"]) if (raw[k] === "") raw[k] = null;
     data.workPlan = { weeklyHours: null, earliestStart: null, maxConcurrentJobs: null, absences: [], ...validate(workPlanSchema, raw), updatedAt: new Date() };
   }
+  if ("country" in data || "countryCode" in data) {
+    const raw = data.countryCode || data.country;
+    if (raw) {
+      const resolved = resolveCountry(raw);
+      if (!resolved) throw createError(400, "Choose a valid country.");
+      data.country = resolved.name;
+      data.countryCode = resolved.code;
+    } else {
+      delete data.country;
+      delete data.countryCode;
+    }
+  }
+  if ("timezone" in data) {
+    if (!data.timezone) {
+      data.timezone = "";
+    } else {
+      const tz = resolveTimeZone(data.timezone);
+      if (!tz) throw createError(400, "Choose a valid time zone.");
+      data.timezone = tz;
+    }
+  }
+  if (data.phone) {
+    const digits = data.phone.replace(/\D/g, "");
+    if (!/^[+]?[0-9 .\-()]{7,30}$/.test(data.phone) || digits.length < 7 || digits.length > 15) {
+      throw createError(400, "Please enter a valid phone number.");
+    }
+  }
   if ("experienceLevel" in data && !["", "entry", "intermediate", "expert"].includes(data.experienceLevel)) {
     throw createError(400, "Choose an experience level from the list.");
   }
@@ -139,7 +169,7 @@ export const getUsers = asyncHandler(async (req, res) => {
   // sellers who have not said what they do yet are not listed: a client could not judge them
   if (filter.isSeller) filter.$nor = [{ profileTitle: { $in: [null, ""] }, userOccupation: { $in: [null, ""] }, "userStore.storeName": { $in: [null, ""] } }];
   if (q.freelancerType) filter.freelancerType = q.freelancerType;
-  if (q.country) filter.country = new RegExp(`^${escapeRegex(q.country)}$`, "i");
+  if (q.country) filter.$and = [...(filter.$and || []), countryMatchFilter(q.country)];
   if (q.city) filter.$or = [{ city: new RegExp(escapeRegex(q.city), "i") }, { state: new RegExp(escapeRegex(q.city), "i") }];
   if (q.skill) filter["userProfile.userSkills.skill"] = new RegExp(escapeRegex(q.skill), "i");
   if (parsed) {
@@ -148,6 +178,7 @@ export const getUsers = asyncHandler(async (req, res) => {
     const sellers = trades.length ? await Gig.distinct("userId", { isActive: true, $or: trades }) : [];
     const known = tradeWords(parsed);
     filter.$and = [
+      ...(filter.$and || []),
       searchFilter(parsed, "users", {
         fields: ["fname", "lname", "username", "displayName", "userOccupation", "profileTitle", "userProfile.userSkills.skill"],
         location: ["state", "city"],

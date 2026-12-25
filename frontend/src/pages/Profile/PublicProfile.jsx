@@ -13,6 +13,7 @@ import { Card, Container, Spinner, Stars } from "../../components/ui";
 import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { avatar, formatDate, formatDZD, rating, timeAgo, userName, jobTitle } from "../../utils/format";
+import { placeLabel } from "../../constants/countries";
 import { t } from "../../i18n";
 import PageError from "../../components/PageError.jsx";
 
@@ -59,7 +60,7 @@ const PublicProfile = () => {
             </div>
             <dl className="text-sm text-start grid grid-cols-2 gap-2 mt-6 border-t pt-4">
               <dt className="text-gray-500">{t("Location")}</dt>
-              <dd className="text-end">{[u.city, u.country].filter(Boolean).map(name => t(name)).join(", ") || "—"}</dd>
+              <dd className="text-end">{placeLabel(u) || "—"}</dd>
               <dt className="text-gray-500">{t("Member since")}</dt>
               <dd className="text-end">{formatDate(u.createdAt, { year: "numeric", month: "short" })}</dd>
               {!u.isOnline && u.lastSeenAt && (

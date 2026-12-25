@@ -25,10 +25,9 @@ slot, are refused with 400. The seed turns appointments on for the on-site trade
 
 ## Time zone
 
-Algeria is UTC+1 all year, with no daylight saving. Slots are computed in that local time and
-stored in UTC. The pages always show Algerian time (`Africa/Algiers`), whatever the visitor's own
-zone, so the client and the seller read the same hour. The browser test checks this from a browser
-set to New York time.
+All bookings are stored in UTC.
+- **On-site services (Algeria):** slots are computed and shown in Algerian time (`Africa/Algiers`, UTC+1 all year) by default so the client and tradesperson read the same local clock at the site; visitors in another time zone can toggle to their own clock.
+- **Remote services:** slots are computed in the seller's declared IANA time zone (defaulting to `Africa/Algiers`, with full daylight-saving support). The booking panel and Appointments page show remote appointments in the visitor's own time zone (saved profile time zone or browser clock) with an explicit zone/offset label and a one-click toggle to view in the seller's zone. Reminders and notifications format remote appointment times in each recipient's own time zone.
 
 ## Free times
 

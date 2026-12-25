@@ -22,11 +22,18 @@ import {
   freeSlots,
   localTime,
   roleIn,
+  sellerTimeZone,
 } from "../services/booking.js";
+import { DEFAULT_TIME_ZONE, resolveTimeZone } from "../config/timezones.js";
 
 const LINK = "/appointments";
 const other = (role) => (role === "seller" ? "buyer" : "seller");
-const fmt = localTime;
+const fmt = (d, tz) => localTime(d, tz);
+const recipientZone = async (booking, userId) => {
+  if (booking.where?.mode === "onsite") return DEFAULT_TIME_ZONE;
+  const u = await User.findById(userId).select("timezone").lean();
+  return resolveTimeZone(u?.timezone) || DEFAULT_TIME_ZONE;
+};
 
 const loadGig = async (id, session = null) => {
   assertId(id, "Gig");
@@ -43,8 +50,11 @@ export const getSlots = asyncHandler(async (req, res) => {
   const from = req.query.from ? new Date(req.query.from) : new Date();
   if (Number.isNaN(+from)) throw createError(400, "Invalid start date.");
   const days = Math.min(Math.max(Number(req.query.days) || 7, 1), rules.horizonDays);
-  const slots = await freeSlots(gig, { from, days });
-  res.status(200).json({ enabled: true, timeZone: "Africa/Algiers", slotMinutes: rules.slotMinutes, slots });
+  const [seller, slots] = await Promise.all([
+    User.findById(gig.userId).select("timezone").lean(),
+    freeSlots(gig, { from, days }),
+  ]);
+  res.status(200).json({ enabled: true, timeZone: sellerTimeZone(seller, gig), slotMinutes: rules.slotMinutes, slots });
 });
 
 /** Where the appointment happens, checked against the service: remote, or on site within reach. */
@@ -144,10 +154,11 @@ export const createBooking = asyncHandler(async (req, res) => {
     // The seller hears about the visit once it is paid (the request is then theirs to answer)
     return res.status(201).json({ ...booking.toObject(), paymentId: started.payment._id, redirectUrl: started.redirectUrl });
   }
+  const sellerTz = await recipientZone(booking, gig.userId);
   await notify(gig.userId, {
     type: "order",
     title: "New appointment request",
-    message: `${gig.title}: ${fmt(booking.start)}. Confirm or decline it within ${REQUEST_TTL_HOURS} h.`,
+    message: `${gig.title}: ${fmt(booking.start, sellerTz)}. Confirm or decline it within ${REQUEST_TTL_HOURS} h.`,
     link: LINK,
   });
   res.status(201).json(booking);
@@ -167,6 +178,10 @@ export const listBookings = asyncHandler(async (req, res) => {
   let out = list.map((b) => ({ ...b, gig: titles.get(b.gigId) || null, myRole: roleIn(b, req.userId) }));
   out = await attachUsers(out, { field: "buyerId", as: "buyer" });
   out = await attachUsers(out, { field: "sellerId", as: "seller" });
+  out = out.map((b) => ({
+    ...b,
+    timeZone: b.where?.mode === "onsite" ? DEFAULT_TIME_ZONE : sellerTimeZone(b.seller, b.gig),
+  }));
   res.status(200).json(out);
 });
 
@@ -209,7 +224,8 @@ const act = (action, fn, { message }) =>
     const settled = await settleVisit(booking);
     const gig = await Gig.findById(booking.gigId).select("title").lean();
     const to = role === "seller" ? booking.buyerId : booking.sellerId;
-    const text = message(booking, role);
+    const tz = await recipientZone(booking, to);
+    const text = message(booking, role, tz);
     if (text) await notify(to, { type: "order", title: `Appointment: ${gig?.title || ""}`.trim(), message: text, link: LINK });
     res.status(200).json(settled || booking);
   });
@@ -230,7 +246,7 @@ export const confirmBooking = act(
     b.expiresAt = null;
     void session;
   },
-  { message: (b) => `Confirmed for ${fmt(b.start)}.` }
+  { message: (b, _role, tz) => `Confirmed for ${fmt(b.start, tz)}.` }
 );
 
 export const declineBooking = act(
@@ -242,7 +258,7 @@ export const declineBooking = act(
     b.reason = String(req.body.reason || "").slice(0, 500);
     b.pendingChange = null;
   },
-  { message: (b) => `Your request for ${fmt(b.start)} was declined.${b.reason ? ` ${b.reason}` : ""}` }
+  { message: (b, _role, tz) => `Your request for ${fmt(b.start, tz)} was declined.${b.reason ? ` ${b.reason}` : ""}` }
 );
 
 export const cancelBooking = act(
@@ -257,7 +273,7 @@ export const cancelBooking = act(
     b.reason = String(req.body.reason || "").slice(0, 500);
     b.pendingChange = null;
   },
-  { message: (b) => `The appointment of ${fmt(b.start)} was cancelled${b.lateCancel ? " less than 24 h before" : ""}.` }
+  { message: (b, _role, tz) => `The appointment of ${fmt(b.start, tz)} was cancelled${b.lateCancel ? " less than 24 h before" : ""}.` }
 );
 
 // POST /bookings/:id/reschedule { start }: propose another free slot; the other side answers
@@ -273,7 +289,7 @@ export const proposeReschedule = act(
     must(+slot.start !== +b.start, "That is the current time.");
     b.pendingChange = { start: slot.start, end: slot.end, by: role, at: now };
   },
-  { message: (b) => `A new time is proposed: ${fmt(b.pendingChange.start)} instead of ${fmt(b.start)}.` }
+  { message: (b, _role, tz) => `A new time is proposed: ${fmt(b.pendingChange.start, tz)} instead of ${fmt(b.start, tz)}.` }
 );
 
 // POST /bookings/:id/reschedule/accept  (the other side)
@@ -300,7 +316,7 @@ export const acceptReschedule = act(
       b.expiresAt = null;
     }
   },
-  { message: (b) => `New time agreed: ${fmt(b.start)}.` }
+  { message: (b, _role, tz) => `New time agreed: ${fmt(b.start, tz)}.` }
 );
 
 // POST /bookings/:id/reschedule/reject  (the other side rejects, or the proposer withdraws)
@@ -310,7 +326,7 @@ export const rejectReschedule = act(
     must(b.pendingChange?.start, "No new time is proposed.");
     b.pendingChange = null;
   },
-  { message: (b) => `The proposed new time was not kept; the appointment stays at ${fmt(b.start)}.` }
+  { message: (b, _role, tz) => `The proposed new time was not kept; the appointment stays at ${fmt(b.start, tz)}.` }
 );
 
 export const completeBooking = act(

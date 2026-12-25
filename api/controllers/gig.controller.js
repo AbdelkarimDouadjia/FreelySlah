@@ -7,6 +7,7 @@ import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, idList, paginate, pick, toNumber } from "../utils/helpers.js";
 import { attachUsers } from "../services/users.js";
 import { ON_SITE_CATEGORIES } from "../config/catalog.js";
+import { countryMatchFilter } from "../config/countries.js";
 import { sellerChanged } from "../services/sellerIndex.js";
 import { cleanBookingSettings } from "../services/booking.js";
 
@@ -114,6 +115,18 @@ export const getGigs = asyncHandler(async (req, res) => {
   if (q.exclude) filter._id = { $ne: q.exclude };
   if (q.ids !== undefined) filter._id = { $in: idList(q.ids) };
   if (q.location && q.location !== "All") filter.location = new RegExp(`^${escapeRegex(q.location)}$`, "i");
+  if (q.country && q.country !== "All") {
+    const sellersInCountry = await User.distinct("_id", { ...countryMatchFilter(q.country), deletedAt: null, isSuspended: { $ne: true } });
+    const ids = sellersInCountry.map(String);
+    if (filter.userId) {
+      if (!ids.includes(String(filter.userId))) {
+        res.set("X-Total-Count", "0");
+        return res.status(200).json([]);
+      }
+    } else {
+      filter.userId = { $in: ids };
+    }
+  }
   if (q.mode === "onsite") filter.serviceMode = { $in: ["onsite", "both"] };
   if (q.mode === "remote") filter.serviceMode = { $in: ["remote", "both"] };
 

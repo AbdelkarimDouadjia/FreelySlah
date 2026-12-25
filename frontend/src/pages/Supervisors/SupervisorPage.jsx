@@ -7,6 +7,7 @@ import { AuthContext } from "../../context/AuthContext.jsx";
 import { BackLink, Card, Container, Spinner, Stars } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { avatar, formatDate, userName } from "../../utils/format";
+import { countryLabel } from "../../constants/countries";
 import { TrackRecord, VerifiedQualification } from "./FindSupervisor.jsx";
 import { t } from "../../i18n";
 import PageError from "../../components/PageError.jsx";
@@ -84,7 +85,7 @@ const SupervisorPage = () => {
                 <p dir="auto" className="text-[#222]">{p.headline}</p>
                 <p className="text-sm text-gray-500 mt-1">
                   {p.yearsExperience} {t("years managing projects · fee")} {p.minFeePercent}–{p.maxFeePercent}{t("% of the budget ·")}{" "}
-                  {([s.city, s.state].filter(Boolean).length ? [s.city, s.state] : [s.country]).filter(Boolean).map((x) => t(x)).join(", ")}
+                  {([s.city, s.state].filter(Boolean).length ? [s.city, s.state].filter(Boolean).map((x) => t(x)) : [countryLabel(s.countryCode || s.country)]).filter(Boolean).join(", ")}
                 </p>
                 <div className="mt-2">
                   <TrackRecord stats={s.stats} />

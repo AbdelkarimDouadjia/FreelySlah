@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Card, Stars } from "./ui";
 import { AuthContext } from "../context/AuthContext.jsx";
 import { avatar, formatDate, rating, userName, jobTitle } from "../utils/format";
+import { placeLabel } from "../constants/countries";
 import { t } from "../i18n";
 
 const SellerCard = ({ seller, title = t("About the seller") }) => {
@@ -26,7 +27,7 @@ const SellerCard = ({ seller, title = t("About the seller") }) => {
       </Link>
       <dl className="grid grid-cols-2 gap-2 text-sm mt-4">
         <dt className="text-gray-500">{t("Location")}</dt>
-        <dd className="text-end">{[seller.city, seller.country].filter(Boolean).map(name => t(name)).join(", ") || "—"}</dd>
+        <dd className="text-end">{placeLabel(seller) || "—"}</dd>
         {seller.createdAt && (
           <>
             <dt className="text-gray-500">{t("Member since")}</dt>

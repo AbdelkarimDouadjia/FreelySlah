@@ -12,6 +12,8 @@ import { accountMail } from "../services/accountMail.js";
 import { assertPassword, MAX_LENGTH } from "../services/passwordPolicy.js";
 import * as totp from "../services/totp.js";
 import env from "../config/env.js";
+import { resolveCountry } from "../config/countries.js";
+import { resolveTimeZone } from "../config/timezones.js";
 
 const slug = (s = "") =>
   String(s)
@@ -45,6 +47,8 @@ const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email("A valid email is required"),
   password: z.string().max(MAX_LENGTH),
   country: z.string().trim().max(80).optional().default("Algeria"),
+  countryCode: z.string().trim().max(8).optional(),
+  timezone: z.string().trim().max(64).optional(),
   username: z.string().trim().max(40).optional(),
   img: z.string().max(1000).optional(),
 });
@@ -54,9 +58,20 @@ export const register = asyncHandler(async (req, res) => {
   assertPassword(data.password, data);
   if (await User.exists({ email: data.email })) throw createError(409, "An account with this email already exists.");
 
+  const rawCountry = data.countryCode || (data.country && data.country !== "N/A" ? data.country : "Algeria");
+  const resolvedCountry = resolveCountry(rawCountry);
+  if (!resolvedCountry) throw createError(400, "Choose a valid country.");
+  let timezone;
+  if (data.timezone) {
+    timezone = resolveTimeZone(data.timezone);
+    if (!timezone) throw createError(400, "Choose a valid time zone.");
+  }
+
   const user = await User.create({
     ...data,
-    country: data.country && data.country !== "N/A" ? data.country : "Algeria",
+    country: resolvedCountry.name,
+    countryCode: resolvedCountry.code,
+    ...(timezone ? { timezone } : {}),
     username: await uniqueUsername(data.username || `${data.fname}${data.lname}`),
     password: bcrypt.hashSync(data.password, 10),
     lang: siteLanguage(req),
@@ -213,7 +228,7 @@ export const verifyFirebaseIdToken = async (idToken) => {
 };
 
 export const google = asyncHandler(async (req, res) => {
-  const { idToken, country } = req.body || {};
+  const { idToken, country, countryCode, timezone } = req.body || {};
   if (!idToken) throw createError(400, "Missing Google ID token.");
   const claims = await verifyFirebaseIdToken(idToken);
   const email = String(claims.email).toLowerCase();
@@ -232,6 +247,8 @@ export const google = asyncHandler(async (req, res) => {
     return completeLogin(req, res, user);
   }
 
+  const resolvedCountry = resolveCountry(countryCode || country) || { code: "DZ", name: "Algeria" };
+  const resolvedTz = timezone ? resolveTimeZone(timezone) : null;
   const name = String(claims.name || email.split("@")[0]).trim();
   const [first, ...rest] = name.split(/\s+/);
   user = await User.create({
@@ -243,7 +260,9 @@ export const google = asyncHandler(async (req, res) => {
     authProvider: "google",
     hasPassword: false,
     img: claims.picture,
-    country: country || "Algeria",
+    country: resolvedCountry.name,
+    countryCode: resolvedCountry.code,
+    ...(resolvedTz ? { timezone: resolvedTz } : {}),
     isOnline: true,
     emailVerified: googleVerified,
     emailVerifiedAt: googleVerified ? new Date() : undefined,

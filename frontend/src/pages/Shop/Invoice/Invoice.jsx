@@ -5,6 +5,7 @@ import PageError from "../../../components/PageError.jsx";
 import useDocumentTitle from "../../../hooks/useDocumentTitle";
 import newRequest from "../../../utils/newRequest";
 import { ORDER_STATUS, paymentLabel, formatDZD, formatDate, userName } from "../../../utils/format";
+import { placeLabel } from "../../../constants/countries";
 import { t } from "../../../i18n";
 
 /** Printable invoice for an order (buyer, seller or admin). */
@@ -53,7 +54,7 @@ export default function Invoice() {
             <div className="text-end">
               <p className="text-gray-500 mb-1">{t("Seller")}</p>
               <p className="font-medium"><bdi>{o.seller?.userStore?.storeName || userName(o.seller)}</bdi></p>
-              <p>{[o.seller?.city, o.seller?.country].filter(Boolean).map((x) => t(x)).join(", ")}</p>
+              <p>{placeLabel(o.seller)}</p>
             </div>
           </div>
           <table className="w-full text-sm">

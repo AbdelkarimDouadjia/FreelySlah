@@ -71,6 +71,13 @@ await step("filters show as chips and leave one by one; tracking parameters are 
   expect((await desk.getByTestId("applied").count()) === 1, "one chip left");
 });
 
+await step("find talent filters by ISO country code and shows a localized country chip", async () => {
+  await desk.goto(`${BASE}/findtalent?country=DZ`);
+  await results$(desk).waitFor();
+  await desk.getByTestId("applied").filter({ hasText: "Algeria" }).waitFor();
+  expect((await results$(desk).locator("article").count()) >= 1, "seeded Algerian talent shown");
+});
+
 await step("a visitor's saved service moves into the account at sign-in", async () => {
   await desk.goto(`${BASE}/service/${(await (await desk.request.get(`${BASE}/api/gigs?limit=1`)).json())[0]._id}`);
   const title = await desk.getByRole("heading", { level: 1 }).innerText();

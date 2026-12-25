@@ -3524,5 +3524,15 @@
  "Overdue": "En retard",
  "Contact details: not repeated here": "Coordonnées : non reprises ici",
  "It counts phone numbers and emails but does not repeat them, unless you group by that column.": "Il compte les numéros de téléphone et les e-mails sans les répéter, sauf si vous regroupez par cette colonne.",
- "Contact details": "Coordonnées"
+ "Contact details": "Coordonnées",
+ "Times are in {{zone}}.": "Les horaires sont affichés en {{zone}}.",
+ "Show in Algerian time": "Afficher à l'heure algérienne",
+ "Show in {{zone}}": "Afficher en {{zone}}",
+ "Your time zone ({{zone}}). Days you mark as absent in your availability are never offered.": "Votre fuseau horaire ({{zone}}). Les jours d'absence déclarés dans vos disponibilités ne sont jamais proposés.",
+ "Change time zone": "Changer de fuseau horaire",
+ "Times are in {{zone}}. On-site visits stay in Algerian time.": "Les horaires sont affichés en {{zone}}. Les visites sur place restent à l'heure algérienne.",
+ "All countries": "Tous les pays",
+ "Time zone": "Fuseau horaire",
+ "Default (Africa/Algiers)": "Par défaut (Africa/Algiers)",
+ "Use my device's time zone ({{zone}})": "Utiliser le fuseau horaire de mon appareil ({{zone}})"
 }

@@ -14,6 +14,7 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { dropDraft, readDraft, writeDraft } from "../../utils/drafts";
 import { avatar, formatDate, timeAgo, userName, jobTitle } from "../../utils/format";
+import { placeLabel } from "../../constants/countries";
 import i18n, { langInfo, t as tr, N_ } from "../../i18n";
 import "./message.css";
 
@@ -517,7 +518,7 @@ const Message = () => {
             {!conversation.isGroup && other && (
               <>
                 {jobTitle(other) && <p><bdi>{jobTitle(other)}</bdi></p>}
-                {(other.city || other.country) && <p className="muted">{[other.city, other.country].filter(Boolean).map((x) => tr(x)).join(", ")}</p>}
+                {(other.city || other.country || other.countryCode) && <p className="muted">{placeLabel(other)}</p>}
                 {other.ratingCount > 0 && <Stars value={other.ratingSum / other.ratingCount} count={other.ratingCount} />}
               </>
             )}

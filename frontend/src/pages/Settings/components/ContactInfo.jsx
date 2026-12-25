@@ -5,10 +5,11 @@ import { toast } from "react-toastify";
 import { AuthContext } from "../../../context/AuthContext";
 import { WILAYAS } from "../../../constants/catalog";
 import { countryOptions } from "../../../constants/countries";
+import { browserTimeZone, timeZoneOptions } from "../../../utils/algiersTime";
 import newRequest, { getErrorMessage } from "../../../utils/newRequest";
-import { t } from "../../../i18n";
+import i18n, { t } from "../../../i18n";
 
-const KEYS = ["fname", "lname", "phone", "country", "state", "city", "address", "zipCode"];
+const KEYS = ["fname", "lname", "phone", "country", "state", "city", "address", "zipCode", "timezone"];
 // older profiles saved the text "N/A" for a missing value
 const clean = (v) => (!v || v === "N/A" ? "" : String(v));
 // older profiles saved an international number without its "+" (213550123456)
@@ -22,7 +23,10 @@ const ContactInfo = () => {
   );
   const [form, setForm] = useState(saved);
   const [saving, setSaving] = useState(false);
-  const countries = useMemo(() => countryOptions(document.documentElement.lang || "en"), []);
+  const lang = i18n.language || "en";
+  const countries = useMemo(() => countryOptions(lang), [lang]);
+  const zones = useMemo(() => timeZoneOptions(), []);
+  const deviceTz = useMemo(() => browserTimeZone(), []);
   const algeria = form.country === "Algeria";
   const changed = KEYS.some((k) => form[k] !== saved[k]);
   const set = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
@@ -69,7 +73,7 @@ const ContactInfo = () => {
             </div>
           </div>
           <div className="st-form">
-            {field("phone", t("Phone"), { type: "tel", dir: "ltr", autoComplete: "tel", placeholder: "0550 12 34 56", maxLength: 20, pattern: "[+]?[0-9 .\\-]{9,19}", title: t("Please enter a valid phone number.") })}
+            {field("phone", t("Phone"), { type: "tel", dir: "ltr", autoComplete: "tel", placeholder: algeria ? "0550 12 34 56" : "+33 6 12 34 56 78", maxLength: 30, pattern: "[+]?[0-9 .\\-()]{7,28}", title: t("Please enter a valid phone number.") })}
             <label className="st-field">
               {t("Country")}
               <select value={form.country} onChange={(e) => setForm((p) => ({ ...p, country: e.target.value, state: "" }))} autoComplete="country-name">
@@ -89,6 +93,18 @@ const ContactInfo = () => {
             {field("city", t("City / commune"), { autoComplete: "address-level2" })}
             {field("address", t("Street address"), { maxLength: 200, autoComplete: "street-address" })}
             {field("zipCode", t("Postal code"), { maxLength: 12, autoComplete: "postal-code" })}
+            <label className="st-field">
+              {t("Time zone")}
+              <select value={form.timezone} onChange={set("timezone")}>
+                <option value="">{t("Default (Africa/Algiers)")}</option>
+                {zones.map((z) => <option key={z.value} value={z.value}>{z.label}</option>)}
+              </select>
+              {deviceTz && form.timezone !== deviceTz && (
+                <button type="button" className="text-xs underline text-start mt-1" onClick={() => setForm((p) => ({ ...p, timezone: deviceTz }))}>
+                  {t("Use my device's time zone ({{zone}})", { zone: deviceTz })}
+                </button>
+              )}
+            </label>
           </div>
         </section>
 

@@ -7,6 +7,7 @@ import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner } from "..
 import { CATEGORIES, WILAYAS } from "../../constants/catalog";
 import newRequest from "../../utils/newRequest";
 import { avatar, userName } from "../../utils/format";
+import { countryLabel } from "../../constants/countries";
 import { t } from "../../i18n";
 
 export const TrackRecord = ({ stats }) => (
@@ -88,7 +89,7 @@ const FindSupervisor = () => {
                     <p dir="auto" className="text-sm text-[#222]">{s.supervisorProfile.headline}</p>
                     <p className="text-xs text-gray-500 mt-1">
                       {s.supervisorProfile.yearsExperience} {t("years · fee")} {s.supervisorProfile.minFeePercent}–{s.supervisorProfile.maxFeePercent}% ·{" "}
-                      {([s.city, s.state].filter(Boolean).length ? [s.city, s.state] : [s.country]).filter(Boolean).map((x) => t(x)).join(", ")}
+                      {([s.city, s.state].filter(Boolean).length ? [s.city, s.state].filter(Boolean).map((x) => t(x)) : [countryLabel(s.countryCode || s.country)]).filter(Boolean).join(", ")}
                       {!s.supervisorProfile.available && t(" · not available now")}
                     </p>
                     <div className="mt-2">

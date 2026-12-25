@@ -14,6 +14,7 @@ import { closeConnections } from "../services/socket.js";
 import { sellerChanged } from "../services/sellerIndex.js";
 import AdminAudit from "../models/adminAudit.model.js";
 import Report, { REPORT_STATUSES } from "../models/report.model.js";
+import { resolveCountry } from "../config/countries.js";
 import createError from "../utils/createError.js";
 import { asyncHandler, assertId, escapeRegex, paginate, roundMoney, validate } from "../utils/helpers.js";
 import { completeOrder, refundOrder, settleRefund } from "../services/orders.js";
@@ -116,15 +117,20 @@ const createSchema = z.object({
   role: z.enum(["user", "admin"]).optional().default("user"),
   isSeller: z.boolean().optional().default(false),
   country: z.string().optional().default("Algeria"),
+  countryCode: z.string().optional(),
 });
 
 export const createUser = asyncHandler(async (req, res) => {
   const data = validate(createSchema, req.body);
   assertPassword(data.password, data);
   if (await User.exists({ email: data.email })) throw createError(409, "Email already in use.");
+  const resolvedCountry = resolveCountry(data.countryCode || data.country);
+  if (!resolvedCountry) throw createError(400, "Choose a valid country.");
   const base = `${data.fname}${data.lname}`.toLowerCase().replace(/[^a-z0-9]/g, "") || "user";
   const user = await User.create({
     ...data,
+    country: resolvedCountry.name,
+    countryCode: resolvedCountry.code,
     username: `${base}${Date.now().toString(36).slice(-5)}`,
     password: bcrypt.hashSync(data.password, 10),
     profileCompleted: true,
