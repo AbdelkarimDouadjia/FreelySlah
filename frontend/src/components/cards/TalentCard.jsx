@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import "./directory.css";
 import ReviewMark from "./ReviewMark";
 import { avatar, formatDZD, userName, jobTitle } from "../../utils/format";
+import { placeLabel } from "../../constants/countries";
 import { t } from "../../i18n";
 import Distance from "../Distance.jsx";
 import SaveButton from "../SaveButton.jsx";
@@ -33,7 +34,7 @@ const TalentCard = ({ user, heading: Heading = "h3" }) => {
         </div>
       )}
       <div className="sample-end text-sm text-gray-500">
-        <span className="truncate">{[user.city, user.country].filter(Boolean).map(name => t(name)).join(", ")}</span>
+        <span className="truncate">{placeLabel(user)}</span>
         {user.distanceKm > 0 && <Distance km={user.distanceKm} />}
         {user.hourlyRateFrom ? <b className="text-[#222]">{formatDZD(user.hourlyRateFrom)}{t("/hr")}</b> : null}
       </div>

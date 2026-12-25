@@ -1,15 +1,20 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
+import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Card } from "./ui";
+import { useAuth } from "../context/AuthContext.jsx";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
+import { TIME_ZONE, timeZoneLabel } from "../utils/algiersTime";
 import { t, N_ } from "../i18n";
 
 // 0 = Sunday; the Algerian working week runs Sunday to Thursday
 const WEEKDAYS = [N_("Sun"), N_("Mon"), N_("Tue"), N_("Wed"), N_("Thu"), N_("Fri"), N_("Sat")];
 
-/** The seller's appointment settings for one service (hours are Algerian time). */
+/** The seller's appointment settings for one service (in the seller's time zone, or Algerian time for on-site). */
 export default function BookingSettings({ gig, onSaved }) {
+  const { currentUser } = useAuth();
+  const sellerTz = gig.serviceMode === "onsite" ? TIME_ZONE : (currentUser?.timezone || TIME_ZONE);
   const b = gig.booking || {};
   const [form, setForm] = useState({
     enabled: !!b.enabled,
@@ -79,7 +84,17 @@ export default function BookingSettings({ gig, onSaved }) {
               <input className="input" type="number" min={1} max={90} value={form.horizonDays} onChange={set("horizonDays")} />
             </label>
           </div>
-          <p className="text-xs text-gray-500">{t("Algerian time. Days you mark as absent in your availability are never offered.")}</p>
+          <p className="text-xs text-gray-500">
+            {sellerTz === TIME_ZONE
+              ? t("Algerian time. Days you mark as absent in your availability are never offered.")
+              : t("Your time zone ({{zone}}). Days you mark as absent in your availability are never offered.", { zone: timeZoneLabel(sellerTz) })}
+            {gig.serviceMode !== "onsite" && (
+              <>
+                {" "}
+                <Link className="underline text-fs-brand" to="/settings">{t("Change time zone")}</Link>
+              </>
+            )}
+          </p>
         </div>
       )}
       <button className="btn-outline w-full mt-3" disabled={busy} onClick={save}>

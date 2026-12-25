@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { ErrorState, Stars } from "./ui";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { avatar, formatDate, userName } from "../utils/format";
+import { countryLabel } from "../constants/countries";
 import { t } from "../i18n";
 
 /** Reviews for a gig/product (`itemId`) or for a seller (`sellerId`). */
@@ -51,7 +52,7 @@ const ReviewsList = ({ itemId, sellerId, title }) => {
                 <div>
                   <p className="font-medium text-sm"><bdi>{userName(r.user)}</bdi></p>
                   <p className="text-xs text-gray-500">
-                    {r.user?.country ? `${t(r.user.country)} · ` : ""} {formatDate(r.createdAt)}
+                    {r.user?.countryCode || r.user?.country ? `${countryLabel(r.user.countryCode || r.user.country)} · ` : ""} {formatDate(r.createdAt)}
                   </p>
                 </div>
               </div>

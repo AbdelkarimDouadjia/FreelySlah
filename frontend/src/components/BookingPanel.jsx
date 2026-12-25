@@ -9,7 +9,7 @@ import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { WILAYAS } from "../constants/catalog";
 import PaymentMethods, { goToPayment } from "./PaymentMethods.jsx";
 import { formatDZD } from "../utils/format";
-import { dayKey, dayLabel, timeLabel } from "../utils/algiersTime";
+import { TIME_ZONE, browserTimeZone, dayKey, dayLabel, timeLabel, timeZoneLabel } from "../utils/algiersTime";
 import { t } from "../i18n";
 
 const DAY = 86400000;
@@ -30,6 +30,7 @@ export default function BookingPanel({ gig }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [provider, setProvider] = useState("");
+  const [tzMode, setTzMode] = useState("auto"); // "auto" | "mine" | "service"
   // A service priced on quote books paid inspection visits: its first package is the visit fee
   const fee = gig.priceOnQuote ? gig.pricingTiers?.[0]?.price || 0 : 0;
   const from = useMemo(() => new Date(Date.now() + week * WEEK * DAY).toISOString(), [week]);
@@ -38,15 +39,22 @@ export default function BookingPanel({ gig }) {
     queryFn: async () => (await newRequest.get(`/bookings/slots`, { params: { gigId: gig._id, from, days: WEEK } })).data,
   });
 
+  const serviceTz = mode === "onsite" ? TIME_ZONE : (data?.timeZone || TIME_ZONE);
+  const myTz = currentUser?.timezone || browserTimeZone();
+  // On-site visits default to the physical site's time (Algeria); remote appointments default to the visitor's own clock
+  const defaultTz = mode === "onsite" ? serviceTz : myTz;
+  const activeTz = tzMode === "mine" ? myTz : tzMode === "service" ? serviceTz : defaultTz;
+  const otherTz = activeTz === myTz ? serviceTz : myTz;
+
   const days = useMemo(() => {
     const m = new Map();
     for (const s of data?.slots || []) {
-      const k = dayKey(s.start);
+      const k = dayKey(s.start, activeTz);
       if (!m.has(k)) m.set(k, []);
       m.get(k).push(s);
     }
     return [...m.values()];
-  }, [data]);
+  }, [data, activeTz]);
 
   const send = async () => {
     if (!currentUser) return navigate(`/login?next=${encodeURIComponent(`/service/${gig._id}`)}`);
@@ -73,7 +81,22 @@ export default function BookingPanel({ gig }) {
           {t("Visit fee: {{fee}}, held in escrow. The seller then sends you a quote for the work.", { fee: formatDZD(fee) })}
         </p>
       )}
-      <p className="text-xs text-gray-500 mt-1">{t("Times are in Algerian time.")}</p>
+      <p className="text-xs text-gray-500 mt-1" data-testid="booking-tz">
+        {activeTz === TIME_ZONE ? t("Times are in Algerian time.") : t("Times are in {{zone}}.", { zone: timeZoneLabel(activeTz) })}
+        {myTz !== serviceTz && (
+          <>
+            {" "}
+            <button
+              type="button"
+              className="underline text-fs-brand"
+              data-testid="booking-tz-toggle"
+              onClick={() => setTzMode(activeTz === myTz ? "service" : "mine")}
+            >
+              {otherTz === TIME_ZONE ? t("Show in Algerian time") : t("Show in {{zone}}", { zone: timeZoneLabel(otherTz) })}
+            </button>
+          </>
+        )}
+      </p>
       <div className="flex items-center justify-between mt-3 text-sm">
         <button className="text-fs-brand disabled:text-gray-300" disabled={week === 0} onClick={() => { setChosen(null); setWeek(week - 1); }}>
           {t("← Earlier")}
@@ -91,8 +114,8 @@ export default function BookingPanel({ gig }) {
       ) : (
         <div className="mt-3 space-y-3 max-h-72 overflow-y-auto">
           {days.map((list) => (
-            <div key={dayKey(list[0].start)}>
-              <p className="text-xs font-medium text-gray-600 mb-1">{dayLabel(list[0].start)}</p>
+            <div key={dayKey(list[0].start, activeTz)}>
+              <p className="text-xs font-medium text-gray-600 mb-1">{dayLabel(list[0].start, activeTz)}</p>
               <div className="flex flex-wrap gap-1.5">
                 {list.map((s) => (
                   <button
@@ -103,7 +126,7 @@ export default function BookingPanel({ gig }) {
                       chosen === s.start ? "bg-[#222] text-white border-[#222]" : "border-[#E9E9E9] hover:border-fs-brand"
                     }`}
                   >
-                    {timeLabel(s.start)}
+                    {timeLabel(s.start, activeTz)}
                   </button>
                 ))}
               </div>
@@ -113,7 +136,7 @@ export default function BookingPanel({ gig }) {
       )}
       {chosen && (
         <div className="mt-4 space-y-2 text-sm">
-          <p role="status" className="chosen-time">{t("Time selected")} <bdi>{dayLabel(chosen)} {timeLabel(chosen)}</bdi></p>
+          <p role="status" className="chosen-time">{t("Time selected")} <bdi>{dayLabel(chosen, activeTz)} {timeLabel(chosen, activeTz)}</bdi></p>
           {gig.serviceMode === "both" && (
             <select className="input" aria-label={t("Where the work happens")} value={mode} onChange={(e) => setMode(e.target.value)}>
               <option value="remote">{t("Online")}</option>
@@ -142,8 +165,8 @@ export default function BookingPanel({ gig }) {
           )}
           <button className="btn-primary w-full" disabled={busy || (mode === "onsite" && !wilaya) || (fee > 0 && currentUser && !provider)} onClick={send}>
             {fee > 0
-              ? t("Pay {{fee}} and request {{time}}", { fee: formatDZD(fee), time: `${dayLabel(chosen)} ${timeLabel(chosen)}` })
-              : t("Request {{time}}", { time: `${dayLabel(chosen)} ${timeLabel(chosen)}` })}
+              ? t("Pay {{fee}} and request {{time}}", { fee: formatDZD(fee), time: `${dayLabel(chosen, activeTz)} ${timeLabel(chosen, activeTz)}` })
+              : t("Request {{time}}", { time: `${dayLabel(chosen, activeTz)} ${timeLabel(chosen, activeTz)}` })}
           </button>
         </div>
       )}

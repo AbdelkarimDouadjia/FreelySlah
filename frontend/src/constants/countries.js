@@ -1,5 +1,7 @@
 // ISO code and the English name accounts store. The label is the browser's own translation (countryOptions).
-const COUNTRIES = {
+import i18n, { t } from "../i18n";
+
+export const COUNTRIES = {
   AF: "Afghanistan",
   AX: "Aland Islands",
   AL: "Albania",
@@ -252,10 +254,40 @@ const COUNTRIES = {
   SX: "Sint Maarten (Dutch part)",
 };
 
-/** [{ value, label }] in the visitor's language and alphabet, Algeria first. */
-export function countryOptions(lang) {
+const NAME_TO_CODE = Object.fromEntries(Object.entries(COUNTRIES).map(([code, name]) => [name.toLowerCase(), code]));
+
+/** ISO-3166-1 alpha-2 code for a stored country name or code, or "" if unknown. */
+export function countryCodeOf(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const upper = raw.toUpperCase();
+  if (upper.length === 2 && COUNTRIES[upper]) return upper;
+  return NAME_TO_CODE[raw.toLowerCase()] || "";
+}
+
+/** Localized country name in the current interface language (falls back to the stored text). */
+export function countryLabel(value, lang = i18n.language || "en") {
+  const code = countryCodeOf(value);
+  if (!code) return value ? t(value) : "";
+  try {
+    return new Intl.DisplayNames([lang, "en"], { type: "region" }).of(code) || COUNTRIES[code];
+  } catch {
+    return COUNTRIES[code];
+  }
+}
+
+/** "Algiers, Algeria" / "الجزائر العاصمة، الجزائر" / "Paris, France" with localized country. */
+export function placeLabel(user, lang = i18n.language || "en") {
+  if (!user) return "";
+  const city = user.city ? t(user.city) : "";
+  const country = countryLabel(user.countryCode || user.country, lang);
+  return [city, country].filter(Boolean).join(", ");
+}
+
+/** [{ value, code, label }] in the visitor's language and alphabet, Algeria first. */
+export function countryOptions(lang = i18n.language || "en") {
   const names = new Intl.DisplayNames([lang, "en"], { type: "region" });
-  const list = Object.entries(COUNTRIES).map(([code, value]) => ({ value, label: names.of(code) }));
+  const list = Object.entries(COUNTRIES).map(([code, value]) => ({ value, code, label: names.of(code) }));
   list.sort((a, b) => (b.value === "Algeria") - (a.value === "Algeria") || a.label.localeCompare(b.label, lang));
   return list;
 }

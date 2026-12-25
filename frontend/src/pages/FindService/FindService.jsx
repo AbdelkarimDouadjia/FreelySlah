@@ -1,10 +1,12 @@
+import { useMemo } from "react";
 import ListingLayout, { FilterGroup, LocationFilter, RangeFilter, SelectFilter } from "../../components/ListingLayout.jsx";
 import GigCard from "../../components/cards/GigCard.jsx";
 import useList from "../../hooks/useList";
 import useQueryParams from "../../hooks/useQueryParams";
 import { CATEGORIES, WILAYAS } from "../../constants/catalog";
+import { countryOptions } from "../../constants/countries";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { t, N_ } from "../../i18n";
+import i18n, { t, N_ } from "../../i18n";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import CategoryIcon from "../../components/CategoryIcon.jsx";
@@ -62,6 +64,8 @@ Strip.propTypes = { q: PropTypes.object.isRequired, setQ: PropTypes.func.isRequi
 
 const FindService = () => {
   const [q, setQ] = useQueryParams();
+  const lang = i18n.language || "en";
+  const countries = useMemo(() => countryOptions(lang), [lang]);
   // a search is answered best match first unless the visitor chose an order
   const order = q.sort || (q.search ? "relevance" : "newest");
   const atMyPlace = q.mode === "onsite";
@@ -76,7 +80,7 @@ const FindService = () => {
     mode: q.mode,
     maxDays: q.maxDays,
     rated: q.rated,
-    ...(atMyPlace && q.covers ? { covers: q.covers } : { location: q.location, near: q.near, radius: q.radius }),
+    ...(atMyPlace && q.covers ? { covers: q.covers } : { location: q.location, country: q.country, near: q.near, radius: q.radius }),
     page,
     limit: LIMIT,
   });
@@ -136,9 +140,24 @@ const FindService = () => {
               <CoversFilter value={q.covers} onChange={(covers) => setQ({ covers, location: "", near: "", radius: "" })} />
             </FilterGroup>
           ) : (
-            <FilterGroup label={t("Seller location")}>
-              <LocationFilter q={q} setQ={setQ} />
-            </FilterGroup>
+            <>
+              <FilterGroup label={t("Country")}>
+                <select
+                  className="form-input"
+                  aria-label={t("Country")}
+                  value={q.country || ""}
+                  onChange={(e) => setQ({ country: e.target.value })}
+                >
+                  <option value="">{t("All countries")}</option>
+                  {countries.map((c) => (
+                    <option key={c.code} value={c.code}>{c.label}</option>
+                  ))}
+                </select>
+              </FilterGroup>
+              <FilterGroup label={t("Seller location")}>
+                <LocationFilter q={q} setQ={setQ} />
+              </FilterGroup>
+            </>
           )}
           <FilterGroup label={t("Budget (starting price)")}>
             <RangeFilter key={`${q.min}-${q.max}`} min={q.min} max={q.max} onApply={(min, max) => setQ({ min, max })} />

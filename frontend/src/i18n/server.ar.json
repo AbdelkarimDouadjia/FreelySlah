@@ -1078,6 +1078,9 @@
   "Agreed milestones never funded: {{1}}. Fund them, or cancel them with an amendment.": "مراحل متفق عليها لم تُموَّل قط: {{1}}. موّلها، أو ألغها بتعديل على العقد.",
   "A freelancer left the project. Open tasks that need a new assignee: {{1}}.": "غادر مستقل المشروع. مهام مفتوحة تحتاج إلى مكلف جديد: {{1}}.",
   "A freelancer left \"{{1}}\". Open tasks that need a new assignee: {{2}}.": "غادر مستقل «{{1}}». مهام مفتوحة تحتاج إلى مكلف جديد: {{2}}.",
-  "A {{1}} payment of {{2}} DZD couldn't start all its orders ({{3}}). Refund the buyer.": "لم يتمكن دفع {{1}} بقيمة {{2}} دج من بدء كل طلباته ({{3}}). أعد المبلغ إلى المشتري."
+  "A {{1}} payment of {{2}} DZD couldn't start all its orders ({{3}}). Refund the buyer.": "لم يتمكن دفع {{1}} بقيمة {{2}} دج من بدء كل طلباته ({{3}}). أعد المبلغ إلى المشتري.",
+  "Choose a valid country.": "اختر بلدًا صحيحًا.",
+  "Choose a valid time zone.": "اختر منطقة زمنية صحيحة.",
+  "Please enter a valid phone number.": "أدخل رقم هاتف صحيحًا."
  }
 }

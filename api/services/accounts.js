@@ -89,6 +89,7 @@ export const deleteAccount = async (userId, { by = "self" } = {}) => {
           phone: 1,
           address: 1,
           zipCode: 1,
+          timezone: 1,
           dob: 1,
           gender: 1,
           userIdType: 1,

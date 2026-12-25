@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { resolveCountry } from "../config/countries.js";
 const { Schema } = mongoose;
 
 const opt = (type = String) => ({ type, required: false });
@@ -60,6 +61,7 @@ const userSchema = new Schema(
     gender: opt(),
     img: opt(),
     country: { type: String, default: "Algeria" },
+    countryCode: { type: String, default: "DZ", index: true },
     city: opt(),
     state: opt(),
     address: opt(),
@@ -265,11 +267,11 @@ userSchema.virtual("rating").get(function rating() {
 
 /** Fields safe to show to other users. */
 export const PUBLIC_USER_FIELDS =
-  "username displayName fname lname img country city state desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability workPlan experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified verifiedTrades createdAt role supervisorProfile supervisorQualifications";
+  "username displayName fname lname img country countryCode city state timezone desc userOccupation isSeller freelancerType profileTitle hourlyRateFrom hourlyRateTo availability workPlan experienceLevel linkedAccounts userProfile userStore isOnline lastSeenAt ratingSum ratingCount isIdVerified verifiedTrades createdAt role supervisorProfile supervisorQualifications";
 
 /** Minimal card used when embedding a user in lists (gigs, products, projects…). */
 export const USER_CARD_FIELDS =
-  "username displayName fname lname img country city isSeller freelancerType userOccupation isOnline ratingSum ratingCount userStore.storeName verifiedTrades";
+  "username displayName fname lname img country countryCode city timezone isSeller freelancerType userOccupation isOnline ratingSum ratingCount userStore.storeName verifiedTrades";
 
 // Keep the location copied on the seller's gigs in sync with their profile
 const syncGigLocation = async (id) => {
@@ -289,6 +291,13 @@ userSchema.post("save", async function afterSave(doc) {
 });
 userSchema.pre("save", function beforeSave() {
   this.$locals.locationChanged = this.isModified("state") || this.isModified("city") || this.isModified("isSeller");
+  if (this.isNew || this.isModified("country") || this.isModified("countryCode")) {
+    const hit = resolveCountry(this.isModified("countryCode") && this.countryCode ? this.countryCode : this.country || this.countryCode);
+    if (hit) {
+      this.country = hit.name;
+      this.countryCode = hit.code;
+    }
+  }
 });
 
 export default mongoose.model("User", userSchema);

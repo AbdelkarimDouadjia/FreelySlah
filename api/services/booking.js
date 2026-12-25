@@ -1,7 +1,7 @@
 // Appointments with a seller: free slots, booking without double booking, rescheduling.
 //
-// Time zone: Algeria is UTC+1 all year (no daylight saving), so a seller's "09:00" is 08:00 UTC
-// every day. Slots are computed in that local time and stored in UTC.
+// Time zone: slots are computed in the seller's IANA time zone (defaulting to Africa/Algiers, and
+// always Africa/Algiers for on-site Algerian services) and stored in UTC.
 import Booking from "../models/booking.model.js";
 import Gig from "../models/gig.model.js";
 import User from "../models/user.model.js";
@@ -9,13 +9,18 @@ import Notification from "../models/notification.model.js";
 import { withTransaction } from "./db.js";
 import { emitToUser } from "./socket.js";
 import createError from "../utils/createError.js";
+import { DEFAULT_TIME_ZONE, addCalendarDays, formatInTimeZone, resolveTimeZone, zonedParts, zonedWallTimeToUtc } from "../config/timezones.js";
 
-export const TZ_OFFSET_MIN = 60; // Africa/Algiers
+export const TZ_OFFSET_MIN = 60; // Africa/Algiers default (kept for callers)
 export const REQUEST_TTL_HOURS = 48; // an unanswered request frees its slot after this
 export const LATE_CANCEL_HOURS = 24; // cancelling a confirmed booking closer than this is "late"
 export const NO_SHOW_GRACE_MIN = 15; // a no-show can be reported this long after the start
 const MIN = 60_000;
 const DAY = 86_400_000;
+
+/** The IANA time zone in which a service's booking hours are interpreted. */
+export const sellerTimeZone = (seller, gig = null) =>
+  gig?.serviceMode === "onsite" ? DEFAULT_TIME_ZONE : resolveTimeZone(seller?.timezone) || DEFAULT_TIME_ZONE;
 
 const hm = (s, fallback) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(s ?? ""));
@@ -98,7 +103,7 @@ export const freeSlots = async (gig, { from = new Date(), days = null, now = new
   if (end <= start) return [];
 
   const [seller, held] = await Promise.all([
-    User.findById(gig.userId).select("workPlan").session(session).lean(),
+    User.findById(gig.userId).select("workPlan timezone").session(session).lean(),
     Booking.find({
       $and: [
         busyFilter(gig.userId, now),
@@ -118,16 +123,18 @@ export const freeSlots = async (gig, { from = new Date(), days = null, now = new
   const busy = busyIntervals(held, { except });
   for (const a of seller?.workPlan?.absences || []) busy.push([+new Date(a.from), +new Date(a.to)]);
 
-  const off = TZ_OFFSET_MIN * MIN;
+  const tz = sellerTimeZone(seller, gig);
   const slots = [];
-  // Walk local calendar days: local midnight = UTC midnight of the local date minus the offset
-  const firstLocal = new Date(start + off);
-  let dayStart = Date.UTC(firstLocal.getUTCFullYear(), firstLocal.getUTCMonth(), firstLocal.getUTCDate()) - off;
-  for (; dayStart < end; dayStart += DAY) {
-    const weekday = new Date(dayStart + off).getUTCDay();
-    if (!rules.days.includes(weekday)) continue;
+  // Walk local calendar days in the seller's IANA time zone (handles DST transitions accurately)
+  const first = zonedParts(start, tz);
+  for (let d = 0; d <= 95; d++) {
+    const day = addCalendarDays(first.year, first.month, first.day, d);
+    const dayStart = zonedWallTimeToUtc(day.year, day.month, day.day, 0, 0, tz) ?? zonedWallTimeToUtc(day.year, day.month, day.day, 3, 0, tz);
+    if (dayStart != null && dayStart >= end) break;
+    if (!rules.days.includes(day.weekday)) continue;
     for (let m = rules.from; m + rules.slotMinutes <= rules.to; m += rules.slotMinutes) {
-      const s = dayStart + m * MIN;
+      const s = zonedWallTimeToUtc(day.year, day.month, day.day, Math.floor(m / 60), m % 60, tz);
+      if (s == null) continue;
       const e = s + rules.slotMinutes * MIN;
       if (s < start || s >= end) continue;
       if (overlaps(s, e, busy)) continue;
@@ -168,11 +175,8 @@ export const expireBookings = async (filter = {}, now = new Date()) => {
   return r.modifiedCount;
 };
 
-/** "27/12/2026 14:00", in Algerian time: the text is read there, whatever the server's clock. */
-export const localTime = (d) => {
-  const [date, time] = new Date(+new Date(d) + TZ_OFFSET_MIN * MIN).toISOString().split("T");
-  return `${date.split("-").reverse().join("/")} ${time.slice(0, 5)}`;
-};
+/** "27/12/2026 14:00", in the recipient's time zone (default Africa/Algiers). */
+export const localTime = (d, timeZone = DEFAULT_TIME_ZONE) => formatInTimeZone(d, timeZone);
 
 export const REMIND_BEFORE_HOURS = 24;
 const JUST_AGREED_MS = 2 * 3600_000;
@@ -195,10 +199,11 @@ export const remindBookings = async (now = new Date()) => {
         const b = await Booking.findOneAndUpdate({ ...due, _id }, { $set: { remindedAt: now } }, { returnDocument: "after", timestamps: false, session }).lean();
         if (!b) return null;
         const gig = await Gig.findById(b.gigId).select("title").session(session).lean();
-        const buyer = await User.findById(b.buyerId).select("fname displayName").session(session).lean();
-        const seller = await User.findById(b.sellerId).select("fname displayName").session(session).lean();
-        const reminder = (userId, person) => ({ userId, type: "order", title: `Reminder: appointment on ${localTime(b.start)}`, message: `Your appointment for "${gig?.title || ""}" with ${nameOf(person)}.`, link: "/appointments" });
-        return Notification.create([reminder(b.buyerId, seller), reminder(b.sellerId, buyer)], { session, ordered: true });
+        const buyer = await User.findById(b.buyerId).select("fname displayName timezone").session(session).lean();
+        const seller = await User.findById(b.sellerId).select("fname displayName timezone").session(session).lean();
+        const tzFor = (u) => (b.where?.mode === "onsite" ? DEFAULT_TIME_ZONE : resolveTimeZone(u?.timezone) || DEFAULT_TIME_ZONE);
+        const reminder = (userId, recipient, person) => ({ userId, type: "order", title: `Reminder: appointment on ${localTime(b.start, tzFor(recipient))}`, message: `Your appointment for "${gig?.title || ""}" with ${nameOf(person)}.`, link: "/appointments" });
+        return Notification.create([reminder(b.buyerId, buyer, seller), reminder(b.sellerId, seller, buyer)], { session, ordered: true });
       });
       if (!sent) continue;
       for (const n of sent) emitToUser(n.userId, "notification:new", n);

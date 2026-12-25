@@ -1078,6 +1078,9 @@
   "Agreed milestones never funded: {{1}}. Fund them, or cancel them with an amendment.": "Étapes convenues jamais financées : {{1}}. Financez-les, ou annulez-les par un avenant.",
   "A freelancer left the project. Open tasks that need a new assignee: {{1}}.": "Un freelance a quitté le projet. Tâches ouvertes à réattribuer : {{1}}.",
   "A freelancer left \"{{1}}\". Open tasks that need a new assignee: {{2}}.": "Un freelance a quitté « {{1}} ». Tâches ouvertes à réattribuer : {{2}}.",
-  "A {{1}} payment of {{2}} DZD couldn't start all its orders ({{3}}). Refund the buyer.": "Un paiement {{1}} de {{2}} DA n'a pas pu lancer toutes ses commandes ({{3}}). Remboursez l'acheteur."
+  "A {{1}} payment of {{2}} DZD couldn't start all its orders ({{3}}). Refund the buyer.": "Un paiement {{1}} de {{2}} DA n'a pas pu lancer toutes ses commandes ({{3}}). Remboursez l'acheteur.",
+  "Choose a valid country.": "Choisissez un pays valide.",
+  "Choose a valid time zone.": "Choisissez un fuseau horaire valide.",
+  "Please enter a valid phone number.": "Veuillez saisir un numéro de téléphone valide."
  }
 }

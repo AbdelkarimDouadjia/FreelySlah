@@ -7,6 +7,7 @@ import { signInWithGoogle } from "../../utils/googleAuth.js";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import { safeNextPath } from "../../utils/format.js";
 import { countryOptions } from "../../constants/countries";
+import { TIME_ZONE, browserTimeZone } from "../../utils/algiersTime";
 import { t, N_ } from "../../i18n";
 import AuthLayout, { AuthField, GoogleButton, PasswordInput } from "../Auth/AuthLayout.jsx";
 import RoleCards, { ROLES, saveIntent, savedIntent } from "../Auth/RoleCards.jsx";
@@ -91,7 +92,12 @@ const Signup = () => {
       const { terms, ...body } = user; // eslint-disable-line no-unused-vars
       const res = await newRequest.post(
         "/auth/register",
-        { ...body, email: body.email.trim(), country: user.country },
+        {
+          ...body,
+          email: body.email.trim(),
+          country: user.country,
+          timezone: user.country === "Algeria" ? TIME_ZONE : browserTimeZone(),
+        },
         { skipAuthRedirect: true }
       );
       done(res.data);

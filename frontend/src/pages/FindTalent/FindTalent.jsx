@@ -1,18 +1,23 @@
+import { useMemo } from "react";
 import ListingLayout, { FilterGroup, RangeFilter, SelectFilter, LocationFilter } from "../../components/ListingLayout.jsx";
 import TalentCard from "../../components/cards/TalentCard.jsx";
 import useList from "../../hooks/useList";
 import useQueryParams from "../../hooks/useQueryParams";
-import { t } from "../../i18n";
+import { countryOptions } from "../../constants/countries";
+import i18n, { t } from "../../i18n";
 
 const LIMIT = 24;
 
 const FindTalent = () => {
   const [q, setQ] = useQueryParams();
+  const lang = i18n.language || "en";
+  const countries = useMemo(() => countryOptions(lang), [lang]);
   const order = q.sort || (q.search ? "relevance" : "online");
   const page = Number(q.page) || 1;
   const list = useList("talent", "/users", {
     search: q.search,
     skill: q.skill,
+    country: q.country,
     city: q.city,
     near: q.near,
     radius: q.radius,
@@ -64,6 +69,19 @@ const FindTalent = () => {
                 { value: "product", label: t("Seller (products)") },
               ]}
             />
+          </FilterGroup>
+          <FilterGroup label={t("Country")}>
+            <select
+              className="form-input"
+              aria-label={t("Country")}
+              value={q.country || ""}
+              onChange={(e) => setQ({ country: e.target.value })}
+            >
+              <option value="">{t("All countries")}</option>
+              {countries.map((c) => (
+                <option key={c.code} value={c.code}>{c.label}</option>
+              ))}
+            </select>
           </FilterGroup>
           <FilterGroup label={t("Wilaya / city")}>
             <LocationFilter q={q} setQ={setQ} field="city" />

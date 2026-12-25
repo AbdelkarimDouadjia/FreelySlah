@@ -8,9 +8,10 @@ import { toast } from "react-toastify";
 import { Card, Container, EmptyState, ErrorState, PageHeader, Spinner, StatusBadge, Tabs } from "../../components/ui";
 import newRequest, { API_URL, getErrorMessage } from "../../utils/newRequest";
 import { BOOKING_STATUS, formatDZD, userName } from "../../utils/format";
+import { useAuth } from "../../context/AuthContext.jsx";
 import QuoteForm from "../../components/QuoteForm.jsx";
 import QuoteCard from "../../components/QuoteCard.jsx";
-import { dateTimeLabel, dayKey, dayLabel, timeLabel } from "../../utils/algiersTime";
+import { TIME_ZONE, browserTimeZone, dateTimeLabel, dayKey, dayLabel, timeLabel, timeZoneLabel } from "../../utils/algiersTime";
 import { t, N_ } from "../../i18n";
 import { askText } from "../../components/Dialogs/dialogs";
 
@@ -29,7 +30,7 @@ const OPEN = ["requested", "confirmed"];
 const HOUR = 3600000;
 
 /** Another free time for this booking's service, proposed to the other side. */
-function Reschedule({ booking, onDone }) {
+function Reschedule({ booking, timeZone, onDone }) {
   const [chosen, setChosen] = useState("");
   const { data, isLoading, isLoadingError } = useQuery({
     queryKey: ["slots", booking.gigId, "reschedule"],
@@ -51,7 +52,7 @@ function Reschedule({ booking, onDone }) {
         <option value="">{isLoading ? t("Loading…") : isLoadingError ? t("Couldn't load. Close and open this form again.") : slots.length ? t("Choose a new time") : t("No free time in the next two weeks")}</option>
         {slots.map((s) => (
           <option key={s.start} value={s.start}>
-            {dayLabel(s.start)} {timeLabel(s.start)}
+            {dayLabel(s.start, timeZone)} {timeLabel(s.start, timeZone)}
           </option>
         ))}
       </select>
@@ -61,9 +62,9 @@ function Reschedule({ booking, onDone }) {
     </div>
   );
 }
-Reschedule.propTypes = { booking: PropTypes.object.isRequired, onDone: PropTypes.func.isRequired };
+Reschedule.propTypes = { booking: PropTypes.object.isRequired, timeZone: PropTypes.string, onDone: PropTypes.func.isRequired };
 
-function BookingRow({ b, onChange, hasOpenQuote }) {
+function BookingRow({ b, myTz, onChange, hasOpenQuote }) {
   const [moving, setMoving] = useState(false);
   const [quoting, setQuoting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -91,11 +92,16 @@ function BookingRow({ b, onChange, hasOpenQuote }) {
     call("cancel", { reason }, N_("Appointment cancelled."));
   };
   const pc = b.pendingChange;
+  const tz = b.where?.mode === "onsite" ? (b.timeZone || TIME_ZONE) : myTz;
+  const showZone = tz !== TIME_ZONE || myTz !== TIME_ZONE;
   return (
     <Card className="!p-4" data-testid="booking-row">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-semibold">{dateTimeLabel(b.start)} – {timeLabel(b.end)}</p>
+          <p className="font-semibold">
+            {dateTimeLabel(b.start, tz)} – {timeLabel(b.end, tz)}
+            {showZone && <span className="text-xs font-normal text-gray-500 ms-2">{timeZoneLabel(tz, b.start)}</span>}
+          </p>
           <p className="text-sm text-gray-600">
             {b.gig ? <Link to={`/service/${b.gigId}`} className="hover:text-fs-brand">{b.gig.title}</Link> : t("Service removed")}
             {" · "}
@@ -126,8 +132,8 @@ function BookingRow({ b, onChange, hasOpenQuote }) {
         <div className="text-sm bg-blue-50 rounded-lg px-3 py-2 mt-3">
           <p>
             {pc.by === b.myRole
-              ? t("You proposed {{time}}. Waiting for an answer.", { time: dateTimeLabel(pc.start) })
-              : t("New time proposed: {{time}}", { time: dateTimeLabel(pc.start) })}
+              ? t("You proposed {{time}}. Waiting for an answer.", { time: dateTimeLabel(pc.start, tz) })
+              : t("New time proposed: {{time}}", { time: dateTimeLabel(pc.start, tz) })}
           </p>
           <div className="flex gap-2 mt-2">
             {pc.by !== b.myRole && (
@@ -206,6 +212,7 @@ function BookingRow({ b, onChange, hasOpenQuote }) {
       {moving && (
         <Reschedule
           booking={b}
+          timeZone={tz}
           onDone={() => {
             setMoving(false);
             onChange();
@@ -215,9 +222,11 @@ function BookingRow({ b, onChange, hasOpenQuote }) {
     </Card>
   );
 }
-BookingRow.propTypes = { b: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired, hasOpenQuote: PropTypes.bool };
+BookingRow.propTypes = { b: PropTypes.object.isRequired, myTz: PropTypes.string.isRequired, onChange: PropTypes.func.isRequired, hasOpenQuote: PropTypes.bool };
 
 const Appointments = () => {
+  const { currentUser } = useAuth();
+  const myTz = currentUser?.timezone || browserTimeZone();
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") || "upcoming";
   const setTab = (v) => setParams({ tab: v }, { replace: true });
@@ -245,14 +254,22 @@ const Appointments = () => {
       : all.filter((b) => !OPEN.includes(b.status)).sort((a, b) => new Date(b.start) - new Date(a.start));
   const groups = [];
   for (const b of shown) {
-    const k = dayKey(b.start);
-    if (groups.at(-1)?.key !== k) groups.push({ key: k, list: [] });
+    const bTz = b.where?.mode === "onsite" ? (b.timeZone || TIME_ZONE) : myTz;
+    const k = dayKey(b.start, bTz);
+    if (groups.at(-1)?.key !== k) groups.push({ key: k, tz: bTz, list: [] });
     groups.at(-1).list.push(b);
   }
 
   return (
     <Container className="agenda py-10">
-      <PageHeader title={t("Appointments")} subtitle={t("Times are in Algerian time.")} />
+      <PageHeader
+        title={t("Appointments")}
+        subtitle={
+          myTz === TIME_ZONE
+            ? t("Times are in Algerian time.")
+            : t("Times are in {{zone}}. On-site visits stay in Algerian time.", { zone: timeZoneLabel(myTz) })
+        }
+      />
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
       {tab === "quotes" ? (
         quotes.isLoading ? (
@@ -297,10 +314,10 @@ const Appointments = () => {
         <div className="space-y-6">
           {groups.map((g) => (
             <section className="agenda-day" key={g.key}>
-              <h2 className="text-sm font-semibold text-gray-600 mb-2">{dayLabel(g.list[0].start)}</h2>
+              <h2 className="text-sm font-semibold text-gray-600 mb-2">{dayLabel(g.list[0].start, g.tz)}</h2>
               <div className="space-y-3">
                 {g.list.map((b) => (
-                  <BookingRow key={b._id} b={b} onChange={refetch} hasOpenQuote={openQuote.has(b._id)} />
+                  <BookingRow key={b._id} b={b} myTz={myTz} onChange={refetch} hasOpenQuote={openQuote.has(b._id)} />
                 ))}
               </div>
             </section>
