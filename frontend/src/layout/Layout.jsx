@@ -150,7 +150,7 @@ export function RequireAuth({ role, seller }) {
   if (!currentUser) {
     // Carry a studio draft through sign-in without putting client text in URLs or access logs.
     const state = location.pathname === "/createproject" && typeof location.state?.studioIdea === "string"
-      ? { studioIdea: location.state.studioIdea.slice(0, 300) } : undefined;
+      ? { studioIdea: location.state.studioIdea.slice(0, 2000) } : undefined;
     return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} state={state} replace />;
   }
   if (role && currentUser.role !== role) return <Navigate to="/" replace />;
@@ -172,7 +172,8 @@ export function GuestOnly() {
   const location = useLocation();
   if (currentUser) {
     const next = safeNextPath(new URLSearchParams(location.search).get("next"));
-    if (next) return <Navigate to={next} replace />;
+    // The sign-in page redirects too, and either may come last: both carry the project draft
+    if (next) return <Navigate to={next} state={next === "/createproject" ? location.state : undefined} replace />;
     if (!currentUser.profileCompleted && currentUser.role !== "admin") return <Navigate to="/welcome" replace />;
     return <Navigate to={currentUser.role === "admin" ? "/admin" : currentUser.isSeller ? "/homefreelancer" : "/homeclient"} replace />;
   }

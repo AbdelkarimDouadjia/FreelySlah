@@ -4,6 +4,8 @@ import { optionalAuth } from "../middleware/jwt.js";
 import { assistantLimiter } from "../middleware/security.js";
 import { validate } from "../utils/helpers.js";
 import { assistantStatus, cleanLinks, reply } from "../services/assistant.js";
+import { cardsFor } from "../services/assistantCards.js";
+import { log } from "../services/log.js";
 
 const router = express.Router();
 
@@ -21,6 +23,7 @@ const schema = z.object({
 router.get("/status", (req, res) => res.json(assistantStatus()));
 
 // POST /api/assistant/chat – streams the reply as server-sent events:
+//   data: {"cards":[…]}    what the site shows under the reply (services/assistantCards.js), when there is something
 //   data: {"delta":"…"}   pieces of text as they arrive
 //   data: {"done":true,"text":"…","provider":"…"}   the whole reply, links limited to site pages
 router.post("/chat", optionalAuth, assistantLimiter, async (req, res, next) => {
@@ -47,7 +50,13 @@ router.post("/chat", optionalAuth, assistantLimiter, async (req, res, next) => {
   const abort = new AbortController();
   res.on("close", () => abort.abort());
   try {
-    const result = await reply({ ...data, user }, (delta) => send({ delta }), { signal: abort.signal });
+    // The cards are an extra: without them the assistant still answers
+    const cards = await cardsFor({ question: data.messages.at(-1).content, lang: data.lang, userId: req.userId, home: req.user?.state }).catch((err) => {
+      log.warn("assistant cards failed", { err: err.message });
+      return [];
+    });
+    if (cards.length) send({ cards });
+    const result = await reply({ ...data, user, cards }, (delta) => send({ delta }), { signal: abort.signal });
     send({ done: true, text: cleanLinks(result.text), provider: result.provider });
   } catch {
     send({ done: true, error: true });

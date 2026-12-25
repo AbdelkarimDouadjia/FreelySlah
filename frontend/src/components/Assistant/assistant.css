@@ -72,3 +72,35 @@
 .fs-assist-note{font-size:11px;color:var(--muted);text-align:center;padding:.5rem 1rem .75rem;line-height:1.4}
 /* Phones: out of the way of prices, hearts and buttons while scrolling down */
 @media (max-width:767px){.fs-assist-launch{transition:translate .28s var(--ease),opacity .2s,visibility .28s}.fs-assist.is-away:not(.is-open) .fs-assist-launch:not(:focus-visible){translate:0 6rem;opacity:0;visibility:hidden}}
+
+/* What the site puts under an answer: listings, a draft, an agent, what waits */
+.fs-card{align-self:stretch;background:#fff;border:1px solid var(--line);border-radius:16px;padding:.85rem .95rem;font-size:13.5px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.fs-card h3{font-size:15px!important;font-weight:700!important;letter-spacing:0!important;line-height:1.35!important;color:var(--ink)}
+.fs-card>p{color:var(--muted);margin-block-start:.3rem}
+.fs-card .fs-card-tag{margin:0;font-size:12px;font-weight:650;color:var(--brand)}
+.fs-card-list{margin-block-start:.55rem}
+.fs-card-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.15rem .65rem;align-items:start;padding-block:.6rem;border-block-start:1px solid var(--line)}
+.fs-card-list img{inline-size:34px;block-size:34px;border-radius:50%;object-fit:cover}
+.fs-card-list a{font-weight:650;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fs-card-list a:hover{text-decoration:underline;text-underline-offset:.2em}
+.fs-card-list p{display:flex;flex-wrap:wrap;gap:.1rem .6rem;font-size:12.5px;color:var(--muted)}
+.fs-card-price{text-align:end;white-space:nowrap}
+.fs-card-price small{display:block;font-size:11.5px;color:var(--muted)}
+.fs-card dl{margin-block-start:.55rem;display:grid;gap:.3rem}
+.fs-card dl>div{display:grid;grid-template-columns:6.2rem minmax(0,1fr);gap:.6rem}
+.fs-card dt{color:var(--muted)}
+.fs-card dd{font-weight:600}
+.fs-card-tasks{margin-block-start:.4rem}
+.fs-card-tasks li{padding-block:.55rem;border-block-start:1px solid var(--line)}
+.fs-card-tasks li:first-child{border:0}
+.fs-card-tasks li.is-urgent>span{font-weight:650}
+.fs-card-tasks li.is-urgent>span::before{content:"";display:inline-block;inline-size:8px;block-size:8px;border-radius:50%;background:var(--late);margin-inline-end:.45rem}
+.fs-card-tasks li>span{display:block}
+.fs-card-tasks a{display:inline-flex;align-items:center;min-block-size:28px;font-weight:650;color:var(--brand);text-decoration:underline;text-underline-offset:.2em}
+.fs-card-end{display:flex;flex-wrap:wrap;gap:.45rem;margin-block-start:.7rem}
+.fs-card-go{display:inline-flex;align-items:center;gap:.35rem;min-block-size:38px;padding:.35rem .8rem;border-radius:11px;border:1.5px solid var(--line);font-weight:650;color:var(--ink);transition:background .2s,border-color .2s}
+.fs-card-go:hover{border-color:var(--ink);background:var(--wash)}
+.fs-card-go.is-main{background:var(--ink);border-color:var(--ink);color:#fff}
+.fs-card-go.is-main:hover{background:var(--brand);border-color:var(--brand)}
+[dir=rtl] .fs-card-go svg{transform:scaleX(-1)}
+@media (prefers-reduced-motion:no-preference){.fs-card{animation:msg-in .35s var(--ease) both}}

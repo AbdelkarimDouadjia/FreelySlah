@@ -1,15 +1,17 @@
 // The site assistant: the help chat available on every page.
 //
 // It answers questions about FreelySlah and points to the right page. It never acts on the user's
-// behalf (no orders, payments, messages or account changes) and never sees private records: the only
-// context it gets is the page path, the interface language and whether the visitor is signed in,
-// buying or selling, plus their first name.
+// behalf (no orders, payments, messages or account changes). The AI model never sees private records:
+// the only context it gets is the page path, the interface language and whether the visitor is signed
+// in, buying or selling, plus their first name. Listings, project drafts and "what waits on me" are
+// cards the site adds under the reply (assistantCards.js); the model only knows they are shown.
 //
 // Providers are OpenAI-compatible chat endpoints tried in order (env.ASSISTANT_PROVIDERS). A provider
 // that fails before sending any text hands over to the next one; when all fail, or none is
 // configured, the reply comes from the built-in help topics below, so the chat always answers.
 import env from "../config/env.js";
 import { log } from "./log.js";
+import { cardIntro, cardNotes } from "./assistantCards.js";
 
 /** Pages the assistant may link to. Any other link in a model's reply is shown as plain text. */
 export const SITE_PAGES = [
@@ -49,20 +51,21 @@ const ALLOWED = new Set(SITE_PAGES.map(([p]) => p));
 
 const LANG_NAMES = { en: "English", fr: "French", ar: "Arabic" };
 
-export function systemPrompt({ lang = "en", page = "/", user = null } = {}) {
+export function systemPrompt({ lang = "en", page = "/", user = null, cards = [] } = {}) {
   const who = !user
     ? "The visitor is not signed in."
     : `The visitor is signed in${user.fname ? ` as ${user.fname}` : ""}, currently in ${user.isSeller ? "selling (freelancer) mode" : "buying (client) mode"}${user.role === "admin" ? " and is an administrator" : ""}.`;
   return [
     "You are the FreelySlah assistant, the help chat on the FreelySlah website.",
-    "FreelySlah is an Algerian-born marketplace where clients bring together human freelancers and AI agents on one project: they describe a project, receive a proposed team (people, agents or both) with a schedule and budget split, work in a shared workspace, review deliveries and pay per milestone. It also lists fixed-price services (online or on site, with distance), a products shop, supervisors who review work, and appointments for local visits.",
-    "Facts you can rely on: payments are held by the platform and released when the client accepts a delivery; in this version payments run in test mode only, no real money moves. Payment methods offered are EDAHABIA/CIB cards and cash on delivery for products. Accounts need a verified email to order, post projects or send proposals. The interface is available in English, French and Arabic. The AI agents are labelled with what they can and cannot do; the requirements analysis can work with built-in rules when no model is connected.",
+    "FreelySlah is an Algerian-born marketplace where clients bring together human freelancers and AI agents on one project: they describe a project, receive a proposed team (people, and AI agents for the roles an agent fully covers; always at least one person) with a schedule and budget split, work in a shared workspace, review deliveries and pay per milestone. It also lists fixed-price services (online or on site, with distance), a products shop, supervisors who review work, and appointments for local visits.",
+    `Facts you can rely on: payments are held by the platform and released when the client accepts a delivery; in this version payments run in test mode only, no real money moves. Payment methods offered are EDAHABIA/CIB cards and cash on delivery for products. ${env.EMAIL_VERIFICATION_REQUIRED ? "Accounts need a verified email to order, post projects or send proposals. " : ""}The interface is available in English, French and Arabic. The AI agents are labelled with what they can and cannot do; the requirements analysis can work with built-in rules when no model is connected.`,
     `Pages you may link to (use exactly these paths, as markdown links like [Find talent](/findtalent)):\n${SITE_PAGES.map(([p, d]) => `- ${p}: ${d}`).join("\n")}`,
     who,
+    cards.length ? `Under your answer the site itself already shows: ${cardNotes(cards).join("; ")}. Refer to it in one short sentence ("see below"). Don't list, describe or guess what it holds.` : "",
     `The visitor is currently on the page ${String(page).slice(0, 120)}.`,
     `Answer in ${LANG_NAMES[lang] || "the visitor's language"} unless the visitor writes in another language, then use theirs (Algerian Darija is welcome).`,
-    "Rules: be warm, concrete and brief (at most about 120 words; short steps or bullets when useful). Never invent prices, people, reviews, policies or features. If you don't know, say so and suggest the help centre or the contact page. You cannot take actions, see the visitor's orders, messages or account, or contact anyone: explain where they can do it themselves. Never ask for passwords, card numbers or one-time codes. Decline requests unrelated to FreelySlah, freelancing, hiring or the site, politely, in one sentence.",
-  ].join("\n\n");
+    "Rules: be warm, concrete and brief (at most about 120 words; short steps or bullets when useful). Never invent prices, people, reviews, policies or features. If you don't know, say so and suggest the help centre or the contact page. You cannot take actions, see the visitor's orders, messages or account, or contact anyone: explain where they can do it themselves. Never say that you hired, ordered, paid, published or sent anything. Never ask for passwords, card numbers or one-time codes. Decline requests unrelated to FreelySlah, freelancing, hiring or the site, politely, in one sentence.",
+  ].filter(Boolean).join("\n\n");
 }
 
 /** Keeps only links to known site pages; everything else becomes plain text. */
@@ -74,9 +77,9 @@ export function cleanLinks(text) {
 const TOPICS = [
   {
     rx: /(post|create|start|publish|new).{0,20}(project|job|mission)|projet|مشروع|team|équipe|فريق/i,
-    en: "To start a project, open [Post a project](/createproject). Describe what you need in your own words: FreelySlah proposes a team of freelancers, AI agents or both, with a schedule and a budget split. You can adjust it before inviting anyone.",
-    fr: "Pour démarrer un projet, ouvrez [Publier un projet](/createproject). Décrivez votre besoin avec vos mots : FreelySlah propose une équipe de freelances, d’agents IA ou les deux, avec un planning et un budget réparti. Vous pouvez l’ajuster avant d’inviter qui que ce soit.",
-    ar: "لبدء مشروع، افتح [نشر مشروع](/createproject). صِف ما تحتاجه بكلماتك، وسيقترح عليك FreelySlah فريقًا من المستقلين أو وكلاء الذكاء الاصطناعي أو كليهما، مع جدول زمني وتقسيم للميزانية. يمكنك تعديله قبل دعوة أي شخص.",
+    en: "To start a project, open [Post a project](/createproject). Describe what you need in your own words: FreelySlah proposes a team, with a schedule and a budget split. An AI agent can take a role it fully covers; the others go to people. You can adjust it before inviting anyone.",
+    fr: "Pour démarrer un projet, ouvrez [Publier un projet](/createproject). Décrivez votre besoin avec vos mots : FreelySlah propose une équipe, avec un planning et un budget réparti. Un agent IA peut prendre un rôle qu’il couvre entièrement ; les autres vont à des personnes. Vous pouvez l’ajuster avant d’inviter qui que ce soit.",
+    ar: "لبدء مشروع، افتح [نشر مشروع](/createproject). صِف ما تحتاجه بكلماتك، وسيقترح عليك FreelySlah فريقًا مع جدول زمني وتقسيم للميزانية. يمكن لوكيل ذكاء اصطناعي أن يتولى دورًا يغطيه بالكامل، وتبقى الأدوار الأخرى للمستقلين. يمكنك تعديله قبل دعوة أي شخص.",
   },
   {
     rx: /pay|payment|escrow|money|refund|paiement|rembours|argent|دفع|الدفع|فلوس|استرجاع/i,
@@ -189,8 +192,8 @@ async function* openAiStream(p, messages, signal) {
  * Answers the conversation, calling onDelta(text) as the reply arrives.
  * Returns { provider, text }. Never throws for provider problems: it falls back to the help topics.
  */
-export async function reply({ messages, lang, page, user }, onDelta, { signal } = {}) {
-  const system = { role: "system", content: systemPrompt({ lang, page, user }) };
+export async function reply({ messages, lang, page, user, cards = [] }, onDelta, { signal } = {}) {
+  const system = { role: "system", content: systemPrompt({ lang, page, user, cards }) };
   const convo = [system, ...messages];
   for (const p of configured()) {
     let sent = "";
@@ -211,7 +214,7 @@ export async function reply({ messages, lang, page, user }, onDelta, { signal } 
     }
   }
   const last = [...messages].reverse().find((m) => m.role === "user")?.content || "";
-  const text = ruleReply(last, lang);
+  const text = cardIntro(cards, lang) || ruleReply(last, lang);
   onDelta(text);
   return { provider: "help-topics", text };
 }

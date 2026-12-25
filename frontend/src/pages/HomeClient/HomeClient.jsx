@@ -11,6 +11,7 @@ import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import { AuthContext } from "../../context/AuthContext";
 import { budgetLabel, formatDate, formatDZD, userName } from "../../utils/format";
+import { WAITING, waitingWords } from "../../utils/waiting";
 import { t, N_ } from "../../i18n";
 
 const PROJECT_STATUS = {
@@ -24,12 +25,11 @@ const PROJECT_STATUS = {
 const HomeClient = () => {
   const { currentUser } = useContext(AuthContext);
   const stats = useQuery({ queryKey: ["order-stats"], queryFn: async () => (await newRequest.get("/orders/stats")).data });
+  const waiting = useQuery(WAITING);
   const orders = useList("orders", "/orders", { role: "buyer", limit: 5 });
   const projects = useList("my-projects", "/projects", { userId: currentUser._id, limit: 5 });
   const talent = useList("talent", "/users", { sort: "rating", limit: 4 });
   const b = stats.data?.buyer || {};
-  const withProposals = projects.items.filter((p) => p.status === "open" && p.proposalsCount > 0);
-  const proposalCount = withProposals.reduce((n, p) => n + p.proposalsCount, 0);
 
   return (
     <>
@@ -52,12 +52,10 @@ const HomeClient = () => {
           <Link to="/findproduct">{t("Shop products")}</Link>
         </nav>
         <DeskQueue
-          loading={stats.isLoading || projects.isLoading}
-          items={[
-            b.disputed?.count > 0 && { tone: "urgent", text: t("{{count}} order in dispute", { count: b.disputed.count }), to: "/orders?role=buyer&status=disputed", action: t("Open the disputes") },
-            b.delivered?.count > 0 && { tone: "urgent", text: t("{{count}} delivery waits for your review", { count: b.delivered.count }), to: "/orders?role=buyer&status=delivered", action: t("Review deliveries") },
-            proposalCount > 0 && { text: t("{{count}} proposal to compare on your open projects", { count: proposalCount }), to: "/manageprojects", action: t("Compare proposals") },
-          ]}
+          loading={waiting.isLoading}
+          error={waiting.data ? null : waiting.error}
+          onRetry={waiting.refetch}
+          items={waitingWords(waiting.data)}
         />
 
         <div className="desk-columns">

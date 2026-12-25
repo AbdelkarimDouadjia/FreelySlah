@@ -120,5 +120,19 @@
  "{{count}} active order_one": "{{count}} active order",
  "{{count}} active order_other": "{{count}} active orders",
  "{{count}} role has nobody yet_one": "{{count}} role has nobody yet",
- "{{count}} role has nobody yet_other": "{{count}} roles have nobody yet"
+ "{{count}} role has nobody yet_other": "{{count}} roles have nobody yet",
+ "{{count}} sale in dispute_one": "{{count}} sale in dispute",
+ "{{count}} sale in dispute_other": "{{count}} sales in dispute",
+ "{{count}} appointment request waits for your answer_one": "{{count}} appointment request waits for your answer",
+ "{{count}} appointment request waits for your answer_other": "{{count}} appointment requests wait for your answer",
+ "{{count}} appointment has a new time to accept_one": "{{count}} appointment has a new time to accept",
+ "{{count}} appointment has a new time to accept_other": "{{count}} appointments have a new time to accept",
+ "{{count}} client proposed another schedule for your proposal_one": "{{count}} client proposed another schedule for your proposal",
+ "{{count}} client proposed another schedule for your proposal_other": "{{count}} clients proposed another schedule for your proposals",
+ "{{count}} team keeps a place for you until you answer_one": "{{count}} team keeps a place for you until you answer",
+ "{{count}} team keeps a place for you until you answer_other": "{{count}} teams keep a place for you until you answer",
+ "{{count}} price quote waits for your answer_one": "{{count}} price quote waits for your answer",
+ "{{count}} price quote waits for your answer_other": "{{count}} price quotes wait for your answer",
+ "{{count}} unread message_one": "{{count}} unread message",
+ "{{count}} unread message_other": "{{count}} unread messages"
 }

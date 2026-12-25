@@ -15,6 +15,7 @@ import {
   unsaveProject,
   deletionCheck,
   exportMe,
+  getWaiting,
 } from "../controllers/user.controller.js";
 import { verifyToken, optionalAuth } from "../middleware/jwt.js";
 import { declareCredential, myCredentials, removeCredential } from "../controllers/credential.controller.js";
@@ -24,6 +25,7 @@ const router = express.Router();
 router.get("/", getUsers);
 router.get("/me", verifyToken, getMe);
 router.get("/me/export", verifyToken, exportMe);
+router.get("/me/waiting", verifyToken, getWaiting);
 router.get("/me/deletion-check", verifyToken, deletionCheck);
 router.delete("/me", verifyToken, strictLimiter, deleteUser);
 router.put("/me/mode", verifyToken, switchMode);
