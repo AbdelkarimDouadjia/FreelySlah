@@ -381,8 +381,10 @@ const stressed = (c) => ({ ...c, duration: Math.ceil((c.duration || 0) * (1 + (c
  * Options: best (quality), cheapest, earliest, balanced, robust, emerging (with a newcomer, when there
  * are newcomers) (+ partial when no complete team).
  * An option found by several objectives is listed once, with the other kinds in `also`.
+ * extra: [{ kind, candidates }]: further plans, each the best-quality team from its own candidates
+ * (used for teams of people and agents, which are never ranked against people-only teams).
  */
-export const formScheduledTeams = ({ roles, candidates, budget = Infinity, deadline = Infinity, emergingLimit = 12 }) => {
+export const formScheduledTeams = ({ roles, candidates, budget = Infinity, deadline = Infinity, emergingLimit = 12, extra = [] }) => {
   const t0 = Date.now();
   const { order, cycle } = topoOrder(roles);
   if (!order) return { budget, deadline, options: [], infeasible: { reasons: [{ kind: "dependency_cycle", roles: cycle }], remedies: [] }, ms: 0 };
@@ -398,7 +400,8 @@ export const formScheduledTeams = ({ roles, candidates, budget = Infinity, deadl
     picks: sol.picks.map((c) => ({
       roleId: String(c.roleId),
       candidateId: String(c.id),
-      freelancerId: c.freelancerId,
+      freelancerId: c.agent ? null : c.freelancerId,
+      ...(c.agent && { agent: c.agent }),
       price: c.price,
       quality: c.quality,
       start: sol.schedule.byRole[String(c.roleId)]?.start ?? null,
@@ -465,6 +468,11 @@ export const formScheduledTeams = ({ roles, candidates, budget = Infinity, deadl
       }
       add(top, "emerging");
     }
+  }
+
+  for (const { kind, candidates: own } of extra) {
+    const team = own.map((c) => ({ ...c, absences: sortAbs(c.absences) })).filter((c) => !Number.isFinite(deadline) || c.schedulable !== false);
+    add(solveSchedule({ ...base, candidates: team, objective: "quality" }), kind);
   }
 
   let infeasible = null;

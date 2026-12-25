@@ -1,6 +1,7 @@
 // One agent run, from approval to review. The page polls while the run is queued or running, moves
 // the state rail when the state changes, and shows the output marked as an agent's work. Accepting
-// or rejecting it is the user's decision; nothing is applied anywhere else.
+// or rejecting it is the user's decision. An accepted result finishes the team role the agent holds, if
+// the run was made for one; nothing else is applied anywhere.
 import "./agents.css";
 import AgentMark from "./AgentMark";
 import { AuthContext } from "../../context/AuthContext";
@@ -87,6 +88,38 @@ const requirementsOf = (output) => {
   return text.trim();
 };
 
+const Take = ({ run }) => (
+  <div className="ag-actions ag-take">
+    <button className="btn-ghost" onClick={() => window.print()}><FiPrinter aria-hidden="true" /> {t("Print / save as PDF")}</button>
+    <button className="btn-ghost" onClick={() => downloadText(`FreelySlah-${run.agent}-${run._id.slice(-6)}.csv`, toCsv(sheetOf(run)))}><FiDownload aria-hidden="true" /> {t("Download for Excel (CSV)")}</button>
+  </div>
+);
+Take.propTypes = { run: PropTypes.object.isRequired };
+
+/** What the people on a project see of an agent's role: the result the client accepted, nothing else. */
+const SharedResult = ({ run }) => (
+  <div className="ag ag-run" data-testid="shared-result">
+    <BackLink to={`/project/${run.project}/workspace`}>{t("Workspace")}</BackLink>
+    <header className="ag-run-head">
+      <AgentMark code={run.agent} />
+      <div>
+        <h1>{t(run.agentName)}</h1>
+        <p className="ag-cat">{t("The client accepted this result for your project. What they gave the agent is not shown.")}</p>
+      </div>
+    </header>
+    <section className="ag-result">
+      <div className="ag-result-head">
+        <h2>{t("Output")}</h2>
+        <span className="ag-made">{t("Made by an agent")} · {run.engine === "rules" ? t("rules engine") : t("AI model")}</span>
+      </div>
+      <Output agent={run.agent} output={run.output} />
+      <p className="ag-fine ag-source">{t("{{agent}}, version {{version}}. Run {{id}}, finished {{when}}.", { agent: t(run.agentName), version: run.version, id: run._id, when: formatDateTime(run.finishedAt) })}</p>
+      <Take run={run} />
+    </section>
+  </div>
+);
+SharedResult.propTypes = { run: PropTypes.object.isRequired };
+
 export default function AgentRun() {
   const { id } = useParams();
   const { currentUser } = useContext(AuthContext);
@@ -118,6 +151,10 @@ export default function AgentRun() {
       const r = await newRequest.post(`/agents/runs/${id}/${path}`, body);
       qc.setQueryData(["agent-run", id, currentUser?._id], r.data);
       qc.invalidateQueries({ queryKey: ["agent-runs"] });
+      if (r.data.role && r.data.project) {
+        qc.invalidateQueries({ queryKey: ["project", r.data.project] });
+        qc.invalidateQueries({ queryKey: ["workspace", r.data.project] });
+      }
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -137,10 +174,11 @@ export default function AgentRun() {
 
   if (q.isLoading) return <Spinner full />;
   if (q.error) return <PageError error={q.error} />;
+  if (run.shared) return <SharedResult run={run} />;
 
   return (
     <div className="ag ag-run">
-      <BackLink to="/agents">{t("AI agents")}</BackLink>
+      {run.role ? <BackLink to={`/manageprojects/${run.project}`}>{t("Your project")}</BackLink> : <BackLink to="/agents">{t("AI agents")}</BackLink>}
       <header className="ag-run-head">
         <AgentMark code={run.agent} />
         <div>
@@ -200,13 +238,11 @@ export default function AgentRun() {
                 {t("{{agent}}, version {{version}}. Run {{id}}, finished {{when}}.", { agent: t(run.agentName), version: run.version, id: run._id, when: formatDateTime(run.finishedAt) })}{" "}
                 {run.status === "awaiting_review" && t("Nobody has reviewed this yet.")}
               </p>
-              <div className="ag-actions ag-take">
-                <button className="btn-ghost" onClick={() => window.print()}><FiPrinter aria-hidden="true" /> {t("Print / save as PDF")}</button>
-                <button className="btn-ghost" onClick={() => downloadText(`FreelySlah-${run.agent}-${run._id.slice(-6)}.csv`, toCsv(sheetOf(run)))}><FiDownload aria-hidden="true" /> {t("Download for Excel (CSV)")}</button>
-              </div>
+              <Take run={run} />
 
               {run.status === "awaiting_review" && (
                 <div className="ag-review">
+                  {run.role && <p className="ag-role">{t("This run is for a role in your team. Accepting it finishes the role and shows this output to your team, without what you gave the agent or your note.")}</p>}
                   <label className="ag-field">
                     <span>{t("Note for your records")} <small>· {t("optional")}</small></span>
                     <textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -243,8 +279,8 @@ export default function AgentRun() {
           {run.output && run.agent === "document-reader" && run.output.requirements.length > 0 && (
             <Link className="g-link" to="/agents/delivery-checker" state={{ from: run._id, input: { requirements: requirementsOf(run.output) } }}>{t("Check a delivery against these requirements")}</Link>
           )}
-          {!LIVE.includes(run.status) && !run.project && (
-            <Link className="g-link" to={`/agents/${run.agent}`} state={{ from: run._id, input: run.input }}>{t("Change the input and run again")}</Link>
+          {!LIVE.includes(run.status) && (run.role ? run.status !== "completed" : !run.project) && (
+            <Link className="g-link" to={`/agents/${run.agent}${run.role ? `?project=${run.project}&role=${run.role}` : ""}`} state={{ from: run._id, input: run.input }}>{t("Change the input and run again")}</Link>
           )}
           {run.agent === "brief-analyst" && run.status === "completed" && !run.project && (
             <Link className="g-link" to="/createproject" state={{ studioIdea: `${run.input.title}\n\n${run.input.description || ""}`.trim() }}>{t("Post it as a project")}</Link>

@@ -21,6 +21,7 @@ import { chargily, stripe, assertProvider, resultUrls } from "./payments/index.j
 import { reserveCapacity } from "./availability.js";
 import { onQuotePaid, startVisit } from "./bookingHooks.js";
 import { putBackStock, stockLeft, takeStock } from "./stock.js";
+import { agentAtWork, roleIsOpen } from "./agents/seats.js";
 
 export const calcFees = (price) => {
   const platformFee = roundMoney((Number(price) * env.PLATFORM_FEE_PERCENT) / 100);
@@ -131,7 +132,7 @@ export const cancelPendingOrders = async (orderIds, session = null) => {
 
 /**
  * A project is completed when every hired seat delivered: all its paid orders are completed and,
- * for a team, every role is filled.
+ * for a team, every role is filled (a role held by an agent needs a result the client accepted).
  */
 export const maybeCompleteProject = async (projectId) => {
   const project = await Project.findById(projectId);
@@ -146,7 +147,7 @@ export const maybeCompleteProject = async (projectId) => {
   const accepted = !!project.acceptance?.at;
   const unfilled =
     !accepted &&
-    ((project.isTeam ? project.roles.some((r) => !r.freelancerId) : !project.hiredFreelancerId) ||
+    ((project.isTeam ? project.roles.some((r) => roleIsOpen(r) || agentAtWork(r)) : !project.hiredFreelancerId) ||
       (project.supervisor?.enabled && !project.supervisor?.userId));
   // A project whose work is tracked in the workspace is complete only once the client signed it
   // off: paid-out orders alone don't mean the work was accepted.
@@ -232,7 +233,7 @@ const startProjectHire = async (order, session, effects) => {
     if (project.supervisor.userId) return "the supervisor seat was already filled";
   } else if (project.isTeam) {
     if (!role) return "the role no longer exists";
-    if (role.freelancerId) return `the ${role.title} role was already filled`;
+    if (role.freelancerId || role.agent) return `the ${role.title} role was already filled`;
     if (role.budget && hirePrice > role.budget) return `the ${role.title} role budget is ${role.budget} DZD`;
   } else if (project.hiredFreelancerId) {
     return "a freelancer was already hired";
@@ -418,7 +419,7 @@ const applyPayment = async (payment, session, { cod = false } = {}) => {
     effects.push(async () => {
       await notifyAdmins({
         title: "Paid order needs a refund",
-        message: `A ${payment.provider} payment of ${payment.amount} DZD couldn't start ${refunds} order(s). Refund the buyer.`,
+        message: `A ${payment.provider} payment of ${payment.amount} DZD couldn't start all its orders (${refunds}). Refund the buyer.`,
         link: "/admin?tab=orders&status=refund_pending",
       });
       notify(payment.buyerId, {

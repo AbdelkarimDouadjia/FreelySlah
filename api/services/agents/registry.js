@@ -81,7 +81,7 @@ const briefAnalyst = {
 const STOP = new Set(
   "the and for with that this from into your our are was were will have has had not but all any can its out use per via les des une pour avec dans sur par aux est sont pas que qui plus tout tous elle ils nous vous leur ses son mes mon من في على إلى عن مع هذا هذه التي الذي أن كان كانت".split(" ")
 );
-const normalise = (s) =>
+export const normalise = (s) =>
   String(s || "")
     .toLowerCase()
     .normalize("NFD")
@@ -105,7 +105,7 @@ const checkerInput = z.object({
 
 const deliveryChecker = {
   code: "delivery-checker",
-  version: "1.0.0",
+  version: "1.0.1",
   name: "Delivery checker",
   owner: "FreelySlah",
   category: "Quality assurance",
@@ -172,7 +172,7 @@ const analystInput = z.object({
 
 const dataAnalyst = {
   code: "data-analyst",
-  version: "1.0.0",
+  version: "1.1.0",
   name: "Data analyst",
   owner: "FreelySlah",
   category: "Data and reports",
@@ -194,8 +194,15 @@ const dataAnalyst = {
   limitations: [
     `It reads one table of at most ${MAX_ROWS.toLocaleString("en-US")} rows, with the column names on the first line.`,
     "It calculates and points out; it does not explain why a number went up or down.",
+    "It counts phone numbers and emails but does not repeat them, unless you group by that column.",
     "When a number or a date can be read two ways, it says which way it chose. Check that before you use the totals.",
   ],
+  // what a team role may ask for and still be held by this agent (seats.js)
+  roleSkills: {
+    en: ["Data analysis", "Sales analysis", "Reporting", "Sales reporting", "Sales report", "Data checking", "Descriptive statistics"],
+    fr: ["Analyse de données", "Analyse des données", "Analyse des ventes", "Rapport des ventes", "Rapports", "Contrôle des données", "Statistiques descriptives"],
+    ar: ["تحليل البيانات", "تحليل المبيعات", "تقارير", "تقرير المبيعات", "التحقق من البيانات"],
+  },
   evaluation: "All 72 figures were right on 8 tables made for this test, in French, English and Arabic number formats.",
   timeoutMs: 60000,
   engine: () => ({ kind: "rules", label: "Plain calculation (no AI model)" }),
@@ -232,6 +239,11 @@ const documentReader = {
     "It copies the document's own sentences. It does not judge them and gives no legal advice.",
     "It reads text only: not scanned pages, drawings or pictures.",
   ],
+  roleSkills: {
+    en: ["Document analysis", "Document review", "Requirements extraction", "Requirements list", "Specification review"],
+    fr: ["Analyse de documents", "Lecture de documents", "Extraction des exigences", "Liste des exigences", "Analyse du cahier des charges"],
+    ar: ["تحليل الوثائق", "قراءة الوثائق", "استخراج المتطلبات", "قائمة المتطلبات"],
+  },
   evaluation: "On 8 documents we wrote and never used to adjust it, it found 41 of 53 requirements and invented none. It lists the sentences it could not classify, so you can see what it missed. All 16 dates and amounts were right.",
   timeoutMs: 60000,
   engine: () => ({ kind: "rules", label: "Rules engine (text patterns, no AI model)" }),
@@ -263,6 +275,7 @@ export const describe = (a) => ({
   integrations: a.integrations,
   limitations: a.limitations,
   evaluation: a.evaluation,
+  roleSkills: (a.evaluation && a.roleSkills) || null, // by language
   engine: a.engine(),
   acceptsProject: Boolean(a.fromProject),
 });

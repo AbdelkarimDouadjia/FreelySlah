@@ -137,6 +137,8 @@
  .ag-row{grid-template-columns:minmax(0,1fr)}
  .ag-detail-grid,.ag-run-grid{grid-template-columns:minmax(0,1fr)}
  .ag-side{position:static}
+ /* came to run a role: the form first, the description after */
+ .is-for-role .ag-side{order:-1}
 }
 @media (max-width:640px){
  .ag-sheet,.ag-facts{grid-template-columns:minmax(0,1fr)}
@@ -199,3 +201,11 @@
 }
 .ag-rest summary { cursor: pointer; font-weight: 600; padding-block: .6rem; }
 .ag-rest ul { margin-block-start: .4rem; }
+
+/* an agent holding a team role */
+.ag-role{font-size:14px;line-height:1.55;padding:.7rem .9rem;background:var(--wash);border-inline-start:3px solid var(--brand);overflow-wrap:anywhere}
+.ag-form .ag-role{color:#fff;background:rgb(255 255 255/.08);border-color:var(--lime)}
+.ag-sheet .ag-team{grid-column:1/-1}
+.ag-team p{line-height:1.55;color:var(--muted);max-inline-size:44rem}
+.ag-skills{display:flex;flex-wrap:wrap;gap:.4rem;margin-block-start:.8rem}
+.ag-sheet .ag-skills li{font-size:13px;padding:.2rem .7rem;border:1px solid var(--line);border-radius:99px;background:#fff}

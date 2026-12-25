@@ -197,7 +197,7 @@ test("the client accepts the project only when every task is done, scope is sett
   await client.agent.post(ws(`/scope/${sc._id}/decide`)).send({ decision: "reject" });
   assert.equal((await supervisor.agent.post(ws("/accept")).send({})).status, 403);
   // the tasks are done, but the freelancers' paid orders haven't been delivered
-  assert.match((await client.agent.post(ws("/accept")).send({})).body.message, /haven't been delivered/);
+  assert.match((await client.agent.post(ws("/accept")).send({})).body.message, /not delivered yet/);
   assert.equal((await dev.agent.post(`/api/orders/${orders.dev}/deliver`).send({ message: "Shipped" })).status, 200);
   assert.equal((await designer.agent.post(`/api/orders/${orders.designer}/deliver`).send({ message: "Designs" })).status, 200);
   const ok = await client.agent.post(ws("/accept")).send({ note: "Great work, team" });

@@ -2,6 +2,8 @@
 // or tabs, French decimals ("1 234,50"), Arabic digits, "DA" after an amount, day-first dates.
 // A column decides once how its numbers and dates are written; when the values leave a doubt
 // ("1,234", "03/04/2026"), the reading chosen is reported so the person can check it.
+import { holdsContact, latinDigits } from "./contacts.js";
+
 export const MAX_ROWS = 5000;
 export const MAX_COLUMNS = 60;
 
@@ -81,12 +83,6 @@ export const readTable = (raw) => {
 const EMPTY = /^(|-|--|n\/?a|null|none|nan|\?)$/i;
 export const isEmpty = (v) => EMPTY.test(v);
 
-const latinDigits = (s) =>
-  s
-    .replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660)
-    .replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6f0)
-    .replace(/٫/g, ".")
-    .replace(/٬/g, ",");
 const UNIT = /(?<![\p{L}])(da|dzd|dinars?|eur|euros?|usd|gbp|kg|دج|دينار)(?![\p{L}])|[€$£%]/giu;
 
 /** Digits and separators only, or null when the text is not a number. */
@@ -173,6 +169,10 @@ export const readColumn = (name, cells, delimiter) => {
   };
   const date = as("date", toDate, dateStyle(filled));
   if (date) return date;
+  // How to reach people: never added up, and the values are not repeated in the report
+  if (filled.filter((c) => holdsContact(c, name)).length >= filled.length / 2) {
+    return { ...base, type: "text", contact: true, values: cells.map((c) => (isEmpty(c) ? null : c)), unreadable: [] };
+  }
   // Numbers that only name a row (a phone, a year, 1001, 1002, 1003…) are never added up
   const whole = filled.every((c) => /^\d+$/.test(latinDigits(c)));
   const counting = whole && filled.length > 2 && filled.every((c, i) => !i || Number(latinDigits(c)) === Number(latinDigits(filled[i - 1])) + 1);

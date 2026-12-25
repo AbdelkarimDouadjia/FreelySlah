@@ -107,6 +107,22 @@ export const MORE_PROJECTS = [
   { title: "Renovate the kitchen of an apartment in Bab Ezzouar", desc: "Kitchen of 9 m²: remove the old tiles, redo the plumbing under the sink, tile the floor and one wall, and fit new cupboards. Photos and measurements will be shared. We want a written quote after a visit.", category: "Construction & Crafts", sub: "Building", skills: ["Tiling", "Plumbing", "Carpentry"], fixedPrice: 220000, level: "Intermediate level", duration: "Less than 1 month", place: "Algiers", age: 1 },
   { title: "Product photos for an olive oil brand", desc: "We bottle olive oil in Tizi Ouzou and need 15 photos for our website and labels: the three bottle sizes on a white background and a few in the olive grove.", category: "Lifestyle", sub: "Photography", skills: ["Photography", "Retouching"], fixedPrice: 28000, level: "Intermediate level", duration: "Less than 1 month", place: "Tizi Ouzou", age: 2 },
   { title: "Monthly accounts for a small restaurant", desc: "Restaurant with six employees in Annaba. We need someone to sort invoices, follow cash and prepare the monthly summary for our accountant. Around ten hours a month.", category: "Business", sub: "Accounting", skills: ["Accounting", "Excel"], fixedPrice: 15000, level: "Entry level", duration: "3 to 6 months", place: "Annaba", age: 3 },
+  // A team where one role asks only for what an AI agent covers: the Team builder shows both ways of filling it
+  {
+    title: "Sales report and web page for three clothing shops",
+    desc: "We run three clothing shops in Algiers, Blida and Oran, and each one keeps its sales in its own Excel file. We need the three lists put into one table, a report with the totals by shop and by month, and a simple web page where the partners can read it.",
+    category: "Programming & Tech", sub: "Web Development", skills: ["Excel", "Data analysis", "React"], fixedPrice: 95000, level: "Intermediate level", duration: "Less than 1 month", place: "Algiers", age: 1,
+    roles: [
+      { title: "Put the sales lists together", skills: ["Excel"], budget: 20000 },
+      { title: "Sales report", skills: ["Data analysis", "Reporting"], budget: 20000, after: [0] },
+      { title: "Web page for the partners", skills: ["React"], budget: 50000, after: [1] },
+    ],
+    proposals: [
+      { who: "samia", role: 0, price: 18000, days: 4, hours: 15, letter: "I sort sales and invoice files for small businesses every month. I will give you one clean table, with the shop and the month on each line." },
+      { who: "samia", role: 1, price: 19000, days: 5, hours: 10, letter: "Once the table is ready I can write the report: totals by shop and by month, with a short summary for the partners." },
+      { who: "amina", role: 2, price: 48000, days: 9, hours: 20, letter: "I can build the page in React with a sign-in for the partners, and show the totals from your report." },
+    ],
+  },
 ];
 
 export const NEWS = [

@@ -18,7 +18,9 @@ import AgentRun, { ACTIVE_STATES } from "../../models/agentRun.model.js";
 import Project from "../../models/project.model.js";
 import env from "../../config/env.js";
 import createError from "../../utils/createError.js";
+import { withTransaction } from "../db.js";
 import { getAgent } from "./registry.js";
+import { finishRole, roleForRun } from "./teamWork.js";
 
 export const MAX_ATTEMPTS = 3;
 export const RETENTION_DAYS = 180;
@@ -66,6 +68,7 @@ export const present = (run) => {
     agentName: agent?.name || r.agent,
     version: r.version,
     project: r.project,
+    role: r.role || null,
     status: r.status,
     input: r.input,
     permissions: r.permissions,
@@ -93,7 +96,7 @@ const ownRun = async (id, userId) => {
 };
 
 /** Creates a run waiting for the user's approval. Repeating the same idempotency key returns the first run. */
-export const createRun = async ({ userId, code, input = {}, projectId = null, idempotencyKey = null, maxSpendDZD = 0 }) => {
+export const createRun = async ({ userId, code, input = {}, projectId = null, forRole = null, idempotencyKey = null, maxSpendDZD = 0 }) => {
   const agent = getAgent(code);
   if (!agent) throw createError(404, "Agent not found.");
   if (idempotencyKey) {
@@ -110,6 +113,9 @@ export const createRun = async ({ userId, code, input = {}, projectId = null, id
     source = { ...agent.fromProject(project), ...input };
     permissions = [...permissions, ...agent.projectPermissions];
   }
+  // Working for a role gives the agent nothing more to read: it only says where the result belongs
+  const role = forRole ? await roleForRun(userId, agent.code, forRole) : null;
+  if (role && projectId && projectId !== forRole.projectId) throw createError(400, "Choose the project this role belongs to.");
   const parsed = agent.input.safeParse(source);
   if (!parsed.success) throw createError(400, parsed.error.issues[0]?.message || "Check the input.");
   if (agent.cost.amountDZD > maxSpendDZD) throw createError(400, "This run costs more than the spending cap you set.");
@@ -118,7 +124,8 @@ export const createRun = async ({ userId, code, input = {}, projectId = null, id
       owner: userId,
       agent: agent.code,
       version: agent.version,
-      project: projectId || null,
+      project: projectId || forRole?.projectId || null,
+      role: role ? String(role._id) : null,
       idempotencyKey,
       input: parsed.data,
       permissions,
@@ -265,15 +272,22 @@ export const cancelRun = async (id, userId) => {
 
 export const reviewRun = async (id, userId, { decision, note = "" }) => {
   const status = decision === "accept" ? "completed" : "rejected";
-  const run = await AgentRun.findOneAndUpdate(
-    { _id: id, owner: userId, status: "awaiting_review" },
-    { $set: { status, review: { decision: decision === "accept" ? "accepted" : "rejected", note, at: new Date() } }, ...event(status) },
-    { returnDocument: "after" }
-  );
+  // An accepted result also finishes the role the agent holds, both or neither
+  let tell = null;
+  const run = await withTransaction(async (session) => {
+    const reviewed = await AgentRun.findOneAndUpdate(
+      { _id: id, owner: userId, status: "awaiting_review" },
+      { $set: { status, review: { decision: decision === "accept" ? "accepted" : "rejected", note, at: new Date() } }, ...event(status) },
+      { returnDocument: "after", session }
+    );
+    tell = reviewed?.role && decision === "accept" ? await finishRole(reviewed, session) : null;
+    return reviewed;
+  });
   if (!run) {
     await ownRun(id, userId);
     throw createError(409, "This run has no output waiting for review.");
   }
+  await tell?.();
   return run;
 };
 
@@ -299,6 +313,8 @@ export const deleteRun = async (id, userId) => {
     await ownRun(id, userId);
     throw createError(409, "Cancel the run before deleting it.");
   }
+  // a team role finished with this result stays finished, without a link to nothing
+  await Project.updateOne({ userId, "roles.agent.runId": String(id) }, { $set: { "roles.$.agent.runId": null } });
 };
 
 /**

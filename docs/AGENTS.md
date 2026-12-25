@@ -28,6 +28,14 @@ A chosen Excel, Word, CSV or text file is read in the person's browser (`fronten
 - One person can have three runs in progress. A server runs four at once (`AGENTS_PARALLEL`).
 - Runs are deleted after 180 days, or at once by their owner.
 
+## Holding a role in a team
+
+The data analyst and the document reader can hold a role of a team project when they cover every skill it asks for. The rules, the plan and the effects are in [TEAM_FORMATION.md](TEAM_FORMATION.md#people-and-ai-agents-in-one-team-apiservicesagentsseatsjs-teamworkjs). The team sees the accepted result only, never the input.
+
+## Contact details
+
+The data analyst counts the phone numbers and emails of a table but does not repeat them, does not add them up and does not group by them on its own. One inside another value (a name column where some people wrote their email) is hidden the same way. One detector serves both agents (`contacts.js`). If the person chooses a contact column to group by, its values appear. The document reader warns when a document holds some.
+
 ## Evaluation
 
 `node api/eval/agents/run-agents.js --misses` prints the scores and writes `api/eval/results/agents-v1.json`. A test fails if the text published in the catalog no longer matches them.

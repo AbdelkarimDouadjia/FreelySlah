@@ -25,6 +25,8 @@ const agentRunSchema = new mongoose.Schema(
     agent: { type: String, required: true, maxlength: 60 },
     version: { type: String, required: true, maxlength: 20 },
     project: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null, index: true },
+    // the role of that project this run works for, when the agent holds one
+    role: { type: String, default: null, maxlength: 40 },
     idempotencyKey: { type: String, default: null, maxlength: 80 },
     status: { type: String, enum: RUN_STATES, default: "awaiting_approval", index: true },
     input: { type: mongoose.Schema.Types.Mixed, required: true },

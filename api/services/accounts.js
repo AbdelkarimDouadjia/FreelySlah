@@ -38,7 +38,7 @@ export const deletionBlockers = async (userId) => {
   ]);
   if (!user) return ["Account not found."];
   const blockers = [];
-  if (openOrders) blockers.push(`You have ${openOrders} order(s) in progress. Complete or cancel them first.`);
+  if (openOrders) blockers.push(`Orders still in progress: ${openOrders}. Complete or cancel them first.`);
   if (refunds) blockers.push(`${refunds} refund(s) are still being settled.`);
   if (withdrawals) blockers.push("A withdrawal is still being processed.");
   if ((user.balance || 0) > 0 || (user.pendingBalance || 0) > 0) {

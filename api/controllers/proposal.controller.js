@@ -16,6 +16,7 @@ import User from "../models/user.model.js";
 import { assertNoSeatConflict, assertQualifiedFor, relationships } from "../services/supervision.js";
 import { createContractHire, validatePlan } from "../services/contracts.js";
 import { DAY, hirePlan, prerequisiteStatus, reserveCapacity } from "../services/availability.js";
+import { AGENT_DAYS, agentAtWork } from "../services/agents/seats.js";
 
 /** Which seat a proposal targets on a project, and whether it is still free. */
 const seatFor = (project, { kind, roleId }) => {
@@ -26,7 +27,7 @@ const seatFor = (project, { kind, roleId }) => {
   if (project.isTeam) {
     const role = roleId && project.roles.id(roleId);
     if (!role) throw createError(400, "Choose the role you are applying for.");
-    return { role, label: role.title, filled: Boolean(role.freelancerId) };
+    return { role, label: role.title, filled: Boolean(role.freelancerId || role.agent) };
   }
   return { label: "Freelancer", filled: Boolean(project.hiredFreelancerId) };
 };
@@ -240,12 +241,23 @@ const hireTiming = async (project, proposal, session) => {
   // Roles this one waits for: their hired work must end before this starts
   const role = project.roles.id(proposal.roleId);
   const before = (role?.dependsOn || []).map(String).filter((d) => project.roles.id(d));
-  const after = project.roles.filter((r) => (r.dependsOn || []).map(String).includes(String(proposal.roleId))).map((r) => String(r._id));
+  // …directly, or through a role an agent holds, which takes its planned day in between
+  const lag = new Map([[String(proposal.roleId), 0]]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const r of project.roles.filter(agentAtWork)) {
+      const days = Math.max(-1, ...(r.dependsOn || []).map((d) => lag.get(String(d)) ?? -1));
+      if (days >= 0 && !lag.has(String(r._id))) grew = Boolean(lag.set(String(r._id), days + AGENT_DAYS));
+    }
+  }
+  const lagOf = new Map(project.roles.map((r) => [String(r._id), Math.max(-1, ...(r.dependsOn || []).map((d) => lag.get(String(d)) ?? -1))]));
+  const after = [...lagOf].filter(([id, days]) => days >= 0 && !lag.has(id)).map(([id]) => id);
   const status = await prerequisiteStatus(project, [...before, ...after], { session });
   for (const d of before) {
     const s = status.get(d);
     if (!s || s.state === "done" || s.state === "open") continue;
     if (s.state === "planned" && s.end > timing.start) {
+      if (s.agent) throw scheduleError("SCHEDULE_CONFLICT", `"${role.title}" waits for "${s.title}", which an agent holds. Run the agent and accept its result first, or choose a later start.`, { waitsFor: { roleId: d, end: s.end } });
       throw scheduleError("SCHEDULE_CONFLICT", `"${role.title}" would start before "${s.title}", which it waits for, is planned to finish.`, { waitsFor: { roleId: d, end: s.end } });
     }
     if (s.state !== "planned" && agreed) {
@@ -256,7 +268,7 @@ const hireTiming = async (project, proposal, session) => {
   for (const d of after) {
     const s = status.get(d);
     if (s?.state !== "planned" || !s.start || !timing.end) continue;
-    if (timing.end > s.start) {
+    if (timing.end.getTime() + lagOf.get(d) * DAY > s.start.getTime()) {
       throw scheduleError("SCHEDULE_CONFLICT", `"${role.title}" would end after "${s.title}", which waits for it, is planned to start.`, { blocks: { roleId: d, start: s.start } });
     }
   }

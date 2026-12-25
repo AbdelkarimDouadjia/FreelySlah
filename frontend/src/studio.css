@@ -140,8 +140,8 @@ main :is(.form-input,.input,select,textarea):focus{border-color:var(--brand)}
 .work-next-main{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem}
 .work-next-main p,.desk-queue .ticket-body>p{font-family:var(--display);font-size:clamp(1.4rem,2.4vw,1.95rem);font-weight:600;line-height:1.15;max-inline-size:30ch}
 :lang(ar) :is(.work-next-main p,.desk-queue .ticket-body>p){font-family:var(--display-ar);font-weight:700;line-height:1.5;font-size:clamp(1.2rem,2vw,1.55rem)}
-.work-next-main button{min-block-size:2.9rem;padding-inline:1.25rem;border-radius:12px;background:var(--lime);color:var(--ink);border:1.5px solid var(--ink);font-weight:650;white-space:nowrap;transition:background var(--speed),color var(--speed)}
-.work-next-main button:hover{background:var(--ink);color:var(--lime)}
+.work-next-main :is(button,a){display:inline-flex;align-items:center;min-block-size:2.9rem;padding-inline:1.25rem;border-radius:12px;background:var(--lime);color:var(--ink);border:1.5px solid var(--ink);font-weight:650;white-space:nowrap;transition:background var(--speed),color var(--speed)}
+.work-next-main :is(button,a):hover{background:var(--ink);color:var(--lime)}
 .ticket ul{display:grid;border-block-start:1.5px dashed var(--line);margin-block-start:.25rem}
 .ticket li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem 1rem;padding-block:.6rem}
 .ticket li+li{border-block-start:1px solid var(--line)}

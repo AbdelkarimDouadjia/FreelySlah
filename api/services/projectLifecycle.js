@@ -12,6 +12,7 @@
 //   NO_TASKS            – nothing in the workspace to sign off
 //   ROLE_UNFILLED       – a role (or a solo project's freelancer) nobody is hired for: hire, or
 //                         remove the role with a scope change the client approves
+//   AGENT_WORK_OPEN     – a role held by an agent without a result the client accepted
 //   SUPERVISOR_UNFILLED – a supervisor seat nobody holds: hire, or remove it the same way
 //   TASKS_OPEN          – tasks not done (to do, in progress, in review or blocked)
 //   SCOPE_OPEN          – a proposed scope change not decided
@@ -33,6 +34,7 @@ import { ScopeChange } from "../models/workspace.model.js";
 import createError from "../utils/createError.js";
 import { progress } from "./workspace.js";
 import { withTransaction } from "./db.js";
+import { agentAtWork, roleIsOpen } from "./agents/seats.js";
 
 const item = (code, message, extra = {}) => ({ code, message, ...extra });
 
@@ -52,14 +54,23 @@ export const projectLifecycle = async (projectOrId) => {
   const pending = [];
   if (!p.total) blockers.push(item("NO_TASKS", "There are no tasks to accept yet."));
   const notDone = p.total - p.done;
-  if (notDone > 0) blockers.push(item("TASKS_OPEN", `${notDone} task(s) are not done yet.`, { count: notDone }));
+  if (notDone > 0) blockers.push(item("TASKS_OPEN", `Tasks not done yet: ${notDone}.`, { count: notDone }));
   if (scopeOpen) blockers.push(item("SCOPE_OPEN", "Decide the open scope changes first.", { count: scopeOpen }));
-  const emptyRoles = project.isTeam ? (project.roles || []).filter((r) => !r.freelancerId) : project.hiredFreelancerId ? [] : [{ title: "freelancer" }];
+  const emptyRoles = project.isTeam ? (project.roles || []).filter(roleIsOpen) : project.hiredFreelancerId ? [] : [{ title: "freelancer" }];
   if (emptyRoles.length) {
     blockers.push(
       item("ROLE_UNFILLED", `Nobody is hired for: ${emptyRoles.map((r) => r.title).join(", ")}. Hire someone, or remove the role with a scope change you approve.`, {
         count: emptyRoles.length,
         roles: emptyRoles.map((r) => r.title),
+      })
+    );
+  }
+  const agentRoles = project.isTeam ? (project.roles || []).filter(agentAtWork) : [];
+  if (agentRoles.length) {
+    blockers.push(
+      item("AGENT_WORK_OPEN", `No agent result accepted yet for: ${agentRoles.map((r) => r.title).join(", ")}. Run the agent and accept its result, or give the role back to people.`, {
+        count: agentRoles.length,
+        roles: agentRoles.map((r) => r.title),
       })
     );
   }
@@ -78,7 +89,7 @@ export const projectLifecycle = async (projectOrId) => {
     refundPending: count((o) => o.status === "refund_pending" || o.paymentStatus === "refund_pending"),
   };
   if (n.pendingPayment) blockers.push(item("PAYMENT_PENDING", "A payment is still in progress: finish it or cancel it first.", { count: n.pendingPayment }));
-  if (n.undelivered) blockers.push(item("WORK_UNDELIVERED", `${n.undelivered} paid order(s) or milestone(s) haven't been delivered yet.`, { count: n.undelivered }));
+  if (n.undelivered) blockers.push(item("WORK_UNDELIVERED", `Paid orders or milestones not delivered yet: ${n.undelivered}.`, { count: n.undelivered }));
   if (n.disputed) blockers.push(item("DISPUTE_OPEN", "A dispute is open: it must be resolved before the project is accepted.", { count: n.disputed }));
 
   const funding = new Map(orders.map((o) => [String(o._id), o]));
@@ -95,7 +106,7 @@ export const projectLifecycle = async (projectOrId) => {
     }
   }
   if (amendments) blockers.push(item("AMENDMENT_OPEN", "Answer the proposed contract amendments first.", { count: amendments }));
-  if (unfunded) blockers.push(item("MILESTONE_UNFUNDED", `${unfunded} agreed milestone(s) were never funded: fund them, or cancel them with an amendment.`, { count: unfunded }));
+  if (unfunded) blockers.push(item("MILESTONE_UNFUNDED", `Agreed milestones never funded: ${unfunded}. Fund them, or cancel them with an amendment.`, { count: unfunded }));
   if (cancelRequests) blockers.push(item("CANCEL_REQUEST_OPEN", "A milestone cancellation is waiting for an answer.", { count: cancelRequests }));
 
   if (n.delivered) {

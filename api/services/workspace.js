@@ -111,11 +111,11 @@ export const onMemberLeft = async (project, userId) => {
     await t.save();
   }
   if (open.length) {
-    log(project._id, null, "member.left", `A freelancer left the project; ${open.length} open task(s) need a new assignee.`);
+    log(project._id, null, "member.left", `A freelancer left the project. Open tasks that need a new assignee: ${open.length}.`);
     notify(String(project.userId), {
       type: "project",
       title: "Tasks need a new assignee",
-      message: `${open.length} open task(s) on "${project.title}" were unassigned because a freelancer left.`,
+      message: `A freelancer left "${project.title}". Open tasks that need a new assignee: ${open.length}.`,
       link: `/project/${project._id}/workspace`,
     });
   }

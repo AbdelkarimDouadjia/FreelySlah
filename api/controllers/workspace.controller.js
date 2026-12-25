@@ -12,6 +12,7 @@ import createError from "../utils/createError.js";
 import { asyncHandler, assertId, validate } from "../utils/helpers.js";
 import { notify } from "../services/notify.js";
 import { teamMembers } from "../services/teamChat.js";
+import { seatView } from "../services/agents/seats.js";
 import {
   PERMISSIONS,
   assertMove,
@@ -70,7 +71,7 @@ export const getWorkspace = asyncHandler(async (req, res) => {
       status: project.status,
       isTeam: project.isTeam,
       hasTeamChat: project.isTeam || !!project.supervisor?.userId,
-      roles: project.roles.map((r) => ({ _id: r._id, title: r.title, freelancerId: r.freelancerId })),
+      roles: project.roles.map((r) => ({ _id: r._id, title: r.title, freelancerId: r.freelancerId, agent: seatView(r.agent) })),
       supervisorSeat: project.supervisor?.enabled ? { filled: !!project.supervisor.userId } : null,
       acceptance: project.acceptance || null,
     },
@@ -398,6 +399,7 @@ const seatToRemove = (project, action) => {
   }
   const role = (project.roles || []).find((r) => String(r._id) === String(action.roleId || ""));
   if (!role) throw createError(400, "Choose the role to remove.");
+  if (role.agent) throw createError(400, `An agent holds “${role.title}”. Give the role back to people first.`);
   if (role.freelancerId) throw createError(400, `“${role.title}” is filled. End that freelancer's order or contract instead.`);
   return { roleId: String(role._id), roleTitle: role.title };
 };
@@ -416,7 +418,7 @@ const removeSeat = async (projectId, action, session) => {
   } else {
     const role = project.roles.id(action.roleId);
     if (!role) throw createError(409, "This role no longer exists.");
-    if (role.freelancerId) throw createError(409, `“${role.title}” was filled meanwhile.`);
+    if (role.freelancerId || role.agent) throw createError(409, `“${role.title}” was filled meanwhile.`);
     project.roles.pull(role._id);
   }
   await project.save({ session });

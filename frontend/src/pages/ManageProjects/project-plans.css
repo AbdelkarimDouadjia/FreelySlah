@@ -85,7 +85,7 @@
 .plan-intro p {font-size: .9rem; line-height: 1.6; color: var(--muted); margin-block-start: .4rem; max-inline-size: 70ch}
 .plan-policy {display: grid; gap: .3rem; font-size: .82rem; font-weight: 600; flex: 0 1 19rem; min-width: 0}
 .plan-policy select {font-size: .9rem}
-.plan-board {display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); grid-template-areas: "picker picker" "detail side"; gap: clamp(1rem, 2.5vw, 1.75rem); align-items: start}
+.plan-board {display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); grid-template-areas: "picker picker" "detail side"; gap: clamp(1rem, 2.5vw, 1.75rem); align-items: start}
 .plan-board > .plan-picker {grid-area: picker}
 .plan-board > .plan-detail {grid-area: detail}
 .plan-side {grid-area: side; display: grid; gap: .8rem; position: sticky; top: 5.5rem}
@@ -131,12 +131,14 @@
 .plan-money li::before {content: ""; inline-size: .65rem; block-size: .65rem; border-radius: 2px; flex: none}
 .plan-money li.is-free::before {background: var(--line)}
 .plan-money li.is-free::before {background: var(--line)}
-.plan-flow {display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13.5rem, 1fr); gap: 1.6rem; overflow-x: auto; padding-block-end: .4rem; counter-reset: step}
+/* Steps go down the page, and side by side only where all of them fit: a hidden last step is a wrong plan */
+.plan-detail {container-type: inline-size}
+.plan-flow {display: grid; gap: 1.6rem; padding-block-end: .4rem}
 .plan-step {position: relative; display: grid; align-content: start; gap: .6rem}
-.plan-step + .plan-step::before {content: ""; position: absolute; inset-inline-start: -1.25rem; top: 2.35rem; inline-size: .9rem; block-size: .9rem; border-block-start: 2px solid var(--project-ink); border-inline-end: 2px solid var(--project-ink); transform: rotate(45deg)}
-[dir=rtl] .plan-step + .plan-step::before {transform: rotate(-45deg)}
+.plan-step + .plan-step::before {content: ""; position: absolute; inset-inline-start: 1rem; top: -1.15rem; inline-size: .9rem; block-size: .9rem; border-block-start: 2px solid var(--project-ink); border-inline-end: 2px solid var(--project-ink); transform: rotate(135deg)}
+[dir=rtl] .plan-step + .plan-step::before {transform: rotate(-135deg)}
 .plan-step-label {font-size: .75rem; font-weight: 700; color: var(--muted)}
-.plan-step > ul {display: grid; gap: .6rem}
+.plan-step > ul {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .6rem}
 .plan-seat {border: 1px solid var(--project-line); border-block-start: 4px solid var(--project-accent); border-radius: .7rem; padding: .85rem; background: #fff; display: grid; gap: .45rem; font-size: .84rem}
 .plan-seat.is-critical {border-block-start-color: var(--project-mark)}
 .plan-seat-role {font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted)}
@@ -171,15 +173,27 @@
 details.plan-comparison summary {cursor: pointer; font-weight: 600; color: var(--project-accent); min-height: 2.75rem; display: flex; align-items: center}
 .plan-aside {margin-block-start: 1rem}
 .plan-aside ul {font-size: .88rem; margin-block-start: .5rem; display: grid; gap: .3rem}
+@container (min-width: 28rem) {
+  .plan-flow[data-steps="2"] {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .plan-flow[data-steps="2"] .plan-step + .plan-step::before {inset-inline-start: -1.25rem; top: 2.35rem; transform: rotate(45deg)}
+  [dir=rtl] .plan-flow[data-steps="2"] .plan-step + .plan-step::before {transform: rotate(-45deg)}
+}
+@container (min-width: 43rem) {
+  .plan-flow[data-steps="3"] {grid-template-columns: repeat(3, minmax(0, 1fr))}
+  .plan-flow[data-steps="3"] .plan-step + .plan-step::before {inset-inline-start: -1.25rem; top: 2.35rem; transform: rotate(45deg)}
+  [dir=rtl] .plan-flow[data-steps="3"] .plan-step + .plan-step::before {transform: rotate(-45deg)}
+}
+@container (min-width: 57rem) {
+  .plan-flow[data-steps="4"] {grid-template-columns: repeat(4, minmax(0, 1fr))}
+  .plan-flow[data-steps="4"] .plan-step + .plan-step::before {inset-inline-start: -1.25rem; top: 2.35rem; transform: rotate(45deg)}
+  [dir=rtl] .plan-flow[data-steps="4"] .plan-step + .plan-step::before {transform: rotate(-45deg)}
+}
 @media (max-width: 1100px) {
   .plan-board {grid-template-columns: minmax(0, 1fr); grid-template-areas: "picker" "side" "detail"}
   .plan-side {position: static}
   .plan-picker {grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); overflow-x: auto; padding-block-end: .3rem}
 }
 @media (max-width: 640px) {
-  .plan-flow {grid-auto-flow: row; grid-auto-columns: auto}
-  .plan-step + .plan-step::before {inset-inline-start: 1rem; top: -1.15rem; transform: rotate(135deg)}
-  [dir=rtl] .plan-step + .plan-step::before {transform: rotate(-135deg)}
   .plan-figures {text-align: start}
   .plan-use {inline-size: 100%}
 }
@@ -216,3 +230,10 @@ details.plan-comparison summary {cursor: pointer; font-weight: 600; color: var(-
 :lang(ar) :is(.plan-detail .plan-heading h3, .plan-comparison h2, .plan-subhead, .plan-total) {font-family: var(--display-ar)}
 .plan-picker button[aria-pressed=true] .cost-track {background: rgb(255 255 255 / .22)}
 .plan-picker button[aria-pressed=true] .cost-track i {background: var(--lime)}
+/* an agent's seat: the hexagon mark and a dashed edge set it apart from a person's */
+.plan-seat.is-agent {border-style: solid dashed dashed; border-color: var(--project-ink); background: var(--wash)}
+/* what stays free looks the same in the legend as in the bar */
+.plan-money ul li.is-free::before {background: repeating-linear-gradient(-45deg, var(--wash) 0 3px, var(--line) 3px 6px); outline: 1px solid var(--line)}
+.plan-seat.is-agent .plan-fix {justify-self: start; white-space: normal; text-align: start}
+.plan-kept {display: grid; gap: .5rem; margin-block-end: 1.25rem}
+.plan-kept li {display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; justify-content: space-between; font-size: .9rem; padding: .6rem .9rem; border: 1px solid var(--project-line); border-radius: .375rem; background: #fff}

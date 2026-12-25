@@ -10,6 +10,7 @@ import {
   getRecommended,
   getTeamOptions,
   applyTeamOption,
+  removeRoleAgent,
 } from "../controllers/project.controller.js";
 import { verifyToken, optionalAuth, requireVerified } from "../middleware/jwt.js";
 import {
@@ -45,6 +46,7 @@ router.post("/:id/teams", verifyToken, requireVerified, postTeam);
 router.get("/:id/matches", verifyToken, getMatches);
 router.get("/:id/team-options", verifyToken, getTeamOptions);
 router.post("/:id/team-options/apply", verifyToken, requireVerified, applyTeamOption);
+router.delete("/:id/roles/:roleId/agent", verifyToken, removeRoleAgent);
 router.post("/:id/invite", verifyToken, requireVerified, inviteFreelancer);
 router.get("/single/:id", optionalAuth, getProject);
 router.get("/", optionalAuth, getProjects);

@@ -140,6 +140,13 @@ for (const l of LANGS) {
   console.log(`${l}: ${done}/${all.size} translated (${pct(done, all.size)})${unused.length ? `, ${unused.length} unused` : ""}`);
 }
 let failed = false;
+// English is the key itself, so a counted sentence needs its plural there too ("3 tasks", not "3 task")
+const english = JSON.parse(readFileSync(join(SRC, "i18n", "en.json"), "utf8"));
+const singular = Object.keys(dicts.fr).filter((k) => k.endsWith("_other") && all.has(k.slice(0, -6)) && !english[k]);
+if (singular.length) {
+  failed = true;
+  console.log(`English sentences without a plural (en.json): ${singular.map((k) => `\n  ${k}`).join("")}`);
+}
 const incomplete = [...keysByFile].filter(([, keys]) => LANGS.some((l) => [...keys].some((k) => !has(dicts[l], k))));
 console.log(`\nFiles with untranslated keys: ${incomplete.length}`);
 for (const [f, keys] of incomplete) {

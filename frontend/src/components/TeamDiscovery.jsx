@@ -10,6 +10,7 @@ import { toast } from "react-toastify";
 import { Card, EmptyState, ErrorState, Field, Spinner } from "./ui";
 import newRequest, { getErrorMessage } from "../utils/newRequest";
 import { formatDZD, formatDate, userName } from "../utils/format";
+import { roleOpen } from "../utils/roles";
 import { t, N_ } from "../i18n";
 
 const STATUS = {
@@ -161,7 +162,7 @@ export const ClientDiscovery = ({ project, isOwner }) => {
 
 export const FreelancerDiscovery = ({ project, currentUser }) => {
   const qc = useQueryClient();
-  const open = project.roles.filter((r) => !r.freelancerId);
+  const open = project.roles.filter(roleOpen);
   const [f, setF] = useState({ roleId: open[0]?._id || "", price: open[0]?.budget || "", note: "", startDate: "", durationDays: "", weeklyHours: "" });
   const [busy, setBusy] = useState(false);
   const q = useQuery({ queryKey: ["discovery-mine", project._id], queryFn: async () => (await newRequest.get(`/projects/${project._id}/discovery/mine`)).data, enabled: Boolean(currentUser) });

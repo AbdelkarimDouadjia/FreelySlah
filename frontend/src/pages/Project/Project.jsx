@@ -14,6 +14,9 @@ import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import Contracts from "../../components/Contracts.jsx";
 import { uploadMany } from "../../utils/upload";
 import { PROJECT_STATUS, avatar, budgetLabel, formatDZD, formatDate, timeAgo, userName } from "../../utils/format";
+import { roleOpen } from "../../utils/roles";
+import AgentMark from "../Agents/AgentMark.jsx";
+import "../Agents/agents.css";
 import { Trans } from "react-i18next";
 import { t, N_ } from "../../i18n";
 import { FreelancerDiscovery } from "../../components/TeamDiscovery.jsx";
@@ -169,7 +172,7 @@ const openSeats = (project) => {
   if (!accepting) return [];
   const seats = [];
   if (project.isTeam) {
-    project.roles.filter((r) => !r.freelancerId).forEach((r) => seats.push({ key: r._id, kind: "work", role: r, label: r.title }));
+    project.roles.filter(roleOpen).forEach((r) => seats.push({ key: r._id, kind: "work", role: r, label: r.title }));
   } else if (!project.hiredFreelancerId) {
     seats.push({ key: "work", kind: "work", label: t("Freelancer") });
   }
@@ -235,8 +238,8 @@ const Project = () => {
                 <p className="text-gray-500">{t("Budget")}</p>
                 <p className="font-medium">{project.isTeam && project.budget ? formatDZD(project.budget) : budgetLabel(project)}</p>
               </div>
-              <div><p className="text-gray-500">{t("Level")}</p><p className="font-medium">{project.scopeLevel ? t(project.scopeLevel) : "—"}</p></div>
-              <div><p className="text-gray-500">{t("Duration")}</p><p className="font-medium">{project.scopeDuration ? t(project.scopeDuration) : "—"}</p></div>
+              {project.scopeLevel && <div><p className="text-gray-500">{t("Level")}</p><p className="font-medium">{t(project.scopeLevel)}</p></div>}
+              {project.scopeDuration && <div><p className="text-gray-500">{t("Duration")}</p><p className="font-medium">{t(project.scopeDuration)}</p></div>}
               <div><p className="text-gray-500">{t("Proposals")}</p><p className="font-medium">{project.proposalsCount || 0}</p></div>
             </div>
           </Card>
@@ -285,11 +288,16 @@ const Project = () => {
                     <div>
                       <p dir="auto" className="font-medium">{r.title}</p>
                       <p className="text-xs text-gray-500">
-                        {r.skills?.join(" · ") || "—"} · {formatDZD(r.budget)}
+                        {r.skills?.join(" · ") || "—"}{!r.agent && <> · {formatDZD(r.budget)}</>}
                       </p>
                     </div>
                     {r.freelancerId ? (
                       <Member user={project.members?.[r.freelancerId]} />
+                    ) : r.agent ? (
+                      <Link to={`/agents/${r.agent.code}`} className="flex items-center gap-2 text-sm">
+                        <AgentMark code={r.agent.code} />
+                        <span className="font-medium">{t("{{agent}} agent", { agent: t(r.agent.name) })}</span>
+                      </Link>
                     ) : (
                       <span className="text-xs font-medium bg-green-50 text-green-800 px-2.5 py-1 rounded-full">{t("Open")}</span>
                     )}

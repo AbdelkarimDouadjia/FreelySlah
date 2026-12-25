@@ -13,6 +13,7 @@ import Order from "../models/order.model.js";
 import Contract from "../models/contract.model.js";
 import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
+import { AGENT_DAYS } from "./agents/seats.js";
 
 export const DAY = 86_400_000;
 export const ESTIMATED_HOURS_PER_JOB = 10;
@@ -209,6 +210,19 @@ const DONE_ORDER = ["completed", "delivered"];
 const LIVE_ORDER = ["pending_payment", "active", "delivered", "disputed", "completed"];
 
 /**
+ * A role held by an agent is done once the client accepted a result. Until then its end follows the
+ * roles it waits for, plus the day planned for the client to run it and check the result.
+ */
+const agentRoleStatus = (role, states, now) => {
+  if (role.agent.doneAt) return { state: "done" };
+  const stuck = ["disputed", "overdue", "unknown", "open"].find((state) => states.some((s) => s.state === state));
+  if (stuck) return { state: stuck, agent: true };
+  const today = new Date(now.toISOString().slice(0, 10)).getTime();
+  const from = Math.max(today, ...states.filter((s) => s.end).map((s) => s.end.getTime()));
+  return { state: "planned", start: null, end: new Date(from + AGENT_DAYS * DAY), tentative: true, agent: true };
+};
+
+/**
  * When the work of hired roles that other roles depend on is expected to be finished.
  * roleIds: the prerequisite roles to look up. Returns Map roleId -> one of
  *   { state: "done" }                       – delivered or completed: no constraint
@@ -218,21 +232,27 @@ const LIVE_ORDER = ["pending_payment", "active", "delivered", "disputed", "compl
  */
 export const prerequisiteStatus = async (project, roleIds, { session = null, now = new Date() } = {}) => {
   const ids = [...new Set(roleIds.map(String))];
-  const out = new Map();
-  if (!ids.length) return out;
+  if (!ids.length) return new Map();
   const pid = String(project._id);
+  const roles = new Map((project.roles || []).map((r) => [String(r._id), r]));
+  const held = (role) => Boolean(role?.agent) && !role.freelancerId;
+  const before = (role) => (held(role) && !role.agent.doneAt ? (role.dependsOn || []).map(String).filter((d) => roles.has(d)) : []);
+  // An agent's role depends on the ones before it: they are all looked up at once, and each is worked out once
+  const wanted = new Set(ids);
+  for (const id of wanted) for (const d of before(roles.get(id))) wanted.add(d);
   const [orders, contracts] = await Promise.all([
-    Order.find({ projectId: pid, "seat.kind": "work", "seat.roleId": { $in: ids }, status: { $in: LIVE_ORDER } })
+    Order.find({ projectId: pid, "seat.kind": "work", "seat.roleId": { $in: [...wanted] }, status: { $in: LIVE_ORDER } })
       .select("seat status plan contractId reservedUntil createdAt")
       .session(session)
       .lean(),
-    Contract.find({ projectId: pid, "seat.kind": "work", "seat.roleId": { $in: ids }, status: { $in: ["pending", "active", "completed", "ended"] } })
+    Contract.find({ projectId: pid, "seat.kind": "work", "seat.roleId": { $in: [...wanted] }, status: { $in: ["pending", "active", "completed", "ended"] } })
       .select("seat status plan createdAt")
       .session(session)
       .lean(),
   ]);
-  for (const roleId of ids) {
-    const role = project.roles?.find((r) => String(r._id) === roleId);
+  const hired = (roleId) => {
+    const role = roles.get(roleId);
+    const title = role?.title || null;
     const mine = (xs) => xs.filter((x) => String(x.seat?.roleId) === roleId).sort((a, b) => b.createdAt - a.createdAt);
     const contract = mine(contracts)[0];
     const contractOrders = contract ? mine(orders).filter((o) => String(o.contractId) === String(contract._id)) : [];
@@ -247,18 +267,20 @@ export const prerequisiteStatus = async (project, roleIds, { session = null, now
       else if (order.status === "disputed") hire = { state: "disputed" };
       else hire = { plan: order.plan, tentative: order.status === "pending_payment" };
     }
-    if (!hire) {
-      out.set(roleId, { state: role?.freelancerId ? "unknown" : "open", title: role?.title || null });
-      continue;
-    }
-    if (hire.state) {
-      out.set(roleId, { ...hire, title: role?.title || null });
-      continue;
-    }
+    if (!hire) return { state: role?.freelancerId ? "unknown" : "open", title };
+    if (hire.state) return { ...hire, title };
     const end = hire.plan?.end ? new Date(hire.plan.end) : null;
-    if (!end) out.set(roleId, { state: "unknown", title: role?.title || null });
-    else if (end <= now) out.set(roleId, { state: "overdue", end, title: role?.title || null });
-    else out.set(roleId, { state: "planned", start: hire.plan?.start ? new Date(hire.plan.start) : null, end, tentative: hire.tentative, title: role?.title || null });
-  }
-  return out;
+    if (!end) return { state: "unknown", title };
+    if (end <= now) return { state: "overdue", end, title };
+    return { state: "planned", start: hire.plan?.start ? new Date(hire.plan.start) : null, end, tentative: hire.tentative, title };
+  };
+  const known = new Map();
+  const statusOf = (roleId) => {
+    if (!known.has(roleId)) {
+      const role = roles.get(roleId);
+      known.set(roleId, held(role) ? { ...agentRoleStatus(role, before(role).map(statusOf), now), title: role.title } : hired(roleId));
+    }
+    return known.get(roleId);
+  };
+  return new Map(ids.map((id) => [id, statusOf(id)]));
 };

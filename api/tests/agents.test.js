@@ -3,6 +3,7 @@
 // restart recovery, and the feature switch. No external calls: the AI provider is forced off.
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import mongoose from "mongoose";
 import { setupDb, teardownDb, newUser } from "./helpers.js";
 import env from "../config/env.js";
@@ -15,6 +16,7 @@ import { drain, execute, handOverRuns, recoverRuns, _resumeForTests, _setRunForT
 import { analyzeRequirements } from "../services/ai/index.js";
 import { findAmounts } from "../services/ai/lexicon.js";
 import { compute } from "../services/agents/compute.js";
+import { countContacts, holdsContact } from "../services/agents/contacts.js";
 import { analyzeTable } from "../services/agents/dataAnalyst.js";
 import { readDocument } from "../services/agents/documentReader.js";
 import { checkDocuments, checkTables } from "../eval/agents/run-agents.js";
@@ -47,6 +49,12 @@ test("the catalog describes each agent: inputs, outputs, permissions, limits, co
   assert.ok(a.limitations.length > 0);
   assert.equal((await anon.agent.get("/api/agents/delivery-checker")).body.name, "Delivery checker");
   assert.equal((await anon.agent.get("/api/agents/nope")).status, 404);
+  // these texts reach the page as data, so the frontend's own check can't see that one is missing
+  const said = list.flatMap((x) => [x.name, x.category, x.summary, x.expectedTime, x.cost.note, x.engine.label, x.evaluation, ...x.inputs.map((i) => i.label), ...x.outputs, ...x.limitations]).filter(Boolean);
+  for (const lang of ["fr", "ar"]) {
+    const words = JSON.parse(readFileSync(new URL(`../../frontend/src/i18n/${lang}.json`, import.meta.url), "utf8"));
+    assert.deepEqual(said.filter((s) => !words[s]), [], `agent texts without a ${lang} translation`);
+  }
 });
 
 test("nothing executes before approval; after it, the output waits for review, labelled with its engine", async () => {
@@ -484,6 +492,31 @@ const finish = async (who, code, body) => {
   return (await get(who, r.body._id)).body;
 };
 
+test("contact details are recognised however they are written, and dates and amounts are not", () => {
+  const contacts = [
+    "0550123456", "0550 12 34 56", "0550-12-34-56", "0550/12/34/56", "(0550) 12.34.56", "05 50 12 34 56", "(021) 45 67 89", "0550  12  34  56",
+    "+213 550 12 34 56", "+213 (0) 550 12 34 56", "+33 (0)6 12 34 56 78", "00213/550/12/34/56", "0550\u201112\u201134\u201156", "٠٥٥٠ ١٢ ٣٤ ٥٦",
+    "\u202a+213 550 12 34 56\u202c", "550123456", "salim@example.com", "sélim.é@example.com", "سليم@example.com", "salim@مثال.إختبار", "o'neil@my-shop.co-op.example",
+  ];
+  for (const c of contacts) assert.equal(holdsContact(c), true, c);
+  // all but the number without its 0 are also found inside a longer text
+  for (const c of contacts.filter((c) => c !== "550123456")) assert.equal(countContacts(`Call ${c} before noon`), 1, c);
+  const others = ["12/03/2027", "05/06/2027", "05/06/2027 14:00", "05-06-2027 1200 DA", "06/2027 12 500", "2027-06-05", "120 000 DA", "45 000,50", "2026-0457", "14:30", "12 rue X", "a @ b", ""];
+  for (const o of others) assert.deepEqual([o, holdsContact(o), countContacts(o)], [o, false, 0]);
+  // a long hostile text is read at once
+  const started = Date.now();
+  const hostile = [
+    `${"0".repeat(50000)}${"a.".repeat(50000)}@${"+1 ( ".repeat(20000)}`, `a@${".".repeat(100000)}@`, `a@${"b.".repeat(50000)}@`, `${"a".repeat(100000)}@`,
+    "@.".repeat(50000), `+${"1 ".repeat(50000)}`, "0 ( ".repeat(25000), "+213 0 5 ".repeat(12000), "\u0301".repeat(100000),
+  ];
+  for (const h of hostile) {
+    countContacts(h);
+    holdsContact(h);
+    holdsContact(h, "Contact");
+  }
+  assert.ok(Date.now() - started < 1000, `${Date.now() - started} ms`);
+});
+
 test("data analyst: right totals from a French export, and every doubt is reported", async () => {
   const client = await newUser();
   const data = [
@@ -508,6 +541,23 @@ test("data analyst: right totals from a French export, and every doubt is report
   assert.deepEqual(issue("repeated_rows").rows, [5]);
   assert.deepEqual(issue("missing").rows, [7]); // the row number a spreadsheet shows, blank line included
   assert.deepEqual(issue("spelling").variants, ["Alger", "ALGER"]);
+  // people's phone numbers and emails are counted, never repeated, added up or used as a group
+  assert.deepEqual([columns[4].contact, columns[4].unique, columns[4].top], [true, 4, undefined]);
+  assert.doesNotMatch(JSON.stringify(run.output), /0550123456|0661234567/);
+  const people = analyzeTable({ data: "Client,Mobile,Contact\nA,+213 550 12 34 56,a@example.com\nB,+213 550 12 34 57,b@example.com\nC,+213 550 12 34 56,A@example.com" });
+  assert.deepEqual(people.columns.map((c) => [c.type, Boolean(c.contact)]), [["text", false], ["text", true], ["text", true]]);
+  assert.equal(people.breakdown, null);
+  assert.doesNotMatch(JSON.stringify(people), /550|example\.com/);
+  // the same when only some cells hold one, or when a spreadsheet dropped the first 0
+  const some = analyzeTable({ data: "Client,Amount,Ref\nAmine,10,550123456\nSara,20,661234567\nb@example.com,5,770112233\nAmine,5,550123456\nc@example.com,1,550123499" });
+  assert.deepEqual(some.breakdown.groups.map((g) => [g.value, g.rows, g.total]), [["Sara", 1, 20], ["Amine", 2, 15], ["@", 2, 6]]);
+  assert.equal(some.columns[2].contact, true);
+  assert.doesNotMatch(JSON.stringify(some), /example\.com|550123|661234/);
+  // inside a longer cell, and in the few cells of a column that is mostly something else
+  const inside = analyzeTable({ data: "Buyer,Mobile,Amount\nAmine <a.b@example.com>,none given,10\nSara 0550 12 34 56 / 0661 23 45 67,none given,5\nSara,213550123456,5\nAmine,later,1\nAmine,later,1" });
+  assert.deepEqual(inside.columns[0].top, [{ value: "Amine", count: 2 }, { value: "Sara", count: 1 }]);
+  assert.doesNotMatch(JSON.stringify(inside), /example\.com|0550|0661|213550/);
+  assert.equal(countContacts("Call 0550 12 34 56 or +33 6 12 34 56 78, write to a@example.com. Budget 120 000 DA, 12/03/2027, ref 2026-0457."), 3);
   // another choice of columns, one of which does not exist
   const again = analyzeTable({ data, groupBy: "wilaya", measure: "Prix" });
   assert.equal(again.breakdown.by, "Wilaya");

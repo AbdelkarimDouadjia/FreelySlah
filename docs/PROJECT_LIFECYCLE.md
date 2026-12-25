@@ -21,6 +21,7 @@ contested.
 |---|---|---|
 | `NO_TASKS` | Nothing in the workspace to sign off | Create the tasks |
 | `ROLE_UNFILLED` | A team role nobody is hired for (or a solo project with no freelancer); lists the roles in `roles` | Hire someone, or remove the role with a scope change the client approves |
+| `AGENT_WORK_OPEN` | A role held by an AI agent has no result the client accepted; lists the roles in `roles` | Run the agent and accept its result, or give the role back to people |
 | `SUPERVISOR_UNFILLED` | The supervisor seat is enabled but empty | Hire a supervisor, or remove the seat the same way |
 | `TASKS_OPEN` | Tasks not done (to do, in progress, in review, blocked) | Finish or cancel them |
 | `SCOPE_OPEN` | A proposed scope change isn't decided | Approve or reject it |
@@ -33,7 +34,7 @@ contested.
 
 The API refuses `POST /api/workspace/:id/accept` with `400 ACCEPTANCE_BLOCKED` and lists the
 blockers in `details.blockers`. Each blocker has a stable `code`, an English `message` and, where
-relevant, a `count` (and `roles` for `ROLE_UNFILLED`); the interface translates by code.
+relevant, a `count` (and `roles` for `ROLE_UNFILLED` and `AGENT_WORK_OPEN`); the interface translates by code.
 
 ## Removing a seat once work has started
 
