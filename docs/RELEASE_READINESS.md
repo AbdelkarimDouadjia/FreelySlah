@@ -1,6 +1,6 @@
 # Release readiness
 
-Re-assessed on 2026-12-10 for the functional release candidate ([RELEASE_CANDIDATE.md](RELEASE_CANDIDATE.md)). It replaces the 2026-12-09 version.
+Re-assessed on 2026-12-25. It replaces the 2026-12-10 version, which was written before the public demo, the AI agents and the embedding runs.
 
 The assessment is a judgement per release level, not a percentage score. Every "verified" item names the evidence: a test, a CI job or a script anyone can re-run. Synthetic or seeded data is labelled as such and is not presented as real-world performance.
 
@@ -9,17 +9,20 @@ The assessment is a judgement per release level, not a percentage score. Every "
 | Level | Ready? | Gates still open |
 |---|---|---|
 | **Local demonstration** (jury, investors, recruiters) | **Yes** | None. Seeded demo data, test payments, every main journey runs in a browser. |
-| **Private beta** (invited users, Chargily **test** mode, no real money) | **No** | <ul><li>A domain with HTTPS.</li><li>SMTP.</li><li>A Chargily test-mode run end to end with real webhooks.</li><li>Off-site backups.</li><li>Release approval.</li></ul> |
+| **Public demo** (anyone, made-up people and listings, simulated payments) | **Yes**, online at [freelyslah.onrender.com](https://freelyslah.onrender.com) | <ul><li>Email: the mail service needs a new key from the owner, so verification is off and passwords can't be reset by email.</li><li>The free host sleeps when idle: the first page can take about 50 seconds.</li></ul> |
+| **Private beta** (invited users, Chargily **test** mode, no real money) | **No** | <ul><li>A domain of its own and a host that does not sleep.</li><li>Working email, with address verification on.</li><li>A Chargily test-mode run end to end with real webhooks.</li><li>Off-site backups.</li><li>Release approval.</li></ul> |
 | **Public beta, no payments** | **No** | <ul><li>Everything for the private beta.</li><li>Privacy notice and terms reviewed.</li><li>Malware scanning of uploads checked against a real ClamAV in staging (done in code, see FILE_STORAGE.md).</li><li>A load test on the staging server (the script exists and runs in CI, see OPERATIONS.md).</li><li>An alert receiver (Alertmanager to email or Telegram); the rules exist and are tested. The public site is checked hourly by GitHub.</li><li>Native review of the French and Arabic texts.</li></ul> |
 | **Live commercial operation** (real money) | **No** | <ul><li>Everything above.</li><li>Written confirmation that holding funds and paying out is legal (Chargily, lawyer or accountant).</li><li>Live keys tested with small amounts.</li><li>A practised refund procedure.</li><li>Accounting export.</li><li>`LIVE_PAYMENTS_APPROVED` set only after approval.</li></ul> |
 
 ## Implemented and verified
 
-Every item below runs in CI on each push to `develop`. The last fully green run before this update was on `471d187` (run 48591647553); the current state is in the commit history.
+Every item below runs in CI on each push and pull request. The last fully green run before this update was on `92e9f11` (run 51708351105); the current state is in the commit history.
 
 | Area | Evidence |
 |---|---|
-| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits, appointments, visits, quotes and offers, product variants, parcel tracking, returns and cash-order fees, supervisor qualifications, malware scanning and quarantine, readiness and metrics | `cd api && npm test`, 249 tests on a MongoDB replica set |
+| API: auth, marketplace, orders, escrow ledger, refunds, crash recovery, milestones, workspace, supervision, private files, lifecycle, availability and capacity, team formation and discovery, matching index, evaluation kits, appointments, visits, quotes and offers, product variants, parcel tracking, returns and cash-order fees, supervisor qualifications, malware scanning and quarantine, readiness and metrics | `cd api && npm test`, 388 tests on a MongoDB replica set |
+| AI agents: approval before any run, real cancel and timeout, results that can be downloaded, contact details never repeated; an agent holding a role in a team of people | `api/tests/agents.test.js`, `api/tests/hybridTeams.test.js`, `e2e/agents.mjs`, `e2e/hybrid.mjs`; evaluation on cases we wrote ourselves in CI ([AGENTS.md](AGENTS.md)) |
+| Assistant: listings, a project draft and what waits on the person, shown by the site and never sent to the AI provider | `api/tests/assistant.test.js`, `api/tests/waiting.test.js`, `e2e/assistant.mjs` ([ASSISTANT.md](ASSISTANT.md)) |
 | Hiring reserves exactly the schedule chosen in team options, after the freelancer agrees to any change. Start, deadline, dependencies and capacity are re-checked at hiring. | `api/tests/scheduleAgreement.test.js`, mutation-checked ([TEAM_FORMATION.md](TEAM_FORMATION.md)) |
 | Team discovery: versioned terms, reconfirmation after a member's price or schedule changes, one active team per project (enforced by a unique index), proposal conversion in one transaction, eligibility re-checked at every step | `api/tests/discovery.test.js`, mutation-checked |
 | Appointments: free times in Algerian time, no double booking under concurrent requests, expiry, two-sided rescheduling, travel radius | `api/tests/booking.test.js` (concurrency mutation-checked), `e2e/booking.mjs` ([APPOINTMENTS.md](APPOINTMENTS.md)) |
@@ -33,11 +36,11 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 | Matching past 3,000 sellers, with an exact index and eligibility enforced at write, sync, read and prune | `api/tests/sellerIndex.test.js`; scale benchmark `api/eval/matching-scale.js` (synthetic sellers) |
 | Matching when the candidate pool is truncated: deterministic scored selection, the top k certified exact or labelled approximate (`X-Match-Coverage`) | `api/tests/sellerIndex.test.js`; CI step "Matching under a truncated candidate pool"; harder synthetic evaluation at 20,000 and 50,000 sellers ([AI_EVALUATION.md](AI_EVALUATION.md#matching-under-a-truncated-pool-apievalmatching-truncationjs)): agreement with the exhaustive ranking, not relevance |
 | Team solver: exact vs greedy, cross-checked with OR-Tools CP-SAT | CI evaluation steps (synthetic instances) |
-| Browser journeys | CI suites:<ul><li>smoke;</li><li>collaboration;</li><li>account security (verification email, 2FA);</li><li>milestones;</li><li>workspace;</li><li>supervision;</li><li>Arabic RTL and French;</li><li>geo search;</li><li>local professions;</li><li>appointments, visits and quotes, with negative checks;</li><li>shop variants, delivery, returns and refunds, with negative checks;</li><li>FR acceptance scenario;</li><li>flagship team scenario with negative checks;</li><li>team discovery and scheduling scenario (versioned terms, deadline-aware team, agreed schedule, booking race) with negative checks.</li></ul> |
+| Browser journeys | CI suites:<ul><li>smoke;</li><li>collaboration;</li><li>account security (verification email, 2FA);</li><li>milestones;</li><li>workspace;</li><li>supervision;</li><li>Arabic RTL and French;</li><li>geo search;</li><li>local professions;</li><li>appointments, visits and quotes, with negative checks;</li><li>shop variants, delivery, returns and refunds, with negative checks;</li><li>onboarding, layout and unsent text;</li><li>AI agents, teams with an agent, and the assistant;</li><li>FR acceptance scenario;</li><li>flagship team scenario with negative checks;</li><li>team discovery and scheduling scenario (versioned terms, deadline-aware team, agreed schedule, booking race) with negative checks.</li></ul> |
 | Production Docker stack: Mongo with auth and a replica set, nginx | CI "Docker stack" job |
 | Encrypted backup, damage, full restore, byte-for-byte comparison, matching index rebuilt | CI "Docker stack" job, `deploy/backup-test.sh` |
 | Provider-to-ledger reconciliation after the browser runs | CI step "Reconciliation after the browser tests" |
-| Every screen translated (French, Arabic, 100 % of 3,176 strings and the 797 sentences of the API; no English outside `t()`), not yet reviewed by native speakers | `frontend/scripts/i18n-check.mjs --strict` in CI, `e2e/i18n.mjs` ([I18N.md](I18N.md)) |
+| Every screen translated (French, Arabic, 100 % of 3,405 strings and the 842 sentences of the API; no English outside `t()`), not yet reviewed by native speakers | `frontend/scripts/i18n-check.mjs --strict` in CI, `e2e/i18n.mjs` ([I18N.md](I18N.md)) |
 | Monitoring: readiness (database, ClamAV), Prometheus metrics by route template behind a token, background jobs timed and counted, hourly reconciliation as a metric; alert rules with unit tests | `api/tests/monitoring.test.js`; `promtool check` and `promtool test rules deploy/monitoring/alerts.test.yml` in CI (rules mutation-checked) ([OPERATIONS.md](OPERATIONS.md#monitoring)) |
 | Load test: browse, matching, and a 40-buyer race for 7 units (exactly the stock sold, no negative stock, clean refusals) | CI step "Load test" (shared runner, generous thresholds); one recorded run on a 4 vCPU container with demo data, not a production figure ([OPERATIONS.md](OPERATIONS.md#load-tests)). Oversell detection mutation-checked. |
 | Local demo scripts: generated secrets, localhost only, data kept across updates, version shown, reset only after typing `RESET`, clear errors (Docker down, busy port, failed build or seed) | CI "Docker stack" job runs `deploy/local/start.sh` twice and checks the version, the published ports, a marker account across the rerun, and that reset refuses without confirmation; error paths tested by hand: `start.sh` with bash, `start.ps1` with PowerShell 7 on Linux (not yet on Windows PowerShell 5.1); a full `start.ps1` build could not run in the development container (Docker Hub rate limit, then its TLS proxy) ([RUN_LOCALLY.md](RUN_LOCALLY.md)) |
@@ -57,9 +60,9 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 ## Externally untested
 
 - Real Chargily checkouts and webhooks. Only signed test events have been used.
-- Email delivery through a real SMTP provider. Mail is captured locally.
+- Email delivery on the public demo: Brevo is connected, but refuses the current key. Mail is captured locally.
 - The Claude path of the requirements analysis: no API key was used in CI. The deterministic fallback is tested.
-- Embedding-based matching on a GPU: the plumbing is tested in fake mode, but no real model run is recorded.
+- Embedding-based matching on a GPU. Three real models were run on a CPU and changed nothing in production ([AI_EVALUATION.md](AI_EVALUATION.md#embeddings-three-real-models-on-a-cpu)).
 - Matching and AI quality with independent annotators: the kit exists ([INDEPENDENT_EVALUATION.md](INDEPENDENT_EVALUATION.md)), but no independent labels have been collected yet.
 - Performance under load on the target server, with production-sized data, through nginx and TLS. Only a same-machine run on demo data is recorded.
 - Alert delivery: rules are evaluated, but no receiver is configured.
@@ -73,10 +76,10 @@ Every item below runs in CI on each push to `develop`. The last fully green run 
 
 See [REMAINING_BLOCKERS.md](REMAINING_BLOCKERS.md) for the details:
 - legality of holding funds and paying out;
-- Chargily test keys and a public HTTPS URL;
-- an SMTP provider;
+- Chargily test keys;
+- a new key for the mail service;
 - `ANTHROPIC_API_KEY`;
-- a domain and server;
+- a domain of its own and paid hosting;
 - independent annotators;
 - release approval.
 

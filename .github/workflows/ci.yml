@@ -178,6 +178,11 @@ jobs:
         env:
           BASE_URL: http://localhost:5173
           SHOT_DIR: e2e-shots
+      - name: Assistant test (real listings, a draft that survives signing in, the same waiting list as the home page)
+        run: node e2e/assistant.mjs
+        env:
+          BASE_URL: http://localhost:5173
+          SHOT_DIR: e2e-shots
       - name: Layout test (no page wider than the screen, no covered controls)
         run: node e2e/layout.mjs
         env:

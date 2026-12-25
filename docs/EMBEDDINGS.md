@@ -1,6 +1,6 @@
 # Multilingual embeddings: running the evaluation on your own computer
 
-The production ranking (`hybrid`) uses BM25 plus a hand-written multilingual lexicon to connect, for example, "سباك", "plombier", "plumber" and "plombi". A multilingual embedding model might do the same without the lexicon, or catch what it misses. This has not been measured, because the development environment cannot download models (huggingface.co is blocked there) and no paid embedding API is used.
+The production ranking (`hybrid`) uses BM25 plus a hand-written multilingual lexicon to connect, for example, "سباك", "plombier", "plumber" and "plombi". A multilingual embedding model might do the same without the lexicon, or catch what it misses. It was measured on 13 December 2026 with three real models on a CPU: the results are in [AI_EVALUATION.md](AI_EVALUATION.md#embeddings-three-real-models-on-a-cpu) and the production ranking did not change. No paid embedding API is used, and the kit has not been run on a GPU yet.
 
 This kit runs the comparison on a Windows PC, on its NVIDIA GPU when there is one. Nothing is uploaded: the model is downloaded once and runs locally.
 
@@ -86,5 +86,5 @@ node eval/run-matching.js --vectors eval/embeddings/vectors-baai-bge-m3.json
     - a failed tensor test, a CPU build, no GPU visible, no PyTorch;
     - an older card on older wheels: ok.
 - CI step "Embedding plumbing" also runs `gpu_check.py` on the runner (no PyTorch: "torch_missing") and parses `run-windows.ps1` with PowerShell. The parse check found a syntax error in the earlier version of the script, now fixed.
-- Not verified here: a real run on an RTX 50-series card. No such GPU is available to CI or to the development environment. The first real run's `embeddings-environment.json` is the evidence.
+- Verified: a real run of the three default models with `-Cpu -Python 3.12` ([PHASE4.md](PHASE4.md#three-model-comparison-cpu-13-december-2026)). Not verified: a run on an RTX 50-series card; the first one's `embeddings-environment.json` will be the evidence.
 - CI step "Embedding plumbing" runs the whole chain with `embed.py --fake`, a hashed bag of words that needs no model or download. It checks the files fit together; it says nothing about quality.

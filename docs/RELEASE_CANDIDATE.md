@@ -1,8 +1,8 @@
 # Functional release candidate (Phase 3C)
 
-For the separate design branch, see [Phase 4 evidence and beta gates](PHASE4.md). The following is the historical functional baseline.
+For the separate design branch, see [Phase 4 evidence and beta gates](PHASE4.md). The following is the historical functional baseline of December 2026, before the public demo. For the state today, see [Release readiness](RELEASE_READINESS.md).
 
-**Status:** functional release candidate on `develop`. It is not merged to `main` and not
+**Status at the time:** functional release candidate on `develop`. It is not merged to `main` and not
 deployed publicly. Payments run in test mode only.
 
 **Verified commit:** see [CI evidence](#ci-evidence). From here on, `develop` takes fixes only;
@@ -103,7 +103,7 @@ None of these are production figures. The data is synthetic or demo.
 - Matching quality is measured on 24 briefs written and labelled by the developer. The hybrid
   isn't distinguishable from the baseline when the category is right.
 - No independent annotations yet; the kit is ready.
-- No embedding experiments run yet; the runner is ready for a GPU.
+- No embedding experiments had been run at the time. Three have since ([AI_EVALUATION.md](AI_EVALUATION.md#embeddings-three-real-models-on-a-cpu)).
 - Team quality weights are set by hand. The default score disadvantages newcomers; this is
   measured and mitigated, not solved.
 - Scale and truncation results measure agreement with an exhaustive ranking, not relevance.

@@ -13,6 +13,7 @@ import { deleteAccount, deletionBlockers, exportAccount } from "../services/acco
 import { clearAuthCookie } from "../middleware/jwt.js";
 import { asyncHandler, assertId, escapeRegex, idList, isValidId, paginate, pick, toNumber, validate } from "../utils/helpers.js";
 import { sellerChanged } from "../services/sellerIndex.js";
+import { waitingFor } from "../services/waiting.js";
 import { countryMatchFilter, resolveCountry } from "../config/countries.js";
 import { resolveTimeZone } from "../config/timezones.js";
 
@@ -208,6 +209,9 @@ export const getUsers = asyncHandler(async (req, res) => {
   res.set("X-Total-Count", String(total));
   res.json(users);
 });
+
+// GET /users/me/waiting – what waits on this person, across the site (services/waiting.js)
+export const getWaiting = asyncHandler(async (req, res) => res.json({ items: await waitingFor(req.userId) }));
 
 // GET /users/:id – public profile (full private data for self/admin)
 export const getUser = asyncHandler(async (req, res) => {
