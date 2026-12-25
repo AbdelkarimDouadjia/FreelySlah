@@ -505,8 +505,16 @@ test("contact details are recognised however they are written, and dates and amo
   for (const o of others) assert.deepEqual([o, holdsContact(o), countContacts(o)], [o, false, 0]);
   // a long hostile text is read at once
   const started = Date.now();
-  countContacts(`${"0".repeat(50000)}${"a.".repeat(50000)}@${"+1 ( ".repeat(20000)}`);
-  assert.ok(Date.now() - started < 1500, `${Date.now() - started} ms`);
+  const hostile = [
+    `${"0".repeat(50000)}${"a.".repeat(50000)}@${"+1 ( ".repeat(20000)}`, `a@${".".repeat(100000)}@`, `a@${"b.".repeat(50000)}@`, `${"a".repeat(100000)}@`,
+    "@.".repeat(50000), `+${"1 ".repeat(50000)}`, "0 ( ".repeat(25000), "+213 0 5 ".repeat(12000), "\u0301".repeat(100000),
+  ];
+  for (const h of hostile) {
+    countContacts(h);
+    holdsContact(h);
+    holdsContact(h, "Contact");
+  }
+  assert.ok(Date.now() - started < 1000, `${Date.now() - started} ms`);
 });
 
 test("data analyst: right totals from a French export, and every doubt is reported", async () => {

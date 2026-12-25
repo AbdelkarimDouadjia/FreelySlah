@@ -2,7 +2,7 @@
 // document, for a table's column and for each of its cells, so none of them misses what another sees.
 // Every repetition is bounded: a long text is read once, whatever it holds.
 const GAP = "[\\s.()/\\u2010-\\u2013-]{0,3}";
-const EMAIL = "(?<![\\p{L}\\p{N}_.+-])[\\p{L}\\p{N}\\p{M}_.+'-]{1,64}@[\\p{L}\\p{N}\\p{M}-]{1,63}\\.[\\p{L}\\p{N}\\p{M}.-]{2,60}";
+const EMAIL = "(?<![\\p{L}\\p{N}\\p{M}_.+'-])[\\p{L}\\p{N}\\p{M}_.+'-]{1,64}@[\\p{L}\\p{N}\\p{M}-]{1,63}\\.[\\p{L}\\p{N}\\p{M}.-]{2,60}";
 // 05/06/2027 and 06/2027 start like a phone number when a time or an amount follows them
 const DATE = "(?:0[1-9][/.-])?(?:0[1-9]|1[0-2])[/.-](?:19|20)\\d{2}(?!\\d)";
 // +213 550 12 34 56, +33 (0)6 12 34 56 78, 00213…, then 0550 12 34 56, 0550/12/34/56, (021) 45 67 89
@@ -26,10 +26,13 @@ const readable = (s) => latinDigits(String(s)).replace(UNSEEN, "");
 /** How many a text holds. */
 export const countContacts = (text) => (readable(text).match(ANY) || []).length;
 
+// The whole cell is an address, whatever its letters: one way to match, and no address is longer
+const wholeEmail = (text) => text.length <= 320 && /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(text);
+
 /** Does this cell hold one, alone or inside a longer text? `column`: the name of its column. */
 export const holdsContact = (cell, column = "") => {
   const text = readable(cell).trim();
-  if (ONE.test(text) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return true;
+  if (ONE.test(text) || wholeEmail(text)) return true;
   // The whole cell is one, however it is spaced: here a wrong "yes" only hides a value
   const digits = text.replace(/[\s().\-/\u2010-\u2013]/g, "");
   // the last one is a mobile number whose first 0 a spreadsheet dropped
