@@ -40,7 +40,7 @@ CI runs the first two on every push (job "API tests").
 | bm25 | BM25 over the profile text |
 | bm25c | BM25 plus shared "need" tokens from the multilingual lexicon (cross-lingual) |
 | hybrid | bm25c plus category, subcategory, reputation and proximity; weights chosen on **dev only** (text 6, category 4, subcategory 3, same wilaya on site 4) |
-| embedding | **not run yet**: no embedding model can be downloaded in the development environment. `api/eval/embeddings/run-windows.ps1` runs it on a PC with an NVIDIA GPU ([EMBEDDINGS.md](EMBEDDINGS.md)). |
+| embedding, hybrid+emb | a multilingual model alone, then added to the hybrid with a weight chosen on dev. Run on a CPU with three real models: [results below](#embeddings-three-real-models-on-a-cpu) |
 
 ### Results: test split, briefs as labelled (correct category)
 
@@ -88,7 +88,24 @@ P@5 is low for every system because most briefs have only two to four relevant f
 - **Author bias.** The same author (the developer of this repository) wrote the profiles, the briefs, the relevance rule and the lexicon that bm25c and the hybrid use. That favours exactly the systems that won. Independent annotators and real briefs are needed before any claim.
 - **Small.** There are 12 test queries, and the dev score is near its ceiling, so the weights may be overfitted.
 - **Synthetic.** The profiles are short and clean; real profiles are noisier, often empty, and mix languages.
-- **No embeddings.** A multilingual embedding model (for example multilingual-e5 or BGE-M3) might close the gap without a hand-written lexicon. That remains untested.
+
+### Embeddings: three real models, on a CPU
+
+Run on 13 December 2026 with real weights (FP32, no GPU) on the same seed set, split and metrics. Test split, 12 briefs. Per-brief scores: `api/eval/results/embeddings-<model>-<condition>.json`. Timings and how to reproduce: [PHASE4.md](PHASE4.md#three-model-comparison-cpu-13-december-2026) and [EMBEDDINGS.md](EMBEDDINGS.md).
+
+| Model | Category | Model alone, nDCG@10 | Hybrid | Hybrid + model | Weight chosen on dev |
+|---|---|---|---|---|---|
+| BGE-M3 | as labelled | 0.867 | 0.961 | 0.986 | 1 |
+| BGE-M3 | removed | 0.867 | 0.887 | 0.898 | 2 |
+| Multilingual E5 Large | as labelled | 0.756 | 0.961 | 0.960 | 1 |
+| Multilingual E5 Large | removed | 0.756 | 0.887 | 0.897 | 3 |
+| LaBSE | as labelled | 0.923 | 0.961 | 0.961 | 0 |
+| LaBSE | removed | **0.923** | 0.887 | 0.899 | 3 |
+
+- With the right category, only BGE-M3 adds something, and nearly all of it comes from **one brief** (T6, the maths tutor the hybrid ranks second). That is not evidence of a general gain.
+- Without the category, each model adds about 0.01.
+- Without the category, LaBSE alone scores above the hybrid (0.923 against 0.887) with no hand-written lexicon. It is the result most worth checking on independent data, because the lexicon was written by the author of the briefs.
+- **Production is unchanged.** A 0.5 to 2 GB model in the request path is not justified by 12 self-written briefs.
 
 ## Matching at scale (`api/services/sellerIndex.js`)
 
@@ -257,7 +274,7 @@ This checks the optimisation only, not whether the quality score picks good team
 1. **Real data:** the procedure and tooling are ready ([INDEPENDENT_EVALUATION.md](INDEPENDENT_EVALUATION.md)): format, consent and personal-data checks, blind pooled sheets, Cohen's κ, adjudication, and a runner that refuses to report without two annotators and κ ≥ 0.4. Still needed:
    - consented, anonymised briefs (Darija in both scripts included) and profiles;
    - two or more annotators who know the Algerian market and did not build the system.
-2. **Embeddings:** the runner is ready for a local GPU ([EMBEDDINGS.md](EMBEDDINGS.md)): it runs multilingual-e5, BGE-M3 and LaBSE, alone and added to the hybrid with a weight chosen on dev. It has not been run yet, because models can't be downloaded in the development environment.
+2. **Embeddings:** three models were run on a CPU ([results](#embeddings-three-real-models-on-a-cpu)). Left: run them on the independent set, LaBSE first, and measure latency on the hardware that would serve them.
 3. **Requirements analysis:**
    - a labelled set of briefs, with expected needs, missing information and language;
    - precision and recall of the needs found and of the questions asked, for the rules and for Claude;

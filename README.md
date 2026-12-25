@@ -9,9 +9,11 @@ until the buyer accepts the work, and prices are in **DZD**. The interface is in
 Stack: MongoDB (replica set, transactions) · Express · React (Vite, Tailwind, React Query) ·
 Node.js · Socket.IO · Docker · Python/OR-Tools (evaluation only).
 
-> **Status: functional release candidate, not launched.** Payments run in test mode only. Live
+> **Status: public demo at [freelyslah.onrender.com](https://freelyslah.onrender.com), not a
+> commercial launch.** The people and listings there are made up and payments are simulated. Live
 > payments wait for legal approval of the payment model. Nothing has been tested with real
-> users yet, and all evaluation data is synthetic or self-labelled. See
+> users yet, and all evaluation data is synthetic or self-labelled. The first page can take
+> about 50 seconds when the free host was asleep. See
 > [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) and
 > [docs/REMAINING_BLOCKERS.md](docs/REMAINING_BLOCKERS.md).
 
@@ -29,6 +31,7 @@ Node.js · Socket.IO · Docker · Python/OR-Tools (evaluation only).
 | Multilingual retrieval | Freelancers are ranked for a project with a hybrid of BM25 and a hand-built concept lexicon (French, Arabic, Darija in Arabic script and arabizi, English), plus category, rating and distance. On the synthetic seed set, nDCG@10 is 0.96 with the right category and 0.89 without one, where the keyword baseline collapses. | [AI_EVALUATION.md](docs/AI_EVALUATION.md) |
 | Matching at scale | A stored index with exact platform-wide document frequencies. When too many sellers share the query's terms, the best are selected by score in MongoDB, and each result says whether its top k is certified exact or approximate. Tested on synthetic populations of up to 50,000 sellers. | [AI_EVALUATION.md](docs/AI_EVALUATION.md#matching-at-scale-apiservicessellerindexjs) |
 | AI agents | Four agents for bounded tasks: plan a brief, read a specification, check and add up a table, compare a delivery with the requirements. Each run needs the owner's approval and review, and can really be stopped. The data and document agents have a published evaluation on cases we wrote ourselves, and can hold a team role they fully cover, next to people. | [AGENTS.md](docs/AGENTS.md) |
+| Assistant | A help chat that also shows real listings for a trade, prepares a project draft, points to the AI agent for a task and lists what waits on the person. The site works these out, not the model, and nothing is ordered or published from the chat. | [ASSISTANT.md](docs/ASSISTANT.md) |
 | Requirements analysis | Turns a brief in French, Arabic or Darija into needs, roles with a budget split, and clarification questions. Built-in rules by default; Claude optional with an API key. It only suggests: it can't post, hire or pay. | [AI_REQUIREMENTS.md](docs/AI_REQUIREMENTS.md) |
 | Newcomers | A configurable ranking policy so new freelancers without reviews aren't buried, and an optional "Emerging talent" slot | [AI_EVALUATION.md](docs/AI_EVALUATION.md) |
 

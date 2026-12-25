@@ -1,12 +1,13 @@
 // The site assistant: a help chat on every page. It streams answers from /api/assistant/chat and
 // renders a small, safe subset of markdown (bold, lists, links to site pages) as React elements:
-// no HTML from the model ever reaches the DOM.
+// no HTML from the model ever reaches the DOM. Under an answer, the site adds its own cards (Cards.jsx).
 import { Fragment, useContext, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FiArrowUp, FiRotateCcw, FiSquare, FiX } from "react-icons/fi";
 import { AuthContext } from "../../context/AuthContext.jsx";
 import i18n, { t, N_ } from "../../i18n";
 import { CHAT, PERSON_LEFT } from "../../utils/drafts";
+import Cards from "./Cards.jsx";
 import "./assistant.css";
 
 // The only paths a link in an answer may open: the same list the server keeps in
@@ -20,8 +21,8 @@ const MAX_TURNS = 12;
 
 const suggestionsFor = (user, path) => {
   if (path.startsWith("/message")) return [N_("How do I send a custom offer?"), N_("How do payments work?")];
-  if (user?.isSeller) return [N_("How do I get my first client?"), N_("When do I get paid?"), N_("How do I publish a service?")];
-  if (user) return [N_("How do I post a project?"), N_("How do I choose between people and AI agents?"), N_("How do payments work?")];
+  if (user?.isSeller) return [N_("What is waiting for me?"), N_("How do I get my first client?"), N_("When do I get paid?"), N_("How do I publish a service?")];
+  if (user) return [N_("What is waiting for me?"), N_("How do I post a project?"), N_("How do I choose between people and AI agents?"), N_("How do payments work?")];
   return [N_("What is FreelySlah?"), N_("How do I post a project?"), N_("How do I start selling?"), N_("Find a plumber near me")];
 };
 
@@ -72,7 +73,8 @@ export function Markdown({ text }) {
 
 const load = () => {
   try {
-    return JSON.parse(sessionStorage.getItem(CHAT)) || [];
+    const saved = JSON.parse(sessionStorage.getItem(CHAT)) || [];
+    return saved.map((m) => (Array.isArray(m.cards) ? { ...m, cards: m.cards.map((c) => (c.kind === "waiting" ? { kind: c.kind } : c)) } : m));
   } catch {
     return [];
   }
@@ -154,9 +156,10 @@ export default function Assistant() {
     const ctrl = new AbortController();
     abort.current = ctrl;
     let text = "";
+    let cards;
     // an answer still arriving after "start over" has no conversation to go to
     const update = (content, done) =>
-      abort.current === ctrl && setMessages((old) => [...old.slice(0, -1), { role: "assistant", content, pending: !done }]);
+      abort.current === ctrl && setMessages((old) => [...old.slice(0, -1), { role: "assistant", content, cards, pending: !done }]);
     try {
       const res = await fetch("/api/assistant/chat", {
         method: "POST",
@@ -183,6 +186,11 @@ export default function Assistant() {
         for (const part of parts) {
           if (!part.startsWith("data: ")) continue;
           const ev = JSON.parse(part.slice(6));
+          if (Array.isArray(ev.cards)) {
+            // What waits on a person is not kept in the chat: the card reads it from their account
+            cards = ev.cards.map((c) => (c.kind === "waiting" ? { kind: c.kind } : c));
+            update(text, false);
+          }
           if (ev.delta) {
             text += ev.delta;
             update(text, false);
@@ -256,7 +264,8 @@ export default function Assistant() {
             <button type="button" onClick={close} aria-label={t("Close the assistant")}><FiX /></button>
           </header>
 
-          <div className="fs-assist-log" ref={list} aria-live="polite" aria-busy={busy}>
+          <div className="fs-assist-log" ref={list} aria-live="polite" aria-busy={busy}
+            onClick={(e) => e.target.closest("[data-assistant-link]") && window.matchMedia("(max-width: 640px)").matches && setOpen(false)}>
             <div className="fs-assist-msg is-bot fs-assist-hello">
               <p>{name ? t("Hi {{name}}! What can I help you with?", { name }) : t("Hi! I can help you find talent, post a project, start selling or understand payments.")}</p>
             </div>
@@ -268,12 +277,14 @@ export default function Assistant() {
               </div>
             )}
             {messages.map((m, i) => (
-              <div key={i} className={`fs-assist-msg ${m.role === "user" ? "is-me" : "is-bot"}`}
-                onClick={(e) => e.target.closest("[data-assistant-link]") && window.matchMedia("(max-width: 640px)").matches && setOpen(false)}>
-                {m.role === "user" ? <p>{m.content}</p> : m.content ? <Markdown text={m.content} /> : (
-                  <span className="fs-assist-typing" aria-label={t("The assistant is writing")}><i /><i /><i /></span>
-                )}
-              </div>
+              <Fragment key={i}>
+                <div className={`fs-assist-msg ${m.role === "user" ? "is-me" : "is-bot"}`}>
+                  {m.role === "user" ? <p>{m.content}</p> : m.content ? <Markdown text={m.content} /> : (
+                    <span className="fs-assist-typing" aria-label={t("The assistant is writing")}><i /><i /><i /></span>
+                  )}
+                </div>
+                {m.cards && <Cards cards={m.cards} />}
+              </Fragment>
             ))}
           </div>
 
@@ -293,7 +304,7 @@ export default function Assistant() {
               <button type="submit" disabled={!draft.trim()} aria-label={t("Send")}><FiArrowUp /></button>
             )}
           </form>
-          <p className="fs-assist-note">{t("The assistant can't see your account or act for you. Never share passwords or card numbers.")}</p>
+          <p className="fs-assist-note">{t("The AI can't see your account or act for you. Never share passwords or card numbers.")}</p>
         </section>
       )}
 

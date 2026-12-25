@@ -12,6 +12,7 @@ import useList from "../../hooks/useList";
 import newRequest from "../../utils/newRequest";
 import GettingStarted from "../../components/GettingStarted.jsx";
 import { formatDate, formatDZD, userName } from "../../utils/format";
+import { WAITING, waitingWords } from "../../utils/waiting";
 import { t } from "../../i18n";
 
 const Supervision = ({ order }) => {
@@ -48,6 +49,7 @@ Supervision.propTypes = { order: PropTypes.object.isRequired };
 const HomeFreelancer = () => {
   const { currentUser } = useContext(AuthContext);
   const stats = useQuery({ queryKey: ["order-stats"], queryFn: async () => (await newRequest.get("/orders/stats")).data });
+  const waiting = useQuery(WAITING);
   const orders = useList("orders", "/orders", { role: "seller", limit: 5 });
   const projects = useList("projects", "/projects", { limit: 5 });
   const commitments = useList("orders", "/orders", { role: "seller", status: "active", limit: 50 });
@@ -55,9 +57,6 @@ const HomeFreelancer = () => {
   const supervised = byDue.filter(order => order.seat?.kind === "supervisor" && order.projectId);
   const s = stats.data?.seller || {};
   const wallet = stats.data?.wallet || {};
-  const now = Date.now();
-  const late = byDue.filter((o) => Date.parse(o.dueDate) < now);
-  const soon = byDue.filter((o) => Date.parse(o.dueDate) >= now && Date.parse(o.dueDate) - now < 3 * 86400000);
 
   return (
     <Container className="role-desk">
@@ -73,12 +72,10 @@ const HomeFreelancer = () => {
         { label: t("Completed orders"), value: s.completed?.count || 0, to: "/orders?role=seller&status=completed" },
       ]} />
       <DeskQueue
-        loading={stats.isLoading || commitments.isLoading}
-        items={[
-          late.length > 0 && { tone: "urgent", text: t("{{count}} commitment is past its deadline", { count: late.length }), to: "/orders?role=seller&status=active", action: t("Deliver or talk to the client") },
-          soon.length > 0 && { text: t("{{count}} commitment is due within 3 days", { count: soon.length }), to: "/orders?role=seller&status=active", action: t("See the deadlines") },
-          wallet.balance > 0 && { text: t("{{amount}} is available to withdraw", { amount: formatDZD(wallet.balance) }), to: "/wallet", action: t("Withdraw") },
-        ]}
+        loading={waiting.isLoading}
+        error={waiting.data ? null : waiting.error}
+        onRetry={waiting.refetch}
+        items={waitingWords(waiting.data)}
       />
       <nav className="desk-nav" aria-label={t("Shortcuts")}>
         <Link to="/proposals">{t("My proposals")}</Link>

@@ -219,7 +219,7 @@ const readerInput = z.object({
 
 const documentReader = {
   code: "document-reader",
-  version: "1.0.0",
+  version: "1.0.1",
   name: "Document reader",
   owner: "FreelySlah",
   category: "Documents",

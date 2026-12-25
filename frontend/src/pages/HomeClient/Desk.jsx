@@ -72,9 +72,10 @@ export const DeskSection = ({ title, to, action, children }) => (
 );
 DeskSection.propTypes = { title: PropTypes.string, to: PropTypes.string, action: PropTypes.string, children: PropTypes.node };
 
-/** What waits on this person, most urgent first; every count comes from data already on the page. */
-export const DeskQueue = ({ items, loading }) => {
+/** What waits on this person, most urgent first. `error`: the list could not be read, so it can't say "nothing". */
+export const DeskQueue = ({ items, loading, error, onRetry }) => {
   if (loading) return null;
+  if (error) return <ErrorState error={error} onRetry={onRetry} />;
   const list = items.filter(Boolean);
   return (
     <section className={"ticket desk-queue" + (list.some((x) => x.tone === "urgent") ? " is-wait" : "")} aria-labelledby="desk-queue-title">
@@ -84,7 +85,7 @@ export const DeskQueue = ({ items, loading }) => {
       {list.length ? (
         <ul>
           {list.map((x) => (
-            <li key={x.text} className={x.tone ? "is-" + x.tone : undefined}>
+            <li key={x.key || x.text} className={x.tone ? "is-" + x.tone : undefined}>
               <span>{x.text}</span>
               {x.to && <Link to={x.to}>{x.action}<FiArrowUpRight aria-hidden="true" /></Link>}
             </li>
@@ -97,4 +98,4 @@ export const DeskQueue = ({ items, loading }) => {
     </section>
   );
 };
-DeskQueue.propTypes = { items: PropTypes.array.isRequired, loading: PropTypes.bool };
+DeskQueue.propTypes = { items: PropTypes.array.isRequired, loading: PropTypes.bool, error: PropTypes.object, onRetry: PropTypes.func };

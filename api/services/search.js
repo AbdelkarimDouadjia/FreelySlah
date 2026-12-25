@@ -68,14 +68,19 @@ const distance = (a, b, max) => {
 };
 
 /** Entries whose vocabulary is in the text. A longer expression wins over a word inside it ("peinture auto" is not house painting). */
-const lookup = (entries, text, tokens) => {
+const named = (entries, text) => {
   let hits = entries.flatMap((entry) => {
     const found = entry.terms.filter((t) => t.rx.test(text));
     return found.length ? [{ entry, best: found.reduce((a, b) => (b.size > a.size || (b.size === a.size && b.term.length > a.term.length) ? b : a)) }] : [];
   });
   const phrases = hits.filter((h) => h.best.size > 1);
   if (phrases.length) hits = hits.filter((h) => h.best.size > 1 || !phrases.some((p) => words(p.best.term).some((w) => w.startsWith(h.best.term))));
-  if (hits.length) return hits.sort((a, b) => b.best.size - a.best.size || b.best.term.length - a.best.term.length).map((h) => h.entry);
+  return hits.sort((a, b) => b.best.size - a.best.size || b.best.term.length - a.best.term.length).map((h) => h.entry);
+};
+/** The same, or the nearest entries when the text names none. */
+const lookup = (entries, text, tokens) => {
+  const hits = named(entries, text);
+  if (hits.length) return hits;
   // still typing ("plombi…"), then a typing mistake ("electrisien")
   const last = tokens.at(-1) || "";
   const starts = last.length >= 3 ? entries.filter((e) => e.terms.some((t) => t.size === 1 && t.term.startsWith(last))) : [];
@@ -111,6 +116,17 @@ export function parseSearch(input) {
   cache.set(text, parsed);
   return parsed;
 }
+
+/**
+ * What a whole sentence names, word for word: no completion and no typing mistakes, which would find
+ * a trade in any long enough text. { trades, goods, wilaya }
+ */
+export const namedIn = (sentence) => {
+  const text = normalize(String(sentence || "").slice(0, 600));
+  const wilaya = findWilaya(text);
+  const subject = words(wilaya ? withoutWilaya(text, wilaya) : text).filter((w) => !STOP.has(w)).join(" ");
+  return { trades: named(TRADES, subject), goods: named(GOODS, subject), wilaya };
+};
 
 const rx = (p) => new RegExp(p, "i");
 const place = (parsed, field) => ({ [field]: rx(`^${flexible(normalize(parsed.wilaya))}$|^${escapeRegex(parsed.wilaya)}$`) });
