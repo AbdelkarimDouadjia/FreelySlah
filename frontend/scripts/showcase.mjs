@@ -52,7 +52,7 @@ await build({
 });
 await rename(join(output,"showcase.html"),join(output,"index.html"));
 const files = async (dir) => (await readdir(join(root, "public", dir), { withFileTypes: true })).filter(f => f.isFile()).map(f => dir + "/" + f.name);
-for (const path of ["logo.png", ...(await Promise.all(["studio", "film", "scenes"].map(files))).flat()]) {
+for (const path of ["favicon.svg", "logo.png", ...(await Promise.all(["studio", "film", "scenes"].map(files))).flat()]) {
   const dest = join(output, path);
   await mkdir(dirname(dest),{recursive:true});
   await copyFile(join(root,"public",path),dest);
