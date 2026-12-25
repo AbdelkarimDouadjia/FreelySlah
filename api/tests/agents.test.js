@@ -521,7 +521,12 @@ test("data analyst: right totals from a French export, and every doubt is report
   const people = analyzeTable({ data: "Client,Mobile,Contact\nA,+213 550 12 34 56,a@example.com\nB,+213 550 12 34 57,b@example.com\nC,+213 550 12 34 56,A@example.com" });
   assert.deepEqual(people.columns.map((c) => [c.type, Boolean(c.contact)]), [["text", false], ["text", true], ["text", true]]);
   assert.equal(people.breakdown, null);
-  assert.doesNotMatch(JSON.stringify(people), /550|@example/);
+  assert.doesNotMatch(JSON.stringify(people), /550|example\.com/);
+  // the same when only some cells hold one, or when a spreadsheet dropped the first 0
+  const some = analyzeTable({ data: "Client,Amount,Ref\nAmine,10,550123456\nSara,20,661234567\nb@example.com,5,770112233\nAmine,5,550123456\nc@example.com,1,550123499" });
+  assert.deepEqual(some.breakdown.groups.map((g) => [g.value, g.rows, g.total]), [["Sara", 1, 20], ["Amine", 2, 15], ["@", 2, 6]]);
+  assert.equal(some.columns[2].contact, true);
+  assert.doesNotMatch(JSON.stringify(some), /example\.com|550123|661234/);
   // another choice of columns, one of which does not exist
   const again = analyzeTable({ data, groupBy: "wilaya", measure: "Prix" });
   assert.equal(again.breakdown.by, "Wilaya");

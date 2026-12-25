@@ -328,7 +328,7 @@ export const applyTeamOption = asyncHandler(async (req, res) => {
     .slice(0, 50)
     .map((p) => (p?.agent ? { roleId: String(p.roleId || ""), agent: String(p.agent) } : { proposalId: String(p?.proposalId || "") }));
   for (const p of picks) if (!p.agent) assertId(p.proposalId, "Proposal");
-  const { project: saved, changes, schedules, agents } = await applyTeam(project, picks);
+  const { project: saved, changes, schedules, agents } = await applyTeam(project, picks, req.userId);
   res.json({ project: saved, changes, schedules, agents });
 });
 

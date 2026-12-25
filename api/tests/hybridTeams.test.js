@@ -2,10 +2,12 @@
 // ones, giving a role to an agent and taking it back, and what an accepted result changes.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import mongoose from "mongoose";
 import { setupDb, teardownDb, newUser } from "./helpers.js";
 import { AGENTS } from "../services/agents/registry.js";
 import { agentForSkills } from "../services/agents/seats.js";
 import { drain } from "../services/agents/runner.js";
+import { prerequisiteStatus } from "../services/availability.js";
 import Notification from "../models/notification.model.js";
 import Project from "../models/project.model.js";
 import Proposal from "../models/proposal.model.js";
@@ -76,6 +78,18 @@ test("an agent covers a role only when it covers every skill, and only with a pu
   assert.equal(agentForSkills(["Data"]), null);
   assert.equal(agentForSkills([]), null);
   for (const a of AGENTS) if (a.roleSkills) assert.ok(a.evaluation, `${a.code} can hold a role, so its evaluation is published`);
+});
+
+test("long chains of agents' roles are worked out once per role, not once per path", async () => {
+  // 3 roles a layer, each waiting for the whole layer before: 3^12 paths
+  const id = (l, i) => `${l}-${i}`;
+  const roles = Array.from({ length: 13 }, (_, l) => [0, 1, 2].map((i) => ({ _id: id(l, i), title: id(l, i), dependsOn: l ? [0, 1, 2].map((k) => id(l - 1, k)) : [], agent: { code: "data-analyst" } }))).flat();
+  const now = new Date("2027-01-04T10:00:00Z");
+  const started = Date.now();
+  const status = await prerequisiteStatus({ _id: new mongoose.Types.ObjectId(), roles }, [id(12, 0)], { now });
+  assert.ok(Date.now() - started < 3000);
+  assert.deepEqual([...status.keys()], [id(12, 0)]);
+  assert.equal(status.get(id(12, 0)).end.toISOString().slice(0, 10), "2027-01-17"); // 13 days, one a layer
 });
 
 test("the plan with an agent sits next to the people-only plans and is dated through the agent's day", async () => {

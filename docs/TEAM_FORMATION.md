@@ -208,7 +208,7 @@ An agent can hold a role, next to people. It gets no new access: it still works 
 
 **What this does not claim:** the plan does not predict that an agent does the job as well as a person. The agent's page shows its evaluation, and the client reads the result before it counts.
 
-Tests: `api/tests/hybridTeams.test.js` (6) and `e2e/hybrid.mjs` (8 steps, one in Arabic on a phone).
+Tests: `api/tests/hybridTeams.test.js` (7) and `e2e/hybrid.mjs` (8 steps, one in Arabic on a phone).
 
 ## Team discovery before proposals (`api/services/teamDiscovery.js`)
 

@@ -34,7 +34,7 @@ The data analyst and the document reader can hold a role of a team project when 
 
 ## Contact details
 
-The data analyst counts the phone numbers and emails of a table but does not repeat them, does not add them up and does not group by them on its own. If the person chooses such a column to group by, its values appear. The document reader warns when a document holds some.
+The data analyst counts the phone numbers and emails of a table but does not repeat them, does not add them up and does not group by them on its own. One found among other values (a name column where some people wrote their email) is hidden the same way. If the person chooses a contact column to group by, its values appear. The document reader warns when a document holds some.
 
 ## Evaluation
 

@@ -3758,5 +3758,6 @@
  "Find someone": "ابحث عن شخص",
  "Overdue": "متأخرة",
  "Contact details: not repeated here": "بيانات اتصال: لا تُكرَّر هنا",
- "It counts phone numbers and emails but does not repeat them, unless you group by that column.": "يعدّ أرقام الهاتف والعناوين البريدية دون تكرارها، إلا إذا جمّعت حسب ذلك العمود."
+ "It counts phone numbers and emails but does not repeat them, unless you group by that column.": "يعدّ أرقام الهاتف والعناوين البريدية دون تكرارها، إلا إذا جمّعت حسب ذلك العمود.",
+ "Contact details": "بيانات اتصال"
 }

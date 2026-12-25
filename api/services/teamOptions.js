@@ -93,8 +93,13 @@ export const timeContext = async (project, open, proposals, { session = null } =
   const openIds = new Set(open.map((r) => String(r._id)));
   const known = new Set(project.roles.map((r) => String(r._id)));
   const working = new Map(project.roles.filter(agentAtWork).map((r) => [String(r._id), r]));
-  const waitsForOpen = (r) => (r.dependsOn || []).map(String).some((d) => openIds.has(d) || (working.has(d) && waitsForOpen(working.get(d))));
-  const held = [...working.values()].filter(waitsForOpen);
+  // Every role that waits for an open one, however far: followed once per role, not once per path
+  const waiting = new Set(openIds);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [id, r] of working) if (!waiting.has(id) && (r.dependsOn || []).some((d) => waiting.has(String(d)))) grew = Boolean(waiting.add(id));
+  }
+  const held = [...working.values()].filter((r) => waiting.has(String(r._id)));
   const planned = [...open, ...held];
   const inPlan = new Set(planned.map((r) => String(r._id)));
   const hiredDeps = [...new Set(planned.flatMap((r) => (r.dependsOn || []).map(String)).filter((d) => known.has(d) && !inPlan.has(d)))];
@@ -118,7 +123,12 @@ export const timeContext = async (project, open, proposals, { session = null } =
   }
   // An agent's role that has no reliable start passes its reason on to the roles after it, and leaves the plan
   const own = new Map(held.map((r) => [String(r._id), [...gates.get(String(r._id)).issues]]));
-  const reasonsBefore = (r) => (r.dependsOn || []).map(String).filter((d) => own.has(d)).flatMap((d) => [...own.get(d), ...reasonsBefore(working.get(d))]);
+  const passedOn = new Map();
+  const reasonsOf = (id) => {
+    if (!passedOn.has(id)) passedOn.set(id, new Set([...own.get(id), ...reasonsBefore(working.get(id))]));
+    return passedOn.get(id);
+  };
+  const reasonsBefore = (r) => new Set((r.dependsOn || []).map(String).filter((d) => own.has(d)).flatMap((d) => [...reasonsOf(d)]));
   for (const r of planned) gates.get(String(r._id)).issues.push(...reasonsBefore(r));
   const dated = held.filter((r) => !gates.get(String(r._id)).issues.length);
   const sellerIds = [...new Set(proposals.map((p) => p.sellerId))];
@@ -313,7 +323,7 @@ export const teamOptions = async (project, { policy = "standard", keepForPeople 
  * A pick is { proposalId }, or { roleId, agent } to give an open role to the agent that covers it:
  * the agent holds the role at once, and its share of the budget goes back to the project.
  */
-export const applyTeam = async (project, picks, userId = String(project.userId)) => {
+export const applyTeam = async (project, picks, userId) => {
   if (!project.isTeam || !project.budget) throw createError(400, "Team options are for team projects with a budget.");
   if (!Array.isArray(picks) || !picks.length) throw createError(400, "Choose at least one proposal.");
   const changes = [];

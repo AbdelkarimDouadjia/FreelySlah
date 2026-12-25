@@ -160,7 +160,9 @@ const toDate = (v, { monthFirst }) => {
 const IDENTIFIER = /(^|[^\p{L}])(id|n°|code|year|année|annee|ref|réf|référence|reference|sku|phone|tel|tél|téléphone|mobile|zip|postal|nif|rc|رقم|هاتف|الهاتف|رمز|سنة|السنة)([^\p{L}]|$)/iu;
 const CONTACT_NAME = /(^|[^\p{L}])(phones?|tel|tél|téléphones?|telephones?|mobiles?|portables?|gsm|whatsapp|e-?mails?|mails?|courriels?|هاتف|الهاتف|الجوال|بريد|البريد)([^\p{L}]|$)/iu;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE = /^(\+|00)\d{8,14}$|^0\d{8,9}$/;
+const PHONE = /^(\+|00)\d{8,14}$|^0\d{8,9}$|^[5-7]\d{8}$/; // the last one: a mobile number whose 0 a spreadsheet dropped
+/** A phone number or an email, whatever the column is called. */
+export const isContact = (v) => EMAIL.test(String(v).trim()) || PHONE.test(latinDigits(String(v)).replace(/[\s().\-/]/g, ""));
 const MOSTLY = 0.8; // a column is of a type when this share of its values is; the others are reported
 
 /** Types one column. `values[i]` is the parsed value of row i, or null when it is empty or unreadable. */
@@ -177,11 +179,8 @@ export const readColumn = (name, cells, delimiter) => {
   const date = as("date", toDate, dateStyle(filled));
   if (date) return date;
   // How to reach people: never added up, and the values are not repeated in the report
-  const reach = (c) => {
-    const digits = latinDigits(c).replace(/[\s().\-/]/g, "");
-    return EMAIL.test(c) || PHONE.test(digits) || (CONTACT_NAME.test(name) && /^\+?\d{8,15}$/.test(digits));
-  };
-  if (filled.filter(reach).length >= filled.length * MOSTLY) {
+  const reach = (c) => isContact(c) || (CONTACT_NAME.test(name) && /^\+?\d{8,15}$/.test(latinDigits(c).replace(/[\s().\-/]/g, "")));
+  if (filled.filter(reach).length >= filled.length / 2) {
     return { ...base, type: "text", contact: true, values: cells.map((c) => (isEmpty(c) ? null : c)), unreadable: [] };
   }
   // Numbers that only name a row (a phone, a year, 1001, 1002, 1003…) are never added up

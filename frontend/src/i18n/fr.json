@@ -3523,5 +3523,6 @@
  "Find someone": "Trouver quelqu'un",
  "Overdue": "En retard",
  "Contact details: not repeated here": "Coordonnées : non reprises ici",
- "It counts phone numbers and emails but does not repeat them, unless you group by that column.": "Il compte les numéros de téléphone et les e-mails sans les répéter, sauf si vous regroupez par cette colonne."
+ "It counts phone numbers and emails but does not repeat them, unless you group by that column.": "Il compte les numéros de téléphone et les e-mails sans les répéter, sauf si vous regroupez par cette colonne.",
+ "Contact details": "Coordonnées"
 }

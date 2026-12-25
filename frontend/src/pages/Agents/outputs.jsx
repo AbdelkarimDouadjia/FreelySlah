@@ -68,6 +68,8 @@ const period = (value, unit) => (unit === "year" ? value : formatDate(unit === "
 const digits = (values) => (values.some((v) => v !== null && !Number.isInteger(v)) ? 2 : 0);
 
 /** A wide table scrolls inside its own frame, with the keyboard too. */
+// "@" stands for the phone numbers and emails found among other values (services/agents/dataAnalyst.js)
+const groupsOf = (b) => b.groups.map((g) => (g.value === "@" ? { ...g, value: t("Contact details") } : g));
 const Wide = ({ label, children }) => <div className="ag-scroll" role="group" aria-label={label} tabIndex={0}>{children}</div>;
 Wide.propTypes = { label: PropTypes.string.isRequired, children: PropTypes.node.isRequired };
 
@@ -134,7 +136,7 @@ const DataOutput = ({ o }) => {
       {o.breakdown && (
         <section data-out>
           <h3>{groupTitle(o.breakdown)}</h3>
-          <Bars caption={groupTitle(o.breakdown)} first={o.breakdown.by} measure={o.breakdown.measure} items={o.breakdown.groups} shares={o.breakdown.groups.some((g) => g.share !== null)} />
+          <Bars caption={groupTitle(o.breakdown)} first={o.breakdown.by} measure={o.breakdown.measure} items={groupsOf(o.breakdown)} shares={o.breakdown.groups.some((g) => g.share !== null)} />
           {o.breakdown.others > 0 && <p className="ag-fine">{t("Smaller groups not shown: {{count}}", { count: formatCount(o.breakdown.others) })}</p>}
         </section>
       )}
@@ -261,7 +263,7 @@ const SHEET = {
   ],
   "delivery-checker": (o) => [[t("Requirement"), t("State"), t("Words not found")], ...o.items.map((i) => [i.requirement, t(CHECK[i.status]), i.missing.join(", ")])],
   "data-analyst": (o) => [
-    ...(o.breakdown ? bars(groupTitle(o.breakdown), o.breakdown.by, o.breakdown, o.breakdown.groups) : []),
+    ...(o.breakdown ? bars(groupTitle(o.breakdown), o.breakdown.by, o.breakdown, groupsOf(o.breakdown)) : []),
     ...(o.trend ? bars(trendTitle(o.trend), o.trend.by, o.trend, o.trend.periods) : []),
     [t("Column"), t("Holds"), t("Empty cells"), ...[N.sum, N.mean, N.median, N.min, N.max].map((n) => t(n))],
     ...o.columns.map((c) => [c.name, t(COLUMN_TYPE[c.type]), c.missing, ...(c.numbers ? ["sum", "mean", "median", "min", "max"].map((k) => c.numbers[k]) : [])]),
