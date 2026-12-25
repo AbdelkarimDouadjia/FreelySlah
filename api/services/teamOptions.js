@@ -16,6 +16,8 @@ import { DAY, capacityFor, candidateTiming, hirePlan, prerequisiteStatus } from 
 import { scheduleTeam } from "./teamSchedule.js";
 import { notify } from "./notify.js";
 import { withTransaction } from "./db.js";
+import { log } from "./workspace.js";
+import { AGENT_DAYS, agentAtWork, agentForSkills, roleIsOpen } from "./agents/seats.js";
 
 // Quality = 50 % fit to the role + 30 % reputation + 10 % experience + 10 % supervisor recommendation
 export const QUALITY_WEIGHTS = { fit: 0.5, rating: 0.3, experience: 0.1, recommended: 0.1 };
@@ -50,7 +52,7 @@ export const qualityParts = ({ fit, ratingSum = 0, ratingCount = 0, completed = 
 export const priceOf = (project, p) =>
   roundMoney(p.totalPrice || (project.budgetType === "hourly" ? p.hourlyPrice * (p.estimatedHours || 1) : p.hourlyPrice));
 
-/** Roles nobody holds and with no hire waiting for payment. */
+/** Roles nobody holds (no freelancer, no agent) and with no hire waiting for payment. */
 export const openRoles = async (project, session = null) => {
   const pid = String(project._id);
   const [orders, contracts] = await Promise.all([
@@ -58,7 +60,7 @@ export const openRoles = async (project, session = null) => {
     Contract.find({ projectId: pid, status: "pending", "seat.kind": "work" }).select("seat").session(session).lean(),
   ]);
   const busy = new Set([...orders, ...contracts].map((x) => String(x.seat?.roleId)));
-  return project.roles.filter((r) => !r.freelancerId && !busy.has(String(r._id)));
+  return project.roles.filter((r) => roleIsOpen(r) && !busy.has(String(r._id)));
 };
 
 /** Money the open roles can share: what is free in the budget, and what the other roles' plans leave. */
@@ -83,15 +85,22 @@ export const projectCalendar = (project, now = new Date()) => {
  * declared plan) and the roles with their dependencies. A prerequisite role that is already hired
  * is not part of the choice but still constrains it: its planned end becomes the earliest start of
  * the roles waiting for it, and when that end is unknown, overdue or disputed no date is promised.
+ * A role held by an agent that itself waits for an open role can't be folded that way: it stays in
+ * the plan as a fixed member (`held`), so the roles after it still wait for the ones before it.
  */
 export const timeContext = async (project, open, proposals, { session = null } = {}) => {
   const { day0, deadline, date } = projectCalendar(project);
   const openIds = new Set(open.map((r) => String(r._id)));
   const known = new Set(project.roles.map((r) => String(r._id)));
-  const hiredDeps = [...new Set(open.flatMap((r) => (r.dependsOn || []).map(String)).filter((d) => known.has(d) && !openIds.has(d)))];
+  const working = new Map(project.roles.filter(agentAtWork).map((r) => [String(r._id), r]));
+  const waitsForOpen = (r) => (r.dependsOn || []).map(String).some((d) => openIds.has(d) || (working.has(d) && waitsForOpen(working.get(d))));
+  const held = [...working.values()].filter(waitsForOpen);
+  const planned = [...open, ...held];
+  const inPlan = new Set(planned.map((r) => String(r._id)));
+  const hiredDeps = [...new Set(planned.flatMap((r) => (r.dependsOn || []).map(String)).filter((d) => known.has(d) && !inPlan.has(d)))];
   const status = await prerequisiteStatus(project, hiredDeps, { session });
   const gates = new Map();
-  for (const r of open) {
+  for (const r of planned) {
     const gate = { release: 0, issues: [], waitsFor: [] };
     for (const d of (r.dependsOn || []).map(String)) {
       const s = status.get(d);
@@ -107,6 +116,11 @@ export const timeContext = async (project, open, proposals, { session = null } =
     }
     gates.set(String(r._id), gate);
   }
+  // An agent's role that has no reliable start passes its reason on to the roles after it, and leaves the plan
+  const own = new Map(held.map((r) => [String(r._id), [...gates.get(String(r._id)).issues]]));
+  const reasonsBefore = (r) => (r.dependsOn || []).map(String).filter((d) => own.has(d)).flatMap((d) => [...own.get(d), ...reasonsBefore(working.get(d))]);
+  for (const r of planned) gates.get(String(r._id)).issues.push(...reasonsBefore(r));
+  const dated = held.filter((r) => !gates.get(String(r._id)).issues.length);
   const sellerIds = [...new Set(proposals.map((p) => p.sellerId))];
   const capacity = await capacityFor(sellerIds, { from: day0, session });
   const timingFor = (p) => {
@@ -125,19 +139,55 @@ export const timeContext = async (project, open, proposals, { session = null } =
     }
     return out;
   };
-  const roles = open.map((r) => ({
+  /** The agent as the only candidate for a role: no quality score, a day of work, free once its prerequisites end. */
+  const agentCandidate = (role, agent) => {
+    const id = String(role._id);
+    const gate = gates.get(id);
+    return {
+      id: `agent:${id}`,
+      roleId: id,
+      freelancerId: `agent:${id}`,
+      agent: agent.code,
+      price: agent.price,
+      quality: 0,
+      release: gate.release,
+      duration: AGENT_DAYS,
+      absences: [],
+      risk: 0,
+      schedulable: !gate.issues.length,
+      waitsFor: gate.waitsFor,
+      issues: gate.issues,
+    };
+  };
+  const describeRole = (r, within) => ({
     id: String(r._id),
     title: r.title,
     plannedBudget: r.budget,
     skills: r.skills,
     // Hired prerequisites are folded into the candidates' earliest start above
-    dependsOn: (r.dependsOn || []).map(String).filter((d) => openIds.has(d)),
-  }));
+    dependsOn: (r.dependsOn || []).map(String).filter((d) => within.has(d)),
+  });
+  const roles = open.map((r) => describeRole(r, openIds));
+  const planIds = new Set([...open, ...dated].map((r) => String(r._id)));
+  const planRoles = [...open, ...dated].map((r) => describeRole(r, planIds));
+  const heldMembers = dated.map((r) => agentCandidate(r, { code: r.agent.code, price: r.budget }));
   const prerequisites = [...status.entries()].map(([roleId, s]) => ({ roleId, title: s.title, state: s.state, endDate: s.end ? date(Math.ceil((s.end.getTime() - day0.getTime()) / DAY) - 1) : null }));
-  return { day0, deadline, date, roles, timingFor, prerequisites };
+  return { day0, deadline, date, roles, planRoles, heldMembers, agentCandidate, timingFor, prerequisites };
 };
 
-export const teamOptions = async (project, { policy = "standard" } = {}) => {
+/**
+ * Open roles an agent covers in full, except those the client keeps for people. A team has at least
+ * one person: when agents could take every role, the one with the most applicants stays with people.
+ */
+const rolesForAgents = (project, open, { keep = [], applicants = () => 0 } = {}) => {
+  const able = open.map((role) => ({ role, agent: agentForSkills(role.skills) })).filter((x) => x.agent);
+  const offered = able.filter((x) => !keep.includes(String(x.role._id)));
+  const peopleLeft = project.roles.filter((r) => !r.agent).length - offered.length;
+  if (peopleLeft < 1 && offered.length) offered.sort((a, b) => applicants(a.role) - applicants(b.role)).pop();
+  return { able, offered };
+};
+
+export const teamOptions = async (project, { policy = "standard", keepForPeople = [] } = {}) => {
   const weights = QUALITY_POLICIES[policy];
   if (!weights) throw createError(400, `Unknown ranking policy. Use one of: ${Object.keys(QUALITY_POLICIES).join(", ")}.`);
   if (!project.isTeam) throw createError(400, "Team options are for team projects.");
@@ -199,11 +249,36 @@ export const teamOptions = async (project, { policy = "standard" } = {}) => {
   }
   // Fully booked candidates can't be hired: shown, never put in a team
   const usable = candidates.filter((c) => !c.timing.blocked);
-  const { roles, deadline, date } = time;
-  const result = formScheduledTeams({ roles, candidates: usable, budget: available, deadline });
+  const { roles, planRoles, heldMembers, deadline, date } = time;
+  const { able, offered } = rolesForAgents(project, open, { keep: keepForPeople, applicants: (r) => usable.filter((c) => c.roleId === String(r._id)).length });
+  const agentRoles = new Set(offered.map((x) => String(x.role._id)));
+  const agentMembers = offered.map((x) => time.agentCandidate(x.role, { code: x.agent.code, price: x.agent.cost.amountDZD }));
+  const result = formScheduledTeams({
+    roles: planRoles,
+    candidates: [...usable, ...heldMembers],
+    budget: available,
+    deadline,
+    extra: offered.length ? [{ kind: "hybrid", candidates: [...usable.filter((c) => !agentRoles.has(c.roleId)), ...agentMembers, ...heldMembers] }] : [],
+  });
+  // Roles an agent already holds were in the plan for its dates only: they are not part of the choice
+  const openIds = new Set(roles.map((r) => r.id));
+  const chosen = (x) => openIds.has(x.roleId);
+  result.options = result.options.filter((o) => o.picks.some(chosen));
   for (const o of result.options) {
+    o.picks = o.picks.filter(chosen);
+    o.rebalance = o.rebalance.filter(chosen);
+    o.people = o.picks.filter((p) => !p.agent).length;
     o.finishDate = o.finish == null ? null : date(o.finish - 1);
     for (const p of o.picks) Object.assign(p, { startDate: date(p.start), finishDate: p.finish == null ? null : date(p.finish - 1) });
+  }
+  if (result.infeasible) {
+    const { infeasible } = result;
+    infeasible.remedies = infeasible.remedies.filter((r) => !r.roleId || chosen(r));
+    // A role nobody applied for can go to an agent that covers it
+    for (const { role, agent } of offered) {
+      const roleId = String(role._id);
+      if (infeasible.missing.some((m) => m.roleId === roleId)) infeasible.remedies.unshift({ kind: "use_agent", roleId, title: role.title, agent: agent.code, agentName: agent.name });
+    }
   }
   for (const r of result.infeasible?.remedies || []) if (r.finish != null) r.finishDate = date(r.finish - 1);
   for (const r of result.infeasible?.reasons || []) if (r.earliestFinish != null && Number.isFinite(r.earliestFinish)) r.earliestFinishDate = date(r.earliestFinish - 1);
@@ -216,6 +291,17 @@ export const teamOptions = async (project, { policy = "standard" } = {}) => {
     deadlineDate: project.deadline ? new Date(project.deadline).toISOString().slice(0, 10) : null,
     summary,
     roles,
+    // Roles an agent covers in full: `offered` false when the client keeps it for a person
+    agents: able.map(({ role, agent }) => ({
+      roleId: String(role._id),
+      title: role.title,
+      code: agent.code,
+      name: agent.name,
+      evaluation: agent.evaluation,
+      priceDZD: agent.cost.amountDZD,
+      offered: agentRoles.has(String(role._id)),
+      applicants: candidates.filter((c) => c.roleId === String(role._id)).length,
+    })),
     candidates: candidates.map(({ absences, ...c }) => c),
   };
 };
@@ -224,14 +310,18 @@ export const teamOptions = async (project, { policy = "standard" } = {}) => {
  * Re-splits the budget so the chosen proposals fit their roles: each picked role's budget becomes the
  * picked price. Other open roles keep their plan when it still fits, otherwise share what is left in
  * proportion to their plans. Filled roles are never touched. Returns the project and the changes.
+ * A pick is { proposalId }, or { roleId, agent } to give an open role to the agent that covers it:
+ * the agent holds the role at once, and its share of the budget goes back to the project.
  */
-export const applyTeam = async (project, picks) => {
+export const applyTeam = async (project, picks, userId = String(project.userId)) => {
   if (!project.isTeam || !project.budget) throw createError(400, "Team options are for team projects with a budget.");
   if (!Array.isArray(picks) || !picks.length) throw createError(400, "Choose at least one proposal.");
   const changes = [];
+  const given = [];
   let schedules = [];
   await withTransaction(async (session) => {
     changes.length = 0; // a retried transaction starts over
+    given.length = 0;
     // Same per-project lock as hiring and editing
     await Project.updateOne({ _id: project._id }, { $inc: { hireSeq: 1, workRev: 1 } }, { session });
     const fresh = await Project.findById(project._id).session(session);
@@ -240,7 +330,18 @@ export const applyTeam = async (project, picks) => {
     const chosen = new Map();
     const people = new Set();
     const docs = [];
-    for (const pick of picks) {
+    for (const pick of picks.filter((x) => x.agent)) {
+      const role = open.find((r) => String(r._id) === String(pick.roleId));
+      if (!role) throw createError(400, "One of the chosen roles is already filled or being hired.");
+      const agent = agentForSkills(role.skills);
+      if (!agent || agent.code !== pick.agent) throw createError(400, `No agent covers everything “${role.title}” asks for.`, { code: "AGENT_NOT_ABLE" });
+      if (chosen.has(String(role._id))) throw createError(400, "Choose one proposal per role.");
+      chosen.set(String(role._id), agent.cost.amountDZD);
+      role.agent = { code: agent.code, assignedAt: new Date(), budgetBefore: role.budget };
+      given.push({ roleId: String(role._id), title: role.title, agent: agent.code, name: agent.name });
+    }
+    if (fresh.roles.every((r) => r.agent)) throw createError(400, "Keep at least one role for a person: a team can't be made of agents only.", { code: "PEOPLE_NEEDED" });
+    for (const pick of picks.filter((x) => !x.agent)) {
       const proposal = await Proposal.findById(pick.proposalId).session(session);
       if (!proposal || proposal.projectId !== String(fresh._id) || proposal.kind !== "work" || proposal.status !== "pending") {
         throw createError(400, "One of the chosen proposals is no longer available. Refresh the options.");
@@ -262,14 +363,14 @@ export const applyTeam = async (project, picks) => {
     for (const r of open) {
       const to = chosen.has(String(r._id)) ? chosen.get(String(r._id)) : Math.floor(r.budget * scale);
       if (to !== r.budget) changes.push({ roleId: String(r._id), title: r.title, from: r.budget, to });
-      r.budget = Math.max(1, to);
+      r.budget = r.agent ? to : Math.max(1, to);
     }
     const planned = fresh.roles.reduce((s, r) => s + r.budget, 0) + fresh.supervisorFee;
     if (planned > fresh.budget) throw createError(400, "Too little is left for the other open roles. Remove a role or raise the budget first.");
     const used = await committedFor(fresh._id, session);
     if (fresh.budget < used) throw createError(400, "The budget no longer covers what is committed.");
     await fresh.save({ session });
-    schedules = await fixSchedules(fresh, open, docs, session);
+    schedules = await fixSchedules(fresh, open.filter(roleIsOpen), docs, session);
     project = fresh;
   });
   for (const x of schedules.filter((x) => x.status === "proposed" && x.changed)) {
@@ -280,7 +381,8 @@ export const applyTeam = async (project, picks) => {
       link: `/project/${project._id}`,
     });
   }
-  return { project, changes, schedules: schedules.map(({ sellerId, changed, ...x }) => x) };
+  for (const x of given) log(project._id, userId, "agent.assigned", `gave the role “${x.title}” to the ${x.name} agent`, { kind: "role", id: x.roleId });
+  return { project, changes, agents: given, schedules: schedules.map(({ sellerId, changed, ...x }) => x) };
 };
 
 const ymd = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
@@ -293,10 +395,7 @@ const ymd = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
 const fixSchedules = async (project, open, docs, session) => {
   const time = await timeContext(project, open, docs, { session });
   const timing = new Map(docs.map((p) => [String(p._id), time.timingFor(p)]));
-  const { byRole } = scheduleTeam(
-    time.roles,
-    docs.map((p) => ({ roleId: p.roleId, ...timing.get(String(p._id)) }))
-  );
+  const { byRole } = scheduleTeam(time.planRoles, [...docs.map((p) => ({ roleId: p.roleId, ...timing.get(String(p._id)) })), ...time.heldMembers]);
   const at = (d) => new Date(time.day0.getTime() + d * DAY);
   const dayOf = (d) => Math.floor((new Date(d).getTime() - time.day0.getTime()) / DAY);
   const out = [];

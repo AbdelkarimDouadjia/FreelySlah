@@ -3,6 +3,7 @@
 // restart recovery, and the feature switch. No external calls: the AI provider is forced off.
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import mongoose from "mongoose";
 import { setupDb, teardownDb, newUser } from "./helpers.js";
 import env from "../config/env.js";
@@ -47,6 +48,12 @@ test("the catalog describes each agent: inputs, outputs, permissions, limits, co
   assert.ok(a.limitations.length > 0);
   assert.equal((await anon.agent.get("/api/agents/delivery-checker")).body.name, "Delivery checker");
   assert.equal((await anon.agent.get("/api/agents/nope")).status, 404);
+  // these texts reach the page as data, so the frontend's own check can't see that one is missing
+  const said = list.flatMap((x) => [x.name, x.category, x.summary, x.expectedTime, x.cost.note, x.engine.label, x.evaluation, ...x.inputs.map((i) => i.label), ...x.outputs, ...x.limitations]).filter(Boolean);
+  for (const lang of ["fr", "ar"]) {
+    const words = JSON.parse(readFileSync(new URL(`../../frontend/src/i18n/${lang}.json`, import.meta.url), "utf8"));
+    assert.deepEqual(said.filter((s) => !words[s]), [], `agent texts without a ${lang} translation`);
+  }
 });
 
 test("nothing executes before approval; after it, the output waits for review, labelled with its engine", async () => {
@@ -508,6 +515,13 @@ test("data analyst: right totals from a French export, and every doubt is report
   assert.deepEqual(issue("repeated_rows").rows, [5]);
   assert.deepEqual(issue("missing").rows, [7]); // the row number a spreadsheet shows, blank line included
   assert.deepEqual(issue("spelling").variants, ["Alger", "ALGER"]);
+  // people's phone numbers and emails are counted, never repeated, added up or used as a group
+  assert.deepEqual([columns[4].contact, columns[4].unique, columns[4].top], [true, 4, undefined]);
+  assert.doesNotMatch(JSON.stringify(run.output), /0550123456|0661234567/);
+  const people = analyzeTable({ data: "Client,Mobile,Contact\nA,+213 550 12 34 56,a@example.com\nB,+213 550 12 34 57,b@example.com\nC,+213 550 12 34 56,A@example.com" });
+  assert.deepEqual(people.columns.map((c) => [c.type, Boolean(c.contact)]), [["text", false], ["text", true], ["text", true]]);
+  assert.equal(people.breakdown, null);
+  assert.doesNotMatch(JSON.stringify(people), /550|@example/);
   // another choice of columns, one of which does not exist
   const again = analyzeTable({ data, groupBy: "wilaya", measure: "Prix" });
   assert.equal(again.breakdown.by, "Wilaya");

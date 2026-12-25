@@ -6,10 +6,13 @@ import { useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Trans } from "react-i18next";
 import { toast } from "react-toastify";
 import TeamTimeline from "../../components/TeamTimeline.jsx";
+import AgentMark from "../Agents/AgentMark.jsx";
+import "../Agents/agents.css";
+import { askConfirm } from "../../components/Dialogs/dialogs";
 import { Card, EmptyState, ErrorState, Spinner } from "../../components/ui";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { avatar, formatDZD, formatDate, userName } from "../../utils/format";
@@ -22,6 +25,7 @@ const OPTION_LABELS = {
   balanced: [N_("Balanced"), N_("Weighs quality (half), money (a quarter) and time (a quarter).")],
   robust: [N_("Safest plan"), N_("Keeps 10 % of the money aside and still meets the deadline if work runs late.")],
   emerging: [N_("Emerging talent"), N_("The best team that gives a newcomer (no job or review here yet) a place, within the same money, deadline and order of work.")],
+  hybrid: [N_("People and agents"), N_("An AI agent takes each role it fully covers and you check its work. The best people take the other roles.")],
   partial: [N_("Start with part of the team"), N_("No complete team fits yet: the best team for the roles that can be covered.")],
 };
 const BASIS_LABELS = {
@@ -43,7 +47,8 @@ const PART_LABELS = { fit: N_("fit to the role"), rating: N_("reputation"), expe
 
 const DAY = 86400000;
 const label = (kind) => tr(OPTION_LABELS[kind]?.[0] || kind);
-const suitability = (o) => Math.round(o.quality / Math.max(1, o.picks.length));
+// people only: an agent has no reputation or profile to score
+const suitability = (o) => Math.round(o.quality / Math.max(1, o.people));
 const days = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / DAY);
 
 /** How a plan differs from the reference plan (the first one: the best team, or the partial team). */
@@ -155,7 +160,28 @@ const workSteps = (picks, projectRoles) => {
   return steps.filter(Boolean);
 };
 
-const PlanDetail = ({ option, project, roles, cand, budget, range, isOwner, busy, onApply }) => {
+/** An agent's seat in a plan: its price, what it was measured on, and the way to keep a person there. */
+const AgentSeat = ({ pick, agent, isOwner, onKeepPerson }) => (
+  <>
+    <div className="plan-seat-person">
+      <AgentMark code={agent.code} />
+      <div>
+        <Link to={`/agents/${agent.code}`}>{tr(agent.name)}</Link>
+        <span>{tr("AI agent")} · <bdi>{formatDZD(pick.price)}</bdi></span>
+      </div>
+    </div>
+    <p className="plan-seat-dates">{pick.startDate ? formatDate(pick.startDate) : tr("Dates unknown")}</p>
+    <p className="plan-seat-note">{tr("One day is planned for you to run it and check the result.")}</p>
+    <details className="plan-seat-why">
+      <summary>{tr("How well does it work?")}</summary>
+      <p>{tr(agent.evaluation)}</p>
+    </details>
+    {isOwner && <button type="button" className="plan-fix" onClick={() => onKeepPerson(pick.roleId)}>{tr("Keep a person")}</button>}
+  </>
+);
+AgentSeat.propTypes = { pick: PropTypes.object.isRequired, agent: PropTypes.object.isRequired, isOwner: PropTypes.bool, onKeepPerson: PropTypes.func.isRequired };
+
+const PlanDetail = ({ option, project, roles, cand, agents, budget, range, isOwner, busy, onApply, onKeepPerson }) => {
   const roleTitle = (id) => roles.find((r) => r.id === id)?.title;
   const waitsFor = (roleId) =>
     (roles.find((r) => r.id === roleId)?.dependsOn || []).map((d) => roleTitle(String(d))).filter(Boolean);
@@ -194,7 +220,11 @@ const PlanDetail = ({ option, project, roles, cand, budget, range, isOwner, busy
         </div>
         <div className="plan-figures">
           <p className="plan-total"><bdi>{formatDZD(option.total)}</bdi></p>
-          <p>{tr("{{amount}} left · quality {{score}}/100", { amount: formatDZD(option.leftover), score: suitability(option) })}</p>
+          <p>
+            {option.picks.some((x) => x.agent)
+              ? tr("{{amount}} left · quality of the people {{score}}/100", { amount: formatDZD(option.leftover), score: suitability(option) })
+              : tr("{{amount}} left · quality {{score}}/100", { amount: formatDZD(option.leftover), score: suitability(option) })}
+          </p>
           <p data-testid="team-option-finish">
             {option.finishDate
               ? option.slack != null
@@ -208,7 +238,7 @@ const PlanDetail = ({ option, project, roles, cand, budget, range, isOwner, busy
       <MoneySplit option={option} budget={budget} roleTitle={roleTitle} />
 
       <h4 className="plan-subhead">{tr("Who does what, in which order")}</h4>
-      <ol className="plan-flow">
+      <ol className="plan-flow" data-steps={Math.min(steps.length, 5)}>
         {steps.map((group, i) => (
           <li key={i} className="plan-step">
             <span className="plan-step-label">{tr("Step {{n}}", { n: i + 1 })}</span>
@@ -217,6 +247,14 @@ const PlanDetail = ({ option, project, roles, cand, budget, range, isOwner, busy
                 const c = cand.get(x.candidateId);
                 const critical = option.critical?.includes(x.roleId) && option.picks.length > 1;
                 const before = waitsFor(x.roleId);
+                if (x.agent) {
+                  return (
+                    <li key={x.candidateId} className="plan-seat is-agent" data-testid="agent-seat">
+                      <p className="plan-seat-role"><bdi>{roleTitle(x.roleId)}</bdi></p>
+                      <AgentSeat pick={x} agent={agents.find((a) => a.roleId === x.roleId)} isOwner={isOwner} onKeepPerson={onKeepPerson} />
+                    </li>
+                  );
+                }
                 return (
                   <li key={x.candidateId} className={`plan-seat${critical ? " is-critical" : ""}`}>
                     <p className="plan-seat-role"><bdi>{roleTitle(x.roleId)}</bdi></p>
@@ -285,11 +323,12 @@ const PlanDetail = ({ option, project, roles, cand, budget, range, isOwner, busy
 };
 PlanDetail.propTypes = {
   option: PropTypes.object.isRequired, project: PropTypes.object.isRequired, roles: PropTypes.array.isRequired, cand: PropTypes.instanceOf(Map).isRequired,
-  budget: PropTypes.number, range: PropTypes.array, isOwner: PropTypes.bool, busy: PropTypes.string, onApply: PropTypes.func.isRequired,
+  agents: PropTypes.array.isRequired, budget: PropTypes.number, range: PropTypes.array, isOwner: PropTypes.bool, busy: PropTypes.string, onApply: PropTypes.func.isRequired,
+  onKeepPerson: PropTypes.func.isRequired,
 };
 
 /** No complete team: why, and what the client can do about it, with a way to do it. */
-const Blockers = ({ infeasible, project, isOwner, onFindPeople }) => {
+const Blockers = ({ infeasible, project, isOwner, withAgents, onFindPeople, onUseAgent }) => {
   const reason = (r) => {
     switch (r.kind) {
       case "deadline":
@@ -309,7 +348,7 @@ const Blockers = ({ infeasible, project, isOwner, onFindPeople }) => {
   const editProject = isOwner && <Link className="plan-fix" to={`/updateproject/${project._id}`}>{tr("Edit the project")}</Link>;
   return (
     <Card className="plan-blockers" data-testid="team-infeasible">
-      <p className="plan-blockers-title">{tr("No complete team fits yet")}</p>
+      <p className="plan-blockers-title">{withAgents ? tr("No complete team of people fits yet") : tr("No complete team fits yet")}</p>
       <div className="plan-blockers-grid">
         <div>
           <h4 className="plan-subhead">{tr("What stands in the way")}</h4>
@@ -328,6 +367,7 @@ const Blockers = ({ infeasible, project, isOwner, onFindPeople }) => {
               {infeasible.remedies.map((r, i) => (
                 <li key={i}>
                   <span>
+                    {r.kind === "use_agent" && tr("The {{agent}} agent can do “{{role}}”.", { agent: tr(r.agentName), role: r.title })}
                     {r.kind === "raise_budget" && tr("Raise the budget by {{amount}}.", { amount: formatDZD(r.amount) })}
                     {r.kind === "extend_deadline" && tr("Move the deadline to {{date}} ({{count}} day later).", { date: formatDate(r.finishDate), count: r.days })}
                     {r.kind === "raise_budget_and_extend" && tr("Raise the budget by {{amount}} and move the deadline back by {{count}} day.", { amount: formatDZD(r.amount), count: r.days })}
@@ -339,6 +379,7 @@ const Blockers = ({ infeasible, project, isOwner, onFindPeople }) => {
                         : tr("Invite freelancers for “{{role}}”.", { role: r.title }))}
                   </span>
                   {["raise_budget", "extend_deadline", "raise_budget_and_extend", "drop_role"].includes(r.kind) && editProject}
+                  {r.kind === "use_agent" && isOwner && <button type="button" className="plan-fix" onClick={() => onUseAgent(r)}>{tr("Give it this role")}</button>}
                   {r.kind === "more_proposals" && onFindPeople && <button type="button" className="plan-fix" onClick={onFindPeople}>{tr("See who fits")}</button>}
                 </li>
               ))}
@@ -349,19 +390,21 @@ const Blockers = ({ infeasible, project, isOwner, onFindPeople }) => {
     </Card>
   );
 };
-Blockers.propTypes = { infeasible: PropTypes.object.isRequired, project: PropTypes.object.isRequired, isOwner: PropTypes.bool, onFindPeople: PropTypes.func };
+Blockers.propTypes = { infeasible: PropTypes.object.isRequired, project: PropTypes.object.isRequired, isOwner: PropTypes.bool, withAgents: PropTypes.bool, onFindPeople: PropTypes.func, onUseAgent: PropTypes.func.isRequired };
 
 const TeamBuilder = ({ project, isOwner, onApplied, onFindPeople }) => {
   const [busy, setBusy] = useState("");
   const [policy, setPolicy] = useState("standard");
   const [chosen, setChosen] = useState("");
+  const [kept, setKept] = useState([]); // roles an agent could take, that the client keeps for people
   const q = useQuery({
-    queryKey: ["team-options", project._id, policy],
-    queryFn: async () => (await newRequest.get(`/projects/${project._id}/team-options`, { params: { policy } })).data,
+    queryKey: ["team-options", project._id, policy, kept.join(",")],
+    queryFn: async () => (await newRequest.get(`/projects/${project._id}/team-options`, { params: { policy, ...(kept.length && { people: kept.join(",") }) } })).data,
+    placeholderData: keepPreviousData,
   });
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorState error={q.error} onRetry={q.refetch} />;
-  const { roles, options, infeasible, candidates, budget, deadlineDate } = q.data;
+  const { roles, options, infeasible, candidates, agents, budget, deadlineDate } = q.data;
   if (!roles.length) return <EmptyState title={tr("Every role is filled or being hired")} />;
   const selected = options.find((o) => o.kind === chosen) || options[0];
   const dates = options.flatMap((o) => o.picks.flatMap((pick) => [pick.startDate, pick.finishDate])).filter(Boolean).map(Date.parse).filter(Number.isFinite);
@@ -371,12 +414,29 @@ const TeamBuilder = ({ project, isOwner, onApplied, onFindPeople }) => {
   const placed = new Set(options.flatMap((o) => o.picks.map((x) => x.candidateId)));
   const aside = candidates.filter((c) => !placed.has(c.id) && (c.timing?.blocked || (deadlineDate && c.schedulable === false)));
 
+  // Hiring still comes after, one person at a time; an agent takes its role at once, so that part is confirmed
+  const confirmAgents = (given) => {
+    const names = given.map((a) => `${a.title} (${tr(a.name)})`).join(", ");
+    const applicants = given.reduce((s, a) => s + a.applicants, 0);
+    return askConfirm(
+      [
+        tr("Give these roles to AI agents: {{list}}? They close to new proposals, and you can give them back to people at any time.", { list: names }),
+        applicants > 0 && tr("{{count}} person applied. Their proposal stays available until you accept the agent's result.", { count: applicants }),
+      ].filter(Boolean).join("\n\n"),
+      { title: tr("People and agents"), confirmLabel: tr("Give the roles") }
+    );
+  };
   const apply = async (option) => {
+    const given = agents.filter((a) => option.picks.some((x) => x.agent && x.roleId === a.roleId));
+    if (given.length && !(await confirmAgents(given))) return;
     setBusy(option.kind);
     try {
-      const res = await newRequest.post(`/projects/${project._id}/team-options/apply`, { picks: option.picks.map((x) => ({ proposalId: x.candidateId })) });
+      const res = await newRequest.post(`/projects/${project._id}/team-options/apply`, {
+        picks: option.picks.map((x) => (x.agent ? { roleId: x.roleId, agent: x.agent } : { proposalId: x.candidateId })),
+      });
       const moved = res.data.changes.map((c) => `${c.title}: ${formatDZD(c.from)} → ${formatDZD(c.to)}`).join(", ");
-      toast.success(moved ? tr("Role budgets updated ({{changes}}). Now hire each freelancer.", { changes: moved }) : tr("Role budgets updated. Now hire each freelancer."));
+      if (option.picks.every((x) => x.agent)) toast.success(tr("The agent holds the role. Run it when you are ready."));
+      else toast.success(moved ? tr("Role budgets updated ({{changes}}). Now hire each freelancer.", { changes: moved }) : tr("Role budgets updated. Now hire each freelancer."));
       const waiting = (res.data.schedules || []).filter((x) => x.status === "proposed").length;
       if (waiting) toast.info(tr("{{count}} freelancer(s) must first agree to the dates of this plan; they have been notified.", { count: waiting }));
       onApplied();
@@ -409,7 +469,26 @@ const TeamBuilder = ({ project, isOwner, onApplied, onFindPeople }) => {
         </label>
       </header>
 
-      {infeasible && <Blockers infeasible={infeasible} project={project} isOwner={isOwner} onFindPeople={onFindPeople} />}
+      {infeasible && (
+        <Blockers
+          infeasible={infeasible}
+          project={project}
+          isOwner={isOwner}
+          withAgents={options.some((o) => o.kind === "hybrid")}
+          onFindPeople={onFindPeople}
+          onUseAgent={(r) => apply({ kind: "agent", picks: [{ roleId: r.roleId, agent: r.agent }] })}
+        />
+      )}
+      {kept.length > 0 && (
+        <ul className="plan-kept">
+          {agents.filter((a) => kept.includes(a.roleId)).map((a) => (
+            <li key={a.roleId}>
+              <span>{tr("You keep “{{role}}” for a person.", { role: a.title })}</span>
+              <button type="button" className="plan-fix" onClick={() => setKept(kept.filter((id) => id !== a.roleId))}>{tr("Plan it with the {{agent}} agent", { agent: tr(a.name) })}</button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {options.length > 0 && (
         <div className="plan-board">
@@ -431,10 +510,11 @@ const TeamBuilder = ({ project, isOwner, onApplied, onFindPeople }) => {
                 </li>
               ))}
             </ul>
-          <PlanDetail option={selected} project={project} roles={roles} cand={cand} budget={budget} range={range} isOwner={isOwner} busy={busy} onApply={apply} />
+          <PlanDetail option={selected} project={project} roles={roles} cand={cand} agents={agents} budget={budget} range={range} isOwner={isOwner} busy={busy} onApply={apply} onKeepPerson={(id) => setKept([...kept, id])} />
           <aside className="plan-side">
             <TradeoffMap options={options} budget={budget} deadlineDate={deadlineDate} selected={selected.kind} onSelect={setChosen} />
-            <p className="plan-honesty">{tr("Scores compare suitability. They do not predict the chance of success.")} {tr("Missing availability is never taken as “free any time”.")}</p>
+            <p className="plan-honesty">{tr("Scores compare suitability. They do not predict the chance of success.")}{" "}
+              {options.some((o) => o.kind === "hybrid") && tr("Agents are not scored: a plan with agents is compared on its people, its cost and its dates.")} {tr("Missing availability is never taken as “free any time”.")}</p>
           </aside>
         </div>
       )}

@@ -12,7 +12,22 @@ const attachmentSchema = new mongoose.Schema(
   { _id: true }
 );
 
-// One position in a team project: a skill set with its share of the budget, filled by one freelancer.
+// An agent holding a role (services/agents/seats.js). It works only through runs the client approves.
+const agentSeatSchema = new mongoose.Schema(
+  {
+    code: { type: String, required: true, maxlength: 60 },
+    assignedAt: { type: Date, default: Date.now },
+    // The role's share of the budget before, so it can be given back when a person takes the role
+    budgetBefore: { type: Number, default: 0, min: 0 },
+    // The result the client accepted for this role, and when
+    runId: { type: String, default: null },
+    doneAt: { type: Date, default: null },
+  },
+  { _id: false }
+);
+
+// One position in a team project: a skill set with its share of the budget, filled by one freelancer
+// or, when it covers every skill asked for, by an agent.
 const roleSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 120 },
@@ -21,6 +36,7 @@ const roleSchema = new mongoose.Schema(
     budget: { type: Number, required: true, min: 0 },
     freelancerId: { type: String, default: null },
     orderId: { type: String, default: null },
+    agent: { type: agentSeatSchema, default: null },
     // Roles that must finish before this one starts (finish-to-start), by role id
     dependsOn: { type: [String], default: [] },
   },
@@ -102,7 +118,7 @@ ProjectSchema.index({ title: "text", description: "text", skills: "text" });
 export const RECRUITING = {
   $or: [
     { status: "open" },
-    { status: "in_progress", isTeam: true, roles: { $elemMatch: { freelancerId: null } } },
+    { status: "in_progress", isTeam: true, roles: { $elemMatch: { freelancerId: null, agent: null } } },
     { status: "in_progress", "supervisor.enabled": true, "supervisor.userId": null },
     { status: "in_progress", isTeam: { $ne: true }, hiredFreelancerId: null },
   ],

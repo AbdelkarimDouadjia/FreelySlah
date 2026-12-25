@@ -13,6 +13,7 @@ import Order from "../models/order.model.js";
 import Contract from "../models/contract.model.js";
 import User from "../models/user.model.js";
 import createError from "../utils/createError.js";
+import { AGENT_DAYS } from "./agents/seats.js";
 
 export const DAY = 86_400_000;
 export const ESTIMATED_HOURS_PER_JOB = 10;
@@ -209,6 +210,21 @@ const DONE_ORDER = ["completed", "delivered"];
 const LIVE_ORDER = ["pending_payment", "active", "delivered", "disputed", "completed"];
 
 /**
+ * A role held by an agent is done once the client accepted a result. Until then its end follows the
+ * roles it waits for, plus the day planned for the client to run it and check the result.
+ */
+const agentRoleStatus = async (project, role, { session, now }) => {
+  if (role.agent.doneAt) return { state: "done" };
+  const before = (role.dependsOn || []).map(String).filter((d) => project.roles.some((r) => String(r._id) === d));
+  const states = [...(await prerequisiteStatus(project, before, { session, now })).values()];
+  const stuck = ["disputed", "overdue", "unknown", "open"].find((state) => states.some((s) => s.state === state));
+  if (stuck) return { state: stuck, agent: true };
+  const today = new Date(now.toISOString().slice(0, 10)).getTime();
+  const from = Math.max(today, ...states.filter((s) => s.end).map((s) => s.end.getTime()));
+  return { state: "planned", start: null, end: new Date(from + AGENT_DAYS * DAY), tentative: true, agent: true };
+};
+
+/**
  * When the work of hired roles that other roles depend on is expected to be finished.
  * roleIds: the prerequisite roles to look up. Returns Map roleId -> one of
  *   { state: "done" }                       – delivered or completed: no constraint
@@ -233,6 +249,10 @@ export const prerequisiteStatus = async (project, roleIds, { session = null, now
   ]);
   for (const roleId of ids) {
     const role = project.roles?.find((r) => String(r._id) === roleId);
+    if (role?.agent && !role.freelancerId) {
+      out.set(roleId, { ...(await agentRoleStatus(project, role, { session, now })), title: role.title });
+      continue;
+    }
     const mine = (xs) => xs.filter((x) => String(x.seat?.roleId) === roleId).sort((a, b) => b.createdAt - a.createdAt);
     const contract = mine(contracts)[0];
     const contractOrders = contract ? mine(orders).filter((o) => String(o.contractId) === String(contract._id)) : [];

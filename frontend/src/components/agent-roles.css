@@ -1,0 +1,14 @@
+.agent-roles {margin-block-end: 1.5rem; padding: clamp(1rem, 2.2vw, 1.5rem); background: #fff; border: 1.5px solid var(--ink); border-radius: .375rem}
+.agent-roles h2 {font-family: var(--display); font-size: 1.2rem; font-weight: 700}
+.agent-roles li {display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem 1rem; align-items: center; padding-block: .9rem}
+.agent-roles li + li {border-block-start: 1px solid var(--line)}
+.agent-roles li:last-child {padding-block-end: 0}
+.agent-roles li p {font-size: .88rem; color: var(--muted)}
+.agent-roles li .agent-roles-title {font-size: 1rem; font-weight: 650; color: var(--ink); overflow-wrap: anywhere}
+.agent-roles-actions {display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; justify-content: end}
+.agent-roles-back {min-block-size: 2.75rem; font-size: .85rem; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: .25rem}
+.agent-roles-back:hover {color: var(--ink)}
+@media (max-width: 760px) {
+  .agent-roles li {grid-template-columns: auto minmax(0, 1fr)}
+  .agent-roles-actions {grid-column: 1 / -1; justify-content: start}
+}

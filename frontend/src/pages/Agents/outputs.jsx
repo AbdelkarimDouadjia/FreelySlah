@@ -173,7 +173,7 @@ const DataOutput = ({ o }) => {
                   <tr key={c.name}>
                     <th scope="row"><bdi>{c.name}</bdi></th>
                     <td>{t(COLUMN_TYPE[c.type])}{c.unique ? <small> · {t("different values: {{count}}", { count: formatCount(c.unique) })}</small> : null}</td>
-                    <td dir="auto">{c.dates ? `${formatDate(`${c.dates.from}T12:00:00`)} – ${formatDate(`${c.dates.to}T12:00:00`)}` : (c.top || []).slice(0, 3).map((x) => `${x.value} (${formatCount(x.count)})`).join(", ")}</td>
+                    <td dir="auto">{c.dates ? `${formatDate(`${c.dates.from}T12:00:00`)} – ${formatDate(`${c.dates.to}T12:00:00`)}` : c.contact ? t("Contact details: not repeated here") : (c.top || []).slice(0, 3).map((x) => `${x.value} (${formatCount(x.count)})`).join(", ")}</td>
                   </tr>
                 ))}
               </tbody>

@@ -94,6 +94,7 @@ The budget-only solver (`teamFormation.js`) is unchanged. It is kept as the base
 | Earliest finish | The earliest possible end, within the money (ties: higher quality) |
 | Balanced | ½ quality + ¼ money + ¼ time, each scaled to 0–1 (against the best possible quality, the budget, and the deadline or a slow reference schedule) |
 | Safest plan | Maximum quality within 90 % of the money that still meets the deadline when every duration slips by its risk. It replaces the earlier "10 % reserve" option. |
+| People and agents | Only when an agent covers an open role in full: that agent takes the role, and the best people take the others. See "People and AI agents in one team" |
 | Start with part of the team | Only when no complete team fits: as many roles as possible first, then the best quality |
 
 Identical teams are shown once, with the other objectives they also win listed ("Also the: …"). Each option lists:
@@ -121,6 +122,7 @@ Remedies are computed rather than guessed:
 - drop a role, for each role whose removal leaves a team that fits (its dependants then stop waiting for it), with that team's cost and finish;
 - find a cheaper proposal for the role whose lowest offer is furthest above its plan;
 - ask a role's applicants for their availability;
+- give a role with no proposal to the agent that covers it, when there is one (`use_agent`);
 - invite freelancers for any role with no proposal.
 
 No team is ever invented. A role without a proposal stays uncovered.
@@ -175,6 +177,38 @@ When a role that open roles depend on is already held, the Team builder reads th
 | Disputed (the order or a milestone of the contract) | Not schedulable: `prerequisite_disputed` |
 
 A non-schedulable candidate gets no promised date, exactly like one with unknown availability. The response also lists the prerequisites with their state (`prerequisites`).
+
+## People and AI agents in one team (`api/services/agents/seats.js`, `teamWork.js`)
+
+An agent can hold a role, next to people. It gets no new access: it still works only through a run that the client prepares, approves and reviews ([AGENTS.md](AGENTS.md)).
+
+**Which roles an agent can take**
+- It must cover **every** skill of the role. The skills it covers are a fixed list in the registry, compared exactly (case and accents aside), in English, French and Arabic. "Data analysis" and "React" in one role stays with people.
+- Only agents with a published evaluation have such a list. Today: the data analyst and the document reader.
+- A team keeps at least one person (`PEOPLE_NEEDED`). When agents could take every role, the one with the most applicants stays with people.
+- The client can keep any role for a person ("Keep a person", `?people=roleId,…`).
+
+**How the plan is made**
+- It is one more objective of the same solver: the agent is the only candidate for its role, for one working day (the run takes seconds; preparing and checking it do not), at the agent's price (0 DZD during the preview).
+- Dates run through it like through any role: it waits for its prerequisites, and the roles after it wait for it.
+- An agent has **no quality score**. The plan is compared with the others on its people, its cost and its dates, and the page says so. It never replaces "Best team", which is made of people only.
+
+**What happens when the client uses it**
+
+| Step | Effect |
+|---|---|
+| "Use this team" with `{ roleId, agent }` | After a confirmation, the agent holds the role, and the role's budget goes back to the project. The people who applied keep their pending proposal. |
+| The client runs the agent for the role (`forRole`) | The run is linked to the role. It is an ordinary run: approval first, then review. |
+| The client accepts the result | In one transaction: the role is done, its pending applicants are told, and the team can read the result. The team never sees the input or the client's note. |
+| The client rejects it | The role stays with the agent; the client can run it again. |
+| "Give the role back to people" (`DELETE /api/projects/:id/roles/:roleId/agent`) | The role opens again with its earlier budget, or what is left of it. Refused when nothing is left (`NO_BUDGET_LEFT`). |
+
+- A hire whose start depends on the agent's role is refused until the result is accepted or the start moves.
+- The project cannot be accepted while an agent's role has no accepted result (`AGENT_WORK_OPEN`).
+
+**What this does not claim:** the plan does not predict that an agent does the job as well as a person. The agent's page shows its evaluation, and the client reads the result before it counts.
+
+Tests: `api/tests/hybridTeams.test.js` (6) and `e2e/hybrid.mjs` (8 steps, one in Arabic on a phone).
 
 ## Team discovery before proposals (`api/services/teamDiscovery.js`)
 

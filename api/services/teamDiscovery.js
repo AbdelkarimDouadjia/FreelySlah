@@ -64,7 +64,7 @@ export const expressInterest = async (project, userId, { roleId, price, plan = {
   if (!me?.isSeller || me.isSuspended || me.deletedAt) throw createError(403, "Only freelancers can join a team.");
   const role = project.roles.id(roleId);
   if (!role) throw createError(400, "Choose one of the project's roles.");
-  if (role.freelancerId) throw createError(400, `“${role.title}” is already filled.`);
+  if (role.freelancerId || role.agent) throw createError(400, `“${role.title}” is already filled.`);
   if ([project.supervisor?.userId, ...project.roles.map((r) => r.freelancerId)].includes(userId)) {
     throw createError(400, "You already have a seat on this project.");
   }

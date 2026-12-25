@@ -2,7 +2,7 @@
 // agent read one of their projects. What they were filling in is kept until it is sent.
 import PropTypes from "prop-types";
 import { useContext, useId, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { FiUpload } from "react-icons/fi";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
@@ -69,12 +69,12 @@ const LongField = ({ input, value, onChange }) => {
 };
 LongField.propTypes = { input: PropTypes.object.isRequired, value: PropTypes.string.isRequired, onChange: PropTypes.func.isRequired };
 
-export default function RunForm({ agent }) {
+export default function RunForm({ agent, forRole = null }) {
   const { currentUser } = useContext(AuthContext);
   const navigate = useNavigate();
   const { state } = useLocation(); // { input, from }: carried over from another run
   const projects = useList("my-projects", "/projects", { userId: currentUser._id, limit: 100 });
-  const [values, setValues, unsent] = useDraft(`agent:${agent.code}:${state?.from || "new"}`, () => state?.input || {});
+  const [values, setValues, unsent] = useDraft(`agent:${agent.code}:${state?.from || forRole?.roleId || "new"}`, () => state?.input || {});
   const [projectId, setProjectId] = useState("");
   const [busy, setBusy] = useState(false);
   // one key per prepared form: a double click or a retried request can't create two runs
@@ -88,7 +88,10 @@ export default function RunForm({ agent }) {
     setBusy(true);
     try {
       const input = fromProject ? {} : Object.fromEntries(Object.entries(values).filter(([, v]) => String(v).trim() !== ""));
-      const r = await newRequest.post(`/agents/${agent.code}/runs`, { input, idempotencyKey, ...(projectId && { projectId }) });
+      const r = await newRequest.post(`/agents/${agent.code}/runs`, { input, idempotencyKey,
+        ...(projectId && { projectId }),
+        ...(forRole && { forRole: { projectId: forRole.projectId, roleId: forRole.roleId } }),
+      });
       unsent.sent();
       navigate(`/agents/runs/${r.data._id}`);
     } catch (err) {
@@ -97,9 +100,23 @@ export default function RunForm({ agent }) {
     }
   };
 
+  if (forRole?.done) {
+    return (
+      <div className="ag-form">
+        <h2>{t("This role is done")}</h2>
+        <p>{t("You accepted a result for “{{role}}”. To work on it again, give the role back to people from your project.", { role: forRole.role })}</p>
+        <Link className="btn-ink" to={forRole.runId ? `/agents/runs/${forRole.runId}` : `/manageprojects/${forRole.projectId}`}>{forRole.runId ? t("See the result") : t("Open the project")}</Link>
+      </div>
+    );
+  }
   return (
     <form className="ag-form" onSubmit={submit}>
       <h2>{t("Prepare a run")}</h2>
+      {forRole && (
+        <p className="ag-role" data-testid="run-for-role">
+          {t("For the role “{{role}}” in “{{project}}”. When you accept the result, the role is done and your team can read it.", { role: forRole.role, project: forRole.project })}
+        </p>
+      )}
       <DraftNotice draft={unsent} />
       {agent.acceptsProject && (projects.items || []).length > 0 && (
         <label className="ag-field">
@@ -126,4 +143,4 @@ export default function RunForm({ agent }) {
     </form>
   );
 }
-RunForm.propTypes = { agent: PropTypes.object.isRequired };
+RunForm.propTypes = { agent: PropTypes.object.isRequired, forRole: PropTypes.object };

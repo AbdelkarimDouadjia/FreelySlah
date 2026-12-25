@@ -5,6 +5,7 @@
 import User, { USER_CARD_FIELDS } from "../models/user.model.js";
 import Project from "../models/project.model.js";
 import { notify } from "./notify.js";
+import { roleIsOpen } from "./agents/seats.js";
 import { bm25, buildIndex, hybridDetails, projectText } from "./ranking.js";
 import { findConcepts } from "./ai/lexicon.js";
 import { ELIGIBLE, ensureIndexed, forgetSync, refreshSellers, retrieveCandidates, sellerProfile, syncSellerIndex } from "./sellerIndex.js";
@@ -175,7 +176,7 @@ export const recommendProjects = async (userId, { limit = 20 } = {}) => {
     await Project.find({ status: { $in: ["open", "in_progress"] }, userId: { $ne: String(userId) } })
       .sort({ createdAt: -1 })
       .limit(300)
-  ).filter((p) => p.status === "open" || (p.isTeam && p.roles.some((r) => !r.freelancerId)));
+  ).filter((p) => p.status === "open" || (p.isTeam && p.roles.some(roleIsOpen)));
   if (!projects.length) return [];
   const asDocs = projects.map((p) => ({
     id: String(p._id),

@@ -1,6 +1,8 @@
 import { FiPaperclip } from "react-icons/fi";
 import "./project-plans.css";
 import TeamBuilder from "./TeamBuilder.jsx";
+import AgentRoles from "../../components/AgentRoles.jsx";
+import { roleOpen } from "../../utils/roles";
 import { useContext, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,7 +52,7 @@ const BudgetBar = ({ summary }) => {
 const Matches = ({ project }) => {
   const say = useServerText();
   const qc = useQueryClient();
-  const [roleId, setRoleId] = useState(project.isTeam ? project.roles.find((r) => !r.freelancerId)?._id || "" : "");
+  const [roleId, setRoleId] = useState(project.isTeam ? project.roles.find(roleOpen)?._id || "" : "");
   const matches = useQuery({
     queryKey: ["matches", project._id, roleId],
     queryFn: async () => (await newRequest.get(`/projects/${project._id}/matches`, { params: roleId ? { roleId } : {} })).data,
@@ -75,7 +77,7 @@ const Matches = ({ project }) => {
               className={`px-3 py-1.5 rounded-full border text-sm ${roleId === r._id ? "border-fs-brand bg-green-50 text-fs-ink" : ""}`}
             >
               {r.title}
-              {r.freelancerId ? " ✓" : ""}
+              {roleOpen(r) ? "" : " ✓"}
             </button>
           ))}
         </div>
@@ -169,7 +171,7 @@ const ProjectProposals = () => {
   if (proposals.isLoadingError) return <PageError error={proposals.error} onRetry={proposals.refetch} />;
 
   const seats = [
-    ...(p.isTeam ? p.roles.map((r) => ({ key: r._id, label: r.title, filled: Boolean(r.freelancerId) })) : [{ key: "work", label: tr("Freelancer"), filled: Boolean(p.hiredFreelancerId) }]),
+    ...(p.isTeam ? p.roles.map((r) => ({ key: r._id, label: r.title, filled: !roleOpen(r) })) : [{ key: "work", label: tr("Freelancer"), filled: Boolean(p.hiredFreelancerId) }]),
     ...(p.supervisor?.enabled ? [{ key: "supervisor", label: tr("Supervisor"), filled: Boolean(p.supervisor.userId) }] : []),
   ];
   const seatLabel = (x) => seats.find((s) => s.key === seatOf(x))?.label;
@@ -263,6 +265,7 @@ const ProjectProposals = () => {
       </div>
 
       {isOwner && <BudgetBar summary={p.budgetSummary} />}
+      <AgentRoles projectId={id} roles={p.roles || []} isOwner={isOwner} onChanged={accepting && !p.acceptance?.at ? refresh : undefined} />
       <div className="mb-6">
         <Contracts projectId={id} />
       </div>

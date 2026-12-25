@@ -14,6 +14,7 @@ import Gig from "../models/gig.model.js";
 import News from "../models/news.model.js";
 import Product from "../models/product.model.js";
 import Project from "../models/project.model.js";
+import Proposal from "../models/proposal.model.js";
 import User from "../models/user.model.js";
 import { MORE_GIGS, MORE_PEOPLE, MORE_PRODUCTS, MORE_PROJECTS, NEWS, SHOP_PRODUCTS } from "./demoContent.js";
 
@@ -86,8 +87,22 @@ export async function updateDemo() {
     if (await Project.exists({ userId: client._id, title: p.title })) continue;
     const project = await Project.create({
       userId: client._id, title: p.title, description: p.desc, category: p.category, subCategory: p.sub, skills: p.skills,
-      budgetType: "fixed", fixedPrice: p.fixedPrice, scopeLevel: p.level, scopeDuration: p.duration, scopeHiring: "One freelancer", location: p.place,
+      budgetType: "fixed", fixedPrice: p.fixedPrice, scopeLevel: p.level, scopeDuration: p.duration, scopeHiring: p.roles ? "Team" : "One freelancer", location: p.place,
+      ...(p.roles && { isTeam: true, budget: p.fixedPrice, roles: p.roles.map(({ after, ...r }) => r) }),
     });
+    if (p.roles) {
+      project.roles.forEach((r, i) => (r.dependsOn = (p.roles[i].after || []).map((j) => String(project.roles[j]._id))));
+      for (const { who, role, price, days, hours, letter } of p.proposals) {
+        const seller = await User.findOne({ email: mail(who) });
+        if (!seller) continue;
+        await Proposal.create({
+          projectId: String(project._id), sellerId: String(seller._id), buyerId: String(client._id), roleId: String(project.roles[role]._id),
+          coverLetter: letter, hourlyPrice: price, totalPrice: price, plan: { durationDays: days, weeklyHours: hours },
+        });
+        project.proposalsCount += 1;
+      }
+      await project.save();
+    }
     await Project.collection.updateOne({ _id: project._id }, { $set: { createdAt: new Date(Date.now() - p.age * 86400000) } });
     count.projects += 1;
   }

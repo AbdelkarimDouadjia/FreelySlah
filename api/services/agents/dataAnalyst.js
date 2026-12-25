@@ -95,6 +95,8 @@ export const analyzeTable = ({ data, groupBy = "", measure = "" }) => {
       return { ...base, dates: { from: sorted[0], to: sorted.at(-1) } };
     }
     const counts = tally(c.values);
+    // people's phone numbers and emails: how many, never which ones (a team or a printed copy may see the report)
+    if (c.contact) return { ...base, unique: counts.size, contact: true };
     for (const variants of spellings(counts)) issues.push({ code: "spelling", column: c.name, count: variants.length, rows: [], variants: variants.slice(0, LIST) });
     const top = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, LIST);
     return { ...base, unique: counts.size, top: top.map(([value, count]) => ({ value: value.slice(0, 120), count })) };
@@ -122,7 +124,7 @@ export const analyzeTable = ({ data, groupBy = "", measure = "" }) => {
   // A category repeats: at most one value for two rows, or at least one repeat in a very small table
   const isCategory = (c) => {
     const n = new Set(c.values.filter((v) => v !== null).map((v) => normalize(String(v)))).size;
-    return c.type === "text" && n >= 2 && n <= 100 && n <= (table.rows.length <= 12 ? table.rows.length - 1 : table.rows.length / 2);
+    return c.type === "text" && !c.contact && n >= 2 && n <= 100 && n <= (table.rows.length <= 12 ? table.rows.length - 1 : table.rows.length / 2);
   };
   const by = asked.groupBy || columns.find(isCategory) || null;
 

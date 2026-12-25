@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { CATEGORIES, WILAYAS } from "../../constants/catalog";
 import { formatDZD, formatDate } from "../../utils/format";
+import { roleOpen } from "../../utils/roles";
 import { FORM_QUERY } from "../../utils/formQuery";
 import { Card, Container, Field, PageHeader, Spinner, BackLink } from "../../components/ui";
 import { t as tr, N_ } from "../../i18n";
@@ -286,7 +287,7 @@ const ProjectForm = () => {
       deadline: day(p.deadline),
       isTeam: Boolean(p.isTeam),
       roles: p.roles?.length
-        ? p.roles.map((r) => ({ key: r._id, _id: r._id, title: r.title, skills: (r.skills || []).join(", "), budget: r.budget, dependsOn: r.dependsOn || [], filled: Boolean(r.freelancerId) }))
+        ? p.roles.map((r) => ({ key: r._id, _id: r._id, title: r.title, skills: (r.skills || []).join(", "), budget: r.budget, dependsOn: r.dependsOn || [], filled: !roleOpen(r), agent: Boolean(r.agent) }))
         : [emptyRole(), emptyRole()],
       supervisorEnabled: Boolean(p.supervisor?.enabled),
       feePercent: p.supervisor?.feePercent || 10,
@@ -614,7 +615,7 @@ const ProjectForm = () => {
                   <input className="form-input" aria-label={tr("Skills, comma separated")} placeholder={tr("Skills, comma separated")} value={r.skills} disabled={r.filled} onChange={(e) => updateRole(r.key, "skills", e.target.value)} />
                   <input className="form-input" type="number" min="0" step="100" aria-label={tr("Budget DZD")} placeholder={tr("Budget DZD")} value={r.budget} disabled={r.filled} onChange={(e) => updateRole(r.key, "budget", e.target.value)} required />
                   {r.filled ? (
-                    <span className="text-xs text-green-700 self-center px-2">{tr("Filled")}</span>
+                    <span className="text-xs text-green-700 self-center px-2">{r.agent ? tr("Held by an AI agent") : tr("Filled")}</span>
                   ) : (
                     <button type="button" className="text-gray-400 hover:text-red-500 self-center px-2 text-xl" aria-label={tr("Remove role")} disabled={f.roles.length <= 2} onClick={() => setF((s) => ({ ...s, roles: s.roles.filter((x) => x.key !== r.key).map((x) => ({ ...x, dependsOn: (x.dependsOn || []).filter((k) => k !== r.key) })) }))}>
                       ×

@@ -14,6 +14,8 @@ import { BackLink, Card, Container, EmptyState, ErrorState, Field, Modal, Spinne
 import newRequest, { getErrorMessage } from "../../utils/newRequest";
 import { uploadMany } from "../../utils/upload";
 import { avatar, codeLabel, formatDate, formatDateTime, formatDZD, timeAgo, userName } from "../../utils/format";
+import { agentRunPath, agentToRun, roleOpen } from "../../utils/roles";
+import AgentRoles from "../../components/AgentRoles.jsx";
 import { t as tr, N_ } from "../../i18n";
 import { useServerText } from "../../i18n/serverText";
 import { askText } from "../../components/Dialogs/dialogs";
@@ -28,13 +30,14 @@ const DOC_KINDS = {
 const LIFECYCLE_TEXT = {
   NO_TASKS: N_("There are no tasks to accept yet."),
   ROLE_UNFILLED: N_("Nobody is hired for: {{roles}}. Hire someone, or remove the role with a scope change you approve."),
+  AGENT_WORK_OPEN: N_("No agent result accepted yet for: {{roles}}. Run the agent and accept its result, or give the role back to people."),
   SUPERVISOR_UNFILLED: N_("The supervisor seat is empty. Hire a supervisor, or remove the seat with a scope change you approve."),
-  TASKS_OPEN: N_("{{count}} task(s) are not done yet."),
+  TASKS_OPEN: N_("{{count}} task is not done yet."),
   SCOPE_OPEN: N_("Decide the open scope changes first."),
   AMENDMENT_OPEN: N_("Answer the proposed contract amendments first."),
   PAYMENT_PENDING: N_("A payment is still in progress: finish it or cancel it first."),
-  WORK_UNDELIVERED: N_("{{count}} paid order(s) or milestone(s) haven't been delivered yet."),
-  MILESTONE_UNFUNDED: N_("{{count}} agreed milestone(s) were never funded: fund them, or cancel them with an amendment."),
+  WORK_UNDELIVERED: N_("{{count}} paid order or milestone has not been delivered yet."),
+  MILESTONE_UNFUNDED: N_("{{count}} agreed milestone was never funded: fund it, or cancel it with an amendment."),
   CANCEL_REQUEST_OPEN: N_("A milestone cancellation is waiting for an answer."),
   DISPUTE_OPEN: N_("A dispute is open: it must be resolved before the project is accepted."),
   AWAITING_RELEASE: N_("Delivered work is waiting for you to release its payment."),
@@ -96,6 +99,10 @@ const nextSteps = (ws, me) => {
   if (has("accept") && ws.lifecycle?.canAccept) steps.push({ tone: "go", text: tr("Everything is delivered. Check the work, then accept the project with the button at the top.") });
   const toReview = live.filter((t) => t.status === "review" && t.submissions?.at(-1)?.by !== me);
   if (has("task.review") && toReview.length) steps.push({ text: tr("{{count}} task waits for your review", { count: toReview.length }), to: { tab: "board", filter: "review" }, action: tr("Open the tasks to review") });
+  const agents = (ws.project.roles || []).filter(agentToRun);
+  if (has("accept") && !ws.project.acceptance?.at && agents.length) steps.push({ text: tr("{{count}} role is held by an AI agent and waits for you to run it", { count: agents.length }), href: agentRunPath(ws.project._id, agents[0]), action: tr("Run the agent") });
+  const empty = (ws.project.roles || []).filter(roleOpen);
+  if (has("accept") && !ws.project.acceptance?.at && empty.length) steps.push({ text: tr("{{count}} role has nobody yet", { count: empty.length }), href: `/manageprojects/${ws.project._id}`, action: tr("Find someone") });
   const proposed = ws.scopeChanges.filter((c) => c.status === "proposed");
   if (has("scope.decide") && proposed.length) steps.push({ text: tr("{{count}} change to the scope waits for your decision", { count: proposed.length }), to: { tab: "scope" }, action: tr("Decide now") });
   const unread = (ws.reports || []).filter((r) => !r.acknowledgedAt);
@@ -141,6 +148,7 @@ const NextStep = ({ ws, me, onGo }) => {
           <div className="work-next-main">
             <p dir="auto">{first.text}</p>
             {first.to && <button type="button" onClick={() => onGo(first.to)}>{first.action}</button>}
+            {first.href && <Link to={first.href}>{first.action}</Link>}
           </div>
           {rest.length > 0 && (
             <ul>
@@ -148,6 +156,7 @@ const NextStep = ({ ws, me, onGo }) => {
                 <li key={x.text}>
                   <span dir="auto">{x.text}</span>
                   {x.to && <button type="button" onClick={() => onGo(x.to)}>{x.action}</button>}
+                  {x.href && <Link to={x.href}>{x.action}</Link>}
                 </li>
               ))}
             </ul>
@@ -580,7 +589,7 @@ const Board = ({ ws, refresh }) => {
           <select aria-label={tr("Filter by status")} className="input" value={filter} onChange={event => setFilter(event.target.value)}>
             <option value="">{tr("Show all tasks")}</option>
             {Object.entries(TASK_STATUS).filter(([key]) => key !== "cancelled").map(([key,status]) => <option key={key} value={key}>{tr(status.label)}</option>)}
-            <option value="overdue">{tr("overdue")}</option>
+            <option value="overdue">{tr("Overdue")}</option>
           </select>
           <select aria-label={tr("Task owner")} className="input" value={owner} onChange={event => setOwner(event.target.value)}>
             <option value="">{tr("All members")}</option>
@@ -766,7 +775,7 @@ const Scope = ({ ws, refresh }) => {
   const member = (id) => ws.members.find((m) => m._id === id);
   // Seats nobody holds can be dropped, through this change, once the client approves it
   const emptySeats = [
-    ...(ws.project.roles || []).filter((r) => !r.freelancerId).map((r) => ({ value: `role:${r._id}`, label: r.title })),
+    ...(ws.project.roles || []).filter(roleOpen).map((r) => ({ value: `role:${r._id}`, label: r.title })),
     ...(ws.project.supervisorSeat && !ws.project.supervisorSeat.filled ? [{ value: "supervisor", label: tr("Supervisor") }] : []),
   ];
   const propose = () =>
@@ -1196,9 +1205,10 @@ const Workspace = () => {
         </Card>
       )}
       <NextStep ws={ws} me={currentUser?._id} onGo={(to) => setParams(to)} />
+      <AgentRoles projectId={id} roles={ws.project.roles || []} isOwner={ws.role === "client"} />
       <LifecyclePanel lifecycle={ws.lifecycle} canDecide={ws.permissions.includes("accept")} />
       <dl className="work-summary" aria-label={tr("Team progress")}>
-        {[[tr("Tasks completed"), p.done + " / " + p.total], [tr("In progress"), p.inProgress], [tr("Needs review"), p.review], [tr("Blocked"), p.blocked], [tr("overdue"), p.overdue]].map(([label, count]) => (
+        {[[tr("Tasks completed"), p.done + " / " + p.total], [tr("In progress"), p.inProgress], [tr("Needs review"), p.review], [tr("Blocked"), p.blocked], [tr("Overdue"), p.overdue]].map(([label, count]) => (
           <div key={label}><dt>{label}</dt><dd dir="auto">{count}</dd></div>
         ))}
       </dl>

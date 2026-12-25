@@ -48,7 +48,7 @@ const Wallet = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
           [N_("Available balance"), data.balance, data.balance < 0 ? "text-red-600" : "text-fs-brand"],
-          [N_("In escrow"), data.inEscrow, "", tr("{{count}} active order(s)", { count: data.inEscrowCount })],
+          [N_("In escrow"), data.inEscrow, "", tr("{{count}} active order", { count: data.inEscrowCount })],
           [N_("Pending withdrawals"), data.pendingWithdrawals],
           [N_("Total earned"), data.totalEarned],
         ].map(([label, v, cls, sub]) => (

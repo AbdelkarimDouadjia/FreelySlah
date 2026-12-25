@@ -3,6 +3,7 @@ import "./directory.css";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { budgetLabel, formatDZD, timeAgo, userName } from "../../utils/format";
+import { roleOpen } from "../../utils/roles";
 import { t } from "../../i18n";
 import { useServerText } from "../../i18n/serverText";
 
@@ -27,7 +28,7 @@ const ProjectCard = ({ project, actions }) => {
       <div className="flex flex-wrap gap-2 mt-2">
         {project.isTeam && (
           <span className="text-xs bg-blue-50 text-blue-800 px-2.5 py-1 rounded-full">
-            <FiUsers aria-hidden="true" className="inline me-1" />{t("Team ·")} {project.roles?.filter((r) => !r.freelancerId).length} {t("of")} {project.roles?.length} {t("roles open")}
+            <FiUsers aria-hidden="true" className="inline me-1" />{t("Team ·")} {project.roles?.filter(roleOpen).length} {t("of")} {project.roles?.length} {t("roles open")}
           </span>
         )}
         {project.supervisor?.enabled && !project.supervisor.userId && (

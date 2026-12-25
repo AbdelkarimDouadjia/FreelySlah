@@ -12,6 +12,8 @@ import { withTransaction } from "../services/db.js";
 import { maybeCompleteProject } from "../services/orders.js";
 import { notify } from "../services/notify.js";
 import { applyTeam, teamOptions } from "../services/teamOptions.js";
+import { roleIsOpen, seatView } from "../services/agents/seats.js";
+import { takeRoleBack } from "../services/agents/teamWork.js";
 import { topoOrder } from "../services/teamSchedule.js";
 import { parseSearch, rankedPage, searchFilter } from "../services/search.js";
 
@@ -106,7 +108,7 @@ const checkBudget = (project) => {
     if (project.roles.length < 2) throw createError(400, "A team project needs at least 2 roles.");
     for (const r of project.roles) {
       if (!r.title) throw createError(400, "Every role needs a title.");
-      if (!(r.budget > 0)) throw createError(400, `Give the role "${r.title}" a budget.`);
+      if (!(r.budget > 0) && !r.agent) throw createError(400, `Give the role "${r.title}" a budget.`);
     }
     const planned = project.roles.reduce((sum, r) => sum + r.budget, 0) + project.supervisorFee;
     if (planned > project.budget) {
@@ -188,12 +190,12 @@ export const deleteProject = asyncHandler(async (req, res) => {
 export const updateProject = asyncHandler(async (req, res) => {
   const project = await loadOwn(req);
   const data = normalise(req.body);
-  const hired = project.roles.filter((r) => r.freelancerId);
+  const hired = project.roles.filter((r) => !roleIsOpen(r));
   // Once the team is at work, a seat (even one nobody holds) is part of the agreed scope: it is
   // removed only through a scope change the client approves in the workspace, which the team sees
   if (project.status !== "open") {
     const keptIds = new Set((data.roles || []).filter((r) => r._id).map((r) => String(r._id)));
-    const dropped = data.roles ? project.roles.filter((r) => !r.freelancerId && !keptIds.has(String(r._id))) : [];
+    const dropped = data.roles ? project.roles.filter((r) => roleIsOpen(r) && !keptIds.has(String(r._id))) : [];
     const seatOff = data.supervisor && project.supervisor?.enabled && !project.supervisor?.userId && data.supervisor.enabled === false;
     if (dropped.length || seatOff) {
       throw createError(400, `To remove ${seatOff && !dropped.length ? "the supervisor seat" : `“${(dropped[0] || {}).title}”`} now that work has started, propose a scope change in the workspace and approve it.`, {
@@ -206,7 +208,9 @@ export const updateProject = asyncHandler(async (req, res) => {
     const incoming = new Map(data.roles.filter((r) => r._id).map((r) => [String(r._id), r]));
     for (const r of hired) {
       const next = incoming.get(String(r._id));
+      if (!next && r.agent) throw createError(400, `An agent holds “${r.title}”. Give the role back to people first.`);
       if (!next) throw createError(400, `"${r.title}" is already filled and can't be removed.`);
+      if (r.agent) Object.assign(next, { agent: r.agent, skills: r.skills }); // the agent was chosen for these skills
       next.budget = r.budget;
       next.freelancerId = r.freelancerId;
       next.orderId = r.orderId;
@@ -255,6 +259,7 @@ export const getProject = asyncHandler(async (req, res) => {
   const members = memberIds.length ? await User.find({ _id: { $in: memberIds } }).select(USER_CARD_FIELDS).lean() : [];
   out.members = Object.fromEntries(members.map((m) => [String(m._id), m]));
   out.budgetSummary = await budgetSummary(project);
+  out.roles = (out.roles || []).map((r) => ({ ...r, agent: seatView(r.agent) }));
   res.status(200).json(out);
 });
 
@@ -311,16 +316,26 @@ export const inviteFreelancer = asyncHandler(async (req, res) => {
 // GET /projects/:id/team-options – best teams from the pending proposals within the money left
 export const getTeamOptions = asyncHandler(async (req, res) => {
   const { project } = await loadForTeam(req);
-  res.json(await teamOptions(project, { policy: typeof req.query.policy === "string" && req.query.policy ? req.query.policy : "standard" }));
+  const keepForPeople = String(req.query.people || "").split(",").filter(Boolean).slice(0, 12);
+  res.json(await teamOptions(project, { policy: typeof req.query.policy === "string" && req.query.policy ? req.query.policy : "standard", keepForPeople }));
 });
 
-// POST /projects/:id/team-options/apply { picks: [{ proposalId }] } – re-split role budgets for a team
+// POST /projects/:id/team-options/apply { picks: [{ proposalId } | { roleId, agent }] } – re-split role
+// budgets for a team, and give the chosen roles to agents
 export const applyTeamOption = asyncHandler(async (req, res) => {
   const project = await loadOwn(req);
-  const picks = (Array.isArray(req.body.picks) ? req.body.picks : []).slice(0, 50).map((p) => ({ proposalId: String(p?.proposalId || "") }));
-  for (const p of picks) assertId(p.proposalId, "Proposal");
-  const { project: saved, changes, schedules } = await applyTeam(project, picks);
-  res.json({ project: saved, changes, schedules });
+  const picks = (Array.isArray(req.body.picks) ? req.body.picks : [])
+    .slice(0, 50)
+    .map((p) => (p?.agent ? { roleId: String(p.roleId || ""), agent: String(p.agent) } : { proposalId: String(p?.proposalId || "") }));
+  for (const p of picks) if (!p.agent) assertId(p.proposalId, "Proposal");
+  const { project: saved, changes, schedules, agents } = await applyTeam(project, picks);
+  res.json({ project: saved, changes, schedules, agents });
+});
+
+// DELETE /projects/:id/roles/:roleId/agent – the client takes a role back from an agent
+export const removeRoleAgent = asyncHandler(async (req, res) => {
+  const project = await loadOwn(req);
+  res.json(await takeRoleBack(project._id, req.userId, req.params.roleId));
 });
 
 // GET /projects/recommended – "Best matches" for the logged-in freelancer
