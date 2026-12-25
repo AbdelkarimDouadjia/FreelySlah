@@ -105,7 +105,7 @@ const checkerInput = z.object({
 
 const deliveryChecker = {
   code: "delivery-checker",
-  version: "1.0.0",
+  version: "1.0.1",
   name: "Delivery checker",
   owner: "FreelySlah",
   category: "Quality assurance",

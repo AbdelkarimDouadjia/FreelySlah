@@ -16,7 +16,7 @@ import { drain, execute, handOverRuns, recoverRuns, _resumeForTests, _setRunForT
 import { analyzeRequirements } from "../services/ai/index.js";
 import { findAmounts } from "../services/ai/lexicon.js";
 import { compute } from "../services/agents/compute.js";
-import { countContacts } from "../services/agents/contacts.js";
+import { countContacts, holdsContact } from "../services/agents/contacts.js";
 import { analyzeTable } from "../services/agents/dataAnalyst.js";
 import { readDocument } from "../services/agents/documentReader.js";
 import { checkDocuments, checkTables } from "../eval/agents/run-agents.js";
@@ -491,6 +491,23 @@ const finish = async (who, code, body) => {
   await drain();
   return (await get(who, r.body._id)).body;
 };
+
+test("contact details are recognised however they are written, and dates and amounts are not", () => {
+  const contacts = [
+    "0550123456", "0550 12 34 56", "0550-12-34-56", "0550/12/34/56", "(0550) 12.34.56", "05 50 12 34 56", "(021) 45 67 89", "0550  12  34  56",
+    "+213 550 12 34 56", "+213 (0) 550 12 34 56", "+33 (0)6 12 34 56 78", "00213/550/12/34/56", "0550\u201112\u201134\u201156", "٠٥٥٠ ١٢ ٣٤ ٥٦",
+    "\u202a+213 550 12 34 56\u202c", "550123456", "salim@example.com", "sélim.é@example.com", "سليم@example.com", "salim@مثال.إختبار", "o'neil@my-shop.co-op.example",
+  ];
+  for (const c of contacts) assert.equal(holdsContact(c), true, c);
+  // all but the number without its 0 are also found inside a longer text
+  for (const c of contacts.filter((c) => c !== "550123456")) assert.equal(countContacts(`Call ${c} before noon`), 1, c);
+  const others = ["12/03/2027", "05/06/2027", "05/06/2027 14:00", "05-06-2027 1200 DA", "06/2027 12 500", "2027-06-05", "120 000 DA", "45 000,50", "2026-0457", "14:30", "12 rue X", "a @ b", ""];
+  for (const o of others) assert.deepEqual([o, holdsContact(o), countContacts(o)], [o, false, 0]);
+  // a long hostile text is read at once
+  const started = Date.now();
+  countContacts(`${"0".repeat(50000)}${"a.".repeat(50000)}@${"+1 ( ".repeat(20000)}`);
+  assert.ok(Date.now() - started < 1500, `${Date.now() - started} ms`);
+});
 
 test("data analyst: right totals from a French export, and every doubt is reported", async () => {
   const client = await newUser();
