@@ -69,8 +69,8 @@ Run with `node api/eval/run-matching.js` (in CI). The data:
 - An independent annotation kit exists (blind pooled sheets, Cohen's κ, adjudication, and a
   runner that refuses to report with fewer than two annotators or κ < 0.4). No independent labels
   have been collected yet.
-- An embedding runner (multilingual-e5, BGE-M3, LaBSE) is ready for a local GPU but hasn't been
-  run.
+- Three real embedding models (multilingual-e5, BGE-M3, LaBSE) were run on a CPU. None justified a
+  change in production on 12 self-written briefs ([AI_EVALUATION.md](AI_EVALUATION.md#embeddings-three-real-models-on-a-cpu)).
 
 ### Retrieval at scale, and an experiment that failed
 

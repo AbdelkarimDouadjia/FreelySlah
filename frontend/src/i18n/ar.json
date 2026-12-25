@@ -3816,5 +3816,7 @@
  "{{count}} unread message_few": "{{count}} رسائل غير مقروءة",
  "{{count}} unread message_many": "{{count}} رسالة غير مقروءة",
  "{{count}} unread message_other": "{{count}} رسالة غير مقروءة",
- "{{trade}}: the closest to {{wilaya}}": "{{trade}}: الأقرب إلى {{wilaya}}"
+ "{{trade}}: the closest to {{wilaya}}": "{{trade}}: الأقرب إلى {{wilaya}}",
+ "Sign in to see what waits on you.": "سجّل الدخول لترى ما ينتظرك.",
+ "Your list could not be loaded. Try again in a moment.": "تعذّر تحميل قائمتك. أعد المحاولة بعد لحظة."
 }

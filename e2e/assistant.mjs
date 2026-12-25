@@ -139,6 +139,9 @@ for (const [key, home] of [["client", "/homeclient"], ["leila", "/homefreelancer
     const waiting = card(page, "waiting");
     await waiting.waitFor();
     await answered(page);
+    await waiting.locator("p", { hasText: "Loading" }).waitFor({ state: "detached" }).catch(() => {});
+    const savedChat = await page.evaluate(() => sessionStorage.getItem("fs-assistant") || "");
+    expect(!savedChat.includes('"items"'), "waiting items leaked into sessionStorage");
     const here = await lines(waiting.locator("li > span"));
     expect(here.join("|") === there.join("|"), `assistant: ${here.join(", ")} / home: ${there.join(", ")}`);
     expect(key !== "client" || here.some((s) => /proposals? to compare/.test(s)), "the proposal is missing");

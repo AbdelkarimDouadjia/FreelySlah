@@ -9,9 +9,11 @@ until the buyer accepts the work, and prices are in **DZD**. The interface is in
 Stack: MongoDB (replica set, transactions) · Express · React (Vite, Tailwind, React Query) ·
 Node.js · Socket.IO · Docker · Python/OR-Tools (evaluation only).
 
-> **Status: functional release candidate, not launched.** Payments run in test mode only. Live
+> **Status: public demo at [freelyslah.onrender.com](https://freelyslah.onrender.com), not a
+> commercial launch.** The people and listings there are made up and payments are simulated. Live
 > payments wait for legal approval of the payment model. Nothing has been tested with real
-> users yet, and all evaluation data is synthetic or self-labelled. See
+> users yet, and all evaluation data is synthetic or self-labelled. The first page can take
+> about 50 seconds when the free host was asleep. See
 > [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) and
 > [docs/REMAINING_BLOCKERS.md](docs/REMAINING_BLOCKERS.md).
 

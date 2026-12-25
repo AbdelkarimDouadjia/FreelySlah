@@ -3,10 +3,12 @@
 // the AI model. A card only shows and opens: ordering, publishing and running stay on their pages.
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { FiArrowUpRight } from "react-icons/fi";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { t } from "../../i18n";
 import { avatar, formatDZD } from "../../utils/format";
-import { waitingWords } from "../../utils/waiting";
+import { WAITING, waitingWords } from "../../utils/waiting";
 import Distance from "../Distance.jsx";
 import Place from "../Place.jsx";
 import ReviewMark from "../cards/ReviewMark.jsx";
@@ -84,12 +86,16 @@ const Agent = ({ card }) => (
 );
 Agent.propTypes = { card: PropTypes.object.isRequired };
 
-const Waiting = ({ card }) => {
-  const items = waitingWords(card.items);
+/** The list as it is now, read with the person's own session: nothing of it is kept with the chat. */
+const Waiting = () => {
+  const { currentUser } = useAuth();
+  const waiting = useQuery({ ...WAITING, enabled: Boolean(currentUser) });
+  if (!currentUser) return <p>{t("Sign in to see what waits on you.")}</p>;
+  const items = waitingWords(waiting.data);
   return (
     <>
       <h3>{t("Waiting on you")}</h3>
-      {items.length ? (
+      {waiting.isLoading ? <p>{t("Loading…")}</p> : waiting.isError && !waiting.data ? <p>{t("Your list could not be loaded. Try again in a moment.")}</p> : items.length ? (
         <ul className="fs-card-tasks">
           {items.map((x) => (
             <li key={x.key} className={x.tone ? "is-" + x.tone : undefined}>
@@ -106,7 +112,6 @@ const Waiting = ({ card }) => {
     </>
   );
 };
-Waiting.propTypes = { card: PropTypes.object.isRequired };
 
 const KINDS = { services: Services, project: Draft, agent: Agent, waiting: Waiting };
 

@@ -73,7 +73,8 @@ export function Markdown({ text }) {
 
 const load = () => {
   try {
-    return JSON.parse(sessionStorage.getItem(CHAT)) || [];
+    const saved = JSON.parse(sessionStorage.getItem(CHAT)) || [];
+    return saved.map((m) => (Array.isArray(m.cards) ? { ...m, cards: m.cards.map((c) => (c.kind === "waiting" ? { kind: c.kind } : c)) } : m));
   } catch {
     return [];
   }
@@ -186,7 +187,8 @@ export default function Assistant() {
           if (!part.startsWith("data: ")) continue;
           const ev = JSON.parse(part.slice(6));
           if (Array.isArray(ev.cards)) {
-            ({ cards } = ev);
+            // What waits on a person is not kept in the chat: the card reads it from their account
+            cards = ev.cards.map((c) => (c.kind === "waiting" ? { kind: c.kind } : c));
             update(text, false);
           }
           if (ev.delta) {

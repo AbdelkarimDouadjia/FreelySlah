@@ -3553,5 +3553,7 @@
  "{{count}} price quote waits for your answer_other": "{{count}} devis attendent votre réponse",
  "{{count}} unread message_one": "{{count}} message non lu",
  "{{count}} unread message_other": "{{count}} messages non lus",
- "{{trade}}: the closest to {{wilaya}}": "{{trade}} : au plus près de {{wilaya}}"
+ "{{trade}}: the closest to {{wilaya}}": "{{trade}} : au plus près de {{wilaya}}",
+ "Sign in to see what waits on you.": "Connectez-vous pour voir ce qui vous attend.",
+ "Your list could not be loaded. Try again in a moment.": "Impossible de charger votre liste. Réessayez dans un instant."
 }
