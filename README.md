@@ -270,7 +270,13 @@ npm test                                               # 395 API tests (MongoDB 
 npm run lint                                           # ESLint (--max-warnings 0)
 npm run build                                          # Production Vite build
 node frontend/scripts/i18n-check.mjs --strict          # Verify 100% EN / FR / AR coverage
-BASE_URL=http://localhost:5173 npm run e2e             # Playwright smoke suite
+```
+
+Browser end-to-end suites require Playwright and Chromium (not bundled in `api/` or `frontend/`), seeded demo data, running API + web servers, and `ENABLE_MOCK_PAYMENTS=true`:
+
+```bash
+npm install --no-save --no-package-lock playwright@1 && npx playwright install chromium
+BASE_URL=http://localhost:5173 ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=secret npm run e2e
 BASE_URL=http://localhost:5173 node e2e/assistant.mjs  # Run any individual e2e/*.mjs suite
 ```
 
@@ -302,7 +308,7 @@ docker compose exec api node scripts/reconcile.js
 | Provider | Webhook Endpoint | Events |
 | --- | --- | --- |
 | **Chargily Pay V2** | `https://your-domain/api/payments/webhook/chargily` | `checkout.paid`, `checkout.failed` (HMAC signature verified) |
-| **Stripe** | `https://your-domain/api/payments/webhook/stripe` | `checkout.session.completed`, `async_payment_succeeded`, `async_payment_failed`, `expired` |
+| **Stripe** | `https://your-domain/api/payments/webhook/stripe` | `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` |
 
 Keep `ENABLE_MOCK_PAYMENTS=false` in production.
 
